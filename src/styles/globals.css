@@ -65,7 +65,7 @@
   scrollbar-width: none;
 }
 
-/* GPU-composited marquee track (replaces GSAP + ScrollTrigger JS loop) */
+/* GPU-composited marquee track */
 @keyframes spexsy-marquee-scroll {
   0% {
     transform: translate3d(0, 0, 0);

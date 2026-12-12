@@ -1,16 +1,21 @@
 import { StudioBranch, StudioService } from '../types/spexsy';
+import { SITE_CONFIG } from '../config/siteConfig';
 import { ASSETS } from './catalogData';
+
+export { formatInr, getUpcomingDates } from '../utils/formatters';
 
 /**
  * Configurable verified WhatsApp contact.
- * Leave `phoneNumber` as null until SPEXSY supplies an official verified business number.
+ * Populated via VITE_WHATSAPP_NUMBER once SPEXSY configures an official business number.
  */
 export const WHATSAPP_CONFIG: {
   phoneNumber: string | null;
   displayLabel: string;
 } = {
-  phoneNumber: null,
-  displayLabel: 'Official WhatsApp contact pending configuration',
+  phoneNumber: SITE_CONFIG.whatsappNumber,
+  displayLabel: SITE_CONFIG.whatsappNumber
+    ? `WhatsApp: ${SITE_CONFIG.whatsappNumber}`
+    : 'Official WhatsApp contact pending configuration',
 };
 
 export const STUDIO_SERVICES: StudioService[] = [
@@ -129,40 +134,3 @@ export const DEFAULT_TIME_SLOTS = [
   '05:30 PM',
   '06:30 PM',
 ];
-
-export function getUpcomingDates(count = 10): {
-  iso: string;
-  weekday: string;
-  dayNum: string;
-  month: string;
-  label: string;
-}[] {
-  const list: {
-    iso: string;
-    weekday: string;
-    dayNum: string;
-    month: string;
-    label: string;
-  }[] = [];
-  const today = new Date();
-  for (let i = 1; i <= count; i++) {
-    const d = new Date(today);
-    d.setDate(today.getDate() + i);
-    const iso = d.toISOString().split('T')[0];
-    const weekday = d.toLocaleDateString('en-IN', { weekday: 'short' });
-    const dayNum = String(d.getDate());
-    const month = d.toLocaleDateString('en-IN', { month: 'short' });
-    list.push({
-      iso,
-      weekday,
-      dayNum,
-      month,
-      label: `${weekday}, ${dayNum} ${month}`,
-    });
-  }
-  return list;
-}
-
-export function formatInr(amount: number): string {
-  return `₹${amount.toLocaleString('en-IN')}`;
-}
