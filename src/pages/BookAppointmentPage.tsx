@@ -1,0 +1,991 @@
+import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Calendar,
+  Camera,
+  Check,
+  Clock,
+  Loader2,
+  MapPin,
+  Wrench,
+  X,
+} from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { AppointmentRequest, ServiceId } from '../types/spexsy';
+import { DEFAULT_TIME_SLOTS, getUpcomingDates } from '../data/storesData';
+import { useSpexsy } from '../context/SpexsyContext';
+import { usePlatform } from '../context/PlatformContext';
+import { repairAdapter } from '../services/spexsyPlatformAdapter';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { SpexsyLogo } from '../components/SpexsyLogo';
+
+const STEP_LABELS = ['Service', 'Studio', 'Date & Time', 'Details', 'Review'];
+
+export function BookAppointmentPage() {
+  usePageMeta(
+    'Book an Eye Checkup or Repair — SPEXSY Bengaluru',
+    'Request an in-store eye checkup, eyewear repair, lens consultation, or frame trial at SPEXSY Kengeri or Mallathalli.'
+  );
+
+  const [searchParams] = useSearchParams();
+  const {
+    services,
+    studios,
+    products,
+    wishlistIds,
+    bookingPrefill,
+    setBookingPrefill,
+    getSlotState,
+    submitAppointmentRequest,
+    rescheduleAppointment,
+    updateAppointmentStatus,
+  } = useSpexsy();
+  const { createTrackedRepair } = usePlatform();
+
+  const activeServices = services.filter((s) => s.active);
+  const upcomingDates = useMemo(() => getUpcomingDates(10), []);
+
+  const queryService = searchParams.get('service') as ServiceId | null;
+  const initialService: ServiceId =
+    (queryService && activeServices.some((s) => s.id === queryService)
+      ? queryService
+      : bookingPrefill.serviceId) ||
+    activeServices[0]?.id ||
+    'eye-checkup';
+
+  const [step, setStep] = useState(0);
+  const [serviceId, setServiceId] = useState<ServiceId>(initialService);
+  const [storeId, setStoreId] = useState<string>(
+    bookingPrefill.storeId || studios[0]?.id || 'spexsy-kengeri'
+  );
+  const [dateIso, setDateIso] = useState<string>(upcomingDates[0]?.iso || '');
+  const [timeSlot, setTimeSlot] = useState<string>('');
+  const [trialFrameIds, setTrialFrameIds] = useState<string[]>(
+    bookingPrefill.trialFrameIds || []
+  );
+
+  const [customerName, setCustomerName] = useState('');
+  const [mobileNumber, setMobileNumber] = useState('');
+  const [email, setEmail] = useState('');
+  const [notes, setNotes] = useState('');
+  const [repairFrameModel, setRepairFrameModel] = useState('');
+  const [repairPhotoFile, setRepairPhotoFile] = useState<File | null>(null);
+  const [repairPhotoPreview, setRepairPhotoPreview] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [submittedRecord, setSubmittedRecord] = useState<AppointmentRequest | null>(null);
+  const [createdRepairRef, setCreatedRepairRef] = useState<string | null>(null);
+  const [rescheduleOpen, setRescheduleOpen] = useState(false);
+
+  // Sync URL query param or prefill
+  useEffect(() => {
+    if (queryService && activeServices.some((s) => s.id === queryService)) {
+      setServiceId(queryService);
+    } else if (bookingPrefill.serviceId) {
+      setServiceId(bookingPrefill.serviceId);
+    }
+    if (bookingPrefill.storeId) setStoreId(bookingPrefill.storeId);
+    if (bookingPrefill.trialFrameIds && bookingPrefill.trialFrameIds.length > 0) {
+      setTrialFrameIds(bookingPrefill.trialFrameIds);
+    }
+    return () => setBookingPrefill({});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queryService]);
+
+  // Clean up object URL on unmount or change
+  useEffect(() => {
+    return () => {
+      if (repairPhotoPreview) URL.revokeObjectURL(repairPhotoPreview);
+    };
+  }, [repairPhotoPreview]);
+
+  // Only show stores supporting the selected service
+  const eligibleStudios = useMemo(
+    () => studios.filter((st) => st.availableServiceIds.includes(serviceId)),
+    [studios, serviceId]
+  );
+
+  // Ensure storeId stays valid for eligibleStudios
+  useEffect(() => {
+    if (
+      eligibleStudios.length > 0 &&
+      !eligibleStudios.some((st) => st.id === storeId)
+    ) {
+      setStoreId(eligibleStudios[0].id);
+    }
+  }, [eligibleStudios, storeId]);
+
+  // Automatically pick first available time slot when store/date changes
+  useEffect(() => {
+    const firstAvail = DEFAULT_TIME_SLOTS.find(
+      (slot) => getSlotState(storeId, dateIso, slot) === 'available'
+    );
+    setTimeSlot(firstAvail || '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeId, dateIso]);
+
+  const selectedService =
+    activeServices.find((s) => s.id === serviceId) || activeServices[0];
+  const selectedStudio =
+    eligibleStudios.find((s) => s.id === storeId) || eligibleStudios[0] || studios[0];
+  const selectedDate =
+    upcomingDates.find((d) => d.iso === dateIso) || upcomingDates[0];
+
+  const isRepairService = serviceId === 'eyewear-repair';
+
+  const toggleTrialFrame = (id: string) => {
+    setTrialFrameIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id].slice(0, 5)
+    );
+  };
+
+  const handleRepairPhotoChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setErrorMsg(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const validation = repairAdapter.validateRepairPhoto(file);
+    if (!validation.valid) {
+      setErrorMsg(validation.error || 'Invalid image file.');
+      return;
+    }
+    if (repairPhotoPreview) URL.revokeObjectURL(repairPhotoPreview);
+    setRepairPhotoFile(file);
+    setRepairPhotoPreview(URL.createObjectURL(file));
+  };
+
+  const clearRepairPhoto = () => {
+    if (repairPhotoPreview) URL.revokeObjectURL(repairPhotoPreview);
+    setRepairPhotoFile(null);
+    setRepairPhotoPreview(null);
+  };
+
+  const goNext = () => {
+    setErrorMsg(null);
+    if (step === 1 && eligibleStudios.length === 0) {
+      setErrorMsg('No studio currently supports this service.');
+      return;
+    }
+    if (step === 2 && !timeSlot) {
+      setErrorMsg('Please select an available time slot to continue.');
+      return;
+    }
+    if (step === 3) {
+      const cleanedDigits = mobileNumber.replace(/\D/g, '');
+      if (customerName.trim().length < 2) {
+        setErrorMsg('Please enter your full name.');
+        return;
+      }
+      if (cleanedDigits.length < 10) {
+        setErrorMsg('Please enter a valid 10-digit mobile number.');
+        return;
+      }
+      if (isRepairService && repairFrameModel.trim().length < 2) {
+        setErrorMsg('Please enter the frame model or eyewear type needing repair.');
+        return;
+      }
+      if (!consent) {
+        setErrorMsg(
+          'Please confirm consent so our studio team can contact you regarding this request.'
+        );
+        return;
+      }
+    }
+    setStep((s) => Math.min(4, s + 1));
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+
+    const todayIso = new Date().toISOString().split('T')[0];
+    if (dateIso <= todayIso) {
+      setErrorMsg(
+        'Past or same-day dates cannot be selected. Please pick an upcoming date.'
+      );
+      setStep(2);
+      return;
+    }
+    if (getSlotState(storeId, dateIso, timeSlot) !== 'available') {
+      setErrorMsg('That time slot is no longer available. Please choose another slot.');
+      setStep(2);
+      return;
+    }
+
+    setSubmitting(true);
+    await new Promise((r) => window.setTimeout(r, 380));
+
+    const created = submitAppointmentRequest({
+      serviceId: selectedService.id,
+      serviceName: selectedService.name,
+      storeId: selectedStudio.id,
+      storeName: selectedStudio.name,
+      dateIso: selectedDate.iso,
+      dateLabel: selectedDate.label,
+      timeSlot,
+      customerName: customerName.trim(),
+      mobileNumber: mobileNumber.trim(),
+      email: email.trim() || undefined,
+      notes: [
+        notes.trim(),
+        repairPhotoFile ? `Repair photo attached (in-memory): ${repairPhotoFile.name}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ') || undefined,
+      trialFrameIds,
+    });
+
+    if (isRepairService) {
+      const tracked = createTrackedRepair({
+        customerName: customerName.trim(),
+        mobileNumber: mobileNumber.trim(),
+        storeId: selectedStudio.id,
+        storeName: selectedStudio.name,
+        frameModel: repairFrameModel.trim() || 'Customer Eyewear Frame',
+        issueDescription: notes.trim() || 'In-store eyewear repair assessment requested.',
+        photoName: repairPhotoFile?.name,
+      });
+      setCreatedRepairRef(tracked.referenceCode);
+    } else {
+      setCreatedRepairRef(null);
+    }
+
+    setSubmitting(false);
+    setSubmittedRecord(created);
+  };
+
+  return (
+    <div className="bg-[#F8F6EF] min-h-screen py-12 lg:py-16">
+      <div className="max-w-[1060px] mx-auto px-5 sm:px-8">
+        <div className="mb-10">
+          <div className="inline-flex items-center gap-2.5">
+            <SpexsyLogo variant="icon" theme="cobalt" size="xs" />
+            <p className="font-mono text-xs text-[#3448F5] font-semibold">
+              BOOK · SPEXSY STUDIO APPOINTMENTS · PREVIEW MODE
+            </p>
+          </div>
+          <h1 className="mt-2 font-display text-[clamp(2.1rem,4vw,3.5rem)] font-bold tracking-tight text-[#151515]">
+            Book an In-Store Visit
+          </h1>
+          <p className="mt-2 text-sm text-[#52524E] max-w-2xl">
+            Schedule an eye checkup, eyewear repair, lens consultation, or frame trial at a Bengaluru SPEXSY studio. Requests submitted in preview mode are clearly logged as pending store confirmation.
+          </p>
+        </div>
+
+        {/* Submitted Confirmation Receipt (Honest Demo Pending State) */}
+        {submittedRecord ? (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-white border border-[#151515]/15 rounded-2xl p-7 sm:p-10 space-y-6"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-[#E4E0D5]">
+              <div className="space-y-2.5">
+                <SpexsyLogo variant="horizontal" theme="light" size="xs" />
+                <div>
+                  <p className="font-mono text-xs font-bold text-[#3448F5]">
+                    DEMO APPOINTMENT REQUEST · PENDING STORE CONFIRMATION
+                  </p>
+                  <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#151515]">
+                    Request Reference: {submittedRecord.referenceCode}
+                  </h2>
+                </div>
+              </div>
+              <span className="px-3.5 py-1.5 rounded-lg bg-[#DCD2FF] text-[#151515] font-mono text-xs font-bold">
+                {submittedRecord.status}
+              </span>
+            </div>
+
+            <div className="bg-[#FFF0E8] border border-[#FF794A]/35 rounded-xl p-4 flex items-start gap-3 text-xs text-[#151515]">
+              <AlertCircle className="w-4 h-4 text-[#FF794A] shrink-0 mt-0.5" />
+              <p className="leading-relaxed">
+                <strong>Preview Mode Notice:</strong> No live clinic backend is connected yet, so this is a <strong>demo appointment request pending store confirmation</strong> rather than a confirmed physical clinic slot. Staff can confirm or verify visits inside the Store Operations Dashboard.
+              </p>
+            </div>
+
+            {createdRepairRef && (
+              <div className="bg-[#D7F542]/35 border border-[#151515]/15 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[#151515]">
+                <div className="flex items-center gap-2">
+                  <Wrench className="w-4 h-4 text-[#151515]" />
+                  <span>
+                    Repair ticket generated: <strong className="font-mono">{createdRepairRef}</strong>
+                  </span>
+                </div>
+                <Link
+                  to="/repairs"
+                  className="font-bold text-[#3448F5] hover:underline"
+                >
+                  Track Repair Status →
+                </Link>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+              <div className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5]">
+                <p className="text-xs text-[#52524E]">Service</p>
+                <p className="font-bold text-[#151515] mt-0.5">{submittedRecord.serviceName}</p>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5]">
+                <p className="text-xs text-[#52524E]">Studio Branch</p>
+                <p className="font-bold text-[#151515] mt-0.5">{submittedRecord.storeName}</p>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5]">
+                <p className="text-xs text-[#52524E]">Requested Slot</p>
+                <p className="font-mono font-bold text-[#151515] mt-0.5 tabular-nums">
+                  {submittedRecord.dateLabel} · {submittedRecord.timeSlot}
+                </p>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5]">
+                <p className="text-xs text-[#52524E]">Guest</p>
+                <p className="font-bold text-[#151515] mt-0.5">
+                  {submittedRecord.customerName} ({submittedRecord.mobileNumber})
+                </p>
+              </div>
+            </div>
+
+            {submittedRecord.trialFrameIds.length > 0 && (
+              <div className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5]">
+                <p className="text-xs text-[#52524E] mb-1.5">Attached Frames for In-Store Trial</p>
+                <p className="text-sm font-semibold text-[#151515]">
+                  {submittedRecord.trialFrameIds
+                    .map((id) => products.find((p) => p.id === id)?.name || id)
+                    .join(' · ')}
+                </p>
+              </div>
+            )}
+
+            {rescheduleOpen && submittedRecord.status !== 'Cancelled' && (
+              <div className="p-5 rounded-xl bg-[#F8F6EF] border border-[#3448F5]/30 space-y-3">
+                <p className="text-xs font-bold text-[#151515]">Choose a new available slot:</p>
+                <div className="flex flex-wrap gap-2">
+                  {DEFAULT_TIME_SLOTS.map((slot) => {
+                    const state = getSlotState(
+                      submittedRecord.storeId,
+                      submittedRecord.dateIso,
+                      slot
+                    );
+                    const disabled = state !== 'available';
+                    return (
+                      <button
+                        key={slot}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => {
+                          rescheduleAppointment(
+                            submittedRecord.id,
+                            submittedRecord.dateIso,
+                            submittedRecord.dateLabel,
+                            slot
+                          );
+                          setSubmittedRecord((prev) =>
+                            prev ? { ...prev, timeSlot: slot } : prev
+                          );
+                          setRescheduleOpen(false);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg font-mono text-xs border cursor-pointer ${
+                          disabled
+                            ? 'opacity-35 line-through cursor-not-allowed border-[#E4E0D5]'
+                            : 'bg-white border-[#E4E0D5] hover:border-[#3448F5]'
+                        }`}
+                      >
+                        {slot}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              {submittedRecord.status !== 'Cancelled' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setRescheduleOpen((o) => !o)}
+                    className="px-4 py-2.5 text-xs font-bold bg-[#151515] text-[#F8F6EF] rounded-xl cursor-pointer"
+                  >
+                    {rescheduleOpen ? 'Close Reschedule' : 'Reschedule Slot'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateAppointmentStatus(submittedRecord.id, 'Cancelled');
+                      setSubmittedRecord((prev) =>
+                        prev ? { ...prev, status: 'Cancelled' } : prev
+                      );
+                    }}
+                    className="px-4 py-2.5 text-xs font-semibold border border-[#E4E0D5] hover:border-[#DC2626] hover:text-[#DC2626] rounded-xl cursor-pointer"
+                  >
+                    Cancel Request
+                  </button>
+                </>
+              )}
+              <Link
+                to="/account"
+                className="px-4 py-2.5 text-xs font-bold bg-[#D7F542] text-[#151515] rounded-xl"
+              >
+                View in Customer Account
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setSubmittedRecord(null);
+                  setCreatedRepairRef(null);
+                  clearRepairPhoto();
+                  setStep(0);
+                }}
+                className="ml-auto text-xs font-semibold text-[#52524E] hover:text-[#151515] cursor-pointer"
+              >
+                New Request
+              </button>
+            </div>
+          </motion.div>
+        ) : (
+          /* 5-Step Interactive Stepper */
+          <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-8 lg:p-10">
+            <div className="flex items-center justify-between gap-2 pb-7 border-b border-[#E4E0D5] overflow-x-auto">
+              {STEP_LABELS.map((label, idx) => {
+                const active = idx === step;
+                const done = idx < step;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    disabled={idx > step}
+                    onClick={() => idx < step && setStep(idx)}
+                    className={`flex items-center gap-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'text-[#151515]'
+                        : done
+                          ? 'text-[#3448F5] cursor-pointer'
+                          : 'text-[#52524E]/50 cursor-not-allowed'
+                    }`}
+                  >
+                    <span
+                      className={`w-6 h-6 rounded-full font-mono text-[11px] flex items-center justify-center ${
+                        active
+                          ? 'bg-[#D7F542] text-[#151515] font-bold'
+                          : done
+                            ? 'bg-[#3448F5] text-white'
+                            : 'bg-[#F2EFE7] text-[#52524E]'
+                      }`}
+                    >
+                      {done ? <Check className="w-3.5 h-3.5" /> : idx + 1}
+                    </span>
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <form onSubmit={handleSubmit} className="mt-8">
+              <AnimatePresence mode="wait">
+                {/* STEP 1: SERVICE */}
+                {step === 0 && (
+                  <motion.div
+                    key="step-0"
+                    initial={{ opacity: 0, x: 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -14 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-6"
+                  >
+                    <h2 className="font-display text-2xl font-bold text-[#151515]">
+                      1. Select an in-store service
+                    </h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {activeServices.map((srv) => {
+                        const selected = srv.id === serviceId;
+                        return (
+                          <button
+                            key={srv.id}
+                            type="button"
+                            onClick={() => setServiceId(srv.id)}
+                            className={`text-left p-5 rounded-xl border transition-all cursor-pointer ${
+                              selected
+                                ? 'bg-[#151515] text-[#F8F6EF] border-[#151515]'
+                                : 'bg-[#F8F6EF] text-[#151515] border-[#E4E0D5] hover:border-[#151515]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="font-display text-lg font-bold">{srv.name}</p>
+                              <span
+                                className={`font-mono text-xs tabular-nums ${
+                                  selected ? 'text-[#D7F542]' : 'text-[#52524E]'
+                                }`}
+                              >
+                                ~{srv.durationMins} min
+                              </span>
+                            </div>
+                            <p className="mt-1.5 text-xs opacity-80 leading-relaxed">
+                              {srv.summary}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {wishlistIds.length > 0 && !isRepairService && (
+                      <div className="pt-4 border-t border-[#F2EFE7]">
+                        <p className="text-xs font-bold text-[#151515] mb-2">
+                          Optional: Attach saved wishlist frames for in-store trial ({trialFrameIds.length} selected)
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {products
+                            .filter((p) => wishlistIds.includes(p.id) || trialFrameIds.includes(p.id))
+                            .map((p) => {
+                              const picked = trialFrameIds.includes(p.id);
+                              return (
+                                <button
+                                  key={p.id}
+                                  type="button"
+                                  onClick={() => toggleTrialFrame(p.id)}
+                                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer ${
+                                    picked
+                                      ? 'bg-[#3448F5] text-white border-[#3448F5]'
+                                      : 'bg-[#F8F6EF] text-[#151515] border-[#E4E0D5]'
+                                  }`}
+                                >
+                                  {p.name}
+                                </button>
+                              );
+                            })}
+                        </div>
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+
+                {/* STEP 2: STUDIO (Filtered to only stores supporting selected service) */}
+                {step === 1 && (
+                  <motion.div
+                    key="step-1"
+                    initial={{ opacity: 0, x: 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -14 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-6"
+                  >
+                    <div>
+                      <h2 className="font-display text-2xl font-bold text-[#151515]">
+                        2. Choose a studio supporting {selectedService.name}
+                      </h2>
+                      <p className="text-xs text-[#52524E] mt-1">
+                        Showing {eligibleStudios.length} Bengaluru branch{eligibleStudios.length === 1 ? '' : 'es'} equipped for this service.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                      {eligibleStudios.map((st) => {
+                        const selected = st.id === storeId;
+                        return (
+                          <button
+                            key={st.id}
+                            type="button"
+                            onClick={() => setStoreId(st.id)}
+                            className={`text-left p-6 rounded-2xl border transition-all cursor-pointer space-y-3 ${
+                              selected
+                                ? 'bg-[#151515] text-[#F8F6EF] border-[#151515]'
+                                : 'bg-[#F8F6EF] text-[#151515] border-[#E4E0D5] hover:border-[#151515]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-xs text-[#3448F5] font-semibold">
+                                {st.city.toUpperCase()} · {st.verificationStatus.toUpperCase()}
+                              </span>
+                              {selected && (
+                                <span className="text-xs font-bold text-[#D7F542]">Selected</span>
+                              )}
+                            </div>
+                            <h3 className="font-display text-xl font-bold">{st.name}</h3>
+                            <p className="text-xs opacity-80 flex items-start gap-2">
+                              <MapPin className="w-4 h-4 shrink-0 mt-0.5 text-[#FF794A]" />
+                              <span>{st.addressText}</span>
+                            </p>
+                            <p className="text-xs opacity-65">{st.hoursText}</p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </motion.div>
+                )}
+
+                {/* STEP 3: DATE & TIME */}
+                {step === 2 && (
+                  <motion.div
+                    key="step-2"
+                    initial={{ opacity: 0, x: 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -14 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-6"
+                  >
+                    <h2 className="font-display text-2xl font-bold text-[#151515]">
+                      3. Pick an upcoming date &amp; time slot
+                    </h2>
+
+                    <div>
+                      <p className="text-xs font-bold text-[#151515] mb-3">
+                        Upcoming Dates (past dates prevented)
+                      </p>
+                      <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
+                        {upcomingDates.map((d) => {
+                          const active = d.iso === dateIso;
+                          return (
+                            <button
+                              key={d.iso}
+                              type="button"
+                              onClick={() => setDateIso(d.iso)}
+                              className={`py-2.5 px-1.5 rounded-xl border text-center cursor-pointer transition-colors ${
+                                active
+                                  ? 'bg-[#3448F5] text-white border-[#3448F5]'
+                                  : 'bg-[#F8F6EF] text-[#151515] border-[#E4E0D5] hover:border-[#151515]'
+                              }`}
+                            >
+                              <p className="text-[10px] opacity-75">{d.weekday}</p>
+                              <p className="font-mono text-sm font-bold tabular-nums">{d.dayNum}</p>
+                              <p className="text-[10px] opacity-75">{d.month}</p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <p className="text-xs font-bold text-[#151515]">
+                          Time Slots for {selectedStudio.locality} · {selectedDate.label}
+                        </p>
+                        <p className="text-[11px] text-[#52524E]">
+                          Clear = Available · Grey = Unavailable / Closed
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        {DEFAULT_TIME_SLOTS.map((slot) => {
+                          const state = getSlotState(storeId, dateIso, slot);
+                          const isSelected = slot === timeSlot && state === 'available';
+                          const isBlocked = state !== 'available';
+                          return (
+                            <button
+                              key={slot}
+                              type="button"
+                              disabled={isBlocked}
+                              onClick={() => setTimeSlot(slot)}
+                              className={`py-3 px-3 rounded-xl border font-mono text-xs font-semibold tabular-nums transition-all flex flex-col items-center gap-0.5 ${
+                                isSelected
+                                  ? 'bg-[#D7F542] text-[#151515] border-[#151515] cursor-pointer'
+                                  : isBlocked
+                                    ? 'bg-[#F2EFE7] text-[#52524E]/45 border-[#E4E0D5] cursor-not-allowed line-through'
+                                    : 'bg-white text-[#151515] border-[#E4E0D5] hover:border-[#3448F5] cursor-pointer'
+                              }`}
+                            >
+                              <span>{slot}</span>
+                              <span className="font-sans text-[10px] font-normal">
+                                {isSelected
+                                  ? 'Selected'
+                                  : state === 'booked'
+                                    ? 'Unavailable'
+                                    : state === 'disabled'
+                                      ? 'Closed'
+                                      : 'Available'}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+
+                {/* STEP 4: CUSTOMER DETAILS (+ Repair Photo Upload when applicable) */}
+                {step === 3 && (
+                  <motion.div
+                    key="step-3"
+                    initial={{ opacity: 0, x: 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -14 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-5"
+                  >
+                    <h2 className="font-display text-2xl font-bold text-[#151515]">
+                      4. Enter your contact details
+                    </h2>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label htmlFor="bk-name" className="block text-xs font-bold text-[#151515] mb-1.5">
+                          Full Name *
+                        </label>
+                        <input
+                          id="bk-name"
+                          type="text"
+                          required
+                          value={customerName}
+                          onChange={(e) => setCustomerName(e.target.value)}
+                          placeholder="Ananya Sharma"
+                          className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl focus:outline-none focus:border-[#3448F5]"
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="bk-phone" className="block text-xs font-bold text-[#151515] mb-1.5">
+                          Mobile Number (10 digits) *
+                        </label>
+                        <input
+                          id="bk-phone"
+                          type="tel"
+                          required
+                          value={mobileNumber}
+                          onChange={(e) => setMobileNumber(e.target.value)}
+                          placeholder="98765 43210"
+                          className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl focus:outline-none focus:border-[#3448F5]"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label htmlFor="bk-email" className="block text-xs font-bold text-[#151515] mb-1.5">
+                          Email Address (Optional)
+                        </label>
+                        <input
+                          id="bk-email"
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="ananya@example.com"
+                          className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl focus:outline-none focus:border-[#3448F5]"
+                        />
+                      </div>
+
+                      {isRepairService && (
+                        <>
+                          <div className="sm:col-span-2">
+                            <label htmlFor="bk-frame" className="block text-xs font-bold text-[#151515] mb-1.5">
+                              Eyewear Frame Model / Brand *
+                            </label>
+                            <input
+                              id="bk-frame"
+                              type="text"
+                              required
+                              value={repairFrameModel}
+                              onChange={(e) => setRepairFrameModel(e.target.value)}
+                              placeholder="e.g. Aero 02 Titanium or Acetate Optical Frame"
+                              className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl focus:outline-none focus:border-[#3448F5]"
+                            />
+                          </div>
+
+                          <div className="sm:col-span-2 p-4 rounded-xl bg-[#F8F6EF] border border-dashed border-[#151515]/30 space-y-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <label
+                                htmlFor="bk-repair-photo"
+                                className="text-xs font-bold text-[#151515] flex items-center gap-1.5"
+                              >
+                                <Camera className="w-4 h-4 text-[#3448F5]" />
+                                Optional Repair Photo (JPG, PNG, WebP · Max 5 MB)
+                              </label>
+                              {repairPhotoFile && (
+                                <button
+                                  type="button"
+                                  onClick={clearRepairPhoto}
+                                  className="text-xs font-bold text-[#DC2626] inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                  Remove
+                                </button>
+                              )}
+                            </div>
+
+                            <input
+                              id="bk-repair-photo"
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              onChange={handleRepairPhotoChange}
+                              className="block w-full text-xs text-[#52524E] file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#151515] file:text-[#F8F6EF] cursor-pointer"
+                            />
+
+                            {repairPhotoPreview && (
+                              <div className="flex items-center gap-3 pt-1">
+                                <img
+                                  src={repairPhotoPreview}
+                                  alt="Repair issue preview"
+                                  className="w-16 h-16 rounded-lg object-cover border border-[#E4E0D5]"
+                                />
+                                <div className="text-xs">
+                                  <p className="font-bold text-[#151515]">
+                                    {repairPhotoFile?.name}
+                                  </p>
+                                  <p className="text-[#52524E]">
+                                    Held in temporary memory only — never written to localStorage.
+                                  </p>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </>
+                      )}
+
+                      <div className="sm:col-span-2">
+                        <label htmlFor="bk-notes" className="block text-xs font-bold text-[#151515] mb-1.5">
+                          Additional Notes
+                        </label>
+                        <textarea
+                          id="bk-notes"
+                          rows={3}
+                          value={notes}
+                          onChange={(e) => setNotes(e.target.value)}
+                          placeholder={
+                            isRepairService
+                              ? 'Describe the loose hinge, nose pad issue, or alignment concern...'
+                              : 'E.g. first-time prescription wearer, kids’ frame check, screen comfort questions...'
+                          }
+                          className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl focus:outline-none focus:border-[#3448F5]"
+                        />
+                      </div>
+                    </div>
+
+                    <label className="flex items-start gap-3 text-xs text-[#52524E] cursor-pointer pt-1">
+                      <input
+                        type="checkbox"
+                        checked={consent}
+                        onChange={(e) => setConsent(e.target.checked)}
+                        className="mt-0.5 accent-[#3448F5] w-4 h-4"
+                      />
+                      <span>
+                        I consent to SPEXSY using these details strictly to coordinate my studio appointment request. (In preview mode, details remain in temporary memory only and are never saved to localStorage.)
+                      </span>
+                    </label>
+                  </motion.div>
+                )}
+
+                {/* STEP 5: REVIEW & SUBMIT */}
+                {step === 4 && (
+                  <motion.div
+                    key="step-4"
+                    initial={{ opacity: 0, x: 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -14 }}
+                    transition={{ duration: 0.2 }}
+                    className="space-y-6"
+                  >
+                    <h2 className="font-display text-2xl font-bold text-[#151515]">
+                      5. Review your appointment request
+                    </h2>
+
+                    <div className="divide-y divide-[#E4E0D5] border border-[#E4E0D5] rounded-xl bg-[#F8F6EF]">
+                      {[
+                        { label: 'Service', val: selectedService.name, jump: 0 },
+                        { label: 'Studio', val: selectedStudio.name, jump: 1 },
+                        {
+                          label: 'Date & Time',
+                          val: `${selectedDate.label} at ${timeSlot}`,
+                          jump: 2,
+                        },
+                        {
+                          label: 'Customer',
+                          val: `${customerName} · ${mobileNumber}${email ? ` · ${email}` : ''}`,
+                          jump: 3,
+                        },
+                        ...(isRepairService
+                          ? [
+                              {
+                                label: 'Repair Frame & Photo',
+                                val: `${repairFrameModel}${repairPhotoFile ? ` · Photo: ${repairPhotoFile.name}` : ''}`,
+                                jump: 3,
+                              },
+                            ]
+                          : []),
+                      ].map((row) => (
+                        <div
+                          key={row.label}
+                          className="p-4 flex items-center justify-between gap-4 text-sm"
+                        >
+                          <div>
+                            <p className="text-xs text-[#52524E]">{row.label}</p>
+                            <p className="font-bold text-[#151515] mt-0.5">{row.val}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setStep(row.jump)}
+                            className="text-xs font-bold text-[#3448F5] hover:underline cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    <p className="text-xs text-[#52524E]">
+                      Submitting logs a clearly labelled <strong>Demo appointment request (Pending store confirmation)</strong> until SPEXSY connects its production scheduling backend.
+                    </p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {errorMsg && (
+                <p role="alert" className="mt-5 text-xs font-semibold text-[#DC2626]">
+                  {errorMsg}
+                </p>
+              )}
+
+              <div className="mt-8 pt-6 border-t border-[#E4E0D5] flex items-center justify-between gap-4">
+                <button
+                  type="button"
+                  disabled={step === 0 || submitting}
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setStep((s) => Math.max(0, s - 1));
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-[#151515] bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  Back
+                </button>
+
+                {step < 4 ? (
+                  <button
+                    type="button"
+                    onClick={goNext}
+                    className="inline-flex items-center gap-2 px-6 py-3 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-xl transition-colors cursor-pointer"
+                  >
+                    Continue
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="inline-flex items-center gap-2 px-7 py-3 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl transition-colors cursor-pointer disabled:opacity-60"
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Submitting Request...
+                      </>
+                    ) : (
+                      <>
+                        <Calendar className="w-4 h-4" />
+                        Submit Demo Request
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+        )}
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-[#52524E]">
+          <span className="inline-flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5" />
+            Provisional Bengaluru studio scheduling preview
+          </span>
+          <Link to="/dashboard" className="font-semibold text-[#3448F5] hover:underline">
+            Review in Store Operations Dashboard →
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

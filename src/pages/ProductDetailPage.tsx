@@ -1,0 +1,264 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Calendar,
+  Check,
+  Heart,
+  Ruler,
+  Scale,
+} from 'lucide-react';
+import { useSpexsy } from '../context/SpexsyContext';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { ResilientImage } from '../components/ResilientImage';
+import { ProductCard } from '../components/ProductCard';
+
+export function ProductDetailPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
+  const {
+    products,
+    wishlistIds,
+    toggleWishlist,
+    compareIds,
+    toggleCompare,
+    markViewed,
+    setBookingPrefill,
+  } = useSpexsy();
+
+  const product = products.find((p) => p.slug === slug);
+  const [variantIdx, setVariantIdx] = useState(0);
+
+  usePageMeta(
+    product ? product.name : 'Frame Not Found',
+    product?.description
+  );
+
+  useEffect(() => {
+    setVariantIdx(0);
+    if (product) markViewed(product.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
+
+  if (!product) {
+    return (
+      <div className="max-w-3xl mx-auto px-5 py-24 text-center">
+        <h1 className="font-display text-3xl font-bold">Frame not found</h1>
+        <p className="mt-2 text-sm text-[#52524E]">
+          This studio eyewear silhouette may have moved or been updated.
+        </p>
+        <Link
+          to="/shop"
+          className="mt-6 inline-flex items-center gap-2 px-5 py-3 text-xs font-bold bg-[#151515] text-[#F8F6EF] rounded-xl"
+        >
+          Back to Eyewear Lookbook
+        </Link>
+      </div>
+    );
+  }
+
+  const activeVariant = product.variants[variantIdx] || product.variants[0];
+  const isSaved = wishlistIds.includes(product.id);
+  const isCompared = compareIds.includes(product.id);
+  const related = products
+    .filter((p) => p.id !== product.id && p.category === product.category)
+    .slice(0, 3);
+
+  return (
+    <div className="bg-[#F8F6EF] py-10 lg:py-16">
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
+        <Link
+          to="/shop"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#52524E] hover:text-[#151515] mb-8"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back to Lookbook
+        </Link>
+
+        {/* Sticky Gallery Left + Contiguous Info & Booking Module Right */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          {/* Gallery */}
+          <div className="lg:col-span-7 lg:sticky lg:top-24 space-y-4">
+            <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-white border border-[#E4E0D5]">
+              <ResilientImage
+                src={activeVariant.image}
+                alt={`${product.name} in ${activeVariant.name}`}
+                fallbackTitle={product.name}
+                className="w-full h-full object-cover"
+              />
+            </div>
+
+            {product.variants.length > 1 && (
+              <div className="grid grid-cols-3 gap-3">
+                {product.variants.map((v, idx) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setVariantIdx(idx)}
+                    className={`aspect-[4/3] rounded-xl overflow-hidden border transition-all cursor-pointer ${
+                      idx === variantIdx
+                        ? 'border-[#151515] ring-2 ring-[#3448F5]'
+                        : 'border-[#E4E0D5] opacity-80 hover:opacity-100'
+                    }`}
+                  >
+                    <ResilientImage
+                      src={v.image}
+                      alt={v.name}
+                      fallbackTitle={v.name}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Contiguous Product Module */}
+          <div className="lg:col-span-5 bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-8 space-y-6">
+            <div>
+              <p className="font-mono text-xs text-[#3448F5] font-semibold">
+                SPEXSY STUDIO LOOKBOOK · {product.category.toUpperCase()}
+              </p>
+              <div className="mt-2 flex items-baseline justify-between gap-4">
+                <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#151515]">
+                  {product.name}
+                </h1>
+                <span className="font-mono text-xs font-semibold text-[#3448F5] bg-[#3448F5]/8 px-2.5 py-1 rounded-md tabular-nums shrink-0">
+                  In-Store Trial · {product.weightGrams}g
+                </span>
+              </div>
+              <p className="mt-1 text-sm font-medium text-[#52524E]">{product.subtitle}</p>
+              <p className="mt-3 text-sm text-[#52524E] leading-relaxed">
+                {product.description}
+              </p>
+            </div>
+
+            {/* Available Colours */}
+            <div className="pt-4 border-t border-[#F2EFE7]">
+              <p className="text-xs font-bold text-[#151515] mb-2.5">
+                Selected Finish:{' '}
+                <span className="font-normal text-[#52524E]">{activeVariant.name}</span>
+              </p>
+              <div className="flex items-center gap-3">
+                {product.variants.map((v, idx) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setVariantIdx(idx)}
+                    aria-label={v.name}
+                    className={`w-8 h-8 rounded-full transition-transform cursor-pointer ${
+                      idx === variantIdx
+                        ? 'ring-2 ring-offset-2 ring-[#151515] scale-105'
+                        : 'hover:scale-105'
+                    }`}
+                    style={{ backgroundColor: v.hex }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Frame Measurements */}
+            <div className="pt-4 border-t border-[#F2EFE7]">
+              <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[#151515] mb-3">
+                <Ruler className="w-3.5 h-3.5 text-[#3448F5]" />
+                Frame Measurements &amp; Material
+              </p>
+              <div className="grid grid-cols-3 gap-2.5 text-center">
+                {[
+                  { label: 'Lens Width', val: `${product.dimensions.lensMm} mm` },
+                  { label: 'Bridge', val: `${product.dimensions.bridgeMm} mm` },
+                  { label: 'Temple', val: `${product.dimensions.templeMm} mm` },
+                ].map((m) => (
+                  <div key={m.label} className="bg-[#F8F6EF] rounded-xl p-3 border border-[#E4E0D5]">
+                    <p className="font-mono text-sm font-bold text-[#151515] tabular-nums">
+                      {m.val}
+                    </p>
+                    <p className="text-[11px] text-[#52524E] mt-0.5">{m.label}</p>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-3 text-xs text-[#52524E]">
+                Material: <strong className="text-[#151515]">{product.material}</strong> · Approx. weight:{' '}
+                <strong className="text-[#151515] tabular-nums">{product.weightGrams}g</strong> · Fit:{' '}
+                <strong className="text-[#151515]">{product.fitSize}</strong>
+              </p>
+            </div>
+
+            {/* Lens Compatibility */}
+            <div className="pt-4 border-t border-[#F2EFE7]">
+              <p className="text-xs font-bold text-[#151515] mb-2.5">Lens Compatibility</p>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#151515]">
+                {product.lensCompatibility.map((lc) => (
+                  <li key={lc} className="flex items-center gap-2">
+                    <Check className="w-3.5 h-3.5 text-[#3448F5] shrink-0" />
+                    <span>{lc}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-xs text-[#52524E]">{product.careNote}</p>
+            </div>
+
+            {/* Primary Studio Trial CTA + Wishlist + Compare */}
+            <div className="pt-4 border-t border-[#E4E0D5] space-y-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setBookingPrefill({
+                    serviceId: 'frame-trial',
+                    trialFrameIds: [product.id],
+                  });
+                  navigate('/book');
+                }}
+                className="w-full py-3.5 px-5 text-sm font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <Calendar className="w-4 h-4" />
+                Book an In-Store Trial
+              </button>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => toggleWishlist(product.id)}
+                  className={`py-3 px-4 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-2 cursor-pointer ${
+                    isSaved
+                      ? 'bg-[#151515] text-[#D7F542] border-[#151515]'
+                      : 'bg-[#F8F6EF] text-[#151515] border-[#E4E0D5] hover:border-[#151515]'
+                  }`}
+                >
+                  <Heart className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
+                  {isSaved ? 'Saved to Wishlist' : 'Save to Wishlist'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleCompare(product.id)}
+                  className={`py-3 px-4 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-2 cursor-pointer ${
+                    isCompared
+                      ? 'bg-[#3448F5] text-white border-[#3448F5]'
+                      : 'bg-[#F8F6EF] text-[#151515] border-[#E4E0D5] hover:border-[#151515]'
+                  }`}
+                >
+                  <Scale className="w-4 h-4" />
+                  {isCompared ? 'In Comparison' : 'Compare Frame'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Related Sample Frames */}
+        {related.length > 0 && (
+          <div className="mt-20 pt-12 border-t border-[#E4E0D5]">
+            <h2 className="font-display text-2xl font-bold text-[#151515] mb-6">
+              More in {product.category}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {related.map((item) => (
+                <ProductCard key={item.id} product={item} />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

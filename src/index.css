@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Syne", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-spex-ivory: #f8f6ef;
+  --color-spex-ink: #151515;
+  --color-spex-muted: #52524e;
+  --color-spex-lime: #d7f542;
+  --color-spex-cobalt: #3448f5;
+  --color-spex-lavender: #dcd2ff;
+  --color-spex-tangerine: #ff794a;
+  --color-spex-hairline: #e4e0d5;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-spex-ink);
+    background-color: var(--color-spex-ivory);
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-stroke-ink {
+  -webkit-text-stroke: 1.5px #151515;
+  color: transparent;
+}
+
+.text-stroke-ivory {
+  -webkit-text-stroke: 1.5px #f8f6ef;
+  color: transparent;
+}
+
+/* Subtle horizontal scrollbar hiding for curated lookbook tracks */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* GPU-composited marquee track (replaces GSAP + ScrollTrigger JS loop) */
+@keyframes spexsy-marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.spexsy-marquee-track {
+  animation: spexsy-marquee-scroll 26s linear infinite;
+  will-change: transform;
+}
+
+.spexsy-marquee-paused {
+  animation-play-state: paused;
+}
+
+/* Subtle one-shot optical alignment hover micro-motion for SpexsyLogo */
+@keyframes spexsy-align-left {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  45% {
+    transform: translate3d(-1.8px, 0, 0);
+  }
+}
+
+@keyframes spexsy-align-right {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  45% {
+    transform: translate3d(1.8px, 0, 0);
+  }
+}
+
+.spexsy-logo-interactive:hover .spexsy-lens-left,
+.spexsy-logo-interactive:focus-visible .spexsy-lens-left {
+  animation: spexsy-align-left 360ms cubic-bezier(0.16, 1, 0.3, 1) 1;
+}
+
+.spexsy-logo-interactive:hover .spexsy-lens-right,
+.spexsy-logo-interactive:focus-visible .spexsy-lens-right {
+  animation: spexsy-align-right 360ms cubic-bezier(0.16, 1, 0.3, 1) 1;
+}
+
+/* Subtle reflective hover sheen sweep for SPEXSY Digital Membership Card */
+.spexsy-membership-card::after {
+  content: "";
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgba(215, 245, 66, 0.08) 47%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(215, 245, 66, 0.06) 53%,
+    transparent 62%
+  );
+  transform: translate3d(-65%, 0, 0);
+  transition: transform 760ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.spexsy-membership-card:hover::after {
+  transform: translate3d(65%, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

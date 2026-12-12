@@ -1,0 +1,250 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Calendar, Heart, Scale, Trash2 } from 'lucide-react';
+import { useSpexsy } from '../context/SpexsyContext';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { ProductCard } from '../components/ProductCard';
+import { ResilientImage } from '../components/ResilientImage';
+import { SpexsyLogo } from '../components/SpexsyLogo';
+
+export function WishlistPage() {
+  usePageMeta(
+    'Saved Frames, Compare & Store Trial',
+    'Review your saved SPEXSY frames, compare up to three silhouettes side by side, and book an in-store trial.'
+  );
+
+  const {
+    products,
+    wishlistIds,
+    compareIds,
+    toggleCompare,
+    clearCompare,
+    recentlyViewedIds,
+    setBookingPrefill,
+  } = useSpexsy();
+  const navigate = useNavigate();
+
+  const savedProducts = products.filter((p) => wishlistIds.includes(p.id));
+  const comparedProducts = products.filter((p) => compareIds.includes(p.id));
+  const recentProducts = recentlyViewedIds
+    .map((id) => products.find((p) => p.id === id))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p));
+
+  const [selectedForTrial, setSelectedForTrial] = useState<string[]>(wishlistIds);
+
+  const toggleSelectTrial = (id: string) => {
+    setSelectedForTrial((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const handleBookTrial = () => {
+    const chosen = selectedForTrial.filter((id) => wishlistIds.includes(id));
+    setBookingPrefill({
+      serviceId: 'frame-trial',
+      trialFrameIds: chosen.length > 0 ? chosen : wishlistIds.slice(0, 3),
+    });
+    navigate('/book');
+  };
+
+  return (
+    <div className="bg-[#F8F6EF] min-h-screen py-12 lg:py-16">
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 space-y-16">
+        {/* Saved Wishlist Section */}
+        <section>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[#E4E0D5]">
+            <div>
+              <p className="font-mono text-xs text-[#3448F5] font-semibold">
+                SAVED LOCALLY · NO ACCOUNT NEEDED
+              </p>
+              <h1 className="mt-2 font-display text-[clamp(2.1rem,4vw,3.4rem)] font-bold tracking-tight text-[#151515]">
+                Your Saved Frames ({savedProducts.length})
+              </h1>
+              <p className="mt-2 text-sm text-[#52524E]">
+                Shortlist your favourite SPEXSY silhouettes online and carry them straight into a Bengaluru studio frame trial.
+              </p>
+            </div>
+
+            {savedProducts.length > 0 && (
+              <button
+                type="button"
+                onClick={handleBookTrial}
+                className="inline-flex items-center gap-2 px-6 py-3.5 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl cursor-pointer whitespace-nowrap"
+              >
+                <Calendar className="w-4 h-4" />
+                Book In-Store Trial for Saved Frames
+              </button>
+            )}
+          </div>
+
+          {savedProducts.length === 0 ? (
+            <div className="mt-8 bg-white border border-[#E4E0D5] rounded-2xl p-12 text-center">
+              <div className="flex items-center justify-center gap-2 mb-3">
+                <SpexsyLogo variant="icon" theme="light" size="md" className="opacity-25" />
+                <Heart className="w-5 h-5 text-[#52524E]/60" />
+              </div>
+              <p className="font-display text-xl font-bold text-[#151515]">
+                No frames saved yet
+              </p>
+              <p className="mt-1 text-sm text-[#52524E]">
+                Tap the heart on any frame or finish our Frame Finder quiz to build your trial shortlist.
+              </p>
+              <Link
+                to="/shop"
+                className="mt-5 inline-block px-5 py-2.5 text-xs font-bold bg-[#151515] text-[#F8F6EF] rounded-xl"
+              >
+                Explore Eyewear
+              </Link>
+            </div>
+          ) : (
+            <div className="mt-8 space-y-6">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#52524E]">
+                <span className="font-semibold text-[#151515]">Select for studio trial:</span>
+                {savedProducts.map((p) => {
+                  const active = selectedForTrial.includes(p.id);
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => toggleSelectTrial(p.id)}
+                      className={`px-3 py-1.5 rounded-lg border font-semibold cursor-pointer ${
+                        active
+                          ? 'bg-[#151515] text-[#D7F542] border-[#151515]'
+                          : 'bg-white border-[#E4E0D5] text-[#151515]'
+                      }`}
+                    >
+                      {p.name}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {savedProducts.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Side-by-Side Comparison Matrix */}
+        <section id="compare" className="pt-10 border-t border-[#E4E0D5]">
+          <div className="flex items-center justify-between gap-4 mb-6">
+            <div className="flex items-center gap-2.5">
+              <Scale className="w-5 h-5 text-[#3448F5]" />
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#151515]">
+                Frame Comparison ({comparedProducts.length}/3)
+              </h2>
+            </div>
+            {comparedProducts.length > 0 && (
+              <button
+                type="button"
+                onClick={clearCompare}
+                className="text-xs font-semibold text-[#52524E] hover:text-[#DC2626] cursor-pointer"
+              >
+                Clear Comparison
+              </button>
+            )}
+          </div>
+
+          {comparedProducts.length === 0 ? (
+            <div className="bg-white border border-[#E4E0D5] rounded-2xl p-8 text-sm text-[#52524E]">
+              Tap <strong>Compare</strong> on up to three frames anywhere in the lookbook to inspect their dimensions, materials, and lens compatibility side by side.
+            </div>
+          ) : (
+            <div className="overflow-x-auto bg-white border border-[#E4E0D5] rounded-2xl">
+              <table className="w-full text-left border-collapse min-w-[640px]">
+                <thead>
+                  <tr className="border-b border-[#E4E0D5]">
+                    <th className="p-4 text-xs font-semibold text-[#52524E] w-44">Specification</th>
+                    {comparedProducts.map((p) => (
+                      <th key={p.id} className="p-4 align-top">
+                        <div className="aspect-[16/10] w-44 rounded-lg overflow-hidden bg-[#F2EFE7] mb-3">
+                          <ResilientImage
+                            src={p.variants[0].image}
+                            alt={p.name}
+                            fallbackTitle={p.name}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <Link
+                            to={`/product/${p.slug}`}
+                            className="font-display text-base font-bold text-[#151515] hover:text-[#3448F5]"
+                          >
+                            {p.name}
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => toggleCompare(p.id)}
+                            aria-label={`Remove ${p.name}`}
+                            className="text-[#52524E] hover:text-[#DC2626] cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F2EFE7] text-xs">
+                  <tr>
+                    <td className="p-4 font-semibold text-[#52524E]">Studio Trial</td>
+                    {comparedProducts.map((p) => (
+                      <td key={p.id} className="p-4 font-mono text-[11px] font-semibold text-[#3448F5]">
+                        Kengeri &amp; Mallathalli
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="p-4 font-semibold text-[#52524E]">Shape &amp; Fit</td>
+                    {comparedProducts.map((p) => (
+                      <td key={p.id} className="p-4">
+                        {p.shape} · {p.fitSize}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="p-4 font-semibold text-[#52524E]">Material</td>
+                    {comparedProducts.map((p) => (
+                      <td key={p.id} className="p-4">{p.material}</td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="p-4 font-semibold text-[#52524E]">Measurements</td>
+                    {comparedProducts.map((p) => (
+                      <td key={p.id} className="p-4 font-mono tabular-nums">
+                        {p.dimensions.lensMm}-{p.dimensions.bridgeMm}-{p.dimensions.templeMm}mm · {p.weightGrams}g
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="p-4 font-semibold text-[#52524E]">Lens Options</td>
+                    {comparedProducts.map((p) => (
+                      <td key={p.id} className="p-4">{p.lensCompatibility.join(', ')}</td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* Recently Viewed */}
+        {recentProducts.length > 0 && (
+          <section className="pt-10 border-t border-[#E4E0D5]">
+            <h2 className="font-display text-2xl font-bold text-[#151515] mb-6">
+              Recently Viewed Frames
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {recentProducts.slice(0, 3).map((product) => (
+                <ProductCard key={product.id} product={product} compact />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,6 @@
+{
+  "name": "SPEXSY — Modern Eyewear & Vision Studio",
+  "description": "Colorful sculptural eyewear, interactive optical lab widgets, and online or in-studio eye checkup bookings by SPEXSY.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
