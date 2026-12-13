@@ -25,6 +25,7 @@ import { MagneticButton } from '../components/MagneticButton';
 import { ResilientImage } from '../components/ResilientImage';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 import { StudioVideoPlayer } from '../components/StudioVideoPlayer';
+import { FindYourShape } from '../components/FindYourShape';
 
 const DepthCarousel = lazy(() =>
   import('../components/DepthCarousel').then((mod) => ({
@@ -240,6 +241,9 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* 4B. FIND YOUR SHAPE — INTERACTIVE EDITORIAL LOOKBOOK */}
+      <FindYourShape />
 
       {/* 5. FIND YOUR FRAME INTERACTIVE EXPERIENCE (Soft Lavender) */}
       <section className="py-20 lg:py-28 bg-[#DCD2FF]">

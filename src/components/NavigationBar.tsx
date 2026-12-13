@@ -47,6 +47,17 @@ export function NavigationBar() {
     navigate('/book');
   };
 
+  const handleFindShapeClick = () => {
+    setOpenMenu(null);
+    setMobileOpen(false);
+    if (location.pathname === '/') {
+      const target = document.getElementById('find-your-shape');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  };
+
   return (
     <header
       className={`sticky top-0 z-40 border-b border-[#E4E0D5] ${
@@ -202,6 +213,15 @@ export function NavigationBar() {
                       <li>
                         <Link to="/lens-finder" className="hover:text-[#3448F5]">
                           What’s My Lens? Matcher
+                        </Link>
+                      </li>
+                      <li>
+                        <Link
+                          to="/#find-your-shape"
+                          onClick={handleFindShapeClick}
+                          className="hover:text-[#3448F5]"
+                        >
+                          Find Your Shape
                         </Link>
                       </li>
                       <li>
@@ -383,6 +403,13 @@ export function NavigationBar() {
             <div className="space-y-2">
               <p className="font-mono text-[11px] font-bold text-[#3448F5]">DISCOVER</p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-semibold text-[#151515]">
+                <Link
+                  to="/#find-your-shape"
+                  onClick={handleFindShapeClick}
+                  className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]"
+                >
+                  Find Your Shape
+                </Link>
                 <Link to="/shop" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Eyewear Lookbook</Link>
                 <Link to="/frame-finder" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Find Your Frame</Link>
                 <Link to="/stores" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Store Locator</Link>

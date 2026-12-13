@@ -16,6 +16,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { AppointmentRequest, ServiceId } from '../types/spexsy';
 import { DEFAULT_TIME_SLOTS, getUpcomingDates } from '../data/storesData';
+import { FRAME_SHAPES } from '../data/frameShapesData';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
 import { repairAdapter } from '../services/spexsyPlatformAdapter';
@@ -49,6 +50,14 @@ export function BookAppointmentPage() {
   const upcomingDates = useMemo(() => getUpcomingDates(10), []);
 
   const queryService = searchParams.get('service') as ServiceId | null;
+  const queryShapeSlug = searchParams.get('shape');
+  const resolvedQueryShape = queryShapeSlug
+    ? FRAME_SHAPES.find((s) => s.slug === queryShapeSlug.toLowerCase())?.name ||
+      queryShapeSlug
+    : undefined;
+  const initialPreferredShape =
+    resolvedQueryShape || bookingPrefill.preferredShape || '';
+
   const initialService: ServiceId =
     (queryService && activeServices.some((s) => s.id === queryService)
       ? queryService
@@ -66,11 +75,17 @@ export function BookAppointmentPage() {
   const [trialFrameIds, setTrialFrameIds] = useState<string[]>(
     bookingPrefill.trialFrameIds || []
   );
+  const [preferredShape, setPreferredShape] = useState<string>(initialPreferredShape);
 
   const [customerName, setCustomerName] = useState('');
   const [mobileNumber, setMobileNumber] = useState('');
   const [email, setEmail] = useState('');
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState(
+    bookingPrefill.notes ||
+      (initialPreferredShape
+        ? `Interested in trying ${initialPreferredShape} eyewear silhouettes in-store.`
+        : '')
+  );
   const [repairFrameModel, setRepairFrameModel] = useState('');
   const [repairPhotoFile, setRepairPhotoFile] = useState<File | null>(null);
   const [repairPhotoPreview, setRepairPhotoPreview] = useState<string | null>(null);
@@ -93,9 +108,19 @@ export function BookAppointmentPage() {
     if (bookingPrefill.trialFrameIds && bookingPrefill.trialFrameIds.length > 0) {
       setTrialFrameIds(bookingPrefill.trialFrameIds);
     }
+    const nextShape = resolvedQueryShape || bookingPrefill.preferredShape;
+    if (nextShape) {
+      setPreferredShape(nextShape);
+      setNotes((prev) =>
+        prev.trim()
+          ? prev
+          : bookingPrefill.notes ||
+            `Interested in trying ${nextShape} eyewear silhouettes in-store.`
+      );
+    }
     return () => setBookingPrefill({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queryService]);
+  }, [queryService, queryShapeSlug]);
 
   // Clean up object URL on unmount or change
   useEffect(() => {
@@ -231,6 +256,7 @@ export function BookAppointmentPage() {
       mobileNumber: mobileNumber.trim(),
       email: email.trim() || undefined,
       notes: [
+        preferredShape ? `Preferred Frame Shape: ${preferredShape}` : '',
         notes.trim(),
         repairPhotoFile ? `Repair photo attached (in-memory): ${repairPhotoFile.name}` : '',
       ]
@@ -528,6 +554,26 @@ export function BookAppointmentPage() {
                         );
                       })}
                     </div>
+
+                    {preferredShape && !isRepairService && (
+                      <div className="p-4 rounded-xl bg-[#EEF1FF] border border-[#3448F5]/25 flex flex-wrap items-center justify-between gap-3 text-xs text-[#151515]">
+                        <div>
+                          <span className="font-mono text-[11px] font-bold text-[#3448F5]">
+                            FRAME SHAPE PREFERENCE ATTACHED
+                          </span>
+                          <p className="mt-0.5 text-sm font-bold text-[#151515]">
+                            {preferredShape} silhouettes — noted for your studio trial
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setPreferredShape('')}
+                          className="text-xs font-semibold text-[#52524E] hover:text-[#151515] cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    )}
 
                     {wishlistIds.length > 0 && !isRepairService && (
                       <div className="pt-4 border-t border-[#F2EFE7]">
@@ -887,6 +933,15 @@ export function BookAppointmentPage() {
                           val: `${customerName} · ${mobileNumber}${email ? ` · ${email}` : ''}`,
                           jump: 3,
                         },
+                        ...(preferredShape && !isRepairService
+                          ? [
+                              {
+                                label: 'Preferred Frame Shape',
+                                val: `${preferredShape} silhouettes`,
+                                jump: 0,
+                              },
+                            ]
+                          : []),
                         ...(isRepairService
                           ? [
                               {

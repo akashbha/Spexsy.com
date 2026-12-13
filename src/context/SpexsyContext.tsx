@@ -35,6 +35,8 @@ interface BookingPrefill {
   serviceId?: ServiceId;
   storeId?: string;
   trialFrameIds?: string[];
+  preferredShape?: string;
+  notes?: string;
 }
 
 interface SpexsyContextValue {
