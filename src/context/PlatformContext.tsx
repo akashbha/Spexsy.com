@@ -10,32 +10,121 @@ import {
   CareActivityLog,
   CareTaskItem,
   ChallengeTask,
+  CoinRedemptionRequest,
+  CoinWalletState,
+  ContactLensFulfilmentStatus,
+  ContactLensRequest,
   CustomerMembership,
   EyeCareReminder,
+  FrameRequest,
+  FrameRequestStatus,
   PrescriptionSubmission,
   ReferralEntry,
   ReferralStatus,
   RepairStage,
+  RewardConfig,
   StaffAuditEntry,
   StaffSession,
   TrackedRepair,
   VisitFeedback,
+  WelcomeVoucher,
 } from '../types/platform';
 import {
   createInitialAuditLog,
   createInitialCareLogs,
   createInitialCareTasks,
   createInitialChallengeTasks,
+  createInitialCoinWallet,
+  createInitialContactLensRequests,
   createInitialFeedback,
+  createInitialFrameRequests,
   createInitialMembership,
   createInitialPrescriptions,
   createInitialReferrals,
   createInitialReminders,
+  createInitialRewardConfig,
   createInitialTrackedRepairs,
+  createInitialWelcomeVoucher,
 } from '../data/platformData';
+import {
+  coinWalletAdapter,
+  getIstDateKey,
+  getOffsetIstDateKey,
+  voucherAdapter,
+} from '../services/spexsyPlatformAdapter';
 import { useSpexsy } from './SpexsyContext';
 
 interface PlatformContextValue {
+  // Configurable Reward Policy (Staff-editable in Preview)
+  rewardConfig: RewardConfig;
+  staffUpdateRewardConfig: (patch: Partial<RewardConfig>) => void;
+
+  // ₹500 Welcome Voucher (Issued once on first eligible registration; Staff-redeemed only)
+  welcomeVoucher: WelcomeVoucher | null;
+  allIssuedVouchers: WelcomeVoucher[];
+  newlyIssuedVoucherModal: WelcomeVoucher | null;
+  dismissWelcomeVoucherModal: () => void;
+  issueOneTimeWelcomeVoucher: (customerId: string) => WelcomeVoucher | null;
+  staffRedeemWelcomeVoucher: (
+    voucherIdOrCode: string,
+    storeId: string,
+    storeName: string
+  ) => { ok: boolean; message: string };
+
+  // SPEXSY Coins Wallet, Daily Check-In & In-Store Coin Redemption
+  coinWallet: CoinWalletState;
+  hasCheckedInTodayIst: boolean;
+  pendingHeldCoins: number;
+  availableRedeemableCoins: number;
+  claimDailyCoin: () => { ok: boolean; message: string; coinsAwarded: number };
+  requestCoinRedemption: (
+    coinsRequested: number,
+    storeId: string,
+    storeName: string
+  ) => { ok: boolean; message: string; request?: CoinRedemptionRequest };
+  cancelCoinRedemption: (requestId: string) => void;
+  staffApproveCoinRedemption: (requestId: string, staffNote?: string) => void;
+  staffRejectCoinRedemption: (requestId: string, staffNote?: string) => void;
+  staffAdjustCoins: (delta: number, reason: string, storeName: string) => void;
+
+  // Eyewear Frame Requests
+  frameRequests: FrameRequest[];
+  submitFrameRequest: (
+    payload: Omit<
+      FrameRequest,
+      'id' | 'referenceCode' | 'customerId' | 'status' | 'createdAt' | 'timeline' | 'isDemoRecord'
+    >
+  ) => FrameRequest;
+  cancelFrameRequest: (id: string) => void;
+  staffUpdateFrameRequest: (
+    id: string,
+    status: FrameRequestStatus,
+    staffNote: string
+  ) => void;
+
+  // Contact Lens Requests & 3 km Local Delivery / Store Pickup
+  contactLensRequests: ContactLensRequest[];
+  submitContactLensRequest: (
+    payload: Omit<
+      ContactLensRequest,
+      | 'id'
+      | 'referenceCode'
+      | 'customerId'
+      | 'prescriptionVerified'
+      | 'status'
+      | 'createdAt'
+      | 'timeline'
+      | 'isDemoRecord'
+    >
+  ) => ContactLensRequest;
+  cancelContactLensRequest: (id: string) => void;
+  staffUpdateContactLensRequest: (
+    id: string,
+    status: ContactLensFulfilmentStatus,
+    staffNote: string,
+    prescriptionVerified?: boolean
+  ) => void;
+
   // Feature 06 — Prescriptions (In-Memory Only)
   prescriptions: PrescriptionSubmission[];
   addPrescriptionSubmission: (
@@ -49,9 +138,12 @@ interface PlatformContextValue {
   staffVerifyPurchase: (storeId: string, storeName: string, summary: string) => void;
   staffRedeemReward: (rewardId: string, storeName: string) => void;
 
-  // Feature 09 — Refer a Friend (Unlocked strictly after verified purchase)
+  // Feature 09 — Refer a Friend (Unlocked strictly after verified purchase; anti-abuse checks)
   referrals: ReferralEntry[];
-  addReferralInvite: (friendName: string, friendContactMasked: string) => void;
+  addReferralInvite: (
+    friendName: string,
+    friendContactMasked: string
+  ) => { ok: boolean; message: string };
   staffUpdateReferralStatus: (id: string, status: ReferralStatus, storeName?: string) => void;
 
   // Feature 11 — Frame Care Tracker
@@ -119,12 +211,39 @@ function nowLabel(): string {
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'Asia/Kolkata',
   });
 }
 
 export function PlatformProvider({ children }: { children: ReactNode }) {
   const { showToast, customer } = useSpexsy();
 
+  // Configurable reward rules
+  const [rewardConfig, setRewardConfig] = useState<RewardConfig>(() =>
+    createInitialRewardConfig()
+  );
+
+  // Welcome vouchers (1 per unique customerId — strictly enforced)
+  const [allIssuedVouchers, setAllIssuedVouchers] = useState<WelcomeVoucher[]>(() => [
+    createInitialWelcomeVoucher(),
+  ]);
+  const [newlyIssuedVoucherModal, setNewlyIssuedVoucherModal] =
+    useState<WelcomeVoucher | null>(null);
+
+  // SPEXSY Coins Wallet
+  const [coinWallet, setCoinWallet] = useState<CoinWalletState>(() =>
+    createInitialCoinWallet()
+  );
+
+  // Frame Requests & Contact Lens Requests
+  const [frameRequests, setFrameRequests] = useState<FrameRequest[]>(() =>
+    createInitialFrameRequests()
+  );
+  const [contactLensRequests, setContactLensRequests] = useState<ContactLensRequest[]>(() =>
+    createInitialContactLensRequests()
+  );
+
+  // Preserved Existing Platform State
   const [prescriptions, setPrescriptions] = useState<PrescriptionSubmission[]>(() =>
     createInitialPrescriptions()
   );
@@ -183,6 +302,692 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       ]);
     },
     [staffSession.role, staffSession.signedIn, staffSession.staffName]
+  );
+
+  // Active customer's welcome voucher
+  const welcomeVoucher = useMemo(
+    () =>
+      allIssuedVouchers.find((v) => v.customerId === customer.customerId) ??
+      allIssuedVouchers[0] ??
+      null,
+    [allIssuedVouchers, customer.customerId]
+  );
+
+  const dismissWelcomeVoucherModal = useCallback(() => {
+    setNewlyIssuedVoucherModal(null);
+  }, []);
+
+  const issueOneTimeWelcomeVoucher = useCallback(
+    (customerId: string): WelcomeVoucher | null => {
+      const existing = allIssuedVouchers.find((v) => v.customerId === customerId);
+      if (existing) {
+        return null; // Strictly never re-issue for returning accounts
+      }
+      const created = voucherAdapter.createOneTimeWelcomeVoucher(
+        customerId,
+        rewardConfig
+      );
+      setAllIssuedVouchers((prev) => [created, ...prev]);
+      setNewlyIssuedVoucherModal(created);
+      return created;
+    },
+    [allIssuedVouchers, rewardConfig]
+  );
+
+  const staffRedeemWelcomeVoucher = useCallback(
+    (
+      voucherIdOrCode: string,
+      storeId: string,
+      storeName: string
+    ): { ok: boolean; message: string } => {
+      if (!staffSession.signedIn) {
+        const message = 'Authorised staff login required to redeem welcome vouchers.';
+        showToast(message);
+        return { ok: false, message };
+      }
+      const needle = voucherIdOrCode.trim().toUpperCase();
+      const target = allIssuedVouchers.find(
+        (v) =>
+          v.id === voucherIdOrCode ||
+          v.voucherCode.toUpperCase() === needle ||
+          v.qrOpaqueToken.toUpperCase() === needle
+      );
+      if (!target) {
+        return { ok: false, message: `No welcome voucher matched "${voucherIdOrCode}".` };
+      }
+      if (target.status === 'Redeemed') {
+        return {
+          ok: false,
+          message: `Voucher ${target.voucherCode} was already redeemed (${target.redeemedAt || 'previously'}). Duplicate redemption blocked.`,
+        };
+      }
+      if (target.status === 'Expired') {
+        return {
+          ok: false,
+          message: `Voucher ${target.voucherCode} has expired and cannot be redeemed.`,
+        };
+      }
+
+      const actor = `${staffSession.staffName} (${staffSession.role})`;
+      const ts = nowLabel();
+      setAllIssuedVouchers((prev) =>
+        prev.map((v) =>
+          v.id === target.id
+            ? {
+                ...v,
+                status: 'Redeemed',
+                redeemedAt: ts,
+                redeemedStoreId: storeId,
+                redeemedStoreName: storeName,
+                verifiedByStaff: actor,
+              }
+            : v
+        )
+      );
+      appendAudit(
+        `Verified & redeemed ₹${target.amountInr} Welcome Voucher`,
+        target.voucherCode,
+        storeName
+      );
+      const okMsg = `₹${target.amountInr} Welcome Voucher ${target.voucherCode} redeemed at ${storeName}.`;
+      showToast(okMsg);
+      return { ok: true, message: okMsg };
+    },
+    [
+      allIssuedVouchers,
+      appendAudit,
+      showToast,
+      staffSession.role,
+      staffSession.signedIn,
+      staffSession.staffName,
+    ]
+  );
+
+  const staffUpdateRewardConfig = useCallback(
+    (patch: Partial<RewardConfig>) => {
+      if (!staffSession.signedIn) {
+        showToast('Staff authentication required to edit reward configuration.');
+        return;
+      }
+      setRewardConfig((prev) => ({ ...prev, ...patch }));
+      appendAudit(
+        'Updated loyalty & reward configuration rules',
+        'REWARD-CONFIG',
+        'Kengeri & Mallathalli'
+      );
+      showToast('Loyalty configuration updated (Demo preview)');
+    },
+    [appendAudit, showToast, staffSession.signedIn]
+  );
+
+  // SPEXSY Coins & Daily Check-In (Asia/Kolkata atomic uniqueness)
+  const todayIst = getIstDateKey();
+  const hasCheckedInTodayIst = useMemo(
+    () =>
+      coinWallet.lastCheckInDateIst === todayIst ||
+      coinWallet.checkInHistory.some((c) => c.dateIst === todayIst),
+    [coinWallet.checkInHistory, coinWallet.lastCheckInDateIst, todayIst]
+  );
+
+  const pendingHeldCoins = useMemo(
+    () =>
+      coinWallet.redemptionRequests
+        .filter((r) => r.status === 'Pending Store Verification')
+        .reduce((sum, r) => sum + r.coinsRequested, 0),
+    [coinWallet.redemptionRequests]
+  );
+
+  const availableRedeemableCoins = Math.max(0, coinWallet.balance - pendingHeldCoins);
+
+  const claimDailyCoin = useCallback((): {
+    ok: boolean;
+    message: string;
+    coinsAwarded: number;
+  } => {
+    if (!customer.signedIn) {
+      const msg = 'Please sign in to your SPEXSY account to claim your daily coin.';
+      showToast(msg);
+      return { ok: false, message: msg, coinsAwarded: 0 };
+    }
+    const todayKey = getIstDateKey();
+    if (
+      coinWallet.lastCheckInDateIst === todayKey ||
+      coinWallet.checkInHistory.some((entry) => entry.dateIst === todayKey)
+    ) {
+      const msg = 'Already checked in today (IST). Come back tomorrow to keep your streak going.';
+      showToast(msg);
+      return { ok: false, message: msg, coinsAwarded: 0 };
+    }
+
+    const coinsAwarded = Math.max(1, rewardConfig.dailyCheckInCoins);
+    const yesterdayKey = getOffsetIstDateKey(1);
+    const continuesStreak = coinWallet.lastCheckInDateIst === yesterdayKey;
+    const nextStreak = continuesStreak ? coinWallet.currentStreak + 1 : 1;
+    const nextBalance = coinWallet.balance + coinsAwarded;
+    const timestamp = nowLabel();
+
+    setCoinWallet((prev) => {
+      // Double-check inside atomic updater to prevent rapid double-clicks
+      if (
+        prev.lastCheckInDateIst === todayKey ||
+        prev.checkInHistory.some((entry) => entry.dateIst === todayKey)
+      ) {
+        return prev;
+      }
+      const updatedBalance = prev.balance + coinsAwarded;
+      const updatedStreak =
+        prev.lastCheckInDateIst === yesterdayKey ? prev.currentStreak + 1 : 1;
+      return {
+        ...prev,
+        balance: updatedBalance,
+        totalEarned: prev.totalEarned + coinsAwarded,
+        currentStreak: updatedStreak,
+        longestStreak: Math.max(prev.longestStreak, updatedStreak),
+        lastCheckInDateIst: todayKey,
+        checkInHistory: [
+          {
+            dateIst: todayKey,
+            coinsAwarded,
+            claimedAtLabel: timestamp,
+          },
+          ...prev.checkInHistory,
+        ],
+        transactions: [
+          {
+            id: `ctx-${Date.now()}`,
+            type: 'Daily Check-In',
+            coinsDelta: coinsAwarded,
+            balanceAfter: updatedBalance,
+            referenceCode: `CHK-${todayKey}`,
+            description: `Daily check-in reward (${todayKey} IST · Day ${updatedStreak} streak)`,
+            timestamp,
+            isDemoRecord: true,
+          },
+          ...prev.transactions,
+        ],
+      };
+    });
+
+    const msg =
+      coinsAwarded === 1
+        ? `You earned 1 SPEXSY Coin today! (Balance: ${nextBalance} · ${nextStreak}-day streak)`
+        : `You earned ${coinsAwarded} SPEXSY Coins today! (Balance: ${nextBalance})`;
+    showToast(msg);
+    return { ok: true, message: msg, coinsAwarded };
+  }, [
+    coinWallet.balance,
+    coinWallet.checkInHistory,
+    coinWallet.currentStreak,
+    coinWallet.lastCheckInDateIst,
+    customer.signedIn,
+    rewardConfig.dailyCheckInCoins,
+    showToast,
+  ]);
+
+  const requestCoinRedemption = useCallback(
+    (
+      coinsRequested: number,
+      storeId: string,
+      storeName: string
+    ): { ok: boolean; message: string; request?: CoinRedemptionRequest } => {
+      if (!customer.signedIn) {
+        return { ok: false, message: 'Sign in required to create a coin redemption request.' };
+      }
+      const qty = Math.floor(coinsRequested);
+      if (!Number.isFinite(qty) || qty < rewardConfig.minCoinsToRedeem) {
+        return {
+          ok: false,
+          message: `Minimum ${rewardConfig.minCoinsToRedeem} SPEXSY Coin required for redemption.`,
+        };
+      }
+      if (qty > availableRedeemableCoins) {
+        return {
+          ok: false,
+          message: `Insufficient available balance. You have ${availableRedeemableCoins} coin(s) available (${pendingHeldCoins} held in pending requests).`,
+        };
+      }
+
+      const { referenceCode, qrOpaqueToken } = coinWalletAdapter.createRedemptionTokens();
+      const request: CoinRedemptionRequest = {
+        id: `cred-${Date.now()}`,
+        customerId: customer.customerId,
+        customerName: customer.name,
+        referenceCode,
+        qrOpaqueToken,
+        coinsRequested: qty,
+        equivalentInr: qty * rewardConfig.coinInrValue,
+        storeId,
+        storeName,
+        status: 'Pending Store Verification',
+        createdAt: nowLabel(),
+        isDemoRecord: true,
+      };
+
+      setCoinWallet((prev) => ({
+        ...prev,
+        redemptionRequests: [request, ...prev.redemptionRequests],
+      }));
+      showToast(
+        `Redemption code ${referenceCode} generated — present at ${storeName} for staff approval`
+      );
+      return {
+        ok: true,
+        message: `Present ${referenceCode} at ${storeName}. Coins are deducted only when staff approves in store.`,
+        request,
+      };
+    },
+    [
+      availableRedeemableCoins,
+      customer.customerId,
+      customer.name,
+      customer.signedIn,
+      pendingHeldCoins,
+      rewardConfig.coinInrValue,
+      rewardConfig.minCoinsToRedeem,
+      showToast,
+    ]
+  );
+
+  const cancelCoinRedemption = useCallback(
+    (requestId: string) => {
+      setCoinWallet((prev) => ({
+        ...prev,
+        redemptionRequests: prev.redemptionRequests.map((r) =>
+          r.id === requestId && r.status === 'Pending Store Verification'
+            ? { ...r, status: 'Cancelled', resolvedAt: nowLabel() }
+            : r
+        ),
+      }));
+      showToast('Pending coin redemption request cancelled');
+    },
+    [showToast]
+  );
+
+  const staffApproveCoinRedemption = useCallback(
+    (requestId: string, staffNote?: string) => {
+      if (!staffSession.signedIn) {
+        showToast('Staff authentication required to approve coin redemptions.');
+        return;
+      }
+      const actor = `${staffSession.staffName} (${staffSession.role})`;
+      const ts = nowLabel();
+      let approvedRef: { ref: string; coins: number; store: string } | null = null;
+
+      setCoinWallet((prev) => {
+        const req = prev.redemptionRequests.find((r) => r.id === requestId);
+        if (!req || req.status !== 'Pending Store Verification') return prev;
+        if (req.coinsRequested > prev.balance) return prev;
+        const nextBalance = prev.balance - req.coinsRequested;
+        approvedRef = {
+          ref: req.referenceCode,
+          coins: req.coinsRequested,
+          store: req.storeName,
+        };
+        return {
+          ...prev,
+          balance: nextBalance,
+          totalRedeemed: prev.totalRedeemed + req.coinsRequested,
+          redemptionRequests: prev.redemptionRequests.map((r) =>
+            r.id === requestId
+              ? {
+                  ...r,
+                  status: 'Approved & Redeemed',
+                  resolvedAt: ts,
+                  verifiedByStaff: actor,
+                  staffNote:
+                    staffNote?.trim() || 'Verified and applied in store (Demo).',
+                }
+              : r
+          ),
+          transactions: [
+            {
+              id: `ctx-${Date.now()}`,
+              type: 'In-Store Redemption',
+              coinsDelta: -req.coinsRequested,
+              balanceAfter: nextBalance,
+              referenceCode: req.referenceCode,
+              description: `Redeemed ${req.coinsRequested} SPEXSY Coins (₹${req.equivalentInr}) at ${req.storeName}`,
+              timestamp: ts,
+              storeName: req.storeName,
+              actedByStaff: actor,
+              isDemoRecord: true,
+            },
+            ...prev.transactions,
+          ],
+        };
+      });
+
+      if (approvedRef) {
+        const approved: { ref: string; coins: number; store: string } = approvedRef;
+        appendAudit(
+          `Approved & deducted ${approved.coins} SPEXSY Coins`,
+          approved.ref,
+          approved.store
+        );
+        showToast(`Approved coin redemption ${approved.ref}`);
+      }
+    },
+    [
+      appendAudit,
+      showToast,
+      staffSession.role,
+      staffSession.signedIn,
+      staffSession.staffName,
+    ]
+  );
+
+  const staffRejectCoinRedemption = useCallback(
+    (requestId: string, staffNote?: string) => {
+      if (!staffSession.signedIn) return;
+      const actor = `${staffSession.staffName} (${staffSession.role})`;
+      const ts = nowLabel();
+      const target = coinWallet.redemptionRequests.find((r) => r.id === requestId);
+      setCoinWallet((prev) => ({
+        ...prev,
+        redemptionRequests: prev.redemptionRequests.map((r) =>
+          r.id === requestId && r.status === 'Pending Store Verification'
+            ? {
+                ...r,
+                status: 'Rejected',
+                resolvedAt: ts,
+                verifiedByStaff: actor,
+                staffNote: staffNote?.trim() || 'Redemption not applied in store.',
+              }
+            : r
+        ),
+      }));
+      if (target) {
+        appendAudit(
+          'Rejected pending coin redemption request',
+          target.referenceCode,
+          target.storeName
+        );
+      }
+      showToast('Coin redemption request rejected (balance untouched)');
+    },
+    [
+      appendAudit,
+      coinWallet.redemptionRequests,
+      showToast,
+      staffSession.role,
+      staffSession.signedIn,
+      staffSession.staffName,
+    ]
+  );
+
+  const staffAdjustCoins = useCallback(
+    (delta: number, reason: string, storeName: string) => {
+      if (!staffSession.signedIn) {
+        showToast('Staff authentication required for audited coin adjustments.');
+        return;
+      }
+      const cleanDelta = Math.trunc(delta);
+      if (!cleanDelta || !reason.trim()) {
+        showToast('Provide a non-zero coin amount and mandatory audit reason.');
+        return;
+      }
+      const actor = `${staffSession.staffName} (${staffSession.role})`;
+      const ts = nowLabel();
+      const refCode = `ADJ-${Math.floor(1000 + Math.random() * 9000)}`;
+
+      setCoinWallet((prev) => {
+        const nextBalance = Math.max(0, prev.balance + cleanDelta);
+        const actualDelta = nextBalance - prev.balance;
+        if (actualDelta === 0) return prev;
+        return {
+          ...prev,
+          balance: nextBalance,
+          totalEarned: actualDelta > 0 ? prev.totalEarned + actualDelta : prev.totalEarned,
+          totalRedeemed:
+            actualDelta < 0 ? prev.totalRedeemed + Math.abs(actualDelta) : prev.totalRedeemed,
+          transactions: [
+            {
+              id: `ctx-${Date.now()}`,
+              type:
+                actualDelta > 0
+                  ? 'Staff Credit Adjustment'
+                  : 'Staff Debit Adjustment',
+              coinsDelta: actualDelta,
+              balanceAfter: nextBalance,
+              referenceCode: refCode,
+              description: reason.trim(),
+              timestamp: ts,
+              storeName,
+              actedByStaff: actor,
+              isDemoRecord: true,
+            },
+            ...prev.transactions,
+          ],
+        };
+      });
+
+      appendAudit(
+        `Audited coin adjustment (${cleanDelta > 0 ? '+' : ''}${cleanDelta} coins): ${reason.trim()}`,
+        refCode,
+        storeName
+      );
+      showToast(`Coin adjustment (${refCode}) logged to ledger`);
+    },
+    [
+      appendAudit,
+      showToast,
+      staffSession.role,
+      staffSession.signedIn,
+      staffSession.staffName,
+    ]
+  );
+
+  // Frame Requests
+  const submitFrameRequest = useCallback<PlatformContextValue['submitFrameRequest']>(
+    (payload) => {
+      const ts = nowLabel();
+      const refCode = `DEMO-FRM-${Math.floor(1000 + Math.random() * 9000)}`;
+      const record: FrameRequest = {
+        ...payload,
+        id: `fr-${Date.now()}`,
+        referenceCode: refCode,
+        customerId: customer.customerId,
+        status: 'Submitted',
+        createdAt: ts,
+        timeline: [
+          {
+            status: 'Submitted',
+            timestamp: ts,
+            note: `Frame enquiry submitted for ${payload.preferredStoreName}. Availability will be verified by store staff.`,
+            updatedBy: 'Customer Portal (Demo)',
+          },
+        ],
+        isDemoRecord: true,
+      };
+      setFrameRequests((prev) => [record, ...prev]);
+      showToast(`Frame request ${refCode} sent to ${payload.preferredStoreName}`);
+      return record;
+    },
+    [customer.customerId, showToast]
+  );
+
+  const cancelFrameRequest = useCallback(
+    (id: string) => {
+      const ts = nowLabel();
+      setFrameRequests((prev) =>
+        prev.map((fr) =>
+          fr.id === id && fr.status !== 'Completed'
+            ? {
+                ...fr,
+                status: 'Cancelled',
+                timeline: [
+                  ...fr.timeline,
+                  {
+                    status: 'Cancelled',
+                    timestamp: ts,
+                    note: 'Cancelled by customer.',
+                    updatedBy: customer.name,
+                  },
+                ],
+              }
+            : fr
+        )
+      );
+      showToast('Frame request cancelled');
+    },
+    [customer.name, showToast]
+  );
+
+  const staffUpdateFrameRequest = useCallback(
+    (id: string, status: FrameRequestStatus, staffNote: string) => {
+      if (!staffSession.signedIn) {
+        showToast('Staff authentication required to update frame requests.');
+        return;
+      }
+      const actor = `${staffSession.staffName} (${staffSession.role})`;
+      const ts = nowLabel();
+      setFrameRequests((prev) =>
+        prev.map((fr) => {
+          if (fr.id !== id) return fr;
+          appendAudit(
+            `Updated frame request to ${status}`,
+            fr.referenceCode,
+            fr.preferredStoreName
+          );
+          return {
+            ...fr,
+            status,
+            staffNote: staffNote.trim() || fr.staffNote,
+            timeline: [
+              ...fr.timeline,
+              {
+                status,
+                timestamp: ts,
+                note: staffNote.trim() || `Status updated to ${status}.`,
+                updatedBy: actor,
+              },
+            ],
+          };
+        })
+      );
+      showToast(`Frame request updated to ${status}`);
+    },
+    [
+      appendAudit,
+      showToast,
+      staffSession.role,
+      staffSession.signedIn,
+      staffSession.staffName,
+    ]
+  );
+
+  // Contact Lens Requests
+  const submitContactLensRequest = useCallback<
+    PlatformContextValue['submitContactLensRequest']
+  >(
+    (payload) => {
+      const ts = nowLabel();
+      const refCode = `DEMO-CL-${Math.floor(1000 + Math.random() * 9000)}`;
+      const record: ContactLensRequest = {
+        ...payload,
+        id: `cl-${Date.now()}`,
+        referenceCode: refCode,
+        customerId: customer.customerId,
+        prescriptionVerified: false,
+        status: 'Submitted',
+        createdAt: ts,
+        timeline: [
+          {
+            status: 'Submitted',
+            timestamp: ts,
+            note:
+              payload.fulfilmentMode === 'local_delivery'
+                ? `Local delivery request received (${payload.deliveryAddress?.distanceKm ?? '<3'} km from ${payload.storeName}). Pending optical verification.`
+                : `Store pickup request received for ${payload.storeName}. Pending studio confirmation.`,
+            updatedBy: 'Customer Portal (Demo)',
+          },
+        ],
+        isDemoRecord: true,
+      };
+      setContactLensRequests((prev) => [record, ...prev]);
+      showToast(`Contact lens request ${refCode} submitted`);
+      return record;
+    },
+    [customer.customerId, showToast]
+  );
+
+  const cancelContactLensRequest = useCallback(
+    (id: string) => {
+      const ts = nowLabel();
+      setContactLensRequests((prev) =>
+        prev.map((req) =>
+          req.id === id && req.status !== 'Completed'
+            ? {
+                ...req,
+                status: 'Cancelled',
+                timeline: [
+                  ...req.timeline,
+                  {
+                    status: 'Cancelled',
+                    timestamp: ts,
+                    note: 'Cancelled by customer.',
+                    updatedBy: customer.name,
+                  },
+                ],
+              }
+            : req
+        )
+      );
+      showToast('Contact lens request cancelled');
+    },
+    [customer.name, showToast]
+  );
+
+  const staffUpdateContactLensRequest = useCallback(
+    (
+      id: string,
+      status: ContactLensFulfilmentStatus,
+      staffNote: string,
+      prescriptionVerified?: boolean
+    ) => {
+      if (!staffSession.signedIn) {
+        showToast('Staff authentication required to update contact lens requests.');
+        return;
+      }
+      const actor = `${staffSession.staffName} (${staffSession.role})`;
+      const ts = nowLabel();
+      setContactLensRequests((prev) =>
+        prev.map((req) => {
+          if (req.id !== id) return req;
+          appendAudit(
+            `Updated contact lens request to ${status}`,
+            req.referenceCode,
+            req.storeName
+          );
+          return {
+            ...req,
+            status,
+            prescriptionVerified:
+              prescriptionVerified !== undefined
+                ? prescriptionVerified
+                : req.prescriptionVerified,
+            staffNote: staffNote.trim() || req.staffNote,
+            timeline: [
+              ...req.timeline,
+              {
+                status,
+                timestamp: ts,
+                note: staffNote.trim() || `Fulfilment stage moved to ${status}.`,
+                updatedBy: actor,
+              },
+            ],
+          };
+        })
+      );
+      showToast(`Contact lens request updated to ${status}`);
+    },
+    [
+      appendAudit,
+      showToast,
+      staffSession.role,
+      staffSession.signedIn,
+      staffSession.staffName,
+    ]
   );
 
   // Prescriptions
@@ -319,25 +1124,68 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     [appendAudit, showToast, staffSession.role, staffSession.signedIn, staffSession.staffName]
   );
 
-  // Referrals
+  // Referrals with anti-self-referral & duplicate contact protection
   const addReferralInvite = useCallback(
-    (friendName: string, friendContactMasked: string) => {
+    (
+      friendName: string,
+      friendContactMasked: string
+    ): { ok: boolean; message: string } => {
       if (!membership.hasVerifiedPurchase) {
-        showToast('Refer a Friend unlocks after a staff-verified studio purchase.');
-        return;
+        const msg = 'Refer a Friend unlocks after a staff-verified studio purchase.';
+        showToast(msg);
+        return { ok: false, message: msg };
       }
+      const cleanName = friendName.trim();
+      const cleanContact = friendContactMasked.trim();
+      const digits = cleanContact.replace(/\D/g, '');
+      const ownDigits = customer.mobileNumber.replace(/\D/g, '');
+
+      // Anti-self-referral guard
+      if (
+        cleanName.toLowerCase() === customer.name.trim().toLowerCase() ||
+        (digits.length >= 6 && ownDigits.length >= 6 && digits.slice(-6) === ownDigits.slice(-6)) ||
+        (customer.email && cleanContact.toLowerCase() === customer.email.toLowerCase())
+      ) {
+        const msg = 'Self-referrals are not permitted. Please invite a different friend.';
+        showToast(msg);
+        return { ok: false, message: msg };
+      }
+
+      // Duplicate referral guard
+      const duplicate = referrals.some(
+        (r) =>
+          r.friendContactMasked.trim().toLowerCase() === cleanContact.toLowerCase() ||
+          (digits.length >= 6 &&
+            r.friendContactMasked.replace(/\D/g, '').slice(-6) === digits.slice(-6))
+      );
+      if (duplicate) {
+        const msg = 'This contact has already been referred from your account.';
+        showToast(msg);
+        return { ok: false, message: msg };
+      }
+
       const entry: ReferralEntry = {
         id: `ref-${Date.now()}`,
-        friendName: friendName.trim(),
-        friendContactMasked: friendContactMasked.trim(),
+        friendName: cleanName,
+        friendContactMasked: cleanContact,
         invitedAt: nowLabel(),
         status: 'Invited',
-        rewardNote: 'Eligible upon friend’s verified studio visit per SPEXSY terms',
+        rewardNote: rewardConfig.referralPolicyNote,
       };
       setReferrals((prev) => [entry, ...prev]);
-      showToast(`Referral invite logged for ${entry.friendName} (Demo)`);
+      const okMsg = `Referral invite logged for ${entry.friendName} (Demo)`;
+      showToast(okMsg);
+      return { ok: true, message: okMsg };
     },
-    [membership.hasVerifiedPurchase, showToast]
+    [
+      customer.email,
+      customer.mobileNumber,
+      customer.name,
+      membership.hasVerifiedPurchase,
+      referrals,
+      rewardConfig.referralPolicyNote,
+      showToast,
+    ]
   );
 
   const staffUpdateReferralStatus = useCallback(
@@ -357,7 +1205,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
             storeName: storeName || ref.storeName,
             rewardNote:
               status === 'Verified'
-                ? 'Verified by studio staff — referral privilege eligible per store policy'
+                ? 'Verified by studio staff — referral reward eligible per SPEXSY policy'
                 : ref.rewardNote,
           };
         })
@@ -469,7 +1317,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       const record: TrackedRepair = {
         id: `rep-track-${Date.now()}`,
         referenceCode,
-        customerId: 'demo-cust-01',
+        customerId: customer.customerId,
         customerName: payload.customerName,
         mobileNumber: payload.mobileNumber,
         storeId: payload.storeId,
@@ -495,7 +1343,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       setTrackedRepairs((prev) => [record, ...prev]);
       return record;
     },
-    []
+    [customer.customerId]
   );
 
   const staffUpdateTrackedRepair = useCallback(
@@ -638,6 +1486,32 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<PlatformContextValue>(
     () => ({
+      rewardConfig,
+      staffUpdateRewardConfig,
+      welcomeVoucher,
+      allIssuedVouchers,
+      newlyIssuedVoucherModal,
+      dismissWelcomeVoucherModal,
+      issueOneTimeWelcomeVoucher,
+      staffRedeemWelcomeVoucher,
+      coinWallet,
+      hasCheckedInTodayIst,
+      pendingHeldCoins,
+      availableRedeemableCoins,
+      claimDailyCoin,
+      requestCoinRedemption,
+      cancelCoinRedemption,
+      staffApproveCoinRedemption,
+      staffRejectCoinRedemption,
+      staffAdjustCoins,
+      frameRequests,
+      submitFrameRequest,
+      cancelFrameRequest,
+      staffUpdateFrameRequest,
+      contactLensRequests,
+      submitContactLensRequest,
+      cancelContactLensRequest,
+      staffUpdateContactLensRequest,
       prescriptions,
       addPrescriptionSubmission,
       staffReviewPrescription,
@@ -673,6 +1547,32 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       auditLog,
     }),
     [
+      rewardConfig,
+      staffUpdateRewardConfig,
+      welcomeVoucher,
+      allIssuedVouchers,
+      newlyIssuedVoucherModal,
+      dismissWelcomeVoucherModal,
+      issueOneTimeWelcomeVoucher,
+      staffRedeemWelcomeVoucher,
+      coinWallet,
+      hasCheckedInTodayIst,
+      pendingHeldCoins,
+      availableRedeemableCoins,
+      claimDailyCoin,
+      requestCoinRedemption,
+      cancelCoinRedemption,
+      staffApproveCoinRedemption,
+      staffRejectCoinRedemption,
+      staffAdjustCoins,
+      frameRequests,
+      submitFrameRequest,
+      cancelFrameRequest,
+      staffUpdateFrameRequest,
+      contactLensRequests,
+      submitContactLensRequest,
+      cancelContactLensRequest,
+      staffUpdateContactLensRequest,
       prescriptions,
       addPrescriptionSubmission,
       staffReviewPrescription,

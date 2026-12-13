@@ -67,6 +67,14 @@ export const STUDIO_SERVICES: StudioService[] = [
     inStoreOnly: true,
     active: true,
   },
+  {
+    id: 'contact-lens-consultation',
+    name: 'Contact Lens Consultation',
+    durationMins: 25,
+    summary: 'Guided contact lens fitting, material & replacement-schedule advice, and comfort verification.',
+    inStoreOnly: true,
+    active: true,
+  },
 ];
 
 export const INITIAL_STUDIOS: StudioBranch[] = [
@@ -81,6 +89,12 @@ export const INITIAL_STUDIOS: StudioBranch[] = [
     hoursText: 'Opening hours pending official branch confirmation',
     phoneText: 'Verified store phone number pending configuration',
     directionsNote: 'Provisional Bengaluru branch location (Kengeri). Verified map pin will be linked once official address is confirmed.',
+    coordinates: {
+      lat: 12.9077,
+      lng: 77.4854,
+      provisional: true,
+    },
+    deliveryRadiusKm: 3,
     heroImage: ASSETS.boutiqueStudio,
     tourVideoUrl: '/assets/aistudio/fly_through_air_28be92c1_1080p_7380f3fb.mp4',
     tourVideoLabel: 'Kengeri Studio Fly-Through',
@@ -92,6 +106,7 @@ export const INITIAL_STUDIOS: StudioBranch[] = [
       'lens-consultation',
       'fitting-adjustment',
       'eyewear-repair',
+      'contact-lens-consultation',
     ],
     optometryNote:
       'Provisional studio listing prepared for SPEXSY Kengeri. Online requests submitted here operate in preview mode until live branch scheduling is connected.',
@@ -107,6 +122,12 @@ export const INITIAL_STUDIOS: StudioBranch[] = [
     hoursText: 'Opening hours pending official branch confirmation',
     phoneText: 'Verified store phone number pending configuration',
     directionsNote: 'Provisional Bengaluru branch location (Mallathalli). Verified map pin will be linked once official address is confirmed.',
+    coordinates: {
+      lat: 12.9612,
+      lng: 77.5067,
+      provisional: true,
+    },
+    deliveryRadiusKm: 3,
     heroImage: ASSETS.boutiqueStudio,
     tourVideoUrl: '/assets/aistudio/fly_through_air_dc1d0b26_1080p_f291e075.mp4',
     tourVideoLabel: 'Mallathalli Studio Fly-Through',
@@ -118,6 +139,7 @@ export const INITIAL_STUDIOS: StudioBranch[] = [
       'lens-consultation',
       'fitting-adjustment',
       'eyewear-repair',
+      'contact-lens-consultation',
     ],
     optometryNote:
       'Provisional studio listing prepared for SPEXSY Mallathalli. Online requests submitted here operate in preview mode until live branch scheduling is connected.',

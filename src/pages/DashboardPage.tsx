@@ -1,12 +1,16 @@
 import { FormEvent, useState } from 'react';
 import {
   Activity,
+  BarChart3,
   Bell,
   Calendar,
   CheckCircle2,
   Clock,
+  Coins,
+  Eye,
   FileText,
   Gift,
+  Glasses,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -28,9 +32,19 @@ import { usePlatform } from '../context/PlatformContext';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { useDebouncedValue } from '../hooks/useMotionQuality';
 import { SpexsyLogo } from '../components/SpexsyLogo';
+import {
+  StaffAnalyticsModule,
+  StaffContactLensRequestsModule,
+  StaffFrameRequestsModule,
+  StaffVouchersAndCoinsModule,
+} from '../components/StaffLoyaltyAndRequestsPanels';
 
 type StaffModuleId =
   | 'overview'
+  | 'vouchers_coins'
+  | 'frame_requests'
+  | 'contact_lenses'
+  | 'analytics'
   | 'appointments'
   | 'slots'
   | 'prescriptions'
@@ -47,15 +61,19 @@ const STAFF_MODULES: {
   icon: typeof LayoutDashboard;
 }[] = [
   { id: 'overview', label: '01 Overview & Visits', icon: LayoutDashboard },
-  { id: 'appointments', label: '02 Appointments', icon: Calendar },
-  { id: 'slots', label: '03 Slot Calendar', icon: Clock },
-  { id: 'prescriptions', label: '04 Prescriptions', icon: FileText },
-  { id: 'repairs', label: '05 Repairs Workshop', icon: Wrench },
-  { id: 'customers', label: '06 Customers & Purchases', icon: UserCheck },
-  { id: 'rewards', label: '07 Rewards & Coupons', icon: Gift },
-  { id: 'referrals', label: '08 Referrals', icon: Users },
-  { id: 'feedback', label: '09 Feedback & Callbacks', icon: MessageSquareHeart },
-  { id: 'operations', label: '10 Reminders, Stores & Audit', icon: Store },
+  { id: 'vouchers_coins', label: '02 Vouchers & Coins', icon: Coins },
+  { id: 'frame_requests', label: '03 Frame Requests', icon: Glasses },
+  { id: 'contact_lenses', label: '04 Contact Lenses', icon: Eye },
+  { id: 'analytics', label: '05 Loyalty Analytics', icon: BarChart3 },
+  { id: 'appointments', label: '06 Appointments', icon: Calendar },
+  { id: 'slots', label: '07 Slot Calendar', icon: Clock },
+  { id: 'prescriptions', label: '08 Prescriptions', icon: FileText },
+  { id: 'repairs', label: '09 Repairs Workshop', icon: Wrench },
+  { id: 'customers', label: '10 Customers & Purchases', icon: UserCheck },
+  { id: 'rewards', label: '11 Birthday Privileges', icon: Gift },
+  { id: 'referrals', label: '12 Referrals', icon: Users },
+  { id: 'feedback', label: '13 Feedback & Callbacks', icon: MessageSquareHeart },
+  { id: 'operations', label: '14 Reminders, Stores & Audit', icon: Store },
 ];
 
 export function DashboardPage() {
@@ -1183,6 +1201,26 @@ export function DashboardPage() {
                   </div>
                 </div>
               </div>
+            )}
+
+            {/* NEW MODULE: ₹500 WELCOME VOUCHERS & SPEXSY COINS */}
+            {activeModule === 'vouchers_coins' && (
+              <StaffVouchersAndCoinsModule storeFilter={storeFilter} />
+            )}
+
+            {/* NEW MODULE: EYEWEAR FRAME REQUESTS */}
+            {activeModule === 'frame_requests' && (
+              <StaffFrameRequestsModule storeFilter={storeFilter} />
+            )}
+
+            {/* NEW MODULE: CONTACT LENS REQUESTS & 3 KM DELIVERY */}
+            {activeModule === 'contact_lenses' && (
+              <StaffContactLensRequestsModule storeFilter={storeFilter} />
+            )}
+
+            {/* NEW MODULE: LOYALTY & STORE ANALYTICS */}
+            {activeModule === 'analytics' && (
+              <StaffAnalyticsModule storeFilter={storeFilter} />
             )}
           </section>
         </div>

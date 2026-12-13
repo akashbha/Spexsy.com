@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   ChevronDown,
+  Coins,
   Heart,
   Menu,
   Search,
@@ -12,14 +13,17 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { COLLECTIONS } from '../data/catalogData';
 import { useSpexsy } from '../context/SpexsyContext';
+import { usePlatform } from '../context/PlatformContext';
 import { useMotionQuality } from '../hooks/useMotionQuality';
 import { ResilientImage } from './ResilientImage';
 import { SpexsyLogo } from './SpexsyLogo';
 
-type ActiveDropdown = 'discover' | 'services' | 'eyecare' | 'membership' | null;
+type ActiveDropdown = 'discover' | 'contactlenses' | 'services' | 'rewards' | null;
 
 export function NavigationBar() {
-  const { wishlistIds, setSearchOpen, setBookingPrefill } = useSpexsy();
+  const { wishlistIds, setSearchOpen, setBookingPrefill, openFrameRequestModal } =
+    useSpexsy();
+  const { coinWallet } = usePlatform();
   const { isFull } = useMotionQuality();
   const [openMenu, setOpenMenu] = useState<ActiveDropdown>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -58,6 +62,12 @@ export function NavigationBar() {
     }
   };
 
+  const handleRequestFrameNav = () => {
+    setOpenMenu(null);
+    setMobileOpen(false);
+    openFrameRequestModal();
+  };
+
   return (
     <header
       className={`sticky top-0 z-40 border-b border-[#E4E0D5] ${
@@ -82,17 +92,17 @@ export function NavigationBar() {
           />
         </Link>
 
-        {/* Desktop Primary Links — Extended Journey Groups */}
+        {/* Desktop Primary Links — Discover, Contact Lenses, Services, Rewards, Stores */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#151515]"
+          className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-medium text-[#151515]"
         >
           {(
             [
               { id: 'discover', label: 'Discover' },
+              { id: 'contactlenses', label: 'Contact Lenses' },
               { id: 'services', label: 'Services' },
-              { id: 'eyecare', label: 'Eye Care' },
-              { id: 'membership', label: 'Membership' },
+              { id: 'rewards', label: 'Rewards' },
             ] as const
           ).map((group) => {
             const active = openMenu === group.id;
@@ -125,8 +135,8 @@ export function NavigationBar() {
           </Link>
         </nav>
 
-        {/* Utility Icons + Prominent Book Eye Checkup CTA */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        {/* Utility Icons + Coins Shortcut + Prominent Book Eye Checkup CTA */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
@@ -137,8 +147,17 @@ export function NavigationBar() {
           </button>
 
           <Link
+            to="/rewards/wallet"
+            aria-label={`SPEXSY Coins Wallet (${coinWallet.balance} coins)`}
+            className="hidden xl:inline-flex items-center gap-1.5 px-2.5 h-9 rounded-lg bg-[#151515] text-[#D7F542] hover:bg-[#3448F5] hover:text-white font-mono text-[11px] font-bold transition-colors whitespace-nowrap shrink-0"
+          >
+            <Coins className="w-3.5 h-3.5" />
+            <span>{coinWallet.balance}</span>
+          </Link>
+
+          <Link
             to="/wishlist"
-            aria-label={`Saved wishlist (${wishlistIds.length})`}
+            aria-label={`Saved styles (${wishlistIds.length})`}
             className="relative w-10 h-10 rounded-lg flex items-center justify-center text-[#151515] hover:bg-[#151515]/5 transition-colors"
           >
             <Heart className="w-[18px] h-[18px]" />
@@ -151,7 +170,7 @@ export function NavigationBar() {
 
           <Link
             to="/account"
-            aria-label="Customer account"
+            aria-label="Customer account & rewards"
             className="hidden sm:flex w-10 h-10 rounded-lg items-center justify-center text-[#151515] hover:bg-[#151515]/5 transition-colors"
           >
             <User className="w-[18px] h-[18px]" />
@@ -192,27 +211,17 @@ export function NavigationBar() {
                 <div className="col-span-4 flex flex-col justify-between border-r border-[#E4E0D5] pr-6">
                   <div>
                     <p className="font-mono text-[11px] font-bold text-[#3448F5]">
-                      DISCOVER SPEXSY
+                      DISCOVER EYEWEAR &amp; OPTICAL CARE
                     </p>
                     <ul className="mt-4 space-y-2.5 text-sm font-semibold text-[#151515]">
                       <li>
-                        <Link to="/stores" className="hover:text-[#3448F5]">
-                          Smart Store Locator (Bengaluru)
+                        <Link to="/shop?category=Eyeglasses" className="hover:text-[#3448F5]">
+                          Eyeglasses Lookbook
                         </Link>
                       </li>
                       <li>
-                        <Link to="/learn" className="hover:text-[#3448F5]">
-                          Lens Knowledge Centre
-                        </Link>
-                      </li>
-                      <li>
-                        <Link to="/quiz" className="hover:text-[#3448F5]">
-                          Vision Profile Quiz
-                        </Link>
-                      </li>
-                      <li>
-                        <Link to="/lens-finder" className="hover:text-[#3448F5]">
-                          What’s My Lens? Matcher
+                        <Link to="/shop?category=Sunglasses" className="hover:text-[#3448F5]">
+                          Sunglasses Lookbook
                         </Link>
                       </li>
                       <li>
@@ -221,29 +230,40 @@ export function NavigationBar() {
                           onClick={handleFindShapeClick}
                           className="hover:text-[#3448F5]"
                         >
-                          Find Your Shape
+                          Find Your Shape (Eyeglasses &amp; Sunglasses)
                         </Link>
                       </li>
                       <li>
-                        <Link to="/frame-finder" className="hover:text-[#3448F5]">
-                          Find Your Frame Style Quiz
+                        <Link to="/quiz" className="hover:text-[#3448F5]">
+                          Vision Profile Quiz
                         </Link>
                       </li>
                       <li>
-                        <Link to="/shop" className="hover:text-[#3448F5]">
-                          Editorial Eyewear Lookbook
+                        <Link to="/learn" className="hover:text-[#3448F5]">
+                          Lens Knowledge Centre
+                        </Link>
+                      </li>
+                      <li>
+                        <Link to="/lens-finder" className="hover:text-[#3448F5]">
+                          What’s My Lens? Matcher
+                        </Link>
+                      </li>
+                      <li>
+                        <Link to="/care?tab=companion" className="hover:text-[#3448F5]">
+                          Eye Care Hub &amp; 20-20-20 Timer
                         </Link>
                       </li>
                     </ul>
                   </div>
 
-                  <Link
-                    to="/book"
-                    className="mt-5 inline-flex items-center gap-2 text-xs font-bold text-[#3448F5] hover:underline"
+                  <button
+                    type="button"
+                    onClick={handleRequestFrameNav}
+                    className="mt-5 inline-flex items-center gap-2 text-xs font-bold text-[#3448F5] hover:underline cursor-pointer text-left"
                   >
-                    Schedule an in-store eye checkup
+                    Looking for a specific frame? Request This Frame
                     <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
+                  </button>
                 </div>
 
                 <div className="col-span-8 grid grid-cols-3 gap-4">
@@ -275,17 +295,57 @@ export function NavigationBar() {
               </div>
             )}
 
-            {openMenu === 'services' && (
+            {openMenu === 'contactlenses' && (
               <div className="max-w-[1440px] mx-auto px-10 py-7 grid grid-cols-4 gap-5">
+                {[
+                  {
+                    to: '/contact-lenses',
+                    title: 'Explore Contact Lenses',
+                    desc: 'Daily disposable, bi-weekly, monthly, coloured, spherical, toric, multifocal & care solutions.',
+                  },
+                  {
+                    to: '/contact-lenses#request-lenses',
+                    title: 'Request Contact Lenses',
+                    desc: 'Submit verified lens requests with optional prescription upload.',
+                  },
+                  {
+                    to: '/contact-lenses#delivery-check',
+                    title: 'Check Delivery Eligibility',
+                    desc: 'Verify if your Bengaluru address falls within 3 km of Kengeri or Mallathalli.',
+                  },
+                  {
+                    to: '/contact-lenses?mode=pickup#request-lenses',
+                    title: 'Store Pickup',
+                    desc: 'Request contact lenses online and collect them conveniently at your nearest studio.',
+                  },
+                ].map((item) => (
+                  <Link
+                    key={item.title}
+                    to={item.to}
+                    className="p-5 rounded-xl bg-white border border-[#E4E0D5] hover:border-[#151515] transition-colors space-y-1.5"
+                  >
+                    <p className="font-display text-base font-bold text-[#151515]">
+                      {item.title}
+                    </p>
+                    <p className="text-xs text-[#52524E] leading-relaxed">
+                      {item.desc}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            {openMenu === 'services' && (
+              <div className="max-w-[1440px] mx-auto px-10 py-7 grid grid-cols-5 gap-4">
                 {[
                   {
                     to: '/book?service=eye-checkup',
                     title: 'Book Eye Checkup',
-                    desc: 'Schedule an in-store vision assessment at Kengeri or Mallathalli.',
+                    desc: 'Schedule an in-store vision checkup or contact lens consultation.',
                   },
                   {
                     to: '/book?service=eyewear-repair',
-                    title: 'Book Eyewear Repair',
+                    title: 'Book Repair',
                     desc: 'Reserve workshop alignment, screw fitting, or nose-pad service.',
                   },
                   {
@@ -295,7 +355,7 @@ export function NavigationBar() {
                   },
                   {
                     to: '/repairs',
-                    title: 'Track Repair Status',
+                    title: 'Track Repair',
                     desc: 'Follow real-time workshop milestones with your ticket code.',
                   },
                 ].map((item) => (
@@ -312,55 +372,50 @@ export function NavigationBar() {
                     </p>
                   </Link>
                 ))}
+
+                <button
+                  type="button"
+                  onClick={handleRequestFrameNav}
+                  className="p-5 rounded-xl bg-[#151515] text-[#F8F6EF] hover:bg-[#3448F5] transition-colors space-y-1.5 text-left cursor-pointer"
+                >
+                  <p className="font-display text-base font-bold text-[#D7F542]">
+                    Request a Frame
+                  </p>
+                  <p className="text-xs text-white/80 leading-relaxed">
+                    Enquire about a specific silhouette or upload an inspiration
+                    photo for our store team.
+                  </p>
+                </button>
               </div>
             )}
 
-            {openMenu === 'eyecare' && (
-              <div className="max-w-[1440px] mx-auto px-10 py-7 grid grid-cols-3 lg:grid-cols-6 gap-4">
-                {[
-                  { to: '/care?tab=companion', title: 'Care Companion', desc: 'Cleaning & maintenance guides' },
-                  { to: '/care?tab=tracker', title: 'Frame Care Tracker', desc: 'Personal care logs & tasks' },
-                  { to: '/care?tab=timer', title: '20-20-20 Timer', desc: 'Screen focus & break rhythm' },
-                  { to: '/care?tab=simulators', title: 'Vision Lab', desc: 'Glare & commute simulators' },
-                  { to: '/challenges', title: 'Weekly Challenges', desc: 'Daily non-medical habit streaks' },
-                  { to: '/reminders', title: 'Eye-Care Reminders', desc: 'Consent-based visit alerts' },
-                ].map((item) => (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className="p-4 rounded-xl bg-white border border-[#E4E0D5] hover:border-[#3448F5] transition-colors space-y-1"
-                  >
-                    <p className="font-display text-sm font-bold text-[#151515]">
-                      {item.title}
-                    </p>
-                    <p className="text-[11px] text-[#52524E]">{item.desc}</p>
-                  </Link>
-                ))}
-              </div>
-            )}
-
-            {openMenu === 'membership' && (
-              <div className="max-w-[1440px] mx-auto px-10 py-7 grid grid-cols-4 gap-5">
+            {openMenu === 'rewards' && (
+              <div className="max-w-[1440px] mx-auto px-10 py-7 grid grid-cols-5 gap-4">
                 {[
                   {
                     to: '/account',
-                    title: 'My Account & Digital Card',
-                    desc: 'Unified Bengaluru membership, visits, and preferences.',
+                    title: '₹500 Welcome Voucher',
+                    desc: 'Unlock your one-time digital ₹500 voucher for eligible in-store redemption.',
                   },
                   {
-                    to: '/account',
-                    title: 'Welcome & Birthday Rewards',
-                    desc: 'Reveal in-store member coupons verified by studio staff.',
+                    to: '/rewards/wallet',
+                    title: 'SPEXSY Coins',
+                    desc: 'View your coin wallet (1 Coin = ₹1), ledger history, and in-store redemptions.',
+                  },
+                  {
+                    to: '/rewards/wallet',
+                    title: 'Daily Check-In',
+                    desc: 'Check in once daily (IST) to earn SPEXSY Coins and build your streak.',
                   },
                   {
                     to: '/referrals',
                     title: 'Refer a Friend',
-                    desc: 'Share your referral link once a studio purchase is verified.',
+                    desc: 'Share your personal referral link after a staff-verified purchase.',
                   },
                   {
-                    to: '/feedback',
-                    title: 'Post-Visit Feedback',
-                    desc: 'Rate your studio visit or request a manager callback.',
+                    to: '/account?tab=requests',
+                    title: 'Membership & Requests',
+                    desc: 'Digital Bengaluru pass, Frame Requests, Contact Lens Requests & Profile.',
                   },
                 ].map((item) => (
                   <Link
@@ -382,7 +437,7 @@ export function NavigationBar() {
         )}
       </AnimatePresence>
 
-      {/* Mobile Navigation Drawer — Complete Access to All Features */}
+      {/* Mobile Navigation Drawer — Complete Access to All Journey Groups */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
@@ -403,6 +458,8 @@ export function NavigationBar() {
             <div className="space-y-2">
               <p className="font-mono text-[11px] font-bold text-[#3448F5]">DISCOVER</p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-semibold text-[#151515]">
+                <Link to="/shop?category=Eyeglasses" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Eyeglasses</Link>
+                <Link to="/shop?category=Sunglasses" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Sunglasses</Link>
                 <Link
                   to="/#find-your-shape"
                   onClick={handleFindShapeClick}
@@ -410,43 +467,48 @@ export function NavigationBar() {
                 >
                   Find Your Shape
                 </Link>
-                <Link to="/shop" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Eyewear Lookbook</Link>
-                <Link to="/frame-finder" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Find Your Frame</Link>
-                <Link to="/stores" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Store Locator</Link>
-                <Link to="/learn" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Lens Knowledge</Link>
                 <Link to="/quiz" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Vision Profile Quiz</Link>
+                <Link to="/learn" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Lens Knowledge</Link>
                 <Link to="/lens-finder" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">What’s My Lens?</Link>
               </div>
             </div>
 
             <div className="space-y-2">
+              <p className="font-mono text-[11px] font-bold text-[#3448F5]">CONTACT LENSES</p>
+              <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-[#151515]">
+                <Link to="/contact-lenses" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Explore Contact Lenses</Link>
+                <Link to="/contact-lenses#request-lenses" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Request Lenses</Link>
+                <Link to="/contact-lenses#delivery-check" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">3 km Delivery Check</Link>
+                <Link to="/contact-lenses?mode=pickup#request-lenses" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Store Pickup</Link>
+              </div>
+            </div>
+
+            <div className="space-y-2">
               <p className="font-mono text-[11px] font-bold text-[#3448F5]">SERVICES</p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-semibold text-[#151515]">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-semibold text-[#151515]">
+                <button
+                  type="button"
+                  onClick={handleRequestFrameNav}
+                  className="min-h-[44px] flex items-center py-2.5 px-3 bg-[#151515] text-[#D7F542] rounded-lg cursor-pointer text-left"
+                >
+                  Request a Frame
+                </button>
                 <Link to="/book?service=eye-checkup" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Book Checkup</Link>
                 <Link to="/book?service=eyewear-repair" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Book Repair</Link>
                 <Link to="/prescriptions" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Submit Prescription</Link>
                 <Link to="/repairs" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Track Repair</Link>
+                <Link to="/stores" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Find a Store</Link>
               </div>
             </div>
 
             <div className="space-y-2">
-              <p className="font-mono text-[11px] font-bold text-[#3448F5]">EYE CARE</p>
+              <p className="font-mono text-[11px] font-bold text-[#3448F5]">REWARDS &amp; ACCOUNT</p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-semibold text-[#151515]">
-                <Link to="/care?tab=companion" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Care Companion</Link>
-                <Link to="/care?tab=tracker" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Frame Tracker</Link>
-                <Link to="/care?tab=timer" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">20-20-20 Timer</Link>
-                <Link to="/care?tab=simulators" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Vision Lab</Link>
-                <Link to="/challenges" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Weekly Challenges</Link>
-                <Link to="/reminders" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Reminders</Link>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <p className="font-mono text-[11px] font-bold text-[#3448F5]">MEMBERSHIP &amp; STAFF</p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-semibold text-[#151515]">
-                <Link to="/account" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">My Account</Link>
+                <Link to="/account" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">₹500 Voucher &amp; Profile</Link>
+                <Link to="/rewards/wallet" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">SPEXSY Coins ({coinWallet.balance})</Link>
+                <Link to="/account?tab=requests" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">My Requests</Link>
+                <Link to="/account?tab=appointments" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">My Appointments</Link>
                 <Link to="/referrals" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Refer a Friend</Link>
-                <Link to="/feedback" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Visit Feedback</Link>
                 <Link to="/dashboard" className="min-h-[44px] flex items-center py-2.5 px-3 bg-[#151515] text-[#D7F542] rounded-lg">Store Dashboard</Link>
               </div>
             </div>

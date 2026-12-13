@@ -26,6 +26,9 @@ import { ResilientImage } from '../components/ResilientImage';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 import { StudioVideoPlayer } from '../components/StudioVideoPlayer';
 import { FindYourShape } from '../components/FindYourShape';
+import { SpexsyCoinBadge } from '../components/SpexsyCoinVisual';
+import { CONTACT_LENS_MEDIA } from '../data/contactLensData';
+import { usePlatform } from '../context/PlatformContext';
 
 const DepthCarousel = lazy(() =>
   import('../components/DepthCarousel').then((mod) => ({
@@ -63,7 +66,8 @@ export function HomePage() {
     'Explore sculptural Indian eyewear, interactive Frame Finder, SPEXSY Lens Lab, and book an in-store eye checkup at SPEXSY.'
   );
 
-  const { products, studios, setBookingPrefill } = useSpexsy();
+  const { products, studios, setBookingPrefill, openFrameRequestModal } = useSpexsy();
+  const { coinWallet, hasCheckedInTodayIst } = usePlatform();
   const navigate = useNavigate();
   const galleryScrollRef = useRef<HTMLDivElement>(null);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
@@ -244,6 +248,143 @@ export function HomePage() {
 
       {/* 4B. FIND YOUR SHAPE — INTERACTIVE EDITORIAL LOOKBOOK */}
       <FindYourShape />
+
+      {/* 4C. WELCOME VOUCHER + SPEXSY COINS DAILY CHECK-IN + CONTACT LENSES CAMPAIGNS */}
+      <section className="py-20 lg:py-24 bg-[#111111] text-[#F8F6EF] border-b border-white/10">
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          {/* Welcome Voucher Campaign Card */}
+          <div className="lg:col-span-7 rounded-3xl bg-gradient-to-br from-[#181B26] to-[#111111] border border-[#D7F542]/35 p-7 sm:p-10 flex flex-col justify-between gap-6 relative overflow-hidden">
+            <div className="space-y-4 relative z-10">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#D7F542] text-[#111111] font-mono text-[11px] font-bold uppercase tracking-wider">
+                ₹500 WELCOME VOUCHER · FIRST REGISTRATION
+              </span>
+              <h2 className="font-display text-[clamp(2rem,3.6vw,3.3rem)] font-extrabold tracking-tight leading-[1.02] text-white">
+                NEW HERE? YOUR FIRST ₹500 IS ON US.
+              </h2>
+              <p className="text-sm sm:text-base text-white/75 max-w-xl leading-relaxed">
+                Join SPEXSY and unlock your welcome voucher for eligible in-store
+                redemption. Your first step towards better vision comes with a
+                ₹500 welcome voucher.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 relative z-10">
+              <Link
+                to="/account?mode=register"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] text-[#111111] text-xs font-bold transition-colors"
+              >
+                Create Your Account
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => openFrameRequestModal()}
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                Request a Frame
+              </button>
+            </div>
+          </div>
+
+          {/* SPEXSY Coins & Daily Check-In Campaign Card */}
+          <div className="lg:col-span-5 rounded-3xl bg-[#F8F6EF] text-[#151515] border border-[#E4E0D5] p-7 sm:p-9 flex flex-col justify-between gap-6">
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-2">
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#3448F5]">
+                  SPEXSY COINS · 1 COIN = ₹1 IN-STORE
+                </p>
+                <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+                  GOOD VISION. GREAT REWARDS.
+                </h2>
+                <p className="text-sm text-[#52524E] leading-relaxed">
+                  Check in daily. Earn coins. Redeem at SPEXSY.
+                </p>
+              </div>
+              <SpexsyCoinBadge size={74} />
+            </div>
+
+            <div className="p-4 rounded-2xl bg-white border border-[#E4E0D5] flex items-center justify-between text-xs">
+              <div>
+                <p className="font-mono text-[10px] text-[#52524E] uppercase">
+                  Preview Wallet Balance
+                </p>
+                <p className="font-display text-xl font-bold text-[#151515] tabular-nums">
+                  {coinWallet.balance} Coins (₹{coinWallet.balance})
+                </p>
+              </div>
+              <span className="px-2.5 py-1 rounded-md bg-[#151515] text-[#D7F542] font-mono text-[10px] font-bold">
+                {hasCheckedInTodayIst ? 'Checked In Today' : '+1 Coin Ready'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <Link
+                to="/rewards/wallet"
+                className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#D7F542] hover:text-white text-xs font-bold transition-colors"
+              >
+                {hasCheckedInTodayIst ? 'Open Coins Wallet' : 'Claim Daily Coin'}
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                to="/referrals"
+                className="inline-flex items-center justify-center px-4 py-3 rounded-xl bg-white border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs font-bold transition-colors"
+              >
+                Refer a Friend
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4D. CONTACT LENSES & 3 KM LOCAL DELIVERY CAMPAIGN */}
+      <section className="py-20 lg:py-24 bg-[#F8F6EF] border-b border-[#E4E0D5]">
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-6 space-y-5">
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#3448F5] font-semibold">
+              CONTACT LENSES · 3 KM LOCAL DELIVERY &amp; STORE PICKUP
+            </p>
+            <h2 className="font-display text-[clamp(2.1rem,4vw,3.6rem)] font-bold tracking-tight leading-[1.02] text-[#151515]">
+              COMFORT THAT COMES TO YOU.
+            </h2>
+            <p className="text-base text-[#52524E] leading-relaxed max-w-xl">
+              Request your contact lenses for local delivery or convenient store
+              pickup. Daily disposable, bi-weekly, monthly, coloured, spherical,
+              toric, multifocal lenses, and hygiene essentials verified by our
+              Bengaluru optical team.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Link
+                to="/contact-lenses#request-lenses"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#F8F6EF] text-xs font-bold transition-colors"
+              >
+                Request Contact Lenses
+                <ArrowRight className="w-4 h-4 text-[#D7F542]" />
+              </Link>
+              <Link
+                to="/contact-lenses#delivery-check"
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-white border border-[#151515] hover:bg-[#D7F542] text-[#151515] text-xs font-bold transition-colors"
+              >
+                <MapPin className="w-4 h-4" />
+                Check 3 km Delivery Radius
+              </Link>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6">
+            <Link
+              to="/contact-lenses"
+              className="group block aspect-[16/10] rounded-3xl overflow-hidden border border-[#E4E0D5] bg-white shadow-sm"
+            >
+              <ResilientImage
+                src={CONTACT_LENS_MEDIA.hero}
+                alt="Minimalist optical macro view of SPEXSY contact lenses"
+                fallbackTitle="SPEXSY Contact Lenses"
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              />
+            </Link>
+          </div>
+        </div>
+      </section>
 
       {/* 5. FIND YOUR FRAME INTERACTIVE EXPERIENCE (Soft Lavender) */}
       <section className="py-20 lg:py-28 bg-[#DCD2FF]">

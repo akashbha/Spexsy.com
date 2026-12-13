@@ -177,3 +177,241 @@ export interface StaffAuditEntry {
   targetRef: string;
   storeName: string;
 }
+
+// ---------------------------------------------------------------------------
+// ₹500 Welcome Voucher & Configurable Loyalty Policy
+// ---------------------------------------------------------------------------
+export type WelcomeVoucherStatus = 'Available' | 'Redeemed' | 'Expired';
+
+export interface WelcomeVoucher {
+  id: string;
+  customerId: string;
+  voucherCode: string;
+  qrOpaqueToken: string; // Opaque identifier only — zero raw PII in QR
+  amountInr: number;
+  issuedAt: string;
+  expiresAt: string;
+  status: WelcomeVoucherStatus;
+  termsSummary: string;
+  redeemedAt?: string;
+  redeemedStoreId?: string;
+  redeemedStoreName?: string;
+  verifiedByStaff?: string;
+  isDemoRecord: true;
+}
+
+export interface RewardConfig {
+  welcomeVoucherAmountInr: number;
+  welcomeVoucherValidityDays: number;
+  welcomeVoucherTerms: string;
+  dailyCheckInCoins: number;
+  coinInrValue: number; // 1 SPEXSY Coin = ₹1
+  minCoinsToRedeem: number;
+  maxCoinsPerVisitLabel: string; // Configurable policy label
+  coinExpiryPolicyLabel: string; // Configurable policy label
+  stackingPolicyLabel: string;   // Configurable policy label
+  referralPolicyNote: string;    // Configurable policy note
+}
+
+// ---------------------------------------------------------------------------
+// SPEXSY Coins Wallet, Daily Check-In & In-Store Coin Redemption
+// ---------------------------------------------------------------------------
+export type CoinTransactionType =
+  | 'Daily Check-In'
+  | 'In-Store Redemption'
+  | 'Staff Credit Adjustment'
+  | 'Staff Debit Adjustment'
+  | 'Referral Reward';
+
+export interface CoinTransaction {
+  id: string;
+  type: CoinTransactionType;
+  coinsDelta: number; // positive or negative
+  balanceAfter: number;
+  referenceCode: string;
+  description: string;
+  timestamp: string;
+  storeName?: string;
+  actedByStaff?: string;
+  isDemoRecord: true;
+}
+
+export interface DailyCheckInRecord {
+  dateIst: string; // YYYY-MM-DD in Asia/Kolkata
+  coinsAwarded: number;
+  claimedAtLabel: string;
+}
+
+export type CoinRedemptionStatus =
+  | 'Pending Store Verification'
+  | 'Approved & Redeemed'
+  | 'Rejected'
+  | 'Cancelled';
+
+export interface CoinRedemptionRequest {
+  id: string;
+  customerId: string;
+  customerName: string;
+  referenceCode: string;
+  qrOpaqueToken: string;
+  coinsRequested: number;
+  equivalentInr: number;
+  storeId: string;
+  storeName: string;
+  status: CoinRedemptionStatus;
+  createdAt: string;
+  resolvedAt?: string;
+  verifiedByStaff?: string;
+  staffNote?: string;
+  isDemoRecord: true;
+}
+
+export interface CoinWalletState {
+  customerId: string;
+  balance: number;
+  totalEarned: number;
+  totalRedeemed: number;
+  currentStreak: number;
+  longestStreak: number;
+  lastCheckInDateIst: string | null;
+  checkInHistory: DailyCheckInRecord[];
+  transactions: CoinTransaction[];
+  redemptionRequests: CoinRedemptionRequest[];
+}
+
+// ---------------------------------------------------------------------------
+// Eyewear Frame Requests (Offline Discovery -> Store Verification)
+// ---------------------------------------------------------------------------
+export type FrameRequestStatus =
+  | 'Submitted'
+  | 'Under Review'
+  | 'Availability Confirmed'
+  | 'Ready for Store Visit'
+  | 'Completed'
+  | 'Unavailable'
+  | 'Cancelled';
+
+export interface FrameRequestTimelineEntry {
+  status: FrameRequestStatus;
+  timestamp: string;
+  note: string;
+  updatedBy: string;
+}
+
+export interface FrameRequest {
+  id: string;
+  referenceCode: string;
+  customerId: string;
+  customerName: string;
+  mobileNumber: string;
+  email?: string;
+  productId?: string;
+  frameName: string;
+  category: 'Eyeglasses' | 'Sunglasses' | 'Computer' | 'Kids';
+  preferredShape: string;
+  preferredColour: string;
+  preferredMaterial: string;
+  previewImageUrl?: string;
+  uploadedReferenceName?: string;
+  uploadedReferenceUrl?: string; // In-memory object URL only
+  preferredStoreId: string;
+  preferredStoreName: string;
+  notes?: string;
+  status: FrameRequestStatus;
+  staffNote?: string;
+  createdAt: string;
+  timeline: FrameRequestTimelineEntry[];
+  isDemoRecord: true;
+}
+
+export interface RequestFramePrefill {
+  productId?: string;
+  frameName?: string;
+  category?: 'Eyeglasses' | 'Sunglasses' | 'Computer' | 'Kids';
+  preferredShape?: string;
+  preferredColour?: string;
+  preferredMaterial?: string;
+  previewImageUrl?: string;
+  notes?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Contact Lenses & 3 km Local Delivery / Store Pickup Fulfilment
+// ---------------------------------------------------------------------------
+export type ContactLensFulfilmentMode = 'local_delivery' | 'store_pickup';
+
+export type ContactLensFulfilmentStatus =
+  | 'Submitted'
+  | 'Under Review'
+  | 'Confirmed'
+  | 'Preparing'
+  | 'Ready for Pickup'
+  | 'Out for Delivery'
+  | 'Completed'
+  | 'Cancelled'
+  | 'Unavailable';
+
+export interface ContactLensCategory {
+  id: string;
+  slug: string;
+  name: string;
+  shortTag: string;
+  replacementSchedule: string;
+  summary: string;
+  idealFor: string;
+  careGuidance: string[];
+  options: string[];
+  image: string;
+  enabled: boolean;
+}
+
+export interface DeliveryEligibilityResult {
+  eligible: boolean;
+  distanceKm: number;
+  radiusLimitKm: number;
+  nearestStoreId: string;
+  nearestStoreName: string;
+  message: string;
+  coordinates: { lat: number; lng: number };
+}
+
+export interface ContactLensTimelineEntry {
+  status: ContactLensFulfilmentStatus;
+  timestamp: string;
+  note: string;
+  updatedBy: string;
+}
+
+export interface ContactLensRequest {
+  id: string;
+  referenceCode: string;
+  customerId: string;
+  customerName: string;
+  mobileNumber: string;
+  email?: string;
+  categoryId: string;
+  categoryName: string;
+  optionLabel: string;
+  quantityBoxes: number;
+  prescriptionDetails?: string;
+  prescriptionFileName?: string;
+  prescriptionPreviewUrl?: string; // In-memory object URL only
+  prescriptionVerified: boolean;
+  fulfilmentMode: ContactLensFulfilmentMode;
+  storeId: string;
+  storeName: string;
+  deliveryAddress?: {
+    addressLine: string;
+    locality: string;
+    pincode: string;
+    instructions?: string;
+    distanceKm: number;
+    coordinates: { lat: number; lng: number };
+  };
+  status: ContactLensFulfilmentStatus;
+  staffNote?: string;
+  createdAt: string;
+  timeline: ContactLensTimelineEntry[];
+  isDemoRecord: true;
+}
+

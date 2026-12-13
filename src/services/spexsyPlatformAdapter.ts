@@ -1,8 +1,12 @@
+import { StudioBranch } from '../types/spexsy';
 import {
+  DeliveryEligibilityResult,
   PrescriptionSubmission,
   RepairStage,
+  RewardConfig,
   TrackedRepair,
   VisitFeedback,
+  WelcomeVoucher,
 } from '../types/platform';
 
 /**
@@ -184,6 +188,214 @@ export const referralAdapter = {
       typeof window !== 'undefined' && window.location?.origin
         ? window.location.origin
         : 'https://spexsy.example';
-    return `${origin}/book?ref=${encodeURIComponent(code)}`;
+    return `${origin}/account?mode=register&ref=${encodeURIComponent(code)}`;
+  },
+
+  buildWhatsAppShareUrl(code: string, referrerName: string): string {
+    const link = referralAdapter.buildReferralLink(code);
+    const text = `Hi! ${referrerName} invited you to discover SPEXSY — Beyond Vision in Bengaluru. Register your SPEXSY account with referral code ${code} and visit SPEXSY Kengeri or Mallathalli: ${link}`;
+    return `https://wa.me/?text=${encodeURIComponent(text)}`;
   },
 };
+
+// ---------------------------------------------------------------------------
+// Asia/Kolkata Business Date Utilities for Daily Check-In Uniqueness
+// ---------------------------------------------------------------------------
+export const IST_TIMEZONE = 'Asia/Kolkata';
+
+export function getIstDateKey(date: Date = new Date()): string {
+  // Returns YYYY-MM-DD in Asia/Kolkata regardless of browser timezone
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: IST_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const y = parts.find((p) => p.type === 'year')?.value ?? '2026';
+  const m = parts.find((p) => p.type === 'month')?.value ?? '01';
+  const d = parts.find((p) => p.type === 'day')?.value ?? '01';
+  return `${y}-${m}-${d}`;
+}
+
+export function getOffsetIstDateKey(daysAgo: number): string {
+  const d = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
+  return getIstDateKey(d);
+}
+
+export function getNextIstMidnightCountdown(): string {
+  const now = new Date();
+  const istString = now.toLocaleTimeString('en-GB', {
+    timeZone: IST_TIMEZONE,
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const [hStr, mStr] = istString.split(':');
+  const h = Number(hStr) || 0;
+  const m = Number(mStr) || 0;
+  const totalMinsLeft = Math.max(1, 24 * 60 - (h * 60 + m));
+  const hrs = Math.floor(totalMinsLeft / 60);
+  const mins = totalMinsLeft % 60;
+  return `${hrs}h ${mins}m (IST)`;
+}
+
+export function formatShortIstDate(dateKey: string): string {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1, 6, 0, 0));
+  return dt.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: IST_TIMEZONE,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// ₹500 Welcome Voucher Adapter (Opaque QR Token + Single-Issue Enforcement)
+// ---------------------------------------------------------------------------
+export const voucherAdapter = {
+  createOneTimeWelcomeVoucher(
+    customerId: string,
+    config: RewardConfig
+  ): WelcomeVoucher {
+    const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
+    const numeric = Math.floor(1000 + Math.random() * 9000);
+    const voucherCode = `SPX500-${suffix}${numeric}`;
+    const qrOpaqueToken = `SPX-VCH-${cryptoRandomToken(12)}`;
+    const issued = new Date();
+    const expiry = new Date(
+      issued.getTime() + config.welcomeVoucherValidityDays * 24 * 60 * 60 * 1000
+    );
+
+    const fmt = (d: Date) =>
+      d.toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: IST_TIMEZONE,
+      });
+
+    return {
+      id: `wv-${Date.now()}`,
+      customerId,
+      voucherCode,
+      qrOpaqueToken,
+      amountInr: config.welcomeVoucherAmountInr,
+      issuedAt: fmt(issued),
+      expiresAt: fmt(expiry),
+      status: 'Available',
+      termsSummary: config.welcomeVoucherTerms,
+      isDemoRecord: true,
+    };
+  },
+};
+
+function cryptoRandomToken(len: number): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < len; i += 1) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// SPEXSY Coins & Redemption Token Helper
+// ---------------------------------------------------------------------------
+export const coinWalletAdapter = {
+  createRedemptionTokens(): { referenceCode: string; qrOpaqueToken: string } {
+    return {
+      referenceCode: `DEMO-COIN-${Math.floor(1000 + Math.random() * 9000)}`,
+      qrOpaqueToken: `SPX-COIN-${cryptoRandomToken(12)}`,
+    };
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Frame Request Reference Image Validator
+// ---------------------------------------------------------------------------
+export const frameRequestAdapter = {
+  validateReferenceImage(file: File): ValidationResult {
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      return {
+        valid: false,
+        error: 'Reference image must be a JPG, PNG, or WebP photo.',
+      };
+    }
+    if (file.size > 6 * 1024 * 1024) {
+      return {
+        valid: false,
+        error: 'Reference image must be under 6 MB.',
+      };
+    }
+    return { valid: true };
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Contact Lenses 3 km Local Delivery Eligibility Adapter (Haversine)
+// ---------------------------------------------------------------------------
+export const OUTSIDE_DELIVERY_MESSAGE =
+  "You're outside our current delivery area. You can still request your contact lenses and collect them from your nearest SPEXSY store.";
+
+export function calculateHaversineKm(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number
+): number {
+  const R = 6371; // Earth radius in km
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Math.round(R * c * 100) / 100;
+}
+
+export const deliveryAdapter = {
+  outsideAreaMessage: OUTSIDE_DELIVERY_MESSAGE,
+
+  checkEligibility(
+    lat: number,
+    lng: number,
+    studios: StudioBranch[]
+  ): DeliveryEligibilityResult {
+    let nearest = studios[0];
+    let minDistance = Number.POSITIVE_INFINITY;
+
+    for (const studio of studios) {
+      const dist = calculateHaversineKm(
+        lat,
+        lng,
+        studio.coordinates.lat,
+        studio.coordinates.lng
+      );
+      if (dist < minDistance) {
+        minDistance = dist;
+        nearest = studio;
+      }
+    }
+
+    const radiusLimitKm = nearest?.deliveryRadiusKm ?? 3;
+    const eligible = minDistance <= radiusLimitKm;
+
+    return {
+      eligible,
+      distanceKm: minDistance,
+      radiusLimitKm,
+      nearestStoreId: nearest.id,
+      nearestStoreName: nearest.name,
+      coordinates: { lat, lng },
+      message: eligible
+        ? `Local delivery eligible from ${nearest.name} (${minDistance.toFixed(2)} km away — within our ${radiusLimitKm} km delivery radius).`
+        : OUTSIDE_DELIVERY_MESSAGE,
+    };
+  },
+};
+

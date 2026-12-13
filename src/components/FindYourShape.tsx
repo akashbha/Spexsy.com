@@ -156,7 +156,7 @@ export function FindYourShape({
   sectionId = 'find-your-shape',
 }: FindYourShapeProps) {
   const navigate = useNavigate();
-  const { setBookingPrefill } = useSpexsy();
+  const { setBookingPrefill, openFrameRequestModal } = useSpexsy();
   const { isReduced, isFull } = useMotionQuality();
 
   const sectionRef = useRef<HTMLElement>(null);
@@ -647,26 +647,40 @@ export function FindYourShape({
 
             {/* Interactive Action Footer */}
             <div className="mt-8 pt-6 border-t border-[#151515]/10 space-y-3">
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                 <MagneticButton
-                  onClick={handleBookTrial}
+                  onClick={() =>
+                    openFrameRequestModal({
+                      frameName: isSunglasses
+                        ? `${activeShape.name} Sunglasses`
+                        : `${activeShape.name} Eyeglasses`,
+                      category: isSunglasses ? 'Sunglasses' : 'Eyeglasses',
+                      preferredShape: activeShape.name,
+                      previewImageUrl: activeShape.image,
+                      notes: `Selected from Find Your Shape: ${activeShape.tagline}`,
+                    })
+                  }
                   className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 text-xs sm:text-sm font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl transition-colors whitespace-nowrap cursor-pointer"
                 >
-                  <Calendar className="w-4 h-4 shrink-0" />
-                  <span>
-                    {isSunglasses
-                      ? 'Try This Style In-Store'
-                      : 'Book an In-Store Frame Trial'}
-                  </span>
+                  <span>Request This Frame</span>
                 </MagneticButton>
 
                 <button
                   type="button"
+                  onClick={handleBookTrial}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-3.5 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Calendar className="w-3.5 h-3.5 text-[#D7F542] shrink-0" />
+                  <span>Try In-Store</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={handleExploreAnother}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-3.5 text-xs font-bold text-[#151515] bg-[#F8F6EF] hover:bg-[#151515] hover:text-[#F8F6EF] border border-[#151515]/15 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  aria-label="Explore another shape"
+                  className="inline-flex items-center justify-center gap-2 px-3.5 py-3.5 text-xs font-bold text-[#151515] bg-[#F8F6EF] hover:bg-[#151515] hover:text-[#F8F6EF] border border-[#151515]/15 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Shuffle className="w-3.5 h-3.5" />
-                  <span>Explore Another Shape</span>
                 </button>
               </div>
 

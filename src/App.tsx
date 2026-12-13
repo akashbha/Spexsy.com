@@ -26,8 +26,28 @@ const AssistanceWidget = lazy(() =>
     default: mod.AssistanceWidget,
   }))
 );
+const RequestFrameModal = lazy(() =>
+  import('./components/RequestFrameModal').then((mod) => ({
+    default: mod.RequestFrameModal,
+  }))
+);
+const WelcomeVoucherRevealModal = lazy(() =>
+  import('./components/WelcomeVoucherCard').then((mod) => ({
+    default: mod.WelcomeVoucherRevealModal,
+  }))
+);
 
 // Route-level code splitting for all secondary routes
+const ContactLensesPage = lazy(() =>
+  import('./pages/ContactLensesPage').then((mod) => ({
+    default: mod.ContactLensesPage,
+  }))
+);
+const CoinWalletPage = lazy(() =>
+  import('./pages/CoinWalletPage').then((mod) => ({
+    default: mod.CoinWalletPage,
+  }))
+);
 const ShopPage = lazy(() =>
   import('./pages/ShopPage').then((mod) => ({ default: mod.ShopPage }))
 );
@@ -167,7 +187,7 @@ function GlobalToast() {
 }
 
 function LazyGlobalOverlays() {
-  const { searchOpen, quickPreviewProduct } = useSpexsy();
+  const { searchOpen, quickPreviewProduct, frameRequestModalPrefill } = useSpexsy();
 
   return (
     <>
@@ -181,6 +201,14 @@ function LazyGlobalOverlays() {
           <QuickPreviewModal />
         </Suspense>
       )}
+      {frameRequestModalPrefill && (
+        <Suspense fallback={null}>
+          <RequestFrameModal />
+        </Suspense>
+      )}
+      <Suspense fallback={null}>
+        <WelcomeVoucherRevealModal />
+      </Suspense>
       <Suspense fallback={null}>
         <AssistanceWidget />
       </Suspense>
@@ -219,12 +247,16 @@ function SpexsyShell() {
             <Route path="/quiz" element={<VisionQuizPage />} />
             <Route path="/lens-finder" element={<LensFinderPage />} />
 
+            {/* Contact Lenses & Delivery */}
+            <Route path="/contact-lenses" element={<ContactLensesPage />} />
+
             {/* Book */}
             <Route path="/book" element={<BookAppointmentPage />} />
             <Route path="/prescriptions" element={<PrescriptionsPage />} />
 
             {/* Rewards & Unified Customer Account */}
             <Route path="/account" element={<AccountPage />} />
+            <Route path="/rewards/wallet" element={<CoinWalletPage />} />
             <Route path="/referrals" element={<ReferralsPage />} />
 
             {/* Care */}

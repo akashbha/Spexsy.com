@@ -14,6 +14,7 @@ export function QuickPreviewModal() {
     compareIds,
     toggleCompare,
     setBookingPrefill,
+    openFrameRequestModal,
   } = useSpexsy();
   const [variantIdx, setVariantIdx] = useState(0);
   const navigate = useNavigate();
@@ -130,6 +131,27 @@ export function QuickPreviewModal() {
                 <button
                   type="button"
                   onClick={() => {
+                    const target = quickPreviewProduct;
+                    const variant = activeVariant;
+                    setQuickPreviewProduct(null);
+                    openFrameRequestModal({
+                      productId: target.id,
+                      frameName: target.name,
+                      category: target.category,
+                      preferredShape: target.shape,
+                      preferredColour: variant.name,
+                      preferredMaterial: target.material,
+                      previewImageUrl: variant.image,
+                    });
+                  }}
+                  className="w-full py-3 px-4 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  Request This Frame
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
                     setBookingPrefill({
                       serviceId: 'frame-trial',
                       trialFrameIds: [quickPreviewProduct.id],
@@ -137,10 +159,10 @@ export function QuickPreviewModal() {
                     setQuickPreviewProduct(null);
                     navigate('/book');
                   }}
-                  className="w-full py-3 px-4 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-2.5 px-4 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
                 >
-                  <Calendar className="w-4 h-4" />
-                  Book In-Store Frame Trial
+                  <Calendar className="w-4 h-4 text-[#D7F542]" />
+                  Try In-Store
                 </button>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -154,7 +176,7 @@ export function QuickPreviewModal() {
                         wishlistIds.includes(quickPreviewProduct.id) ? 'fill-[#151515]' : ''
                       }`}
                     />
-                    {wishlistIds.includes(quickPreviewProduct.id) ? 'Saved' : 'Save'}
+                    {wishlistIds.includes(quickPreviewProduct.id) ? 'Saved' : 'Save Style'}
                   </button>
                   <button
                     type="button"

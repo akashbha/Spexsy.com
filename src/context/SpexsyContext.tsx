@@ -21,6 +21,7 @@ import {
   StudioBranch,
   StudioService,
 } from '../types/spexsy';
+import { RequestFramePrefill } from '../types/platform';
 import { INITIAL_SAMPLE_PRODUCTS } from '../data/catalogData';
 import { INITIAL_STUDIOS, STUDIO_SERVICES } from '../data/storesData';
 import {
@@ -83,8 +84,19 @@ interface SpexsyContextValue {
 
   // Demo Customer Account (in-memory only, never localStorage)
   customer: CustomerProfile;
+  registeredCustomersCount: number;
+  registerDemoCustomer: (payload: {
+    name: string;
+    mobileNumber: string;
+    email: string;
+    mobileVerified: boolean;
+    emailVerified: boolean;
+    preferredStoreId?: string;
+    birthMonth?: string;
+  }) => { isFirstTimeRegistration: boolean; customerId: string };
   signInDemoCustomer: (name: string, mobile: string, email: string) => void;
   signOutDemoCustomer: () => void;
+  requestPasswordResetDemo: (contact: string) => void;
   updateCustomerProfile: (patch: Partial<CustomerProfile>) => void;
 
   // Global UI Modals & Feedback
@@ -92,6 +104,9 @@ interface SpexsyContextValue {
   setSearchOpen: (open: boolean) => void;
   quickPreviewProduct: Product | null;
   setQuickPreviewProduct: (product: Product | null) => void;
+  frameRequestModalPrefill: RequestFramePrefill | null;
+  openFrameRequestModal: (prefill?: RequestFramePrefill) => void;
+  closeFrameRequestModal: () => void;
   bookingPrefill: BookingPrefill;
   setBookingPrefill: (prefill: BookingPrefill) => void;
   toastMessage: string | null;
@@ -123,18 +138,30 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
   );
 
   const [customer, setCustomer] = useState<CustomerProfile>({
+    customerId: 'demo-cust-aarav-01',
     signedIn: true,
     name: 'Aarav Demo Guest',
     mobileNumber: '98XXX-XXXXX (Demo)',
     email: 'guest@example.com',
+    mobileVerified: true,
+    emailVerified: true,
     preferredStoreId: 'spexsy-kengeri',
+    birthMonth: 'October',
+    registeredAt: '12 Feb 2026',
+    welcomeVoucherIssued: true,
     smsUpdates: true,
     emailUpdates: false,
   });
+  const [registeredCustomersCount, setRegisteredCustomersCount] = useState<number>(3);
+  const [registeredContacts, setRegisteredContacts] = useState<Set<string>>(
+    () => new Set(['guest@example.com'])
+  );
 
   // Global overlays
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickPreviewProduct, setQuickPreviewProduct] = useState<Product | null>(null);
+  const [frameRequestModalPrefill, setFrameRequestModalPrefill] =
+    useState<RequestFramePrefill | null>(null);
   const [bookingPrefill, setBookingPrefill] = useState<BookingPrefill>({});
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | undefined>(undefined);
@@ -373,16 +400,72 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  const registerDemoCustomer = useCallback<
+    SpexsyContextValue['registerDemoCustomer']
+  >(
+    (payload) => {
+      const normalizedEmail = payload.email.trim().toLowerCase();
+      const normalizedMobile = payload.mobileNumber.replace(/\D/g, '');
+      const alreadyRegistered =
+        (normalizedEmail && registeredContacts.has(normalizedEmail)) ||
+        (normalizedMobile.length >= 8 && registeredContacts.has(normalizedMobile));
+
+      const newCustomerId = alreadyRegistered
+        ? customer.customerId
+        : `demo-cust-${Date.now().toString(36)}`;
+
+      if (!alreadyRegistered) {
+        setRegisteredContacts((prev) => {
+          const next = new Set(prev);
+          if (normalizedEmail) next.add(normalizedEmail);
+          if (normalizedMobile) next.add(normalizedMobile);
+          return next;
+        });
+        setRegisteredCustomersCount((c) => c + 1);
+      }
+
+      setCustomer((prev) => ({
+        ...prev,
+        customerId: newCustomerId,
+        signedIn: true,
+        name: payload.name.trim() || 'SPEXSY Member',
+        mobileNumber: payload.mobileNumber.trim(),
+        email: payload.email.trim(),
+        mobileVerified: payload.mobileVerified,
+        emailVerified: payload.emailVerified,
+        preferredStoreId: payload.preferredStoreId || prev.preferredStoreId,
+        birthMonth: payload.birthMonth || prev.birthMonth,
+        registeredAt: new Date().toLocaleDateString('en-IN', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        }),
+        welcomeVoucherIssued: true,
+      }));
+
+      showToast(
+        alreadyRegistered
+          ? 'Welcome back! Signed in (welcome voucher is issued once per account).'
+          : 'Account registered (Demo) — ₹500 Welcome Voucher unlocked!'
+      );
+      return {
+        isFirstTimeRegistration: !alreadyRegistered,
+        customerId: newCustomerId,
+      };
+    },
+    [customer.customerId, registeredContacts, showToast]
+  );
+
   const signInDemoCustomer = useCallback(
     (name: string, mobileNumber: string, email: string) => {
       setCustomer((prev) => ({
         ...prev,
         signedIn: true,
-        name: name.trim() || 'SPEXSY Guest',
-        mobileNumber: mobileNumber.trim() || '98XXX-XXXXX (Demo)',
-        email: email.trim(),
+        name: name.trim() || prev.name || 'SPEXSY Guest',
+        mobileNumber: mobileNumber.trim() || prev.mobileNumber,
+        email: email.trim() || prev.email,
       }));
-      showToast('Signed into SPEXSY demo session (in-memory only)');
+      showToast('Signed into SPEXSY demo session (returning login — no duplicate voucher issued)');
     },
     [showToast]
   );
@@ -392,6 +475,15 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
     showToast('Signed out of demo session');
   }, [showToast]);
 
+  const requestPasswordResetDemo = useCallback(
+    (contact: string) => {
+      showToast(
+        `Password reset link preview queued for ${contact.trim() || 'your registered contact'} (Demo)`
+      );
+    },
+    [showToast]
+  );
+
   const updateCustomerProfile = useCallback(
     (patch: Partial<CustomerProfile>) => {
       setCustomer((prev) => ({ ...prev, ...patch }));
@@ -399,6 +491,14 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
     },
     [showToast]
   );
+
+  const openFrameRequestModal = useCallback((prefill?: RequestFramePrefill) => {
+    setFrameRequestModalPrefill(prefill ?? {});
+  }, []);
+
+  const closeFrameRequestModal = useCallback(() => {
+    setFrameRequestModalPrefill(null);
+  }, []);
 
   const value = useMemo<SpexsyContextValue>(
     () => ({
@@ -432,13 +532,19 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
       submitEnquiry,
       markEnquiryReplied,
       customer,
+      registeredCustomersCount,
+      registerDemoCustomer,
       signInDemoCustomer,
       signOutDemoCustomer,
+      requestPasswordResetDemo,
       updateCustomerProfile,
       searchOpen,
       setSearchOpen,
       quickPreviewProduct,
       setQuickPreviewProduct,
+      frameRequestModalPrefill,
+      openFrameRequestModal,
+      closeFrameRequestModal,
       bookingPrefill,
       setBookingPrefill,
       toastMessage,
@@ -475,11 +581,17 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
       submitEnquiry,
       markEnquiryReplied,
       customer,
+      registeredCustomersCount,
+      registerDemoCustomer,
       signInDemoCustomer,
       signOutDemoCustomer,
+      requestPasswordResetDemo,
       updateCustomerProfile,
       searchOpen,
       quickPreviewProduct,
+      frameRequestModalPrefill,
+      openFrameRequestModal,
+      closeFrameRequestModal,
       bookingPrefill,
       toastMessage,
       showToast,

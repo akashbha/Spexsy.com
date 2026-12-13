@@ -1,5 +1,5 @@
-import { FormEvent, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { FormEvent, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   Award,
@@ -7,14 +7,20 @@ import {
   Calendar,
   CheckCircle2,
   ClipboardCheck,
+  Coins,
+  Eye,
   FileText,
   Gift,
+  KeyRound,
   Lock,
   LogOut,
   MessageSquareHeart,
+  Package,
   ShieldCheck,
   Sparkles,
+  Store,
   Trophy,
+  Truck,
   Users,
   Wrench,
 } from 'lucide-react';
@@ -26,19 +32,25 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { useMotionQuality } from '../hooks/useMotionQuality';
 import { ProductCard } from '../components/ProductCard';
 import { SpexsyLogo } from '../components/SpexsyLogo';
+import { WelcomeVoucherCard } from '../components/WelcomeVoucherCard';
+import { DailyCheckInWidget } from '../components/SpexsyCoinVisual';
 
-type AccountTab = 'membership' | 'appointments' | 'saved' | 'profile';
+type AccountTab = 'rewards' | 'requests' | 'appointments' | 'saved' | 'profile';
+type AuthMode = 'register' | 'login' | 'reset';
 
 export function AccountPage() {
   usePageMeta(
-    'My Account, Membership & Rewards — SPEXSY',
-    'Access your unified SPEXSY digital membership card, Welcome & Birthday rewards, studio appointments, prescriptions, repairs, referrals, and care preferences.'
+    'My Account, ₹500 Welcome Voucher & SPEXSY Coins — SPEXSY',
+    'Register or sign in to access your ₹500 Welcome Voucher, SPEXSY Coins Wallet, Daily Check-In streak, Frame Requests, Contact Lens Requests, Appointments, and Digital Membership.'
   );
 
+  const [searchParams] = useSearchParams();
   const {
     customer,
+    registerDemoCustomer,
     signInDemoCustomer,
     signOutDemoCustomer,
+    requestPasswordResetDemo,
     updateCustomerProfile,
     appointments,
     updateAppointmentStatus,
@@ -47,9 +59,18 @@ export function AccountPage() {
     products,
     wishlistIds,
     studios,
+    openFrameRequestModal,
   } = useSpexsy();
 
   const {
+    welcomeVoucher,
+    issueOneTimeWelcomeVoucher,
+    coinWallet,
+    rewardConfig,
+    frameRequests,
+    cancelFrameRequest,
+    contactLensRequests,
+    cancelContactLensRequest,
     membership,
     prescriptions,
     trackedRepairs,
@@ -59,13 +80,56 @@ export function AccountPage() {
   } = usePlatform();
 
   const { isFull } = useMotionQuality();
-  const [tab, setTab] = useState<AccountTab>('membership');
+
+  const initialTabParam = searchParams.get('tab') as AccountTab | null;
+  const [tab, setTab] = useState<AccountTab>(
+    initialTabParam &&
+      ['rewards', 'requests', 'appointments', 'saved', 'profile'].includes(
+        initialTabParam
+      )
+      ? initialTabParam
+      : 'rewards'
+  );
+  const [authMode, setAuthMode] = useState<AuthMode>(
+    searchParams.get('mode') === 'register' ? 'register' : 'login'
+  );
+
   const [revealedRewardIds, setRevealedRewardIds] = useState<string[]>([]);
   const [cardTilt, setCardTilt] = useState({ x: 0, y: 0 });
+  const [rescheduleId, setRescheduleId] = useState<string | null>(null);
+
+  // Registration & Login Form State
+  const [regName, setRegName] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regStoreId, setRegStoreId] = useState(
+    studios[0]?.id || 'spexsy-kengeri'
+  );
+  const [regBirthMonth, setRegBirthMonth] = useState('October');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [authError, setAuthError] = useState<string | null>(null);
+
   const [loginName, setLoginName] = useState('Aarav Demo Guest');
   const [loginPhone, setLoginPhone] = useState('98765 43210');
   const [loginEmail, setLoginEmail] = useState('guest@example.com');
-  const [rescheduleId, setRescheduleId] = useState<string | null>(null);
+  const [resetContact, setResetContact] = useState('');
+
+  useEffect(() => {
+    const modeParam = searchParams.get('mode');
+    if (modeParam === 'register') {
+      setAuthMode('register');
+    }
+    const tabParam = searchParams.get('tab') as AccountTab | null;
+    if (
+      tabParam &&
+      ['rewards', 'requests', 'appointments', 'saved', 'profile'].includes(
+        tabParam
+      )
+    ) {
+      setTab(tabParam);
+    }
+  }, [searchParams]);
 
   const savedProducts = products.filter((p) => wishlistIds.includes(p.id));
   const upcoming = appointments.filter(
@@ -82,77 +146,359 @@ export function AccountPage() {
     );
   };
 
+  const handleRegisterSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    if (!regName.trim() || regPhone.replace(/\D/g, '').length < 8 || !regEmail.includes('@')) {
+      setAuthError('Please enter a valid full name, mobile number, and email address.');
+      return;
+    }
+    if (!otpSent) {
+      setOtpSent(true);
+      setOtpCode('482910'); // Demo preview verification code prefilled for smooth testing
+      return;
+    }
+    if (otpCode.trim().length < 4) {
+      setAuthError('Please enter the 6-digit verification code (demo preview).');
+      return;
+    }
+    const res = registerDemoCustomer({
+      name: regName,
+      mobileNumber: regPhone,
+      email: regEmail,
+      preferredStoreId: regStoreId,
+      birthMonth: regBirthMonth,
+      mobileVerified: true,
+      emailVerified: true,
+    });
+    if (res.isFirstTimeRegistration) {
+      issueOneTimeWelcomeVoucher(res.customerId);
+    }
+    setOtpSent(false);
+  };
+
   const handleDemoSignIn = (e: FormEvent) => {
     e.preventDefault();
     signInDemoCustomer(loginName, loginPhone, loginEmail);
   };
 
+  const handleResetPassword = (e: FormEvent) => {
+    e.preventDefault();
+    requestPasswordResetDemo(resetContact);
+    setResetContact('');
+  };
+
+  // Signed-Out Customer Auth Gate (Register + Login + Forgot Password)
   if (!customer.signedIn) {
     return (
-      <div className="bg-[#F8F6EF] min-h-screen py-16">
-        <div className="max-w-md mx-auto px-5">
-          <div className="bg-white border border-[#E4E0D5] rounded-2xl p-7 sm:p-8 space-y-6">
-            <div className="space-y-3">
-              <SpexsyLogo variant="horizontal" theme="light" size="sm" />
-              <div>
-                <p className="font-mono text-xs text-[#3448F5] font-semibold">
-                  PROTECTED CUSTOMER PORTAL · DEMO PREVIEW
-                </p>
-                <h1 className="mt-1 font-display text-2xl font-bold text-[#151515]">
-                  Sign in to SPEXSY Account
-                </h1>
-                <p className="mt-2 text-xs text-[#52524E] leading-relaxed">
-                  Access your unified Kengeri &amp; Mallathalli membership, rewards, prescriptions, repairs, and reminders. Session stays strictly in memory—never written to localStorage.
-                </p>
-              </div>
+      <div className="bg-[#F8F6EF] min-h-screen py-14 lg:py-20">
+        <div className="max-w-5xl mx-auto px-5 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left Editorial Welcome Incentive Panel */}
+          <div className="lg:col-span-5 rounded-3xl bg-[#111111] text-[#F8F6EF] p-7 sm:p-8 space-y-6 border border-[#D7F542]/30">
+            <SpexsyLogo variant="horizontal" theme="dark" size="sm" />
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#D7F542] font-semibold">
+                SPEXSY MEMBER BENEFITS
+              </p>
+              <h1 className="mt-2 font-display text-3xl font-bold leading-tight">
+                Your first step towards better vision comes with a ₹500 welcome
+                voucher.
+              </h1>
+              <p className="mt-3 text-xs text-[#F8F6EF]/75 leading-relaxed">
+                Register your free SPEXSY account once to unlock your personal
+                ₹500 Welcome Voucher (redeemable in store), earn daily SPEXSY
+                Coins, request specific frames, and order contact lenses.
+              </p>
             </div>
 
-            <form onSubmit={handleDemoSignIn} className="space-y-4">
-              <div>
-                <label htmlFor="acc-name" className="block text-xs font-bold mb-1">
-                  Full Name
-                </label>
-                <input
-                  id="acc-name"
-                  type="text"
-                  required
-                  value={loginName}
-                  onChange={(e) => setLoginName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
-                />
-              </div>
-              <div>
-                <label htmlFor="acc-phone" className="block text-xs font-bold mb-1">
-                  Mobile Number
-                </label>
-                <input
-                  id="acc-phone"
-                  type="tel"
-                  required
-                  value={loginPhone}
-                  onChange={(e) => setLoginPhone(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
-                />
-              </div>
-              <div>
-                <label htmlFor="acc-email" className="block text-xs font-bold mb-1">
-                  Email
-                </label>
-                <input
-                  id="acc-email"
-                  type="email"
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full py-3 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl cursor-pointer"
-              >
-                Enter Demo Customer Account
-              </button>
-            </form>
+            <ul className="space-y-2.5 text-xs text-[#F8F6EF]/85">
+              <li className="flex items-start gap-2">
+                <Gift className="w-4 h-4 text-[#D7F542] shrink-0 mt-0.5" />
+                <span>
+                  <strong>₹500 Welcome Voucher:</strong> Issued once upon
+                  verified first-time registration for eligible in-store
+                  redemption.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Coins className="w-4 h-4 text-[#D7F542] shrink-0 mt-0.5" />
+                <span>
+                  <strong>SPEXSY Coins:</strong> Check in daily (1 Coin = ₹1 in
+                  eligible store value) and track your streak.
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#D7F542] shrink-0 mt-0.5" />
+                <span>
+                  <strong>Privacy Boundary:</strong> Demo preview sessions stay
+                  strictly in memory — zero PII written to localStorage.
+                </span>
+              </li>
+            </ul>
+          </div>
+
+          {/* Right Auth Form Card */}
+          <div className="lg:col-span-7 bg-white border border-[#E4E0D5] rounded-3xl p-7 sm:p-8 space-y-6 shadow-sm">
+            {/* Auth Mode Switcher */}
+            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5]">
+              {(
+                [
+                  { id: 'register', label: 'Create Account' },
+                  { id: 'login', label: 'Sign In' },
+                  { id: 'reset', label: 'Forgot Password' },
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => {
+                    setAuthMode(m.id);
+                    setAuthError(null);
+                  }}
+                  className={`py-2.5 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    authMode === m.id
+                      ? 'bg-[#151515] text-[#D7F542]'
+                      : 'text-[#52524E] hover:text-[#151515]'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+
+            {authMode === 'register' && (
+              <form onSubmit={handleRegisterSubmit} className="space-y-4">
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-[#3448F5] font-semibold">
+                    NEW MEMBER REGISTRATION · UNLOCKS ₹500 VOUCHER ONCE
+                  </p>
+                  <h2 className="mt-1 font-display text-2xl font-bold text-[#151515]">
+                    Create Your SPEXSY Account
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-bold mb-1">
+                      Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={regName}
+                      onChange={(e) => setRegName(e.target.value)}
+                      placeholder="e.g., Meera Rao"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">
+                      Mobile Number *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={regPhone}
+                      onChange={(e) => setRegPhone(e.target.value)}
+                      placeholder="98450 12345"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">
+                      Email Address *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={regEmail}
+                      onChange={(e) => setRegEmail(e.target.value)}
+                      placeholder="meera@example.com"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">
+                      Preferred Bengaluru Studio
+                    </label>
+                    <select
+                      value={regStoreId}
+                      onChange={(e) => setRegStoreId(e.target.value)}
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                    >
+                      {studios.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">
+                      Birth Month (Optional — Birthday Privilege)
+                    </label>
+                    <select
+                      value={regBirthMonth}
+                      onChange={(e) => setRegBirthMonth(e.target.value)}
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                    >
+                      {[
+                        'January',
+                        'February',
+                        'March',
+                        'April',
+                        'May',
+                        'June',
+                        'July',
+                        'August',
+                        'September',
+                        'October',
+                        'November',
+                        'December',
+                      ].map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {otpSent && (
+                  <div className="p-4 rounded-2xl bg-[#D7F542]/20 border border-[#151515]/20 space-y-2">
+                    <p className="text-xs font-bold text-[#151515]">
+                      Mobile &amp; Email Verification Step (Demo Preview)
+                    </p>
+                    <p className="text-[11px] text-[#52524E]">
+                      In production, a one-time verification code is sent via SMS
+                      and email before issuing the ₹500 welcome voucher. Confirm
+                      the preview code below:
+                    </p>
+                    <input
+                      type="text"
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value)}
+                      placeholder="6-digit OTP"
+                      className="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest bg-white border border-[#151515] rounded-xl"
+                    />
+                  </div>
+                )}
+
+                {authError && (
+                  <p className="text-xs font-semibold text-red-600">
+                    {authError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  className="w-full py-3.5 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] text-[#151515] text-xs font-bold cursor-pointer transition-colors"
+                >
+                  {otpSent
+                    ? 'Verify & Unlock ₹500 Welcome Voucher (Demo)'
+                    : 'Send Verification Code & Continue'}
+                </button>
+              </form>
+            )}
+
+            {authMode === 'login' && (
+              <form onSubmit={handleDemoSignIn} className="space-y-4">
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-[#3448F5] font-semibold">
+                    RETURNING MEMBER SIGN IN · DEMO PREVIEW
+                  </p>
+                  <h2 className="mt-1 font-display text-2xl font-bold text-[#151515]">
+                    Welcome Back to SPEXSY
+                  </h2>
+                  <p className="mt-1 text-xs text-[#52524E]">
+                    Returning logins access existing vouchers and coin balances
+                    without issuing duplicate welcome vouchers.
+                  </p>
+                </div>
+
+                <div>
+                  <label htmlFor="acc-name" className="block text-xs font-bold mb-1">
+                    Full Name
+                  </label>
+                  <input
+                    id="acc-name"
+                    type="text"
+                    required
+                    value={loginName}
+                    onChange={(e) => setLoginName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="acc-phone" className="block text-xs font-bold mb-1">
+                    Mobile Number
+                  </label>
+                  <input
+                    id="acc-phone"
+                    type="tel"
+                    required
+                    value={loginPhone}
+                    onChange={(e) => setLoginPhone(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="acc-email" className="block text-xs font-bold mb-1">
+                    Email
+                  </label>
+                  <input
+                    id="acc-email"
+                    type="email"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-3.5 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-xl cursor-pointer transition-colors"
+                >
+                  Sign In to Demo Customer Account
+                </button>
+              </form>
+            )}
+
+            {authMode === 'reset' && (
+              <form onSubmit={handleResetPassword} className="space-y-4">
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-[#3448F5] font-semibold">
+                    ACCOUNT RECOVERY
+                  </p>
+                  <h2 className="mt-1 font-display text-2xl font-bold text-[#151515]">
+                    Reset Your Password
+                  </h2>
+                  <p className="mt-1 text-xs text-[#52524E]">
+                    Enter your registered mobile number or email to queue a
+                    secure recovery link (preview simulation).
+                  </p>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold mb-1">
+                    Registered Email or Mobile *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={resetContact}
+                    onChange={(e) => setResetContact(e.target.value)}
+                    placeholder="guest@example.com or 98765 43210"
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-3.5 rounded-xl bg-[#151515] text-[#D7F542] text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <KeyRound className="w-4 h-4" />
+                  Send Recovery Link (Demo)
+                </button>
+              </form>
+            )}
           </div>
         </div>
       </div>
@@ -160,58 +506,84 @@ export function AccountPage() {
   }
 
   return (
-    <div className="bg-[#F8F6EF] min-h-screen py-12 lg:py-16">
+    <div className="bg-[#F8F6EF] min-h-screen py-10 lg:py-16">
       <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12 space-y-8">
         {/* Top Profile Banner */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-7 border-b border-[#E4E0D5]">
           <div>
             <p className="font-mono text-xs text-[#3448F5] font-semibold">
-              UNIFIED CUSTOMER ACCOUNT · KENGERI &amp; MALLATHALLI · PREVIEW
+              UNIFIED CUSTOMER REWARDS &amp; REQUESTS · KENGERI &amp; MALLATHALLI
             </p>
             <h1 className="mt-1 font-display text-3xl sm:text-4xl font-bold text-[#151515]">
               Hello, {customer.name}
             </h1>
             <p className="text-xs text-[#52524E] mt-1">
-              Member ID <span className="font-mono font-bold text-[#151515]">{membership.memberCode}</span> · {customer.mobileNumber} · {customer.email || 'No email set'}
+              Member ID{' '}
+              <span className="font-mono font-bold text-[#151515]">
+                {membership.memberCode}
+              </span>{' '}
+              · {customer.mobileNumber} · {customer.email || 'No email set'}
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={signOutDemoCustomer}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-white border border-[#E4E0D5] hover:border-[#151515] rounded-xl self-start cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Sign Out Demo
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 self-start">
+            <Link
+              to="/rewards/wallet"
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold bg-[#151515] text-[#D7F542] hover:bg-[#3448F5] hover:text-white rounded-xl transition-colors"
+            >
+              <Coins className="w-4 h-4" />
+              {coinWallet.balance} Coins (₹
+              {coinWallet.balance * rewardConfig.coinInrValue})
+            </Link>
+            <button
+              type="button"
+              onClick={signOutDemoCustomer}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-white border border-[#E4E0D5] hover:border-[#151515] rounded-xl cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Switch / Register Account
+            </button>
+          </div>
         </div>
 
-        {/* Unified Customer Journey Quick-Access Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {/* Unified Customer Quick-Access Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
           {[
+            {
+              to: '/rewards/wallet',
+              icon: Coins,
+              label: 'Coins Wallet',
+              meta: `${coinWallet.balance} Coins`,
+            },
+            {
+              to: '/contact-lenses',
+              icon: Eye,
+              label: 'Contact Lenses',
+              meta: `${contactLensRequests.length} req`,
+            },
             {
               to: '/prescriptions',
               icon: FileText,
               label: 'Prescriptions',
-              meta: `${prescriptions.length} record${prescriptions.length === 1 ? '' : 's'}`,
+              meta: `${prescriptions.length} file${prescriptions.length === 1 ? '' : 's'}`,
             },
             {
               to: '/repairs',
               icon: Wrench,
-              label: 'Repair Tracker',
+              label: 'Repairs',
               meta: `${trackedRepairs.length} ticket${trackedRepairs.length === 1 ? '' : 's'}`,
             },
             {
               to: '/referrals',
               icon: Users,
-              label: 'Refer a Friend',
+              label: 'Referrals',
               meta: membership.hasVerifiedPurchase ? 'Unlocked' : 'Locked',
             },
             {
               to: '/care?tab=tracker',
               icon: ClipboardCheck,
-              label: 'Care Tracker',
-              meta: 'Logs & Guides',
+              label: 'Care Hub',
+              meta: 'Logs & Timer',
             },
             {
               to: '/reminders',
@@ -223,7 +595,7 @@ export function AccountPage() {
               to: '/challenges',
               icon: Trophy,
               label: 'Challenges',
-              meta: `${challengeDone}/${challengeTasks.length} habits`,
+              meta: `${challengeDone}/${challengeTasks.length}`,
             },
           ].map((tile) => {
             const Icon = tile.icon;
@@ -231,17 +603,17 @@ export function AccountPage() {
               <Link
                 key={tile.to}
                 to={tile.to}
-                className="group p-4 rounded-2xl bg-white border border-[#E4E0D5] hover:border-[#151515] transition-all flex flex-col justify-between gap-3"
+                className="group p-3.5 rounded-2xl bg-white border border-[#E4E0D5] hover:border-[#151515] transition-all flex flex-col justify-between gap-2.5"
               >
                 <div className="flex items-center justify-between">
                   <Icon className="w-4 h-4 text-[#3448F5]" />
-                  <ArrowRight className="w-3.5 h-3.5 text-[#52524E] group-hover:translate-x-0.5 transition-transform" />
+                  <ArrowRight className="w-3 h-3 text-[#52524E] group-hover:translate-x-0.5 transition-transform" />
                 </div>
                 <div>
-                  <p className="font-display text-sm font-bold text-[#151515]">
+                  <p className="font-display text-xs font-bold text-[#151515]">
                     {tile.label}
                   </p>
-                  <p className="font-mono text-[11px] text-[#52524E] mt-0.5">
+                  <p className="font-mono text-[10px] text-[#52524E] mt-0.5">
                     {tile.meta}
                   </p>
                 </div>
@@ -254,10 +626,17 @@ export function AccountPage() {
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {(
             [
-              { id: 'membership', label: 'Membership & Rewards' },
-              { id: 'appointments', label: `Appointments (${appointments.length})` },
-              { id: 'saved', label: `Saved Frames (${savedProducts.length})` },
-              { id: 'profile', label: 'Profile & Preferences' },
+              { id: 'rewards', label: 'Voucher, Coins & Membership' },
+              {
+                id: 'requests',
+                label: `My Requests (${frameRequests.length + contactLensRequests.length})`,
+              },
+              {
+                id: 'appointments',
+                label: `Appointments (${appointments.length})`,
+              },
+              { id: 'saved', label: `Saved Styles (${savedProducts.length})` },
+              { id: 'profile', label: 'Profile & Settings' },
             ] as const
           ).map((item) => (
             <button
@@ -275,11 +654,17 @@ export function AccountPage() {
           ))}
         </div>
 
-        {/* TAB 1: MEMBERSHIP CARD + WELCOME & BIRTHDAY REWARDS */}
-        {tab === 'membership' && (
+        {/* TAB 1: PRIORITISED ₹500 WELCOME VOUCHER + DAILY CHECK-IN + DIGITAL MEMBERSHIP */}
+        {tab === 'rewards' && (
           <div className="space-y-8">
+            {/* Priority 1: ₹500 Welcome Voucher */}
+            {welcomeVoucher && <WelcomeVoucherCard voucher={welcomeVoucher} />}
+
+            {/* Priority 2: SPEXSY Coins & Daily Check-In */}
+            <DailyCheckInWidget />
+
+            {/* Priority 3: Digital Membership Card + Member Status */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-              {/* Premium SPEXSY Digital Membership Card — Ink Black + Electric Lime Geometric Vision X */}
               <div className="lg:col-span-6">
                 <motion.div
                   onMouseMove={
@@ -302,32 +687,8 @@ export function AccountPage() {
                   }
                   transition={{ type: 'spring', stiffness: 220, damping: 22 }}
                   style={{ transformPerspective: 960 }}
-                  className="spexsy-membership-card relative overflow-hidden rounded-3xl bg-[#151515] text-[#F8F6EF] p-7 sm:p-9 min-h-[272px] flex flex-col justify-between shadow-2xl border border-white/15"
+                  className="spexsy-membership-card relative overflow-hidden rounded-3xl bg-[#151515] text-[#F8F6EF] p-7 sm:p-9 min-h-[268px] flex flex-col justify-between shadow-2xl border border-white/15"
                 >
-                  {/* Minimal Architectural Geometric Vision X Line Pattern */}
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 420 260"
-                    fill="none"
-                    className="pointer-events-none absolute inset-0 w-full h-full opacity-[0.08]"
-                    preserveAspectRatio="xMidYMid slice"
-                  >
-                    <g
-                      transform="translate(96 42) scale(2.15)"
-                      stroke="#D7F542"
-                      strokeWidth="0.7"
-                      fill="none"
-                    >
-                      <path d="M 47 4.5 L 9.5 4.5 L 3.5 10.5 L 22 43.5 L 57 43.5 L 96 4.5 L 87 4.5 L 53 38.5 L 25.5 38.5 L 11.5 13.3 L 13.8 11 L 53.5 11 Z" />
-                      <path d="M 101 4.5 L 138.5 4.5 L 144.5 10.5 L 126 43.5 L 91 43.5 L 52 4.5 L 61 4.5 L 95 38.5 L 122.5 38.5 L 136.5 13.3 L 134.2 11 L 94.5 11 Z" />
-                    </g>
-                    <g stroke="#FFFFFF" strokeWidth="0.6" opacity="0.45">
-                      <line x1="0" y1="205" x2="420" y2="205" />
-                      <line x1="340" y1="0" x2="340" y2="260" />
-                    </g>
-                  </svg>
-
-                  {/* Top Row: Electric Lime Geometric Vision X Logo + Tier Badge */}
                   <div className="relative z-10 flex items-start justify-between gap-4">
                     <div className="space-y-2">
                       <SpexsyLogo
@@ -345,7 +706,6 @@ export function AccountPage() {
                     </span>
                   </div>
 
-                  {/* Center Row: Crisp Monospace Member Code */}
                   <div className="relative z-10 my-5">
                     <p className="font-mono text-[10px] tracking-[0.2em] text-white/45 mb-1">
                       UNIFIED MEMBER ID
@@ -358,7 +718,6 @@ export function AccountPage() {
                     </p>
                   </div>
 
-                  {/* Footer Row: Member Name + Verified Visits */}
                   <div className="relative z-10 flex flex-wrap items-end justify-between gap-4 pt-4 border-t border-white/12 text-xs">
                     <div>
                       <p className="text-[10px] font-mono tracking-[0.16em] text-white/50">
@@ -373,15 +732,15 @@ export function AccountPage() {
                         VERIFIED VISITS
                       </p>
                       <p className="font-mono font-bold text-[#D7F542] mt-0.5 tabular-nums">
-                        {membership.verifiedVisitsCount} Studio Visit{membership.verifiedVisitsCount === 1 ? '' : 's'}
+                        {membership.verifiedVisitsCount} Studio Visit
+                        {membership.verifiedVisitsCount === 1 ? '' : 's'}
                       </p>
                     </div>
                   </div>
                 </motion.div>
               </div>
 
-              {/* Membership Benefits & Verification Status */}
-              <div className="lg:col-span-6 bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-5">
+              <div className="lg:col-span-6 bg-white border border-[#E4E0D5] rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-5">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="font-display text-xl font-bold text-[#151515]">
@@ -404,19 +763,23 @@ export function AccountPage() {
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-[#3448F5] shrink-0 mt-0.5" />
                       <span>
-                        Recognised seamlessly across both <strong>SPEXSY Kengeri</strong> and <strong>SPEXSY Mallathalli</strong> studios.
+                        Recognised seamlessly across both{' '}
+                        <strong>SPEXSY Kengeri</strong> and{' '}
+                        <strong>SPEXSY Mallathalli</strong> studios.
                       </span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-[#3448F5] shrink-0 mt-0.5" />
                       <span>
-                        All reward redemptions, visit check-ins, and purchase verifications are completed strictly by store staff—never self-verified.
+                        Welcome vouchers, SPEXSY Coin redemptions, and referral
+                        purchases are verified strictly by store staff.
                       </span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-[#3448F5] shrink-0 mt-0.5" />
                       <span>
-                        Verified studio purchases automatically unlock your personal <strong>Refer a Friend</strong> code.
+                        Verified studio purchases unlock your personal{' '}
+                        <strong>Refer a Friend</strong> programme.
                       </span>
                     </li>
                   </ul>
@@ -428,151 +791,298 @@ export function AccountPage() {
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] hover:border-[#151515] text-xs font-bold text-[#151515]"
                   >
                     <MessageSquareHeart className="w-3.5 h-3.5 text-[#FF794A]" />
-                    Share Post-Visit Feedback ({feedbackList.length})
+                    Share Visit Feedback ({feedbackList.length})
                   </Link>
                   <Link
                     to="/dashboard"
                     className="ml-auto text-xs font-bold text-[#3448F5] hover:underline"
                   >
-                    Test Staff Verification in Dashboard →
+                    Staff Verification Demo →
                   </Link>
                 </div>
               </div>
             </div>
 
-            {/* Feature 08: Welcome & Birthday Reward Cards */}
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <p className="font-mono text-xs text-[#3448F5] font-bold">
-                    MEMBER PRIVILEGES · STORE-VERIFIED REDEMPTION
-                  </p>
-                  <h2 className="font-display text-2xl font-bold text-[#151515] mt-1">
-                    Welcome &amp; Birthday Rewards
-                  </h2>
-                </div>
-                <p className="text-xs text-[#52524E]">
-                  Present revealed coupon codes at Kengeri or Mallathalli for staff verification.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {membership.rewards.map((rew) => {
+            {/* Birthday & Additional Store Privileges */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {membership.rewards
+                .filter((rew) => rew.type === 'birthday')
+                .map((rew) => {
                   const revealed =
-                    revealedRewardIds.includes(rew.id) || rew.status === 'Redeemed';
-                  const isBirthday = rew.type === 'birthday';
+                    revealedRewardIds.includes(rew.id) ||
+                    rew.status === 'Redeemed';
                   return (
-                    <motion.div
+                    <div
                       key={rew.id}
-                      whileHover={{ y: -2 }}
-                      className={`rounded-2xl border p-6 sm:p-7 flex flex-col justify-between gap-5 ${
-                        isBirthday
-                          ? 'bg-[#DCD2FF]/45 border-[#3448F5]/25'
-                          : 'bg-[#D7F542]/28 border-[#151515]/20'
-                      }`}
+                      className="rounded-3xl border bg-[#DCD2FF]/45 border-[#3448F5]/25 p-6 sm:p-7 flex flex-col justify-between gap-5"
                     >
-                      <div className="space-y-3">
+                      <div className="space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-2 font-mono text-[11px] font-bold text-[#151515]">
-                            <SpexsyLogo
-                              variant="icon"
-                              theme={isBirthday ? 'cobalt' : 'light'}
-                              size="xs"
-                            />
-                            {isBirthday ? (
-                              <Sparkles className="w-3.5 h-3.5 text-[#3448F5]" />
-                            ) : (
-                              <Gift className="w-3.5 h-3.5 text-[#151515]" />
-                            )}
-                            {isBirthday ? 'BIRTHDAY PRIVILEGE' : 'WELCOME PRIVILEGE'}
+                            <Sparkles className="w-3.5 h-3.5 text-[#3448F5]" />
+                            BIRTHDAY PRIVILEGE
                           </span>
-                          <span
-                            className={`px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold ${
-                              rew.status === 'Redeemed'
-                                ? 'bg-[#151515] text-[#D7F542]'
-                                : 'bg-white text-[#151515] border border-[#151515]/15'
-                            }`}
-                          >
+                          <span className="px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold bg-white text-[#151515] border border-[#151515]/15">
                             {rew.status}
                           </span>
                         </div>
-
                         <h3 className="font-display text-2xl font-bold text-[#151515]">
                           {rew.title}
                         </h3>
-                        <p className="text-xs sm:text-sm text-[#151515]/85 leading-relaxed">
+                        <p className="text-xs text-[#151515]/85">
                           {rew.benefitSummary}
                         </p>
+                      </div>
 
-                        <div className="text-[11px] text-[#52524E] space-y-1">
-                          <p>
-                            <strong className="text-[#151515]">Eligibility:</strong>{' '}
-                            {rew.eligibilityNote}
-                          </p>
-                          <p>
-                            <strong className="text-[#151515]">Expiry / Terms:</strong>{' '}
-                            {rew.expiryLabel}
-                          </p>
+                      {revealed ? (
+                        <div className="p-4 rounded-xl bg-white border border-dashed border-[#151515]/35 flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="text-[10px] font-mono text-[#52524E]">
+                              IN-STORE COUPON CODE
+                            </p>
+                            <p className="font-mono text-lg font-bold text-[#151515]">
+                              {rew.couponCode}
+                            </p>
+                          </div>
+                          <span className="text-[11px] font-semibold text-[#52524E]">
+                            {rew.status === 'Redeemed'
+                              ? `Redeemed at ${rew.redeemedStoreName}`
+                              : 'Staff verifies at studio desk'}
+                          </span>
                         </div>
-                      </div>
-
-                      <div className="pt-4 border-t border-[#151515]/10 space-y-3">
-                        {revealed ? (
-                          <motion.div
-                            initial={{ scale: 0.96, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            className="p-4 rounded-xl bg-white border border-dashed border-[#151515]/35 flex flex-wrap items-center justify-between gap-2"
-                          >
-                            <div>
-                              <p className="text-[10px] font-mono text-[#52524E]">
-                                IN-STORE COUPON CODE
-                              </p>
-                              <p className="font-mono text-lg font-bold text-[#151515]">
-                                {rew.couponCode}
-                              </p>
-                            </div>
-                            {rew.status === 'Redeemed' ? (
-                              <span className="text-[11px] font-semibold text-[#3448F5]">
-                                Verified {rew.redeemedAt} at {rew.redeemedStoreName}
-                              </span>
-                            ) : (
-                              <span className="text-[11px] font-semibold text-[#52524E]">
-                                Staff verifies at billing desk
-                              </span>
-                            )}
-                          </motion.div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => toggleReveal(rew.id)}
-                            className="w-full py-3 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#F8F6EF] text-xs font-bold transition-colors cursor-pointer"
-                          >
-                            Reveal Coupon Code
-                          </button>
-                        )}
-                      </div>
-                    </motion.div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => toggleReveal(rew.id)}
+                          className="w-full py-3 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#F8F6EF] text-xs font-bold transition-colors cursor-pointer"
+                        >
+                          Reveal Birthday Privilege Code
+                        </button>
+                      )}
+                    </div>
                   );
                 })}
+
+              <div className="rounded-3xl bg-white border border-[#E4E0D5] p-6 sm:p-7 flex flex-col justify-between gap-4">
+                <div className="space-y-2">
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-[#3448F5] font-semibold">
+                    REFER A FRIEND
+                  </p>
+                  <h3 className="font-display text-2xl font-bold text-[#151515]">
+                    Share SPEXSY &amp; Earn Eligible Rewards
+                  </h3>
+                  <p className="text-xs text-[#52524E] leading-relaxed">
+                    {rewardConfig.referralPolicyNote}
+                  </p>
+                </div>
+                <Link
+                  to="/referrals"
+                  className="inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] text-[#151515] text-xs font-bold transition-colors"
+                >
+                  <Users className="w-4 h-4" />
+                  Open Referral Dashboard
+                </Link>
               </div>
             </div>
           </div>
         )}
 
-        {/* TAB 2: APPOINTMENTS */}
+        {/* TAB 2: MY FRAME REQUESTS & CONTACT LENS REQUESTS */}
+        {tab === 'requests' && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+            {/* Frame Requests */}
+            <div className="bg-white border border-[#E4E0D5] rounded-3xl p-6 space-y-5">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-[#3448F5] font-semibold">
+                    EYEWEAR ENQUIRIES
+                  </p>
+                  <h2 className="font-display text-2xl font-bold text-[#151515]">
+                    My Frame Requests ({frameRequests.length})
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openFrameRequestModal()}
+                  className="px-4 py-2 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold cursor-pointer"
+                >
+                  + Request Frame
+                </button>
+              </div>
+
+              {frameRequests.length === 0 ? (
+                <p className="text-xs text-[#52524E]">
+                  No frame requests yet. Explore our lookbook or upload an
+                  inspiration photo to ask our studio team.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {frameRequests.map((fr) => (
+                    <div
+                      key={fr.id}
+                      className="p-4 rounded-2xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-mono text-xs font-bold text-[#3448F5]">
+                            {fr.referenceCode}
+                          </p>
+                          <h3 className="font-display text-base font-bold text-[#151515]">
+                            {fr.frameName}
+                          </h3>
+                          <p className="text-[11px] text-[#52524E]">
+                            {fr.category} · {fr.preferredShape} ·{' '}
+                            {fr.preferredColour}
+                          </p>
+                        </div>
+                        <span className="px-2.5 py-1 rounded bg-[#151515] text-[#D7F542] font-mono text-[10px] font-bold">
+                          {fr.status}
+                        </span>
+                      </div>
+
+                      <p className="text-[11px] font-mono text-[#52524E]">
+                        Store: {fr.preferredStoreName} · Created: {fr.createdAt}
+                      </p>
+
+                      {fr.staffNote && (
+                        <p className="text-xs bg-white p-3 rounded-xl border border-[#E4E0D5]">
+                          <strong>Studio Update:</strong> {fr.staffNote}
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E4E0D5]">
+                        <Link
+                          to="/book"
+                          className="text-xs font-bold text-[#3448F5] hover:underline"
+                        >
+                          Book In-Store Visit →
+                        </Link>
+                        {fr.status !== 'Completed' &&
+                          fr.status !== 'Cancelled' && (
+                            <button
+                              type="button"
+                              onClick={() => cancelFrameRequest(fr.id)}
+                              className="text-xs font-semibold text-[#52524E] hover:text-red-600 cursor-pointer"
+                            >
+                              Cancel Request
+                            </button>
+                          )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Contact Lens Requests */}
+            <div className="bg-white border border-[#E4E0D5] rounded-3xl p-6 space-y-5">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-[#3448F5] font-semibold">
+                    LOCAL DELIVERY &amp; STORE PICKUP
+                  </p>
+                  <h2 className="font-display text-2xl font-bold text-[#151515]">
+                    Contact Lens Requests ({contactLensRequests.length})
+                  </h2>
+                </div>
+                <Link
+                  to="/contact-lenses"
+                  className="px-4 py-2 rounded-xl bg-[#151515] text-[#D7F542] text-xs font-bold"
+                >
+                  + Request Lenses
+                </Link>
+              </div>
+
+              {contactLensRequests.length === 0 ? (
+                <p className="text-xs text-[#52524E]">
+                  No contact lens requests yet.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {contactLensRequests.map((req) => (
+                    <div
+                      key={req.id}
+                      className="p-4 rounded-2xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-mono text-xs font-bold text-[#3448F5]">
+                            {req.referenceCode}
+                          </p>
+                          <h3 className="font-display text-base font-bold text-[#151515]">
+                            {req.categoryName} · {req.quantityBoxes} Box(es)
+                          </h3>
+                          <p className="text-[11px] text-[#52524E]">
+                            {req.optionLabel}
+                          </p>
+                        </div>
+                        <span className="px-2.5 py-1 rounded bg-[#151515] text-[#D7F542] font-mono text-[10px] font-bold">
+                          {req.status}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#52524E]">
+                        <span className="inline-flex items-center gap-1">
+                          {req.fulfilmentMode === 'local_delivery' ? (
+                            <Truck className="w-3.5 h-3.5 text-[#3448F5]" />
+                          ) : (
+                            <Store className="w-3.5 h-3.5 text-[#3448F5]" />
+                          )}
+                          {req.fulfilmentMode === 'local_delivery'
+                            ? `Local Delivery (${req.deliveryAddress?.distanceKm} km)`
+                            : 'Collect From Store'}
+                        </span>
+                        <span>·</span>
+                        <span>{req.storeName}</span>
+                      </div>
+
+                      {req.staffNote && (
+                        <p className="text-xs bg-white p-3 rounded-xl border border-[#E4E0D5]">
+                          <strong>Studio Update:</strong> {req.staffNote}
+                        </p>
+                      )}
+
+                      <div className="flex items-center justify-between pt-2 border-t border-[#E4E0D5]">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#52524E]">
+                          <Package className="w-3.5 h-3.5" />
+                          Rx:{' '}
+                          {req.prescriptionVerified
+                            ? 'Verified'
+                            : 'Pending Check'}
+                        </span>
+                        {req.status !== 'Completed' &&
+                          req.status !== 'Cancelled' && (
+                            <button
+                              type="button"
+                              onClick={() => cancelContactLensRequest(req.id)}
+                              className="text-xs font-semibold text-[#52524E] hover:text-red-600 cursor-pointer"
+                            >
+                              Cancel Request
+                            </button>
+                          )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: APPOINTMENTS */}
         {tab === 'appointments' && (
           <div className="space-y-8">
             <div>
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-display text-xl font-bold">
-                  Upcoming Demo Requests ({upcoming.length})
+                  Upcoming Studio Requests ({upcoming.length})
                 </h2>
                 <Link
                   to="/book"
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#D7F542] text-[#151515] rounded-lg"
                 >
                   <Calendar className="w-3.5 h-3.5" />
-                  New Request
+                  New Booking
                 </Link>
               </div>
 
@@ -601,7 +1111,9 @@ export function AccountPage() {
                           <h3 className="font-display text-lg font-bold text-[#151515]">
                             {apt.serviceName}
                           </h3>
-                          <p className="text-xs text-[#52524E] mt-0.5">{apt.storeName}</p>
+                          <p className="text-xs text-[#52524E] mt-0.5">
+                            {apt.storeName}
+                          </p>
                           <p className="font-mono text-xs font-semibold text-[#151515] mt-1 tabular-nums">
                             {apt.dateLabel} · {apt.timeSlot}
                           </p>
@@ -694,7 +1206,7 @@ export function AccountPage() {
           </div>
         )}
 
-        {/* TAB 3: SAVED FRAMES */}
+        {/* TAB 4: SAVED STYLES */}
         {tab === 'saved' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {savedProducts.map((p) => (
@@ -703,7 +1215,7 @@ export function AccountPage() {
           </div>
         )}
 
-        {/* TAB 4: PROFILE & PREFERENCES */}
+        {/* TAB 5: PROFILE & SETTINGS */}
         {tab === 'profile' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             <div className="lg:col-span-6 bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
@@ -711,7 +1223,10 @@ export function AccountPage() {
                 Profile &amp; Communication Preferences
               </h2>
               <div>
-                <label htmlFor="prof-store" className="block text-xs font-bold mb-1">
+                <label
+                  htmlFor="prof-store"
+                  className="block text-xs font-bold mb-1"
+                >
                   Home Bengaluru Studio
                 </label>
                 <select
@@ -731,7 +1246,7 @@ export function AccountPage() {
               </div>
 
               <label className="flex items-center justify-between py-2 text-sm cursor-pointer">
-                <span>Appointment SMS Reminders (Demo)</span>
+                <span>Appointment &amp; Request SMS Updates (Demo)</span>
                 <input
                   type="checkbox"
                   checked={customer.smsUpdates}
@@ -759,14 +1274,17 @@ export function AccountPage() {
               <div className="flex items-center gap-2 text-[#D7F542]">
                 <Lock className="w-5 h-5" />
                 <p className="font-mono text-xs font-semibold">
-                  PRIVACY &amp; PRESCRIPTION DATA BOUNDARY
+                  PRIVACY &amp; LOYALTY LEDGER BOUNDARY
                 </p>
               </div>
               <h2 className="font-display text-xl font-bold">
                 Zero Sensitive Data Stored in Browser Local Storage
               </h2>
               <p className="text-xs text-white/75 leading-relaxed">
-                Prescriptions, customer details, rewards, and staff verifications stay strictly in memory during preview mode and map directly to authenticated server APIs in production.
+                Prescriptions, ₹500 welcome vouchers, SPEXSY Coin balances,
+                delivery addresses, and staff verifications stay strictly in
+                memory during preview mode and map to server-verified PostgreSQL
+                APIs in production.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link

@@ -14,8 +14,14 @@ export const ProductCard = memo(function ProductCard({
   product,
   compact = false,
 }: ProductCardProps) {
-  const { wishlistIds, toggleWishlist, compareIds, toggleCompare, setQuickPreviewProduct } =
-    useSpexsy();
+  const {
+    wishlistIds,
+    toggleWishlist,
+    compareIds,
+    toggleCompare,
+    setQuickPreviewProduct,
+    openFrameRequestModal,
+  } = useSpexsy();
   const [variantIdx, setVariantIdx] = useState(0);
 
   const activeVariant = product.variants[variantIdx] || product.variants[0];
@@ -64,8 +70,8 @@ export const ProductCard = memo(function ProductCard({
             onClick={() => toggleWishlist(product.id)}
             aria-label={
               isSaved
-                ? `Remove ${product.name} from wishlist`
-                : `Save ${product.name} to wishlist`
+                ? `Remove ${product.name} from saved styles`
+                : `Save ${product.name} style`
             }
             className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-transform active:scale-90 cursor-pointer ${
               isSaved
@@ -79,11 +85,11 @@ export const ProductCard = memo(function ProductCard({
       </div>
 
       {/* Metadata & Swatch Controls */}
-      <div className={`${compact ? 'p-4' : 'p-5'} flex flex-col flex-1 justify-between gap-4`}>
+      <div className={`${compact ? 'p-4' : 'p-5'} flex flex-col flex-1 justify-between gap-3.5`}>
         <div>
           <p className="text-xs text-[#52524E]">
             {product.category} <span aria-hidden="true">·</span> {product.shape}{' '}
-            <span aria-hidden="true">·</span> Studio Lookbook
+            <span aria-hidden="true">·</span> In-Store Collection
           </p>
 
           <div className="mt-1 flex items-baseline justify-between gap-2">
@@ -138,6 +144,25 @@ export const ProductCard = memo(function ProductCard({
             {isCompared ? 'Added' : 'Compare'}
           </button>
         </div>
+
+        {/* Offline Store Discovery CTA — Request This Frame */}
+        <button
+          type="button"
+          onClick={() =>
+            openFrameRequestModal({
+              productId: product.id,
+              frameName: product.name,
+              category: product.category,
+              preferredShape: product.shape,
+              preferredColour: activeVariant.name,
+              preferredMaterial: product.material,
+              previewImageUrl: activeVariant.image,
+            })
+          }
+          className="w-full py-2.5 px-3 rounded-lg bg-[#151515] hover:bg-[#3448F5] text-[#D7F542] hover:text-white text-xs font-bold transition-colors cursor-pointer"
+        >
+          Request This Frame
+        </button>
       </div>
     </article>
   );

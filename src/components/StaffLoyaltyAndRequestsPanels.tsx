@@ -1,0 +1,694 @@
+import { FormEvent, useState } from 'react';
+import {
+  BarChart3,
+  CheckCircle2,
+  Coins,
+  Eye,
+  Glasses,
+  QrCode,
+  Sliders,
+  Store,
+  Truck,
+  XCircle,
+} from 'lucide-react';
+import { useSpexsy } from '../context/SpexsyContext';
+import { usePlatform } from '../context/PlatformContext';
+import {
+  ContactLensFulfilmentStatus,
+  FrameRequestStatus,
+} from '../types/platform';
+
+const FRAME_STATUS_OPTIONS: FrameRequestStatus[] = [
+  'Submitted',
+  'Under Review',
+  'Availability Confirmed',
+  'Ready for Store Visit',
+  'Completed',
+  'Unavailable',
+  'Cancelled',
+];
+
+const CL_STATUS_OPTIONS: ContactLensFulfilmentStatus[] = [
+  'Submitted',
+  'Under Review',
+  'Confirmed',
+  'Preparing',
+  'Ready for Pickup',
+  'Out for Delivery',
+  'Completed',
+  'Cancelled',
+  'Unavailable',
+];
+
+export function StaffVouchersAndCoinsModule({
+  storeFilter,
+}: {
+  storeFilter: string;
+}) {
+  const { studios } = useSpexsy();
+  const {
+    allIssuedVouchers,
+    staffRedeemWelcomeVoucher,
+    rewardConfig,
+    staffUpdateRewardConfig,
+    coinWallet,
+    staffApproveCoinRedemption,
+    staffRejectCoinRedemption,
+    staffAdjustCoins,
+  } = usePlatform();
+
+  const [lookupCode, setLookupCode] = useState('');
+  const [redeemStoreId, setRedeemStoreId] = useState(
+    storeFilter !== 'all' ? storeFilter : studios[0]?.id || 'spexsy-kengeri'
+  );
+  const [voucherResult, setVoucherResult] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+
+  const [adjustDelta, setAdjustDelta] = useState('5');
+  const [adjustReason, setAdjustReason] = useState('');
+
+  const handleVoucherLookupRedeem = (e: FormEvent) => {
+    e.preventDefault();
+    const st = studios.find((s) => s.id === redeemStoreId) || studios[0];
+    const res = staffRedeemWelcomeVoucher(lookupCode, st.id, st.name);
+    setVoucherResult(res);
+    if (res.ok) setLookupCode('');
+  };
+
+  const handleCoinAdjustment = (e: FormEvent) => {
+    e.preventDefault();
+    const st = studios.find((s) => s.id === redeemStoreId) || studios[0];
+    staffAdjustCoins(Number(adjustDelta), adjustReason, st.name);
+    setAdjustReason('');
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* 1. ₹500 Welcome Voucher Verification & Atomic Redemption */}
+      <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="font-mono text-[11px] text-[#3448F5] font-bold">
+              WELCOME VOUCHER DESK · ATOMIC REDEMPTION
+            </p>
+            <h2 className="font-display text-xl font-bold text-[#151515]">
+              Verify &amp; Redeem ₹{rewardConfig.welcomeVoucherAmountInr} Welcome
+              Vouchers
+            </h2>
+          </div>
+          <span className="font-mono text-xs text-[#52524E]">
+            {allIssuedVouchers.length} issued ·{' '}
+            {allIssuedVouchers.filter((v) => v.status === 'Redeemed').length}{' '}
+            redeemed
+          </span>
+        </div>
+
+        <form
+          onSubmit={handleVoucherLookupRedeem}
+          className="grid grid-cols-1 md:grid-cols-12 gap-3 p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5]"
+        >
+          <div className="md:col-span-5">
+            <input
+              type="text"
+              required
+              value={lookupCode}
+              onChange={(e) => setLookupCode(e.target.value)}
+              placeholder="Enter voucher code (e.g., SPX500-...) or opaque QR token"
+              className="w-full px-3 py-2 text-xs font-mono bg-white border border-[#E4E0D5] rounded-lg"
+            />
+          </div>
+          <div className="md:col-span-4">
+            <select
+              value={redeemStoreId}
+              onChange={(e) => setRedeemStoreId(e.target.value)}
+              className="w-full px-3 py-2 text-xs bg-white border border-[#E4E0D5] rounded-lg"
+            >
+              {studios.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="md:col-span-3">
+            <button
+              type="submit"
+              className="w-full py-2 px-3 rounded-lg bg-[#151515] hover:bg-[#3448F5] text-[#D7F542] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <QrCode className="w-3.5 h-3.5" />
+              Verify &amp; Redeem
+            </button>
+          </div>
+        </form>
+
+        {voucherResult && (
+          <p
+            className={`text-xs font-semibold p-3 rounded-xl ${
+              voucherResult.ok
+                ? 'bg-[#D7F542]/30 text-[#151515]'
+                : 'bg-red-50 text-red-700 border border-red-200'
+            }`}
+          >
+            {voucherResult.message}
+          </p>
+        )}
+
+        <div className="space-y-2.5">
+          {allIssuedVouchers.map((v) => (
+            <div
+              key={v.id}
+              className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] flex flex-wrap items-center justify-between gap-3 text-xs"
+            >
+              <div>
+                <p className="font-mono font-bold text-[#151515]">
+                  {v.voucherCode}{' '}
+                  <span className="text-[#52524E] font-normal">
+                    (QR: {v.qrOpaqueToken})
+                  </span>
+                </p>
+                <p className="text-[#52524E]">
+                  ₹{v.amountInr} · Issued: {v.issuedAt} · Expires: {v.expiresAt}
+                </p>
+                {v.redeemedAt && (
+                  <p className="text-[#3448F5] font-semibold mt-0.5">
+                    Redeemed {v.redeemedAt} at {v.redeemedStoreName} by{' '}
+                    {v.verifiedByStaff}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <span
+                  className={`px-2.5 py-1 rounded font-mono text-[11px] font-bold ${
+                    v.status === 'Redeemed'
+                      ? 'bg-[#151515] text-[#D7F542]'
+                      : 'bg-[#D7F542] text-[#151515]'
+                  }`}
+                >
+                  {v.status}
+                </span>
+                {v.status === 'Available' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const st =
+                        studios.find((s) => s.id === redeemStoreId) ||
+                        studios[0];
+                      setVoucherResult(
+                        staffRedeemWelcomeVoucher(v.voucherCode, st.id, st.name)
+                      );
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-[#151515] text-[#D7F542] font-bold cursor-pointer"
+                  >
+                    Redeem Now
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 2. SPEXSY Coins Pending Redemptions + Audited Staff Adjustments */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-lg font-bold flex items-center gap-2">
+              <Coins className="w-5 h-5 text-[#3448F5]" />
+              Pending Coin Redemptions ({coinWallet.redemptionRequests.length})
+            </h3>
+            <span className="font-mono text-xs font-bold text-[#151515]">
+              Member Balance: {coinWallet.balance} Coins (₹
+              {coinWallet.balance * rewardConfig.coinInrValue})
+            </span>
+          </div>
+
+          {coinWallet.redemptionRequests.length === 0 ? (
+            <p className="text-xs text-[#52524E] p-4 rounded-xl bg-[#F8F6EF]">
+              No customer coin redemption requests yet. Generate one from{' '}
+              <strong>/rewards/wallet</strong> to test staff approval.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {coinWallet.redemptionRequests.map((req) => (
+                <div
+                  key={req.id}
+                  className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-2 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-bold text-[#3448F5]">
+                      {req.referenceCode} · {req.coinsRequested} Coins (₹
+                      {req.equivalentInr})
+                    </span>
+                    <span className="font-mono font-bold">{req.status}</span>
+                  </div>
+                  <p className="text-[#52524E]">
+                    {req.customerName} · {req.storeName} · {req.createdAt}
+                  </p>
+                  {req.status === 'Pending Store Verification' && (
+                    <div className="flex flex-wrap gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => staffApproveCoinRedemption(req.id)}
+                        className="px-3 py-1.5 rounded-lg bg-[#D7F542] text-[#151515] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Approve &amp; Deduct Coins
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => staffRejectCoinRedemption(req.id)}
+                        className="px-3 py-1.5 rounded-lg bg-white border border-red-300 text-red-700 font-bold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        Reject
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="lg:col-span-5 space-y-5">
+          {/* Audited Manual Coin Adjustment */}
+          <form
+            onSubmit={handleCoinAdjustment}
+            className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-3 text-xs"
+          >
+            <h3 className="font-display text-lg font-bold">
+              Audited Coin Adjustment
+            </h3>
+            <p className="text-[#52524E]">
+              Every credit or debit requires a mandatory reason and writes an
+              immutable ledger + audit log entry.
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              <input
+                type="number"
+                required
+                value={adjustDelta}
+                onChange={(e) => setAdjustDelta(e.target.value)}
+                placeholder="+5 or -5"
+                className="px-3 py-2 font-mono bg-[#F8F6EF] border border-[#E4E0D5] rounded-lg"
+              />
+              <input
+                type="text"
+                required
+                value={adjustReason}
+                onChange={(e) => setAdjustReason(e.target.value)}
+                placeholder="Mandatory audit reason..."
+                className="col-span-2 px-3 py-2 bg-[#F8F6EF] border border-[#E4E0D5] rounded-lg"
+              />
+            </div>
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-[#151515] text-[#D7F542] font-bold cursor-pointer"
+            >
+              Record Audited Coin Adjustment
+            </button>
+          </form>
+
+          {/* Configurable Loyalty Parameters */}
+          <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-3 text-xs">
+            <h3 className="font-display text-lg font-bold flex items-center gap-2">
+              <Sliders className="w-4 h-4 text-[#3448F5]" />
+              Configurable Loyalty Rules
+            </h3>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold mb-1">
+                  Daily Check-In Coins
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={rewardConfig.dailyCheckInCoins}
+                  onChange={(e) =>
+                    staffUpdateRewardConfig({
+                      dailyCheckInCoins: Math.max(1, Number(e.target.value) || 1),
+                    })
+                  }
+                  className="w-full px-3 py-2 font-mono bg-[#F8F6EF] border border-[#E4E0D5] rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block font-bold mb-1">
+                  Voucher Validity (Days)
+                </label>
+                <input
+                  type="number"
+                  min={7}
+                  max={365}
+                  value={rewardConfig.welcomeVoucherValidityDays}
+                  onChange={(e) =>
+                    staffUpdateRewardConfig({
+                      welcomeVoucherValidityDays: Math.max(
+                        7,
+                        Number(e.target.value) || 90
+                      ),
+                    })
+                  }
+                  className="w-full px-3 py-2 font-mono bg-[#F8F6EF] border border-[#E4E0D5] rounded-lg"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function StaffFrameRequestsModule({
+  storeFilter,
+}: {
+  storeFilter: string;
+}) {
+  const { frameRequests, staffUpdateFrameRequest } = usePlatform();
+  const [notesMap, setNotesMap] = useState<Record<string, string>>({});
+
+  const visible = frameRequests.filter(
+    (fr) => storeFilter === 'all' || fr.preferredStoreId === storeFilter
+  );
+
+  return (
+    <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <p className="font-mono text-[11px] text-[#3448F5] font-bold">
+            EYEWEAR FRAME REQUESTS INBOX
+          </p>
+          <h2 className="font-display text-xl font-bold flex items-center gap-2">
+            <Glasses className="w-5 h-5 text-[#3448F5]" />
+            Customer Frame Requests ({visible.length})
+          </h2>
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        {visible.map((fr) => (
+          <div
+            key={fr.id}
+            className="p-4 rounded-2xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-3 text-xs"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="font-mono font-bold text-[#3448F5]">
+                  {fr.referenceCode} · {fr.preferredStoreName}
+                </p>
+                <p className="text-sm font-bold text-[#151515] mt-0.5">
+                  {fr.frameName} ({fr.category})
+                </p>
+                <p className="text-[#52524E]">
+                  Shape: {fr.preferredShape} · Colour: {fr.preferredColour} ·
+                  Material: {fr.preferredMaterial}
+                </p>
+                <p className="text-[#52524E] mt-0.5">
+                  Customer: <strong>{fr.customerName}</strong> ·{' '}
+                  {fr.mobileNumber}
+                </p>
+                {fr.notes && (
+                  <p className="text-[#151515] mt-1">Notes: “{fr.notes}”</p>
+                )}
+              </div>
+
+              {fr.uploadedReferenceUrl && (
+                <img
+                  src={fr.uploadedReferenceUrl}
+                  alt="Customer frame inspiration"
+                  className="w-20 h-16 rounded-xl object-cover border border-[#E4E0D5]"
+                />
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-[#E4E0D5]">
+              <input
+                type="text"
+                value={notesMap[fr.id] ?? ''}
+                onChange={(e) =>
+                  setNotesMap((prev) => ({ ...prev, [fr.id]: e.target.value }))
+                }
+                placeholder="Studio update note for customer..."
+                className="sm:col-span-7 px-3 py-2 bg-white border border-[#E4E0D5] rounded-lg"
+              />
+              <select
+                value={fr.status}
+                onChange={(e) =>
+                  staffUpdateFrameRequest(
+                    fr.id,
+                    e.target.value as FrameRequestStatus,
+                    notesMap[fr.id] || `Status updated to ${e.target.value}.`
+                  )
+                }
+                className="sm:col-span-5 px-3 py-2 bg-[#151515] text-[#D7F542] rounded-lg font-bold cursor-pointer"
+              >
+                {FRAME_STATUS_OPTIONS.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function StaffContactLensRequestsModule({
+  storeFilter,
+}: {
+  storeFilter: string;
+}) {
+  const { contactLensRequests, staffUpdateContactLensRequest } = usePlatform();
+  const [notesMap, setNotesMap] = useState<Record<string, string>>({});
+
+  const visible = contactLensRequests.filter(
+    (req) => storeFilter === 'all' || req.storeId === storeFilter
+  );
+
+  return (
+    <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
+      <div>
+        <p className="font-mono text-[11px] text-[#3448F5] font-bold">
+          CONTACT LENS FULFILMENT &amp; 3 KM DELIVERY OPS
+        </p>
+        <h2 className="font-display text-xl font-bold flex items-center gap-2">
+          <Eye className="w-5 h-5 text-[#3448F5]" />
+          Contact Lens Requests ({visible.length})
+        </h2>
+      </div>
+
+      <div className="space-y-4">
+        {visible.map((req) => (
+          <div
+            key={req.id}
+            className="p-4 rounded-2xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-3 text-xs"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="font-mono font-bold text-[#3448F5]">
+                  {req.referenceCode} · {req.storeName}
+                </p>
+                <p className="text-sm font-bold text-[#151515] mt-0.5">
+                  {req.categoryName} · {req.quantityBoxes} Box(es)
+                </p>
+                <p className="text-[#52524E]">{req.optionLabel}</p>
+                <p className="text-[#52524E] mt-0.5">
+                  Customer: <strong>{req.customerName}</strong> ·{' '}
+                  {req.mobileNumber}
+                </p>
+                {req.prescriptionDetails && (
+                  <p className="text-[#151515] mt-1">
+                    <strong>Rx:</strong> {req.prescriptionDetails}{' '}
+                    {req.prescriptionFileName
+                      ? `(${req.prescriptionFileName})`
+                      : ''}
+                  </p>
+                )}
+                {req.fulfilmentMode === 'local_delivery' &&
+                  req.deliveryAddress && (
+                    <p className="text-[#151515] mt-1 inline-flex items-center gap-1.5">
+                      <Truck className="w-3.5 h-3.5 text-[#3448F5]" />
+                      <strong>
+                        Local Delivery ({req.deliveryAddress.distanceKm} km):
+                      </strong>{' '}
+                      {req.deliveryAddress.addressLine},{' '}
+                      {req.deliveryAddress.locality} —{' '}
+                      {req.deliveryAddress.pincode}
+                    </p>
+                  )}
+                {req.fulfilmentMode === 'store_pickup' && (
+                  <p className="text-[#151515] mt-1 inline-flex items-center gap-1.5">
+                    <Store className="w-3.5 h-3.5 text-[#3448F5]" />
+                    <strong>Collect From Store:</strong> {req.storeName}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  staffUpdateContactLensRequest(
+                    req.id,
+                    req.status,
+                    notesMap[req.id] ||
+                      (req.prescriptionVerified
+                        ? 'Prescription marked pending check.'
+                        : 'Prescription verified by optical team.'),
+                    !req.prescriptionVerified
+                  )
+                }
+                className={`px-3 py-1.5 rounded-lg font-bold cursor-pointer ${
+                  req.prescriptionVerified
+                    ? 'bg-[#D7F542] text-[#151515]'
+                    : 'bg-white border border-[#151515] text-[#151515]'
+                }`}
+              >
+                {req.prescriptionVerified ? 'Rx Verified ✓' : 'Verify Rx'}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-[#E4E0D5]">
+              <input
+                type="text"
+                value={notesMap[req.id] ?? ''}
+                onChange={(e) =>
+                  setNotesMap((prev) => ({ ...prev, [req.id]: e.target.value }))
+                }
+                placeholder="Fulfilment / dispatch update note..."
+                className="sm:col-span-7 px-3 py-2 bg-white border border-[#E4E0D5] rounded-lg"
+              />
+              <select
+                value={req.status}
+                onChange={(e) =>
+                  staffUpdateContactLensRequest(
+                    req.id,
+                    e.target.value as ContactLensFulfilmentStatus,
+                    notesMap[req.id] ||
+                      `Fulfilment stage updated to ${e.target.value}.`
+                  )
+                }
+                className="sm:col-span-5 px-3 py-2 bg-[#151515] text-[#D7F542] rounded-lg font-bold cursor-pointer"
+              >
+                {CL_STATUS_OPTIONS.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function StaffAnalyticsModule({ storeFilter }: { storeFilter: string }) {
+  const { appointments, registeredCustomersCount } = useSpexsy();
+  const {
+    allIssuedVouchers,
+    coinWallet,
+    referrals,
+    frameRequests,
+    contactLensRequests,
+    membership,
+  } = usePlatform();
+
+  const [dateWindow, setDateWindow] = useState<'7d' | '30d' | 'all'>('30d');
+
+  const scopedAppointments = appointments.filter(
+    (a) => storeFilter === 'all' || a.storeId === storeFilter
+  );
+  const scopedFrames = frameRequests.filter(
+    (f) => storeFilter === 'all' || f.preferredStoreId === storeFilter
+  );
+  const scopedCl = contactLensRequests.filter(
+    (c) => storeFilter === 'all' || c.storeId === storeFilter
+  );
+
+  const metrics = [
+    { label: 'Customer Registrations', val: registeredCustomersCount },
+    { label: 'Welcome Vouchers Issued', val: allIssuedVouchers.length },
+    {
+      label: 'Welcome Vouchers Redeemed',
+      val: allIssuedVouchers.filter((v) => v.status === 'Redeemed').length,
+    },
+    {
+      label: 'Daily Active Check-In Users',
+      val: coinWallet.checkInHistory.length > 0 ? 1 : 0,
+    },
+    { label: 'Daily Check-Ins Completed', val: coinWallet.checkInHistory.length },
+    { label: 'SPEXSY Coins Issued', val: coinWallet.totalEarned },
+    { label: 'SPEXSY Coins Redeemed', val: coinWallet.totalRedeemed },
+    { label: 'Outstanding Coin Liability', val: `${coinWallet.balance} (₹${coinWallet.balance})` },
+    { label: 'Referrals Logged / Verified', val: `${referrals.length} / ${referrals.filter((r) => r.status === 'Verified').length}` },
+    { label: 'Frame Requests Received', val: scopedFrames.length },
+    { label: 'Contact Lens Requests', val: scopedCl.length },
+    {
+      label: 'Local Delivery Orders (≤3 km)',
+      val: scopedCl.filter((c) => c.fulfilmentMode === 'local_delivery').length,
+    },
+    {
+      label: 'Store Pickup Orders',
+      val: scopedCl.filter((c) => c.fulfilmentMode === 'store_pickup').length,
+    },
+    { label: 'Appointments Booked', val: scopedAppointments.length },
+    { label: 'Completed Store Visits', val: membership.verifiedVisitsCount },
+  ];
+
+  return (
+    <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-mono text-[11px] text-[#3448F5] font-bold">
+            STORE &amp; LOYALTY OPERATIONS ANALYTICS · LIVE PREVIEW STATE
+          </p>
+          <h2 className="font-display text-xl font-bold flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-[#3448F5]" />
+            Engagement &amp; Footfall Conversion Metrics
+          </h2>
+        </div>
+
+        <div className="flex items-center gap-1.5 bg-[#F8F6EF] p-1 rounded-xl border border-[#E4E0D5]">
+          {(['7d', '30d', 'all'] as const).map((w) => (
+            <button
+              key={w}
+              type="button"
+              onClick={() => setDateWindow(w)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                dateWindow === w
+                  ? 'bg-[#151515] text-[#D7F542]'
+                  : 'text-[#52524E]'
+              }`}
+            >
+              {w === '7d' ? 'Last 7d' : w === '30d' ? 'Last 30d' : 'All Time'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {metrics.map((m) => (
+          <div
+            key={m.label}
+            className="p-4 rounded-2xl bg-[#F8F6EF] border border-[#E4E0D5]"
+          >
+            <p className="font-mono text-xl font-bold text-[#151515] tabular-nums">
+              {m.val}
+            </p>
+            <p className="text-[11px] text-[#52524E] mt-1 leading-snug">
+              {m.label}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

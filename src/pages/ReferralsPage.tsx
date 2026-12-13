@@ -30,11 +30,19 @@ export function ReferralsPage() {
   const [copied, setCopied] = useState(false);
   const [friendName, setFriendName] = useState('');
   const [friendPhone, setFriendPhone] = useState('');
+  const [inviteMessage, setInviteMessage] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
 
   const personalCode = referralAdapter.generatePersonalCode(
     membership.memberCode
   );
   const referralLink = referralAdapter.buildReferralLink(personalCode);
+  const whatsappShareUrl = referralAdapter.buildWhatsAppShareUrl(
+    personalCode,
+    customer.name
+  );
   const unlocked = membership.hasVerifiedPurchase;
 
   const handleCopy = async () => {
@@ -56,9 +64,12 @@ export function ReferralsPage() {
       digits.length >= 6
         ? `${digits.slice(0, 2)}XXX-XX${digits.slice(-3)}`
         : 'Masked Contact';
-    addReferralInvite(friendName, masked);
-    setFriendName('');
-    setFriendPhone('');
+    const res = addReferralInvite(friendName, masked);
+    setInviteMessage(res);
+    if (res.ok) {
+      setFriendName('');
+      setFriendPhone('');
+    }
   };
 
   if (!customer.signedIn) {
@@ -93,7 +104,7 @@ export function ReferralsPage() {
             Share SPEXSY With Friends &amp; Family
           </h1>
           <p className="text-sm text-[#52524E] leading-relaxed">
-            Referral privileges unlock automatically once a Bengaluru studio staff member verifies your eligible in-store purchase.
+            Referral privileges unlock automatically once a Bengaluru studio staff member verifies your eligible in-store purchase. Self-referrals and duplicate invites are blocked automatically.
           </p>
         </div>
 
@@ -172,22 +183,17 @@ export function ReferralsPage() {
               </div>
 
               <div className="flex flex-wrap gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() =>
-                    showToast(
-                      WHATSAPP_CONFIG.phoneNumber
-                        ? 'WhatsApp share ready'
-                        : 'WhatsApp direct share activates once SPEXSY configures an official business contact; use Copy Link meanwhile.'
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold cursor-pointer"
+                <a
+                  href={whatsappShareUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold"
                 >
                   <MessageCircle className="w-3.5 h-3.5 text-[#D7F542]" />
                   Share via WhatsApp
-                </button>
+                </a>
                 <a
-                  href={`mailto:?subject=${encodeURIComponent('Visit SPEXSY Bengaluru')}&body=${encodeURIComponent(`Use my SPEXSY referral link: ${referralLink}`)}`}
+                  href={`mailto:?subject=${encodeURIComponent('Visit SPEXSY Bengaluru')}&body=${encodeURIComponent(`Use my SPEXSY referral link (${personalCode}): ${referralLink}`)}`}
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold"
                 >
                   <Mail className="w-3.5 h-3.5 text-[#DCD2FF]" />
@@ -204,7 +210,7 @@ export function ReferralsPage() {
               </div>
 
               <p className="text-[11px] text-white/60 leading-relaxed pt-2 border-t border-white/10">
-                Eligible referral benefits follow verified SPEXSY store policy and are verified in-store by staff upon your friend’s visit.
+                Eligible referral benefits follow verified SPEXSY store policy and are verified in-store by staff upon your friend’s purchase. {WHATSAPP_CONFIG.displayLabel}.
               </p>
             </div>
 
@@ -217,7 +223,7 @@ export function ReferralsPage() {
                 Track a Friend Invite (Demo)
               </h2>
               <p className="text-xs text-[#52524E]">
-                Log an invite so you can watch staff verify their visit in the Store Operations Dashboard.
+                Log an invite so you can watch staff verify their purchase in the Store Operations Dashboard. Anti-abuse guards block self-referrals and duplicates.
               </p>
               <div>
                 <label htmlFor="rf-name" className="block text-xs font-bold mb-1">
@@ -247,6 +253,17 @@ export function ReferralsPage() {
                   className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
                 />
               </div>
+              {inviteMessage && (
+                <p
+                  className={`text-xs font-semibold p-2.5 rounded-xl ${
+                    inviteMessage.ok
+                      ? 'bg-[#D7F542]/30 text-[#151515]'
+                      : 'bg-red-50 text-red-700 border border-red-200'
+                  }`}
+                >
+                  {inviteMessage.message}
+                </p>
+              )}
               <button
                 type="submit"
                 className="w-full py-3 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold cursor-pointer"

@@ -65,7 +65,8 @@ export type ServiceId =
   | 'frame-trial'
   | 'lens-consultation'
   | 'fitting-adjustment'
-  | 'eyewear-repair';
+  | 'eyewear-repair'
+  | 'contact-lens-consultation';
 
 export interface StudioService {
   id: ServiceId;
@@ -87,6 +88,12 @@ export interface StudioBranch {
   hoursText: string;
   phoneText: string;
   directionsNote: string;
+  coordinates: {
+    lat: number;
+    lng: number;
+    provisional: boolean;
+  };
+  deliveryRadiusKm: number;
   heroImage: string;
   tourVideoUrl?: string;
   tourVideoLabel?: string;
@@ -141,11 +148,17 @@ export interface CustomerEnquiry {
 }
 
 export interface CustomerProfile {
+  customerId: string;
   signedIn: boolean;
   name: string;
   mobileNumber: string;
   email: string;
+  mobileVerified: boolean;
+  emailVerified: boolean;
   preferredStoreId: string;
+  birthMonth?: string;
+  registeredAt: string;
+  welcomeVoucherIssued: boolean;
   smsUpdates: boolean;
   emailUpdates: boolean;
 }

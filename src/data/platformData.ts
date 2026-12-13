@@ -3,14 +3,20 @@ import {
   CareActivityLog,
   CareTaskItem,
   ChallengeTask,
+  CoinWalletState,
+  ContactLensRequest,
   CustomerMembership,
   EyeCareReminder,
+  FrameRequest,
   PrescriptionSubmission,
   ReferralEntry,
+  RewardConfig,
   StaffAuditEntry,
   TrackedRepair,
   VisitFeedback,
+  WelcomeVoucher,
 } from '../types/platform';
+import { getOffsetIstDateKey } from '../services/spexsyPlatformAdapter';
 
 // ---------------------------------------------------------------------------
 // Feature 01 — Bengaluru Store Map Coordinates (Illustrative relative layout)
@@ -658,3 +664,186 @@ export function createInitialAuditLog(): StaffAuditEntry[] {
     },
   ];
 }
+
+export function createInitialRewardConfig(): RewardConfig {
+  return {
+    welcomeVoucherAmountInr: 500,
+    welcomeVoucherValidityDays: 90,
+    welcomeVoucherTerms:
+      'Valid for eligible in-store redemption at SPEXSY Studio — Kengeri or Mallathalli. One-time welcome voucher per verified new customer; commercial conditions configurable by SPEXSY.',
+    dailyCheckInCoins: 1,
+    coinInrValue: 1,
+    minCoinsToRedeem: 1,
+    maxCoinsPerVisitLabel: 'Configurable per official SPEXSY store policy',
+    coinExpiryPolicyLabel: 'Configurable — no fixed expiry active in preview',
+    stackingPolicyLabel: 'Voucher & coin stacking governed by in-store verification policy',
+    referralPolicyNote:
+      'Eligible referral reward credited after referred friend completes a staff-verified purchase per official SPEXSY policy.',
+  };
+}
+
+export function createInitialWelcomeVoucher(): WelcomeVoucher {
+  return {
+    id: 'wv-demo-01',
+    customerId: 'demo-cust-01',
+    voucherCode: 'SPX500-KNG4820',
+    qrOpaqueToken: 'SPX-VCH-9K4M2P7X8Q3R',
+    amountInr: 500,
+    issuedAt: 'Demo Registration · Today',
+    expiresAt: '90 Days from Issue (Configurable)',
+    status: 'Available',
+    termsSummary:
+      'Valid for eligible in-store redemption at SPEXSY Studio — Kengeri or Mallathalli. Verified and redeemed solely by authorised store staff.',
+    isDemoRecord: true,
+  };
+}
+
+export function createInitialCoinWallet(): CoinWalletState {
+  const yesterday = getOffsetIstDateKey(1);
+  const twoDaysAgo = getOffsetIstDateKey(2);
+  const threeDaysAgo = getOffsetIstDateKey(3);
+  return {
+    customerId: 'demo-cust-01',
+    balance: 14,
+    totalEarned: 14,
+    totalRedeemed: 0,
+    currentStreak: 3,
+    longestStreak: 5,
+    lastCheckInDateIst: yesterday, // Allows customer to immediately experience claiming today's coin!
+    checkInHistory: [
+      { dateIst: yesterday, coinsAwarded: 1, claimedAtLabel: 'Yesterday · IST' },
+      { dateIst: twoDaysAgo, coinsAwarded: 1, claimedAtLabel: '2 days ago · IST' },
+      { dateIst: threeDaysAgo, coinsAwarded: 1, claimedAtLabel: '3 days ago · IST' },
+    ],
+    transactions: [
+      {
+        id: 'ctx-demo-3',
+        type: 'Daily Check-In',
+        coinsDelta: 1,
+        balanceAfter: 14,
+        referenceCode: `CHK-${yesterday}`,
+        description: 'Daily SPEXSY check-in reward (Demo seed)',
+        timestamp: 'Yesterday · IST',
+        isDemoRecord: true,
+      },
+      {
+        id: 'ctx-demo-2',
+        type: 'Daily Check-In',
+        coinsDelta: 1,
+        balanceAfter: 13,
+        referenceCode: `CHK-${twoDaysAgo}`,
+        description: 'Daily SPEXSY check-in reward (Demo seed)',
+        timestamp: '2 days ago · IST',
+        isDemoRecord: true,
+      },
+      {
+        id: 'ctx-demo-1',
+        type: 'Staff Credit Adjustment',
+        coinsDelta: 12,
+        balanceAfter: 12,
+        referenceCode: 'DEMO-INIT-01',
+        description: 'Demo preview opening balance (non-withdrawable in-store value)',
+        timestamp: 'Demo Seed',
+        actedByStaff: 'Preview System',
+        isDemoRecord: true,
+      },
+    ],
+    redemptionRequests: [],
+  };
+}
+
+export function createInitialFrameRequests(): FrameRequest[] {
+  return [
+    {
+      id: 'fr-demo-01',
+      referenceCode: 'DEMO-FRM-4102',
+      customerId: 'demo-cust-01',
+      customerName: 'Aarav Demo Guest',
+      mobileNumber: '98XXX-XXXXX (Demo)',
+      email: 'guest@example.com',
+      productId: 'prism-01-geometric',
+      frameName: 'Prism 01 Geometric',
+      category: 'Eyeglasses',
+      preferredShape: 'Geometric',
+      preferredColour: 'Cobalt Crystal',
+      preferredMaterial: 'Bio-Acetate',
+      previewImageUrl: ASSETS.cobaltGeo,
+      preferredStoreId: 'spexsy-kengeri',
+      preferredStoreName: 'SPEXSY Studio — Kengeri',
+      notes: 'Would love to compare medium bridge fit against Aero 02 in natural light.',
+      status: 'Availability Confirmed',
+      staffNote: 'Confirmed available for in-store trial at Kengeri desk. Visit when convenient.',
+      createdAt: 'Demo Seed · Today',
+      timeline: [
+        {
+          status: 'Submitted',
+          timestamp: 'Demo Seed · 10:15 AM',
+          note: 'Frame request logged by customer for Kengeri studio.',
+          updatedBy: 'Customer Portal (Demo)',
+        },
+        {
+          status: 'Under Review',
+          timestamp: 'Demo Seed · 11:05 AM',
+          note: 'Studio stylist checking display availability.',
+          updatedBy: 'Kengeri Desk (Demo)',
+        },
+        {
+          status: 'Availability Confirmed',
+          timestamp: 'Demo Seed · 11:30 AM',
+          note: 'Available to try in-store at SPEXSY Studio — Kengeri.',
+          updatedBy: 'Store Manager (Demo)',
+        },
+      ],
+      isDemoRecord: true,
+    },
+  ];
+}
+
+export function createInitialContactLensRequests(): ContactLensRequest[] {
+  return [
+    {
+      id: 'cl-demo-01',
+      referenceCode: 'DEMO-CL-7821',
+      customerId: 'demo-cust-01',
+      customerName: 'Aarav Demo Guest',
+      mobileNumber: '98XXX-XXXXX (Demo)',
+      email: 'guest@example.com',
+      categoryId: 'cl-daily',
+      categoryName: 'Daily Disposable',
+      optionLabel: 'Hydro-Comfort Daily Clear (30-Lens Pack — Studio Verified)',
+      quantityBoxes: 2,
+      prescriptionDetails: 'OD: -2.25 SPH · OS: -2.00 SPH (Demo sample)',
+      prescriptionVerified: false,
+      fulfilmentMode: 'local_delivery',
+      storeId: 'spexsy-kengeri',
+      storeName: 'SPEXSY Studio — Kengeri',
+      deliveryAddress: {
+        addressLine: '4th Cross, Kengeri Satellite Town (Demo Address)',
+        locality: 'Kengeri Satellite Town',
+        pincode: '560060',
+        instructions: 'Call on arrival near main gate.',
+        distanceKm: 0.86,
+        coordinates: { lat: 12.9154, lng: 77.4846 },
+      },
+      status: 'Under Review',
+      staffNote: 'Optometrist verifying prescription details before preparing local dispatch.',
+      createdAt: 'Demo Seed · Today',
+      timeline: [
+        {
+          status: 'Submitted',
+          timestamp: 'Demo Seed · 09:40 AM',
+          note: 'Contact lens request received (Local delivery within 3 km of Kengeri).',
+          updatedBy: 'Customer Portal (Demo)',
+        },
+        {
+          status: 'Under Review',
+          timestamp: 'Demo Seed · 10:20 AM',
+          note: 'Assigned to Kengeri optical team for prescription check.',
+          updatedBy: 'Optometrist (Demo)',
+        },
+      ],
+      isDemoRecord: true,
+    },
+  ];
+}
+

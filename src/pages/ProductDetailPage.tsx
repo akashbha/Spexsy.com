@@ -24,6 +24,7 @@ export function ProductDetailPage() {
     toggleCompare,
     markViewed,
     setBookingPrefill,
+    openFrameRequestModal,
   } = useSpexsy();
 
   const product = products.find((p) => p.slug === slug);
@@ -198,8 +199,26 @@ export function ProductDetailPage() {
               <p className="mt-3 text-xs text-[#52524E]">{product.careNote}</p>
             </div>
 
-            {/* Primary Studio Trial CTA + Wishlist + Compare */}
+            {/* Primary Request This Frame + Try In-Store + Save Style */}
             <div className="pt-4 border-t border-[#E4E0D5] space-y-3">
+              <button
+                type="button"
+                onClick={() =>
+                  openFrameRequestModal({
+                    productId: product.id,
+                    frameName: product.name,
+                    category: product.category,
+                    preferredShape: product.shape,
+                    preferredColour: activeVariant.name,
+                    preferredMaterial: product.material,
+                    previewImageUrl: activeVariant.image,
+                  })
+                }
+                className="w-full py-3.5 px-5 text-sm font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                Request This Frame (Check With Store)
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
@@ -209,10 +228,10 @@ export function ProductDetailPage() {
                   });
                   navigate('/book');
                 }}
-                className="w-full py-3.5 px-5 text-sm font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full py-3 px-5 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <Calendar className="w-4 h-4" />
-                Book an In-Store Trial
+                <Calendar className="w-4 h-4 text-[#D7F542]" />
+                Try In-Store (Book Studio Visit)
               </button>
 
               <div className="grid grid-cols-2 gap-3">
@@ -226,7 +245,7 @@ export function ProductDetailPage() {
                   }`}
                 >
                   <Heart className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
-                  {isSaved ? 'Saved to Wishlist' : 'Save to Wishlist'}
+                  {isSaved ? 'Saved Style' : 'Save This Style'}
                 </button>
                 <button
                   type="button"
