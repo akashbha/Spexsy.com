@@ -1,14 +1,19 @@
+export type FrameShapeCategory = 'eyeglasses' | 'sunglasses';
+
 export interface FrameShapeItem {
   id: string;
   slug: string;
+  category?: FrameShapeCategory;
   name: string;
   shortLabel: string;
   indexLabel: string;
   tagline: string;
+  bestForNote?: string;
   editorialSummary: string;
   materialNote: string;
   image: string;
   alt: string;
+  imageClassName?: string;
   surfaceBg: string;
   cardStageBg: string;
   accentHex: string;
@@ -300,3 +305,310 @@ export const FRAME_SHAPES: FrameShapeItem[] = [
     suggestedTrialFrameIds: ['spx-aero-titanium'],
   },
 ];
+
+export const SUNGLASSES_SHAPES: FrameShapeItem[] = [
+  {
+    id: 'sun-square',
+    slug: 'square',
+    category: 'sunglasses',
+    name: 'Square',
+    shortLabel: 'Square',
+    indexLabel: '01',
+    tagline: 'Architectural and sun-ready.',
+    bestForNote: 'Best for crisp structure, relaxed linen tailoring & bright city afternoons',
+    editorialSummary:
+      'Strong horizontal edges and generous tinted coverage give square sunglasses effortless presence—balancing bold bio-acetate volume with calm everyday wearability.',
+    materialNote: 'Honey-Amber Sculpted Acetate · Warm Sun Tint',
+    image: '/src/assets/images/campaign_indian_tangerine_1797095903600.jpg',
+    alt: 'Bold sculpted honey-amber square sunglasses worn in warm architectural sunlight',
+    imageClassName: 'object-cover object-[50%_30%]',
+    surfaceBg: '#FBF2E9',
+    cardStageBg: '#F3E3D3',
+    accentHex: '#E05324',
+    accentOnDark: '#FF794A',
+    characteristics: [
+      'Defined rectilinear rims offering generous shade coverage',
+      'Sculpted temple shoulders that hold crisp sculptural balance',
+      'Warm tinted lenses designed for glare-calm outdoor clarity',
+    ],
+    stylingSuggestions: [
+      'Often chosen to introduce sharp geometry alongside softer facial contours',
+      'Pairs naturally with monochrome resort wear, crisp shirts, and summer tailoring',
+      'Honey amber or deep espresso tones warm up bright mid-day light effortlessly',
+    ],
+    suggestedTrialFrameIds: ['spx-solaris-04'],
+  },
+  {
+    id: 'sun-rectangle',
+    slug: 'rectangle',
+    category: 'sunglasses',
+    name: 'Rectangle',
+    shortLabel: 'Rectangle',
+    indexLabel: '02',
+    tagline: 'Sleek and razor-clean.',
+    bestForNote: 'Best for minimalist street styling, modern tailoring & sharp horizontal lines',
+    editorialSummary:
+      'Low-slung 90s editorial proportions meet contemporary matte obsidian acetate—delivering an instantly composed, fashion-forward sun silhouette with zero excess ornament.',
+    materialNote: 'Matte Obsidian Acetate · Charcoal Smoke Lens',
+    image: '/src/assets/images/sun_rectangle_frame_1797136777355.jpg',
+    alt: 'Sleek matte black rectangular sunglasses with dark smoke lenses on a sunlit travertine plinth',
+    surfaceBg: '#F4F3EE',
+    cardStageBg: '#E9E5DB',
+    accentHex: '#151515',
+    accentOnDark: '#D7F542',
+    characteristics: [
+      'Narrow horizontal lens profile with clean planar bevels',
+      'Matte-finished acetate that absorbs glare for a quiet luxury sheen',
+      'Deep charcoal smoke tint for crisp neutral colour perception',
+    ],
+    stylingSuggestions: [
+      'A sleek editorial match for structured outerwear, denim, and monochrome looks',
+      'Popular for adding a crisp horizontal anchor without covering the full cheekbone',
+      'Try in-store to compare bridge width and temple grip in natural daylight',
+    ],
+    suggestedTrialFrameIds: ['spx-solaris-04'],
+  },
+  {
+    id: 'sun-aviator',
+    slug: 'aviator',
+    category: 'sunglasses',
+    name: 'Aviator',
+    shortLabel: 'Aviator',
+    indexLabel: '03',
+    tagline: 'Iconic and open-road.',
+    bestForNote: 'Best for highway drives, golden-hour travel & timeless off-duty ease',
+    editorialSummary:
+      'Born for clear horizons and effortless cool—a brushed champagne titanium double bridge paired with deep bottle-green gradient lenses that feel featherlight through long sunlit days.',
+    materialNote: 'Brushed Champagne Titanium · Bottle-Green Gradient',
+    image: '/src/assets/images/sun_aviator_frame_1797136776982.jpg',
+    alt: 'Iconic brushed gold titanium double-bridge aviator sunglasses with green gradient lenses on limestone',
+    surfaceBg: '#FAF3E8',
+    cardStageBg: '#EFE2CE',
+    accentHex: '#D95D2B',
+    accentOnDark: '#D7F542',
+    characteristics: [
+      'Signature twin brow bar paired with wide teardrop sun lenses',
+      'Featherweight titanium frame with adjustable nose pads for all-day lift',
+      'Gradient tint that shields overhead glare while keeping dashboards clear',
+    ],
+    stylingSuggestions: [
+      'Complements relaxed travel wardrobes, suede layers, and effortless weekend staples',
+      'Brushed gold brings warm polish; cool titanium reads crisp and architectural',
+      'Ideal to compare polarised vs gradient sun tints side by side in studio',
+    ],
+    suggestedTrialFrameIds: ['spx-solaris-04'],
+  },
+  {
+    id: 'sun-round',
+    slug: 'round',
+    category: 'sunglasses',
+    name: 'Round',
+    shortLabel: 'Round',
+    indexLabel: '04',
+    tagline: 'Timeless and artistic.',
+    bestForNote: 'Best for creative casual wardrobes, coastal escapes & understated elegance',
+    editorialSummary:
+      'Circular bronze metal rims lined with translucent tortoise accents bring vintage design-studio charm—softening harsh daylight with warm sepia-brown lens clarity.',
+    materialNote: 'Dark Bronze & Amber Inner Rim · Sepia Sun Tint',
+    image: '/src/assets/images/sun_round_frame_1797136776321.jpg',
+    alt: 'Timeless circular bronze and tortoiseshell round sunglasses with warm sepia lenses on ivory plaster',
+    surfaceBg: '#F8F5EE',
+    cardStageBg: '#ECE7DC',
+    accentHex: '#3448F5',
+    accentOnDark: '#D7F542',
+    characteristics: [
+      'Pure circular geometry framed in slender bronze metal and acetate',
+      'Warm sepia-brown lenses that heighten contrast on sunlit roads',
+      'Balanced keyhole-inspired metal bridge for airy visual proportion',
+    ],
+    stylingSuggestions: [
+      'Frequently chosen to soften angular features with fluid, organic curves',
+      'Pairs effortlessly with textured cotton, earthy palettes, and relaxed tailoring',
+      'Warm sepia tints feel gentler in mixed shade than solid jet-black lenses',
+    ],
+    suggestedTrialFrameIds: ['spx-aero-titanium'],
+  },
+  {
+    id: 'sun-cat-eye',
+    slug: 'cat-eye',
+    category: 'sunglasses',
+    name: 'Cat-Eye',
+    shortLabel: 'Cat-Eye',
+    indexLabel: '05',
+    tagline: 'Sculptural and magnetic.',
+    bestForNote: 'Best for expressive fashion statements, sunlit brunches & elevated eveningwear',
+    editorialSummary:
+      'Upswept glossy onyx bio-acetate edged with translucent lavender inner bevels—delivering instant editorial lift and dramatic violet-smoke sun shading.',
+    materialNote: 'Onyx & Translucent Lavender Acetate · Plum-Smoke Gradient',
+    image: '/src/assets/images/sun_cateye_frame_1797136782094.jpg',
+    alt: 'Confident glossy black and translucent lavender cat-eye sunglasses with plum-smoke lenses on lilac stone',
+    surfaceBg: '#F3EEFF',
+    cardStageBg: '#E5DCFA',
+    accentHex: '#3448F5',
+    accentOnDark: '#DCD2FF',
+    characteristics: [
+      'Swept outer temple wings for unmistakable sculptural elevation',
+      'Dual-layered acetate reveals subtle lavender depth along the bevels',
+      'Soft gradient plum-smoke lenses offering poised glare control',
+    ],
+    stylingSuggestions: [
+      'Naturally elevates minimalist staples or festive silhouettes with instant poise',
+      'Often loved for accentuating cheekbones and drawing visual balance upward',
+      'Compare bold angular wings vs softer rounded cat-eyes during a studio fitting',
+    ],
+    suggestedTrialFrameIds: ['spx-kinetix-cat'],
+  },
+  {
+    id: 'sun-geometric',
+    slug: 'geometric',
+    category: 'sunglasses',
+    name: 'Geometric',
+    shortLabel: 'Geometric',
+    indexLabel: '06',
+    tagline: 'Faceted and avant-garde.',
+    bestForNote: 'Best for gallery weekends, bold silhouettes & signature personal style',
+    editorialSummary:
+      'Sharp chamfered corners and multi-angled bevels turn sunlit eyewear into wearable architecture—crafted for wearers who enjoy expressive angles and sculptural light play.',
+    materialNote: 'Sculpted Tortoise Multi-Facet Acetate · Bronze Sun Tint',
+    image: '/src/assets/images/editorial_lookbook_fashion_1797093251818.jpg',
+    alt: 'Editorial lookbook model wearing sculptural beveled geometric tortoiseshell sunglasses in bright sunlight',
+    imageClassName: 'object-cover object-[50%_22%]',
+    surfaceBg: '#EEF1FF',
+    cardStageBg: '#E1E6FF',
+    accentHex: '#3448F5',
+    accentOnDark: '#D7F542',
+    characteristics: [
+      'Angular faceted crown and bevelled outer corners that catch sunlight',
+      'Substantial sculpted temples delivering gallery-grade visual weight',
+      'Rich tonal sun lenses that complement architectural frame geometry',
+    ],
+    stylingSuggestions: [
+      'Acts as a focal signature alongside clean ivory, navy, or tailored monochrome looks',
+      'Balances softer outfits with crisp architectural edges and intentional contrast',
+      'Try faceted silhouettes in natural studio light to see how bevels frame your brow',
+    ],
+    suggestedTrialFrameIds: ['spx-prism-01'],
+  },
+  {
+    id: 'sun-clubmaster',
+    slug: 'clubmaster',
+    category: 'sunglasses',
+    name: 'Clubmaster',
+    shortLabel: 'Clubmaster',
+    indexLabel: '07',
+    tagline: 'Heritage and refined.',
+    bestForNote: 'Best for smart-casual dressing, tailored events & timeless Riviera charm',
+    editorialSummary:
+      'Rich dark Havana brow rims suspended above slender brushed gold wire—combining mid-century optical craftsmanship with deep forest-grey polarised sun performance.',
+    materialNote: 'Havana Brow & Brushed Gold Wire · Forest-Grey Lens',
+    image: '/src/assets/images/sun_clubmaster_frame_1797136779559.jpg',
+    alt: 'Classic Havana tortoiseshell and gold clubmaster browline sunglasses with forest-grey lenses on travertine',
+    surfaceBg: '#F6F3EC',
+    cardStageBg: '#EAE3D6',
+    accentHex: '#151515',
+    accentOnDark: '#D7F542',
+    characteristics: [
+      'Contrasting sculpted acetate brow paired with fine gold lower rims',
+      'Signature metal temple pins and balanced nose-pad adjustability',
+      'Deep forest-grey sun lenses tailored for crisp outdoor clarity',
+    ],
+    stylingSuggestions: [
+      'Moves effortlessly between tailored summer blazers and laid-back weekend polos',
+      'Frames the browline boldly while keeping the lower face feeling open and light',
+      'Classic Havana paired with warm gold remains endlessly versatile across seasons',
+    ],
+    suggestedTrialFrameIds: ['spx-solaris-04'],
+  },
+  {
+    id: 'sun-wayfarer',
+    slug: 'wayfarer',
+    category: 'sunglasses',
+    name: 'Wayfarer',
+    shortLabel: 'Wayfarer',
+    indexLabel: '08',
+    tagline: 'Effortless and universal.',
+    bestForNote: 'Best for everyday commutes, travel carry-ons & all-occasion versatility',
+    editorialSummary:
+      'Gentle trapezoidal lines and warm amber tortoiseshell acetate create the ultimate everyday sun companion—grounded, confident, and paired with classic emerald-green sun lenses.',
+    materialNote: 'Warm Amber Tortoise Acetate · Emerald Green Sun Lens',
+    image: '/src/assets/images/frame_amber_sun_1797092100947.jpg',
+    alt: 'Classic warm amber tortoiseshell wayfarer sunglasses with deep green lenses on an alabaster plinth',
+    surfaceBg: '#F4F7EC',
+    cardStageBg: '#E7EFE0',
+    accentHex: '#3448F5',
+    accentOnDark: '#D7F542',
+    characteristics: [
+      'Slightly tapered trapezoidal silhouette with balanced key bridge',
+      'Full bio-acetate rim construction built for durable daily wear',
+      'Timeless emerald-green lenses that keep outdoor colours crisp and natural',
+    ],
+    stylingSuggestions: [
+      'The most adaptable sun shape across casual tees, denim, and smart daytime looks',
+      'A reassuring first silhouette to try if you want one go-everywhere pair',
+      'Amber tortoise with green lenses adds rich warmth compared to stark black',
+    ],
+    suggestedTrialFrameIds: ['spx-solaris-04'],
+  },
+  {
+    id: 'sun-oversized',
+    slug: 'oversized',
+    category: 'sunglasses',
+    name: 'Oversized',
+    shortLabel: 'Oversized',
+    indexLabel: '09',
+    tagline: 'Dramatic and glamorous.',
+    bestForNote: 'Best for high-sun escapes, expansive coverage & statement resort dressing',
+    editorialSummary:
+      'Generous sculpted curves and luminous honey-tortoise acetate deliver unmistakable editorial drama—offering maximum sun shielding with a refined, weight-balanced fit.',
+    materialNote: 'Honey-Tortoise Bio-Acetate · Warm Bronze Sun Tint',
+    image: '/src/assets/images/eyewear_float_amber_1797095924709.jpg',
+    alt: 'Dramatic oversized honey tortoiseshell sunglasses with warm bronze sun lenses in studio light',
+    imageClassName: 'object-contain p-5 sm:p-8 mix-blend-multiply',
+    surfaceBg: '#FDF2E9',
+    cardStageBg: '#F6E8DA',
+    accentHex: '#D95D2B',
+    accentOnDark: '#FF794A',
+    characteristics: [
+      'Expansive rounded-square aperture for broad sunlight coverage',
+      'Sculpted wide temples featuring visible inner metal core craftsmanship',
+      'Warm bronze lenses that enrich golden-hour tones and soften glare',
+    ],
+    stylingSuggestions: [
+      'Instantly elevates simple monochrome layers, resort linen, and travel dressing',
+      'Check bridge seating and cheek clearance in-store so the silhouette feels weightless',
+      'Translucent tortoise edges keep oversized proportions airy rather than heavy',
+    ],
+    suggestedTrialFrameIds: ['spx-solaris-04'],
+  },
+  {
+    id: 'sun-shield-wrap',
+    slug: 'shield-wrap',
+    category: 'sunglasses',
+    name: 'Shield / Wrap',
+    shortLabel: 'Shield / Wrap',
+    indexLabel: '10',
+    tagline: 'Futuristic and aerodynamic.',
+    bestForNote: 'Best for high-glare outdoor motion, coastal light & avant-garde street looks',
+    editorialSummary:
+      'A continuous curved rimless visor sweeps cleanly across the brow—merging high-fashion athletic minimalism with panoramic sun shielding and an electric cobalt anti-reflective sheen.',
+    materialNote: 'Curved Smoked Visor · Cobalt AR Sheen & Matte Temples',
+    image: '/src/assets/images/sun_shield_wrap_frame_1797136781282.jpg',
+    alt: 'Futuristic curved rimless shield wraparound sunglasses with smoked cobalt sheen lens on white ceramic',
+    surfaceBg: '#EDF3FA',
+    cardStageBg: '#DFEAF6',
+    accentHex: '#3448F5',
+    accentOnDark: '#D7F542',
+    characteristics: [
+      'Single-piece panoramic wrap visor offering edge-to-edge shade',
+      'Zero center bridge seam for an unobstructed aerodynamic field of view',
+      'Sculpted matte temples tuned for secure movement and contemporary edge',
+    ],
+    stylingSuggestions: [
+      'Makes a razor-sharp pairing with technical outerwear, athleisure, and minimal black',
+      'Ideal when you want peripheral glare protection during bright outdoor travel',
+      'Try in-store to confirm comfortable temple curve and balanced nose-bridge contact',
+    ],
+    suggestedTrialFrameIds: ['spx-prism-01'],
+  },
+];
+

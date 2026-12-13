@@ -16,7 +16,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { AppointmentRequest, ServiceId } from '../types/spexsy';
 import { DEFAULT_TIME_SLOTS, getUpcomingDates } from '../data/storesData';
-import { FRAME_SHAPES } from '../data/frameShapesData';
+import { FRAME_SHAPES, SUNGLASSES_SHAPES } from '../data/frameShapesData';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
 import { repairAdapter } from '../services/spexsyPlatformAdapter';
@@ -51,9 +51,20 @@ export function BookAppointmentPage() {
 
   const queryService = searchParams.get('service') as ServiceId | null;
   const queryShapeSlug = searchParams.get('shape');
+  const queryCategory = searchParams.get('category');
   const resolvedQueryShape = queryShapeSlug
-    ? FRAME_SHAPES.find((s) => s.slug === queryShapeSlug.toLowerCase())?.name ||
-      queryShapeSlug
+    ? (() => {
+        const pool =
+          queryCategory === 'sunglasses' ? SUNGLASSES_SHAPES : FRAME_SHAPES;
+        const found =
+          pool.find((s) => s.slug === queryShapeSlug.toLowerCase()) ||
+          SUNGLASSES_SHAPES.find((s) => s.slug === queryShapeSlug.toLowerCase()) ||
+          FRAME_SHAPES.find((s) => s.slug === queryShapeSlug.toLowerCase());
+        const baseName = found?.name || queryShapeSlug;
+        return queryCategory === 'sunglasses'
+          ? `${baseName} Sunglasses`
+          : baseName;
+      })()
     : undefined;
   const initialPreferredShape =
     resolvedQueryShape || bookingPrefill.preferredShape || '';
