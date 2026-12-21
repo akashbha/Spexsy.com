@@ -1,3 +1,4 @@
+import middleware from '../middleware.js';
 import { createGzip } from 'node:zlib';
 import http from 'node:http';
 import { existsSync, createReadStream, statSync } from 'node:fs';
@@ -22,6 +23,8 @@ const types = {
 http
   .createServer((req, res) => {
     const { pathname: p, searchParams, search } = new URL(req.url, 'http://localhost');
+    const retired = middleware({url:new URL(req.url,'http://localhost').href});
+    if(retired){res.writeHead(retired.status,Object.fromEntries(retired.headers));retired.text().then(body=>res.end(body));return}
     const dest =
       { '/admin': '/dashboard', '/index': '/', '/eye-checkup': '/book' }[p] ||
       (p !== '/' && p.endsWith('/') ? p.slice(0, -1) : p.endsWith('.html') ? p.slice(0, -5) : null);

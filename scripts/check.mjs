@@ -56,12 +56,15 @@ for (const url of assets) assert.equal((await fetch(base + url, { method: 'HEAD'
 for (const path of privatePaths)
   assert([401, 403, 503].includes((await fetch(base + path)).status), path);
 for (const path of [
+  '/404',
   '/missing-page',
   '/stores/bengaluru-marathahalli',
   '/product/no-frame',
   '/learn/unknown',
 ])
   assert.equal((await fetch(base + path)).status, 404, path);
+assert.equal((await fetch(base+'/?s=70192658')).status,410);
+assert.equal((await fetch(base+'/?utm_source=google')).status,200);
 console.log({
   pages: titles.size,
   links: links.size,
