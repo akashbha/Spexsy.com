@@ -1,7 +1,7 @@
+import {StoreLinks,BranchInfo} from '../seo/Locator'
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Calendar, Check, Clock, MapPin, Phone } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
-import { usePageMeta } from '../hooks/usePageMeta';
 import { ResilientImage } from '../components/ResilientImage';
 import { StudioVideoPlayer } from '../components/StudioVideoPlayer';
 
@@ -12,10 +12,6 @@ export function StudioDetailPage() {
 
   const studio = studios.find((s) => s.slug === slug);
 
-  usePageMeta(
-    studio ? studio.name : 'Studio Not Found',
-    studio?.optometryNote
-  );
 
   if (!studio) {
     return (
@@ -81,7 +77,7 @@ export function StudioDetailPage() {
                 {studio.city.toUpperCase()} · {studio.verificationStatus.toUpperCase()} STUDIO
               </p>
               <h1 className="mt-2 font-display text-3xl font-bold text-[#151515]">
-                {studio.name}
+                SPEXSY Optical Store in {studio.locality}, Bengaluru
               </h1>
               <p className="mt-2.5 text-sm text-[#52524E] leading-relaxed">
                 {studio.optometryNote}
@@ -104,7 +100,7 @@ export function StudioDetailPage() {
             </div>
 
             <div className="pt-4 border-t border-[#F2EFE7]">
-              <p className="text-xs font-bold text-[#151515] mb-3">Services Planned at This Branch</p>
+              <p className="text-xs font-bold text-[#151515] mb-3">Optical services</p>
               <ul className="space-y-2 text-xs text-[#151515]">
                 {studio.availableServiceIds.map((id) => {
                   const srv = services.find((s) => s.id === id);
@@ -126,20 +122,14 @@ export function StudioDetailPage() {
                 type="button"
                 onClick={() => {
                   setBookingPrefill({ storeId: studio.id, serviceId: 'eye-checkup' });
-                  navigate('/book');
+                  navigate('/book?store='+studio.id);
                 }}
                 className="w-full py-3.5 px-5 text-sm font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Calendar className="w-4 h-4" />
-                Book Appointment at {studio.locality}
+                Book Eye Checkup at {studio.locality}
               </button>
-              <button
-                type="button"
-                onClick={() => showToast(studio.directionsNote)}
-                className="w-full py-2.5 px-4 text-xs font-semibold text-[#151515] bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl cursor-pointer"
-              >
-                Directions Status
-              </button>
+              <StoreLinks id={studio.id}/><BranchInfo id={studio.id}/>
             </div>
           </div>
         </div>

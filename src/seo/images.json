@@ -1,0 +1,397 @@
+{
+  "/src/assets/images/campaign_indian_cobalt_1797095902666.jpg": {
+    "width": 896,
+    "height": 1200,
+    "name": "/eyewear/spexsy-campaign-indian-cobalt",
+    "sizes": [
+      480,
+      896
+    ]
+  },
+  "/src/assets/images/campaign_indian_lavender_1797095904720.jpg": {
+    "width": 896,
+    "height": 1200,
+    "name": "/eyewear/spexsy-campaign-indian-lavender",
+    "sizes": [
+      480,
+      896
+    ]
+  },
+  "/src/assets/images/campaign_indian_lime_1797095903680.jpg": {
+    "width": 896,
+    "height": 1200,
+    "name": "/eyewear/spexsy-campaign-indian-lime",
+    "sizes": [
+      480,
+      896
+    ]
+  },
+  "/src/assets/images/campaign_indian_tangerine_1797095903600.jpg": {
+    "width": 896,
+    "height": 1200,
+    "name": "/eyewear/spexsy-campaign-indian-tangerine",
+    "sizes": [
+      480,
+      896
+    ]
+  },
+  "/src/assets/images/carousel_eye_checkup_1797097171532.jpg": {
+    "width": 960,
+    "height": 717,
+    "name": "/eyewear/spexsy-carousel-eye-checkup",
+    "sizes": [
+      480,
+      900,
+      960
+    ]
+  },
+  "/src/assets/images/carousel_lens_optics_1797097171996.jpg": {
+    "width": 960,
+    "height": 717,
+    "name": "/eyewear/spexsy-carousel-lens-optics",
+    "sizes": [
+      480,
+      900,
+      960
+    ]
+  },
+  "/src/assets/images/carousel_membership_card_1797097172711.jpg": {
+    "width": 960,
+    "height": 717,
+    "name": "/eyewear/spexsy-carousel-membership-card",
+    "sizes": [
+      480,
+      900,
+      960
+    ]
+  },
+  "/src/assets/images/carousel_vision_quiz_1797097170250.jpg": {
+    "width": 960,
+    "height": 717,
+    "name": "/eyewear/spexsy-carousel-vision-quiz",
+    "sizes": [
+      480,
+      900,
+      960
+    ]
+  },
+  "/src/assets/images/contact_lens_colour_macro_1797138078152.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-contact-lens-colour-macro",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/contact_lens_daily_pack_1797138078681.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-contact-lens-daily-pack",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/contact_lens_hero_1797138077478.jpg": {
+    "width": 1376,
+    "height": 768,
+    "name": "/eyewear/spexsy-contact-lens-hero",
+    "sizes": [
+      480,
+      900,
+      1376
+    ]
+  },
+  "/src/assets/images/contact_lens_solution_kit_1797138078704.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-contact-lens-solution-kit",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/editorial_boutique_studio_1797093249656.jpg": {
+    "width": 1200,
+    "height": 670,
+    "name": "/eyewear/spexsy-editorial-boutique-studio",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/editorial_kids_computer_1797093252622.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-editorial-kids-computer",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/editorial_lookbook_fashion_1797093251818.jpg": {
+    "width": 896,
+    "height": 1200,
+    "name": "/eyewear/spexsy-editorial-lookbook-fashion",
+    "sizes": [
+      480,
+      896
+    ]
+  },
+  "/src/assets/images/editorial_macro_acetate_1797093252358.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-editorial-macro-acetate",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/eyewear_float_amber_1797095924709.jpg": {
+    "width": 960,
+    "height": 536,
+    "name": "/eyewear/spexsy-eyewear-float-amber",
+    "sizes": [
+      480,
+      900,
+      960
+    ]
+  },
+  "/src/assets/images/eyewear_float_cobalt_1797095926011.jpg": {
+    "width": 960,
+    "height": 536,
+    "name": "/eyewear/spexsy-eyewear-float-cobalt",
+    "sizes": [
+      480,
+      900,
+      960
+    ]
+  },
+  "/src/assets/images/eyewear_float_crystal_1797095927114.jpg": {
+    "width": 960,
+    "height": 536,
+    "name": "/eyewear/spexsy-eyewear-float-crystal",
+    "sizes": [
+      480,
+      900,
+      960
+    ]
+  },
+  "/src/assets/images/eyewear_float_mint_1797095926916.jpg": {
+    "width": 960,
+    "height": 536,
+    "name": "/eyewear/spexsy-eyewear-float-mint",
+    "sizes": [
+      480,
+      900,
+      960
+    ]
+  },
+  "/src/assets/images/frame_amber_sun_1797092100947.jpg": {
+    "width": 960,
+    "height": 717,
+    "name": "/eyewear/spexsy-frame-amber-sun",
+    "sizes": [
+      480,
+      900,
+      960
+    ]
+  },
+  "/src/assets/images/frame_cobalt_geo_1797092101514.jpg": {
+    "width": 960,
+    "height": 717,
+    "name": "/eyewear/spexsy-frame-cobalt-geo",
+    "sizes": [
+      480,
+      900,
+      960
+    ]
+  },
+  "/src/assets/images/frame_coral_cateye_1797092102384.jpg": {
+    "width": 960,
+    "height": 717,
+    "name": "/eyewear/spexsy-frame-coral-cateye",
+    "sizes": [
+      480,
+      900,
+      960
+    ]
+  },
+  "/src/assets/images/frame_gold_titanium_1797092103464.jpg": {
+    "width": 960,
+    "height": 717,
+    "name": "/eyewear/spexsy-frame-gold-titanium",
+    "sizes": [
+      480,
+      900,
+      960
+    ]
+  },
+  "/src/assets/images/frame_mint_crystal_1797092104073.jpg": {
+    "width": 960,
+    "height": 717,
+    "name": "/eyewear/spexsy-frame-mint-crystal",
+    "sizes": [
+      480,
+      900,
+      960
+    ]
+  },
+  "/src/assets/images/hero_spexsy_campaign_1797092101072.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-hero-spexsy-campaign",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/lenslab_indoor_desk_1797093250019.jpg": {
+    "width": 1200,
+    "height": 670,
+    "name": "/eyewear/spexsy-lenslab-indoor-desk",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/lenslab_outdoor_drive_1797093249593.jpg": {
+    "width": 1200,
+    "height": 670,
+    "name": "/eyewear/spexsy-lenslab-outdoor-drive",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/shape_aviator_frame_1797135951030.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-shape-aviator-frame",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/shape_browline_frame_1797135954414.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-shape-browline-frame",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/shape_oval_frame_1797135953711.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-shape-oval-frame",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/shape_oversized_frame_1797135954456.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-shape-oversized-frame",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/shape_rectangle_frame_1797135952177.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-shape-rectangle-frame",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/shape_rimless_frame_1797135955091.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-shape-rimless-frame",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/sun_aviator_frame_1797136776982.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-sun-aviator-frame",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/sun_cateye_frame_1797136782094.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-sun-cateye-frame",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/sun_clubmaster_frame_1797136779559.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-sun-clubmaster-frame",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/sun_rectangle_frame_1797136777355.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-sun-rectangle-frame",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/sun_round_frame_1797136776321.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-sun-round-frame",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  },
+  "/src/assets/images/sun_shield_wrap_frame_1797136781282.jpg": {
+    "width": 1200,
+    "height": 896,
+    "name": "/eyewear/spexsy-sun-shield-wrap-frame",
+    "sizes": [
+      480,
+      900,
+      1200
+    ]
+  }
+}

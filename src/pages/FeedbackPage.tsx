@@ -11,7 +11,6 @@ import { motion } from 'motion/react';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
 import { feedbackAdapter } from '../services/spexsyPlatformAdapter';
-import { usePageMeta } from '../hooks/usePageMeta';
 
 const RATING_LABELS: Record<number, string> = {
   1: 'Needs Improvement',
@@ -22,10 +21,6 @@ const RATING_LABELS: Record<number, string> = {
 };
 
 export function FeedbackPage() {
-  usePageMeta(
-    'Post-Visit Feedback — SPEXSY Bengaluru Studios',
-    'Rate your recent visit to SPEXSY Kengeri or Mallathalli, share optional comments, or request a studio callback.'
-  );
 
   const { customer, studios, appointments } = useSpexsy();
   const { recordFeedback, feedbackList } = usePlatform();

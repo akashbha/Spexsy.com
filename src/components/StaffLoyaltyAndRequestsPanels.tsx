@@ -476,7 +476,7 @@ export function StaffContactLensRequestsModule({
     <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
       <div>
         <p className="font-mono text-[11px] text-[#3448F5] font-bold">
-          CONTACT LENS FULFILMENT &amp; 3 KM DELIVERY OPS
+          CONTACT LENS FULFILMENT &amp; LOCAL DELIVERY OPS
         </p>
         <h2 className="font-display text-xl font-bold flex items-center gap-2">
           <Eye className="w-5 h-5 text-[#3448F5]" />
@@ -632,7 +632,7 @@ export function StaffAnalyticsModule({ storeFilter }: { storeFilter: string }) {
     { label: 'Frame Requests Received', val: scopedFrames.length },
     { label: 'Contact Lens Requests', val: scopedCl.length },
     {
-      label: 'Local Delivery Orders (≤3 km)',
+      label: 'Local Delivery Orders',
       val: scopedCl.filter((c) => c.fulfilmentMode === 'local_delivery').length,
     },
     {

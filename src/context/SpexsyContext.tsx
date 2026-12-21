@@ -1,3 +1,4 @@
+import {track} from '../seo/analytics'
 import {
   createContext,
   ReactNode,
@@ -29,7 +30,7 @@ import {
   createInitialDemoEnquiries,
   createInitialDemoRepairs,
   createInitialSlotAvailability,
-  preferencesService,
+  DEFAULT_PREFS, preferencesService,
 } from '../services/spexsyServices';
 
 interface BookingPrefill {
@@ -121,7 +122,8 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
   const [services, setServices] = useState<StudioService[]>(STUDIO_SERVICES);
 
   // Non-sensitive local preferences only
-  const [prefs, setPrefs] = useState<LocalPreferences>(() => preferencesService.load());
+  const [prefs, setPrefs] = useState<LocalPreferences>(DEFAULT_PREFS);
+  useEffect(()=>{setPrefs(preferencesService.load())},[]);
 
   // In-memory demo operational state
   const [slotAvailability, setSlotAvailability] = useState<SlotAvailabilityRecord>(() =>
@@ -167,7 +169,7 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
   const toastTimerRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
-    preferencesService.save(prefs);
+    if(prefs!==DEFAULT_PREFS)preferencesService.save(prefs);
   }, [prefs]);
 
   useEffect(() => {
@@ -191,6 +193,7 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
         const next = exists
           ? prev.wishlistIds.filter((id) => id !== productId)
           : [productId, ...prev.wishlistIds];
+        if(!exists)track('wishlist_add');
         showToast(exists ? 'Removed from saved frames' : 'Saved frame to wishlist');
         return { ...prev, wishlistIds: next };
       });

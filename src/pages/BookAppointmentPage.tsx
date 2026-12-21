@@ -1,3 +1,5 @@
+import {StoreLinks,RequestLink} from '../seo/Locator'
+import {track} from '../seo/analytics'
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -20,16 +22,11 @@ import { FRAME_SHAPES, SUNGLASSES_SHAPES } from '../data/frameShapesData';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
 import { repairAdapter } from '../services/spexsyPlatformAdapter';
-import { usePageMeta } from '../hooks/usePageMeta';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 
 const STEP_LABELS = ['Service', 'Studio', 'Date & Time', 'Details', 'Review'];
 
 export function BookAppointmentPage() {
-  usePageMeta(
-    'Book an Eye Checkup or Repair — SPEXSY Bengaluru',
-    'Request an in-store eye checkup, eyewear repair, lens consultation, or frame trial at SPEXSY Kengeri or Mallathalli.'
-  );
 
   const [searchParams] = useSearchParams();
   const {
@@ -79,7 +76,7 @@ export function BookAppointmentPage() {
   const [step, setStep] = useState(0);
   const [serviceId, setServiceId] = useState<ServiceId>(initialService);
   const [storeId, setStoreId] = useState<string>(
-    bookingPrefill.storeId || studios[0]?.id || 'spexsy-kengeri'
+    searchParams.get("store") || bookingPrefill.storeId || studios[0]?.id || 'spexsy-kengeri'
   );
   const [dateIso, setDateIso] = useState<string>(upcomingDates[0]?.iso || '');
   const [timeSlot, setTimeSlot] = useState<string>('');
@@ -115,7 +112,7 @@ export function BookAppointmentPage() {
     } else if (bookingPrefill.serviceId) {
       setServiceId(bookingPrefill.serviceId);
     }
-    if (bookingPrefill.storeId) setStoreId(bookingPrefill.storeId);
+    const requested=searchParams.get("store")||bookingPrefill.storeId; if(requested)setStoreId(requested);
     if (bookingPrefill.trialFrameIds && bookingPrefill.trialFrameIds.length > 0) {
       setTrialFrameIds(bookingPrefill.trialFrameIds);
     }
@@ -231,6 +228,7 @@ export function BookAppointmentPage() {
         return;
       }
     }
+    if(step===0&&serviceId==="eye-checkup")track("eye_checkup_started");
     setStep((s) => Math.min(4, s + 1));
   };
 
@@ -238,7 +236,7 @@ export function BookAppointmentPage() {
     e.preventDefault();
     setErrorMsg(null);
 
-    const todayIso = new Date().toISOString().split('T')[0];
+    const todayIso = new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Kolkata"});
     if (dateIso <= todayIso) {
       setErrorMsg(
         'Past or same-day dates cannot be selected. Please pick an upcoming date.'
@@ -255,6 +253,8 @@ export function BookAppointmentPage() {
     setSubmitting(true);
     await new Promise((r) => window.setTimeout(r, 380));
 
+    if(serviceId==="eye-checkup")track("eye_checkup_requested",true);
+    if(serviceId==="frame-trial")track("frame_trial_requested",true);
     const created = submitAppointmentRequest({
       serviceId: selectedService.id,
       serviceName: selectedService.name,
@@ -306,13 +306,14 @@ export function BookAppointmentPage() {
             </p>
           </div>
           <h1 className="mt-2 font-display text-[clamp(2.1rem,4vw,3.5rem)] font-bold tracking-tight text-[#151515]">
-            Book an In-Store Visit
+            Book an Eye Checkup in Bengaluru
           </h1>
           <p className="mt-2 text-sm text-[#52524E] max-w-2xl">
-            Schedule an eye checkup, eyewear repair, lens consultation, or frame trial at a Bengaluru SPEXSY studio. Requests submitted in preview mode are clearly logged as pending store confirmation.
+            Call a branch to book an eye checkup or ask about a frame trial. The online steps below are a preview only. Nothing is sent to the store. Use sample details only.
           </p>
         </div>
 
+        <StoreLinks id={step>0?storeId:bookingPrefill.storeId||searchParams.get("store")||undefined} />
         {/* Submitted Confirmation Receipt (Honest Demo Pending State) */}
         {submittedRecord ? (
           <motion.div
@@ -325,7 +326,7 @@ export function BookAppointmentPage() {
                 <SpexsyLogo variant="horizontal" theme="light" size="xs" />
                 <div>
                   <p className="font-mono text-xs font-bold text-[#3448F5]">
-                    DEMO APPOINTMENT REQUEST · PENDING STORE CONFIRMATION
+                    DEMO APPOINTMENT · NOT SENT
                   </p>
                   <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#151515]">
                     Request Reference: {submittedRecord.referenceCode}
@@ -340,10 +341,11 @@ export function BookAppointmentPage() {
             <div className="bg-[#FFF0E8] border border-[#FF794A]/35 rounded-xl p-4 flex items-start gap-3 text-xs text-[#151515]">
               <AlertCircle className="w-4 h-4 text-[#FF794A] shrink-0 mt-0.5" />
               <p className="leading-relaxed">
-                <strong>Preview Mode Notice:</strong> No live clinic backend is connected yet, so this is a <strong>demo appointment request pending store confirmation</strong> rather than a confirmed physical clinic slot. Staff can confirm or verify visits inside the Store Operations Dashboard.
+                This preview stays in your browser. Contact the branch to request a time.
               </p>
             </div>
 
+            {submittedRecord.status!=="Cancelled"&&<RequestLink id={submittedRecord.storeId} service={submittedRecord.serviceId}/>}
             {createdRepairRef && (
               <div className="bg-[#D7F542]/35 border border-[#151515]/15 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[#151515]">
                 <div className="flex items-center gap-2">
@@ -983,7 +985,7 @@ export function BookAppointmentPage() {
                     </div>
 
                     <p className="text-xs text-[#52524E]">
-                      Submitting logs a clearly labelled <strong>Demo appointment request (Pending store confirmation)</strong> until SPEXSY connects its production scheduling backend.
+                      This is a preview. To reach the branch, use the WhatsApp link after reviewing your choices.
                     </p>
                   </motion.div>
                 )}
@@ -1045,7 +1047,7 @@ export function BookAppointmentPage() {
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-[#52524E]">
           <span className="inline-flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5" />
-            Provisional Bengaluru studio scheduling preview
+            Bengaluru studio scheduling preview
           </span>
           <Link to="/dashboard" className="font-semibold text-[#3448F5] hover:underline">
             Review in Store Operations Dashboard →

@@ -200,6 +200,8 @@ const DepthCarouselCard = memo(function DepthCarouselCard({
     return computeCardTransform(d, viewportTier, isReduced, maxVisibleRadius).opacity;
   });
 
+  const panelOpacity=useTransform(opacity,value=>value===0?0:Math.max(0.84,value));
+  const imageOpacity=useTransform(opacity,value=>value/Math.max(0.84,value));
   const absBase = Math.abs(baseOffset);
   const zIndex = Math.round(50 - absBase * 10);
   const isInteractive = absBase <= maxVisibleRadius;
@@ -212,7 +214,7 @@ const DepthCarouselCard = memo(function DepthCarouselCard({
         z,
         rotateY,
         scale,
-        opacity,
+        opacity:panelOpacity,
         zIndex,
         transformStyle: 'preserve-3d',
         pointerEvents: isInteractive ? 'auto' : 'none',
@@ -257,8 +259,8 @@ const DepthCarouselCard = memo(function DepthCarouselCard({
           <motion.div
             style={
               isCenter && isFull
-                ? { x: activeImgShiftX, y: activeImgShiftY }
-                : undefined
+                ? { x: activeImgShiftX, y: activeImgShiftY, opacity:imageOpacity }
+                : {opacity:imageOpacity}
             }
             className="w-full h-full"
           >
@@ -976,7 +978,7 @@ export function DepthCarousel({
                   aria-selected={active}
                   aria-label={`Go to ${item.number} ${item.title}`}
                   onClick={() => stepTo(idx)}
-                  className="group relative h-8 flex items-center justify-center px-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] rounded"
+                  className="group relative h-8 min-w-6 flex items-center justify-center px-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] rounded"
                 >
                   <span
                     className={`relative block h-2 rounded-full overflow-hidden transition-[width,background-color] duration-300 ${

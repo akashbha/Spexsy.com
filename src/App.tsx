@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, StaticRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { SpexsyProvider, useSpexsy } from './context/SpexsyContext';
@@ -14,120 +14,117 @@ import { HomePage } from './pages/HomePage';
 const FullscreenSearch = lazy(() =>
   import('./components/FullscreenSearch').then((mod) => ({
     default: mod.FullscreenSearch,
-  }))
+  })),
 );
 const QuickPreviewModal = lazy(() =>
   import('./components/QuickPreviewModal').then((mod) => ({
     default: mod.QuickPreviewModal,
-  }))
+  })),
 );
 const AssistanceWidget = lazy(() =>
   import('./components/AssistanceWidget').then((mod) => ({
     default: mod.AssistanceWidget,
-  }))
+  })),
 );
 const RequestFrameModal = lazy(() =>
   import('./components/RequestFrameModal').then((mod) => ({
     default: mod.RequestFrameModal,
-  }))
+  })),
 );
 const WelcomeVoucherRevealModal = lazy(() =>
   import('./components/WelcomeVoucherCard').then((mod) => ({
     default: mod.WelcomeVoucherRevealModal,
-  }))
+  })),
 );
 
 // Route-level code splitting for all secondary routes
 const ContactLensesPage = lazy(() =>
   import('./pages/ContactLensesPage').then((mod) => ({
     default: mod.ContactLensesPage,
-  }))
+  })),
 );
 const CoinWalletPage = lazy(() =>
   import('./pages/CoinWalletPage').then((mod) => ({
     default: mod.CoinWalletPage,
-  }))
+  })),
 );
-const ShopPage = lazy(() =>
-  import('./pages/ShopPage').then((mod) => ({ default: mod.ShopPage }))
-);
+const ShopPage = lazy(() => import('./pages/ShopPage').then((mod) => ({ default: mod.ShopPage })));
 const ProductDetailPage = lazy(() =>
   import('./pages/ProductDetailPage').then((mod) => ({
     default: mod.ProductDetailPage,
-  }))
+  })),
 );
 const FrameFinderPage = lazy(() =>
   import('./pages/FrameFinderPage').then((mod) => ({
     default: mod.FrameFinderPage,
-  }))
+  })),
 );
 const BookAppointmentPage = lazy(() =>
   import('./pages/BookAppointmentPage').then((mod) => ({
     default: mod.BookAppointmentPage,
-  }))
+  })),
 );
-const StoresPage = lazy(() =>
-  import('./pages/StoresPage').then((mod) => ({ default: mod.StoresPage }))
-);
+const StoresPage = lazy(() => import('./pages/StoresPage').then((mod) => ({ default: mod.StoresPage })));
 const StudioDetailPage = lazy(() =>
   import('./pages/StudioDetailPage').then((mod) => ({
     default: mod.StudioDetailPage,
-  }))
+  })),
 );
 const EyeCarePage = lazy(() =>
-  import('./pages/EyeCarePage').then((mod) => ({ default: mod.EyeCarePage }))
+  import('./pages/EyeCarePage').then((mod) => ({ default: mod.EyeCarePage })),
 );
 const WishlistPage = lazy(() =>
-  import('./pages/WishlistPage').then((mod) => ({ default: mod.WishlistPage }))
+  import('./pages/WishlistPage').then((mod) => ({ default: mod.WishlistPage })),
 );
 const LensLabPage = lazy(() =>
-  import('./pages/LensLabPage').then((mod) => ({ default: mod.LensLabPage }))
+  import('./pages/LensLabPage').then((mod) => ({ default: mod.LensLabPage })),
 );
-const LearnPage = lazy(() =>
-  import('./pages/LearnPage').then((mod) => ({ default: mod.LearnPage }))
-);
+const LearnPage = lazy(() => import('./pages/LearnPage').then((mod) => ({ default: mod.LearnPage })));
 const VisionQuizPage = lazy(() =>
   import('./pages/VisionQuizPage').then((mod) => ({
     default: mod.VisionQuizPage,
-  }))
+  })),
 );
 const LensFinderPage = lazy(() =>
   import('./pages/LensFinderPage').then((mod) => ({
     default: mod.LensFinderPage,
-  }))
+  })),
 );
 const PrescriptionsPage = lazy(() =>
   import('./pages/PrescriptionsPage').then((mod) => ({
     default: mod.PrescriptionsPage,
-  }))
+  })),
 );
 const ReferralsPage = lazy(() =>
-  import('./pages/ReferralsPage').then((mod) => ({ default: mod.ReferralsPage }))
+  import('./pages/ReferralsPage').then((mod) => ({ default: mod.ReferralsPage })),
 );
 const CareHubPage = lazy(() =>
-  import('./pages/CareHubPage').then((mod) => ({ default: mod.CareHubPage }))
+  import('./pages/CareHubPage').then((mod) => ({ default: mod.CareHubPage })),
 );
 const RemindersPage = lazy(() =>
-  import('./pages/RemindersPage').then((mod) => ({ default: mod.RemindersPage }))
+  import('./pages/RemindersPage').then((mod) => ({ default: mod.RemindersPage })),
 );
 const RepairsPage = lazy(() =>
-  import('./pages/RepairsPage').then((mod) => ({ default: mod.RepairsPage }))
+  import('./pages/RepairsPage').then((mod) => ({ default: mod.RepairsPage })),
 );
 const ChallengesPage = lazy(() =>
   import('./pages/ChallengesPage').then((mod) => ({
     default: mod.ChallengesPage,
-  }))
+  })),
 );
 const FeedbackPage = lazy(() =>
-  import('./pages/FeedbackPage').then((mod) => ({ default: mod.FeedbackPage }))
+  import('./pages/FeedbackPage').then((mod) => ({ default: mod.FeedbackPage })),
 );
 const AccountPage = lazy(() =>
-  import('./pages/AccountPage').then((mod) => ({ default: mod.AccountPage }))
+  import('./pages/AccountPage').then((mod) => ({ default: mod.AccountPage })),
 );
 const DashboardPage = lazy(() =>
-  import('./pages/DashboardPage').then((mod) => ({ default: mod.DashboardPage }))
+  import('./pages/DashboardPage').then((mod) => ({ default: mod.DashboardPage })),
 );
 
+import { Metadata, PrivateGate } from './seo/Metadata';
+import { topics } from './seo/content';
+const Editorial = lazy(() => import('./seo/Editorial'));
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
 
@@ -228,52 +225,66 @@ function SpexsyShell() {
 
       <NavigationBar />
 
+      <Metadata />
       <main id="main-content" className="flex-1">
         <Suspense fallback={<RouteFallback />}>
-          <Routes>
-            {/* Preserved Core Routes */}
-            <Route path="/" element={<HomePage />} />
-            <Route path="/shop" element={<ShopPage />} />
-            <Route path="/product/:slug" element={<ProductDetailPage />} />
-            <Route path="/frame-finder" element={<FrameFinderPage />} />
-            <Route path="/lens-lab" element={<LensLabPage />} />
-            <Route path="/eye-care" element={<EyeCarePage />} />
-            <Route path="/wishlist" element={<WishlistPage />} />
-            <Route path="/stores/:slug" element={<StudioDetailPage />} />
+          <PrivateGate>
+            <Routes>
+              {/* Preserved Core Routes */}
+              <Route path="/" element={<HomePage />} />
+              <Route path="/shop" element={<ShopPage />} />
+              <Route path="/product/:slug" element={<ProductDetailPage />} />
+              <Route path="/frame-finder" element={<FrameFinderPage />} />
+              <Route path="/lens-lab" element={<LensLabPage />} />
+              <Route path="/eye-care" element={<EyeCarePage />} />
+              <Route path="/wishlist" element={<WishlistPage />} />
+              <Route path="/stores/:slug" element={<StudioDetailPage />} />
 
-            {/* Discover */}
-            <Route path="/stores" element={<StoresPage />} />
-            <Route path="/learn" element={<LearnPage />} />
-            <Route path="/quiz" element={<VisionQuizPage />} />
-            <Route path="/lens-finder" element={<LensFinderPage />} />
+              {/* Discover */}
+              <Route path="/stores" element={<StoresPage />} />
+              <Route path="/learn" element={<LearnPage />} />
+              <Route path="/quiz" element={<VisionQuizPage />} />
+              <Route path="/lens-finder" element={<LensFinderPage />} />
 
-            {/* Contact Lenses & Delivery */}
-            <Route path="/contact-lenses" element={<ContactLensesPage />} />
+              {/* Contact Lenses & Delivery */}
+              <Route path="/contact-lenses" element={<ContactLensesPage />} />
 
-            {/* Book */}
-            <Route path="/book" element={<BookAppointmentPage />} />
-            <Route path="/prescriptions" element={<PrescriptionsPage />} />
+              {/* Book */}
+              <Route path="/book" element={<BookAppointmentPage />} />
+              <Route path="/prescriptions" element={<PrescriptionsPage />} />
 
-            {/* Rewards & Unified Customer Account */}
-            <Route path="/account" element={<AccountPage />} />
-            <Route path="/rewards/wallet" element={<CoinWalletPage />} />
-            <Route path="/referrals" element={<ReferralsPage />} />
+              {/* Rewards & Unified Customer Account */}
+              <Route path="/account" element={<AccountPage />} />
+              <Route path="/rewards/wallet" element={<CoinWalletPage />} />
+              <Route path="/referrals" element={<ReferralsPage />} />
 
-            {/* Care */}
-            <Route path="/care" element={<CareHubPage />} />
+              {/* Care */}
+              <Route path="/care" element={<CareHubPage />} />
 
-            {/* Return */}
-            <Route path="/reminders" element={<RemindersPage />} />
-            <Route path="/repairs" element={<RepairsPage />} />
-            <Route path="/challenges" element={<ChallengesPage />} />
-            <Route path="/feedback" element={<FeedbackPage />} />
+              {/* Return */}
+              <Route path="/reminders" element={<RemindersPage />} />
+              <Route path="/repairs" element={<RepairsPage />} />
+              <Route path="/challenges" element={<ChallengesPage />} />
+              <Route path="/feedback" element={<FeedbackPage />} />
 
-            {/* Unified Store Operations Dashboard (with /admin alias preserved) */}
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/admin" element={<DashboardPage />} />
+              {/* Unified Store Operations Dashboard (with /admin alias preserved) */}
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/admin" element={<DashboardPage />} />
 
-            <Route path="*" element={<HomePage />} />
-          </Routes>
+              {Object.keys(topics).map((path) => (
+                <Route key={path} path={path} element={<Editorial />} />
+              ))}
+              <Route
+                path="*"
+                element={
+                  <div className="p-12">
+                    <h1 className="font-display text-3xl">Page not found</h1>
+                    <a href="/">Return home</a>
+                  </div>
+                }
+              />
+            </Routes>
+          </PrivateGate>
         </Suspense>
       </main>
 
@@ -286,15 +297,14 @@ function SpexsyShell() {
   );
 }
 
-export default function App() {
-  return (
-    <BrowserRouter>
-      <SpexsyProvider>
-        <PlatformProvider>
-          <ScrollToTop />
-          <SpexsyShell />
-        </PlatformProvider>
-      </SpexsyProvider>
-    </BrowserRouter>
+export default function App({ url }: { url?: string }) {
+  const app = (
+    <SpexsyProvider>
+      <PlatformProvider>
+        <ScrollToTop />
+        <SpexsyShell />
+      </PlatformProvider>
+    </SpexsyProvider>
   );
+  return url ? <StaticRouter location={url}>{app}</StaticRouter> : <BrowserRouter>{app}</BrowserRouter>;
 }

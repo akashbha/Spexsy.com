@@ -27,7 +27,7 @@ export const SPEXSY_PERSPECTIVE_ITEMS: DepthCarouselItem[] = [
     category: 'Discover · Bengaluru',
     title: 'Smart Store Locator',
     description:
-      'Explore our Kengeri and Mallathalli optical studios with interactive directions, repair desks, and instant visit scheduling.',
+      'Find verified optical studio details and explore visit options in Bengaluru.',
     ctaLabel: 'Locate a Studio',
     route: '/stores',
     image: ASSETS.boutiqueStudio,

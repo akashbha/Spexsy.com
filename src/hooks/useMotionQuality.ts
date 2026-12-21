@@ -38,7 +38,7 @@ function resolveMotionQuality(): MotionQuality {
  * - 'full': desktop/laptop hardware (full 3D perspective, magnetic hover, editorial motion)
  */
 export function useMotionQuality() {
-  const [quality, setQuality] = useState<MotionQuality>(() => resolveMotionQuality());
+  const [quality, setQuality] = useState<MotionQuality>('balanced');
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -50,6 +50,7 @@ export function useMotionQuality() {
       resizeTimer = window.setTimeout(update, 180);
     };
 
+    update();
     media.addEventListener('change', update);
     window.addEventListener('resize', handleResize, { passive: true });
     return () => {

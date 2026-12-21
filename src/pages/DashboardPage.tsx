@@ -29,7 +29,6 @@ import { DEFAULT_TIME_SLOTS, getUpcomingDates } from '../data/storesData';
 import { REPAIR_STAGE_ORDER } from '../services/spexsyPlatformAdapter';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
-import { usePageMeta } from '../hooks/usePageMeta';
 import { useDebouncedValue } from '../hooks/useMotionQuality';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 import {
@@ -77,10 +76,6 @@ const STAFF_MODULES: {
 ];
 
 export function DashboardPage() {
-  usePageMeta(
-    'Store Operations Dashboard — SPEXSY Bengaluru Staff Portal',
-    'Unified 10-module staff operations dashboard for SPEXSY Kengeri and Mallathalli covering appointments, visit verification, prescriptions, repairs, rewards, referrals, feedback, and audit trails.'
-  );
 
   const {
     appointments,

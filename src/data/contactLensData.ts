@@ -1,9 +1,9 @@
 import { ContactLensCategory } from '../types/platform';
 
-import clHeroImg from '../assets/images/contact_lens_hero_1797138077478.jpg';
-import clDailyImg from '../assets/images/contact_lens_daily_pack_1797138078681.jpg';
-import clColourImg from '../assets/images/contact_lens_colour_macro_1797138078152.jpg';
-import clSolutionImg from '../assets/images/contact_lens_solution_kit_1797138078704.jpg';
+const clHeroImg = '/src/assets/images/contact_lens_hero_1797138077478.jpg';
+const clDailyImg = '/src/assets/images/contact_lens_daily_pack_1797138078681.jpg';
+const clColourImg = '/src/assets/images/contact_lens_colour_macro_1797138078152.jpg';
+const clSolutionImg = '/src/assets/images/contact_lens_solution_kit_1797138078704.jpg';
 
 export const CONTACT_LENS_MEDIA = {
   hero: clHeroImg,
@@ -180,84 +180,5 @@ export const CONTACT_LENS_CATEGORIES: ContactLensCategory[] = [
     ],
     image: clSolutionImg,
     enabled: true,
-  },
-];
-
-/**
- * Sample Bengaluru landmarks around Kengeri & Mallathalli for interactive
- * 3 km delivery radius testing in preview mode.
- * Clearly labelled as provisional reference points around SPEXSY studios.
- */
-export interface BengaluruLocalityPreset {
-  id: string;
-  label: string;
-  area: string;
-  pincode: string;
-  lat: number;
-  lng: number;
-  xPct: number;
-  yPct: number;
-}
-
-export const BENGALURU_LOCALITY_PRESETS: BengaluruLocalityPreset[] = [
-  {
-    id: 'loc-kengeri-satellite',
-    label: 'Kengeri Satellite Town',
-    area: 'Kengeri, Bengaluru',
-    pincode: '560060',
-    lat: 12.9154,
-    lng: 77.4846,
-    xPct: 26,
-    yPct: 62,
-  },
-  {
-    id: 'loc-rr-nagar-arch',
-    label: 'Rajarajeshwari Nagar (South)',
-    area: 'RR Nagar, Bengaluru',
-    pincode: '560098',
-    lat: 12.9195,
-    lng: 77.5082,
-    xPct: 44,
-    yPct: 60,
-  },
-  {
-    id: 'loc-mallathalli-lake',
-    label: 'Mallathalli / Nagarbhavi 2nd Stage',
-    area: 'Mallathalli, Bengaluru',
-    pincode: '560056',
-    lat: 12.9565,
-    lng: 77.5104,
-    xPct: 56,
-    yPct: 40,
-  },
-  {
-    id: 'loc-ullal-upnagar',
-    label: 'Ullal Upanagara',
-    area: 'Ullal, Bengaluru',
-    pincode: '560110',
-    lat: 12.9502,
-    lng: 77.4868,
-    xPct: 35,
-    yPct: 43,
-  },
-  {
-    id: 'loc-vijayanagar',
-    label: 'Vijayanagar Metro',
-    area: 'Vijayanagar, Bengaluru',
-    pincode: '560040',
-    lat: 12.9708,
-    lng: 77.5371,
-    xPct: 74,
-    yPct: 30,
-  },
-  {
-    id: 'loc-indiranagar',
-    label: 'Indiranagar 100 Feet Road',
-    area: 'Indiranagar, Bengaluru',
-    pincode: '560038',
-    lat: 12.9784,
-    lng: 77.6408,
-    xPct: 88,
-    yPct: 22,
   },
 ];

@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useSpexsy } from '../context/SpexsyContext';
-import { usePageMeta } from '../hooks/usePageMeta';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 
 interface QuizOption {
@@ -95,10 +94,6 @@ const QUIZ_STEPS: QuizStep[] = [
 ];
 
 export function VisionQuizPage() {
-  usePageMeta(
-    'Vision Profile Quiz — Non-Clinical Lifestyle Summary | SPEXSY',
-    'Complete a 6-step lifestyle questionnaire to understand your daily visual environment before booking an eye checkup at SPEXSY.'
-  );
 
   const [stepIdx, setStepIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});

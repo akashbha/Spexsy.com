@@ -10,7 +10,6 @@ import {
   ProductCategory,
 } from '../types/spexsy';
 import { useSpexsy } from '../context/SpexsyContext';
-import { usePageMeta } from '../hooks/usePageMeta';
 import { useDebouncedValue } from '../hooks/useMotionQuality';
 import { ProductCard } from '../components/ProductCard';
 
@@ -43,10 +42,6 @@ const COLOR_FAMILIES = ['All', 'Cobalt', 'Amber', 'Coral', 'Mint', 'Gold'] as co
 const FIT_SIZES = ['All', 'Narrow', 'Medium', 'Wide', 'Kids'] as const;
 
 export function ShopPage() {
-  usePageMeta(
-    'SPEXSY Eyewear Lookbook',
-    'Explore SPEXSY eyeglasses, sunglasses, computer eyewear, and kids silhouettes by shape, material, colour, and bridge fit for in-store trial.'
-  );
 
   const { products } = useSpexsy();
   const [searchParams, setSearchParams] = useSearchParams();

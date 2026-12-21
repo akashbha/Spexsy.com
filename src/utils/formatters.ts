@@ -16,14 +16,14 @@ export interface UpcomingDateOption {
  */
 export function getUpcomingDates(count = 10): UpcomingDateOption[] {
   const list: UpcomingDateOption[] = [];
-  const today = new Date();
+  const today = new Date(new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Kolkata"})+"T12:00:00Z");
   for (let i = 1; i <= count; i++) {
     const d = new Date(today);
-    d.setDate(today.getDate() + i);
+    d.setUTCDate(today.getUTCDate() + i);
     const iso = d.toISOString().split('T')[0];
-    const weekday = d.toLocaleDateString('en-IN', { weekday: 'short' });
-    const dayNum = String(d.getDate());
-    const month = d.toLocaleDateString('en-IN', { month: 'short' });
+    const weekday = d.toLocaleDateString('en-IN', { weekday: 'short',timeZone:'Asia/Kolkata' });
+    const dayNum = String(d.getUTCDate());
+    const month = d.toLocaleDateString('en-IN', { month: 'short',timeZone:'Asia/Kolkata' });
     list.push({
       iso,
       weekday,

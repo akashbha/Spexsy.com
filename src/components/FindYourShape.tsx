@@ -162,7 +162,6 @@ export function FindYourShape({
   const sectionRef = useRef<HTMLElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const preloadedSetRef = useRef<Set<string>>(new Set());
 
   // Pointer drag state refs (zero React re-renders while dragging)
   const isPointerDownRef = useRef(false);
@@ -193,29 +192,6 @@ export function FindYourShape({
   const activeShape = shapes[activeIndex] || shapes[0];
   const totalShapes = shapes.length;
   const isSunglasses = category === 'sunglasses';
-
-  // Preload ONLY nearby frame images (active - 1, active, active + 1) when in viewport
-  useEffect(() => {
-    if (!inViewport) return;
-    const indices = [
-      (activeIndex - 1 + totalShapes) % totalShapes,
-      activeIndex,
-      (activeIndex + 1) % totalShapes,
-    ];
-
-    indices.forEach((idx) => {
-      const jpgPath = shapes[idx]?.image;
-      if (!jpgPath) return;
-      const webpPath = jpgPath.endsWith('.jpg')
-        ? `${jpgPath.slice(0, -4)}.webp`
-        : jpgPath;
-      if (preloadedSetRef.current.has(webpPath)) return;
-      preloadedSetRef.current.add(webpPath);
-      const preload = new Image();
-      preload.decoding = 'async';
-      preload.src = webpPath;
-    });
-  }, [activeIndex, inViewport, shapes, totalShapes]);
 
   const centerCardInRail = useCallback(
     (index: number, instant = false) => {
@@ -560,7 +536,7 @@ export function FindYourShape({
                 {/* Unboxed Editorial Metadata */}
                 <div>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#52524E]">
-                    <span className="font-mono font-bold text-[#3448F5] tabular-nums">
+                    <span className="font-mono font-bold text-[#2837C4] tabular-nums">
                       {isSunglasses ? 'Sun' : 'Shape'} {activeShape.indexLabel}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -626,7 +602,7 @@ export function FindYourShape({
                         key={point}
                         className="flex items-start gap-3 leading-relaxed"
                       >
-                        <span className="font-mono text-[11px] font-bold text-[#3448F5] pt-0.5 tabular-nums shrink-0">
+                        <span className="font-mono text-[11px] font-bold text-[#2837C4] pt-0.5 tabular-nums shrink-0">
                           0{idx + 1}
                         </span>
                         <span>{point}</span>

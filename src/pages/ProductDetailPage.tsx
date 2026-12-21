@@ -9,7 +9,6 @@ import {
   Scale,
 } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
-import { usePageMeta } from '../hooks/usePageMeta';
 import { ResilientImage } from '../components/ResilientImage';
 import { ProductCard } from '../components/ProductCard';
 
@@ -30,10 +29,6 @@ export function ProductDetailPage() {
   const product = products.find((p) => p.slug === slug);
   const [variantIdx, setVariantIdx] = useState(0);
 
-  usePageMeta(
-    product ? product.name : 'Frame Not Found',
-    product?.description
-  );
 
   useEffect(() => {
     setVariantIdx(0);
@@ -83,7 +78,7 @@ export function ProductDetailPage() {
             <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-white border border-[#E4E0D5]">
               <ResilientImage
                 src={activeVariant.image}
-                alt={`${product.name} in ${activeVariant.name}`}
+                alt={product.name+" in "+activeVariant.name+", "+product.shape+" "+product.material+" frame"}
                 fallbackTitle={product.name}
                 className="w-full h-full object-cover"
               />
@@ -104,7 +99,7 @@ export function ProductDetailPage() {
                   >
                     <ResilientImage
                       src={v.image}
-                      alt={v.name}
+                      alt={product.name+" · "+v.name+" "+product.shape+" frame"}
                       fallbackTitle={v.name}
                       className="w-full h-full object-cover"
                     />
@@ -125,7 +120,7 @@ export function ProductDetailPage() {
                   {product.name}
                 </h1>
                 <span className="font-mono text-xs font-semibold text-[#3448F5] bg-[#3448F5]/8 px-2.5 py-1 rounded-md tabular-nums shrink-0">
-                  In-Store Trial · {product.weightGrams}g
+                  {product.isSampleProduct?"Sample design":"In-store trial"} · {product.weightGrams}g
                 </span>
               </div>
               <p className="mt-1 text-sm font-medium text-[#52524E]">{product.subtitle}</p>

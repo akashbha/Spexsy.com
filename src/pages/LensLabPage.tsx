@@ -1,12 +1,7 @@
-import { usePageMeta } from '../hooks/usePageMeta';
 import { LensLabWidget } from '../components/LensLabWidget';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 
 export function LensLabPage() {
-  usePageMeta(
-    'SPEXSY Lens Lab — Interactive Lens Demonstrations',
-    'Compare clear, tinted, polarised, photochromic, and anti-reflective lens simulations with our draggable environmental slider.'
-  );
 
   return (
     <div className="bg-[#151515] text-[#F8F6EF] min-h-screen py-14 lg:py-20">

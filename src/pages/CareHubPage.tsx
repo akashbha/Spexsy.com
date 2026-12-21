@@ -19,7 +19,6 @@ import {
 import { usePlatform } from '../context/PlatformContext';
 import { EyeBreakTimer } from '../components/EyeBreakTimer';
 import { VisionLabSimulator } from '../components/VisionLabSimulator';
-import { usePageMeta } from '../hooks/usePageMeta';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 
 type CareTab = 'companion' | 'tracker' | 'timer' | 'simulators';
@@ -32,10 +31,6 @@ const CARE_TABS: { id: CareTab; label: string; badge: string }[] = [
 ];
 
 export function CareHubPage() {
-  usePageMeta(
-    'Eyewear Care Hub — Companion, Tracker, 20-20-20 Timer & Vision Lab | SPEXSY',
-    'Maintain your frames, track care habits, run the 20-20-20 eye break timer, and explore SPEXSY Vision Lab glare simulators.'
-  );
 
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get('tab') as CareTab | null;

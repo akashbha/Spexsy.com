@@ -102,11 +102,11 @@ export function StudioVideoPlayer({
       <video
         ref={videoRef}
         src={src}
-        poster={poster}
+        poster={poster?.includes('editorial_boutique_studio')?'/eyewear/spexsy-editorial-boutique-studio-900.avif':poster}
         muted={muted}
         loop
         playsInline
-        preload="metadata"
+        preload="none"
         aria-label={`${title} — ${label}`}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}

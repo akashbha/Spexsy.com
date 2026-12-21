@@ -166,7 +166,7 @@ export const LEARN_MODULES: LearnModule[] = [
     keyTakeaways: [
       'Always use both hands when putting on or removing frames to keep temple hinges symmetric.',
       'Avoid resting glasses on top of your head or leaving bio-acetate frames on hot car dashboards where heat can warp fit.',
-      'Drop into Kengeri or Mallathalli for complimentary periodic screw tightening and nose-pad tuning.',
+      'Ask an optician about screw tightening and nose-pad tuning.',
     ],
     studioTip:
       'Log your frame checks inside the Frame Care Tracker to remember when your screws or nose pads were last adjusted.',
@@ -316,7 +316,7 @@ export const CARE_COMPANION_GUIDES = [
     steps: [
       'Never bend cold acetate frames forcefully at home—improper bending stresses bridges and hinges.',
       'Notice red marks on your nose bridge, temple pinching, or frames sliding down when looking at a laptop.',
-      'Book a quick in-store Frame Fitting & Adjustment at Kengeri or Mallathalli for heated precision tuning.',
+      'Book a quick in-store Frame Fitting & Adjustment for heated precision tuning.',
     ],
   },
 ];
@@ -340,7 +340,7 @@ export const COMMON_EYEWEAR_PROBLEMS = [
   {
     problem: 'Loose temple screw or wobbly hinge',
     cause: 'Normal daily opening and closing gradually loosens micro-screws.',
-    solution: 'Stop wearing loosely hanging frames so the screw isn’t lost; book a quick Eyewear Repair visit at Kengeri or Mallathalli.',
+    solution: 'Stop wearing loosely hanging frames so the screw isn’t lost; book a quick Eyewear Repair visit.',
   },
 ];
 

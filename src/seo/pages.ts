@@ -1,0 +1,286 @@
+import { ASSETS, INITIAL_SAMPLE_PRODUCTS } from '../data/catalogData';
+import { stores, STUDIO_SERVICES } from '../data/storesData';
+import { branchQuestions } from './questions';
+import { topics } from './content';
+
+export const origin = 'https://www.spexsy.in';
+export const privatePaths = [
+  '/account',
+  '/dashboard',
+  '/admin',
+  '/rewards/wallet',
+  '/prescriptions',
+  '/reminders',
+  '/referrals',
+  '/repairs',
+  '/challenges',
+  '/feedback',
+  '/wishlist',
+];
+type Page = { title: string; description: string; image?: string; index: boolean; parent?: string };
+export const pages: Record<string, Page> = {};
+function add(
+  path: string,
+  title: string,
+  description: string,
+  index = true,
+  image?: string,
+  parent?: string,
+) {
+  if (pages[path] || !/^\/[a-z0-9/-]*$/.test(path)) throw Error('Invalid route ' + path);
+  pages[path] = { title, description, index, image, parent };
+}
+add(
+  '/',
+  'SPEXSY | Eyeglasses, Sunglasses & Opticals in Bengaluru',
+  'Explore SPEXSY eyeglasses, sunglasses, computer glasses and contact lenses in Bengaluru. Compare frame shapes and plan an eye checkup.',
+);
+add(
+  '/shop',
+  'Eyewear Lookbook | SPEXSY Bengaluru',
+  'Compare sample eyewear by frame shape, colour, size and material. Save favourites and plan an in-store trial.',
+);
+add(
+  '/book',
+  'Book an Eye Checkup in Bengaluru | SPEXSY',
+  'Call SPEXSY Kengeri or Mallathalli to arrange a visit. Preview checkup, fitting and frame trial requests online.',
+);
+add(
+  '/contact-lenses',
+  'Contact Lenses in Bengaluru | SPEXSY',
+  'Compare daily, monthly, toric and coloured contact lenses. See care options and check whether local delivery is available.',
+);
+add(
+  '/stores',
+  'Find a SPEXSY Optical Store in Bengaluru',
+  'Look up Bengaluru optical stores by locality or PIN code. Check verified directions, contact details and visiting hours before you travel.',
+  stores.length > 0,
+);
+add(
+  '/eye-care',
+  'Eye Care & Optical Services | SPEXSY Bengaluru',
+  'Explore eye checkups, frame adjustments and prescription support. Learn how to prepare for an optical visit.',
+);
+add(
+  '/learn',
+  'Eyewear Guides & Lens Knowledge Centre | SPEXSY',
+  'Find practical guides to fitting spectacles, choosing lenses, comparing coatings and looking after your glasses.',
+);
+add(
+  '/frame-finder',
+  'Frame Finder for Your Face Shape | SPEXSY',
+  'Compare silhouettes for your face shape, style and fit preferences with the interactive SPEXSY Frame Finder.',
+);
+add(
+  '/lens-lab',
+  'Lens Lab | Compare Tints & Coatings | SPEXSY',
+  'See an illustrative comparison of polarised, tinted and photochromic lenses in different settings.',
+);
+add(
+  '/lens-finder',
+  'Which Lenses Suit My Routine? | SPEXSY',
+  'Explore lens options for desk work, travel and outdoor time with a guided questionnaire.',
+);
+add(
+  '/quiz',
+  'Eyewear Style & Vision Profile Quiz | SPEXSY',
+  'Build a personal eyewear shortlist using your style choices, daily activities and frame preferences.',
+);
+add(
+  '/care',
+  'Frame Care & Eye Break Timer | SPEXSY',
+  'Use a screen break timer, explore frame maintenance and find practical care tools.',
+  false,
+);
+for (const [path, t] of Object.entries(topics))
+  add(
+    path,
+    t.title + ' | SPEXSY',
+    t.summary,
+    true,
+    ASSETS[t.image],
+    t.article ? '/learn' : path === '/about' || path === '/contact' ? undefined : '/shop',
+  );
+for (const p of INITIAL_SAMPLE_PRODUCTS)
+  add(
+    '/product/' + p.slug,
+    p.name + ' · ' + p.shape + ' ' + p.category + ' | SPEXSY',
+    [
+      p.variants[0].name,
+      p.material,
+      p.weightGrams + ' g',
+      p.fitSize + ' fit',
+      Object.values(p.dimensions).join('–') + ' mm',
+    ].join(' · ') +
+      '. ' +
+      p.subtitle,
+    !p.isSampleProduct,
+    p.variants[0].image,
+    '/shop',
+  );
+for (const s of stores) {
+  if (
+    !s.streetAddress ||
+    !/^\d{6}$/.test(s.postalCode) ||
+    !/^\+91\d{10}$/.test(s.phone) ||
+    !s.googleMapsUrl.startsWith('https://') ||
+    !s.description ||
+    !Number.isFinite(s.latitude) ||
+    !Number.isFinite(s.longitude) ||
+    Math.abs(s.latitude) > 90 ||
+    Math.abs(s.longitude) > 180
+  )
+    throw Error('Incomplete store ' + s.storeId);
+  add(
+    '/stores/' + s.slug,
+    'Optical Store in ' + s.locality + ', ' + s.city + ' | SPEXSY',
+    s.description,
+    true,
+    s.images[0],
+    '/stores',
+  );
+}
+export function crumbs(path: string) {
+  const parent = pages[path]?.parent;
+  return ['/', ...(parent ? [parent] : []), ...(path === '/' ? [] : [path])].map((url) => ({
+    url,
+    name: url === '/' ? 'Home' : pages[url]?.title.split(' | ')[0] || 'SPEXSY',
+  }));
+}
+export function metadata(path: string, filter = false) {
+  const page = pages[path];
+  const url = origin + path;
+  const title =
+    page?.title ?? (privatePaths.includes(path) ? 'Private area | SPEXSY' : 'Page not found | SPEXSY');
+  const description = page?.description ?? 'Return to SPEXSY eyewear discovery.';
+  const image = new URL(page?.image || '/og-spexsy-brand.png', origin).href;
+  const org = { '@id': origin + '/#organization' };
+  const graph: object[] = [
+    {
+      ...org,
+      '@type': 'Organization',
+      name: 'SPEXSY',
+      url: origin + '/',
+      logo: origin + '/icon-512x512.png',
+    },
+    {
+      '@type': 'WebSite',
+      '@id': origin + '/#website',
+      name: 'SPEXSY',
+      url: origin + '/',
+      publisher: org,
+      inLanguage: 'en-IN',
+    },
+    {
+      '@type': 'WebPage',
+      '@id': url + '#page',
+      url,
+      name: title,
+      description,
+      isPartOf: { '@id': origin + '/#website' },
+      inLanguage: 'en-IN',
+    },
+  ];
+  if (page && path !== '/')
+    graph.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: crumbs(path).map(({ url, name }, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name,
+        item: origin + url,
+      })),
+    });
+  const t = topics[path];
+  if (t?.article)
+    graph.push({
+      '@type': 'Article',
+      headline: t.title,
+      description,
+      image,
+      mainEntityOfPage: url,
+      author: org,
+      publisher: org,
+      datePublished: published,
+      dateModified: published,
+    });
+  const p = INITIAL_SAMPLE_PRODUCTS.find((p) => path === '/product/' + p.slug);
+  if (p && !p.isSampleProduct)
+    graph.push({
+      '@type': 'Product',
+      name: p.name,
+      url,
+      image: p.variants.map((v) => origin + v.image),
+      description: p.description,
+      color: p.variants.map((v) => v.name),
+      material: p.material,
+      size: p.fitSize,
+      weight: { '@type': 'QuantitativeValue', value: p.weightGrams, unitCode: 'GRM' },
+      brand: { '@type': 'Brand', name: 'SPEXSY' },
+    });
+  const s = stores.find((s) => path === '/stores/' + s.slug);
+  if (s)
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: branchQuestions(s).map(([name, text]) => ({
+        '@type': 'Question',
+        name,
+        acceptedAnswer: { '@type': 'Answer', text },
+      })),
+    });
+  if (s)
+    graph.push({
+      '@type': 'Optician',
+      '@id': origin + '/#' + s.storeId,
+      name: s.storeName,
+      url,
+      parentOrganization: org,
+      image: s.images.length ? s.images.map((i) => new URL(i, origin).href) : undefined,
+      telephone: s.phone,
+      email: s.email,
+      hasMap: s.googleMapsUrl,
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: s.streetAddress + ', ' + s.locality,
+        addressLocality: s.city,
+        addressRegion: s.state,
+        postalCode: s.postalCode || undefined,
+        addressCountry: 'IN',
+      },
+      geo: { '@type': 'GeoCoordinates', latitude: s.latitude, longitude: s.longitude },
+      openingHoursSpecification: s.openingHours?.map((h) => ({
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: 'https://schema.org/' + h.day,
+        opens: h.opens,
+        closes: h.closes,
+      })),
+      makesOffer: STUDIO_SERVICES.filter((v) => s.services.includes(v.id)).map((v) => ({
+        '@type': 'Offer',
+        itemOffered: { '@type': 'Service', name: v.name },
+      })),
+    });
+  const tags: Record<string, string> = {
+    description,
+    robots: page?.index && !filter ? 'index,follow,max-image-preview:large' : 'noindex,follow',
+    'og:title': title,
+    'og:description': description,
+    'og:image': image,
+    'og:site_name': 'SPEXSY',
+    'og:type': t?.article ? 'article' : 'website',
+    'og:locale': 'en_IN',
+    'twitter:card': 'summary_large_image',
+    'twitter:title': title,
+    'twitter:description': description,
+    'twitter:image': image,
+  };
+  if (page) tags['og:url'] = url;
+  return {
+    title,
+    tags,
+    canonical: page ? url : '',
+    json: page
+      ? JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c')
+      : '',
+  };
+}
+export const published = '2026-12-21T20:00:48+05:30';

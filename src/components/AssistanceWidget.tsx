@@ -1,3 +1,5 @@
+import {stores} from '../data/storesData'
+import {track} from '../seo/analytics'
 import { FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -10,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { WHATSAPP_CONFIG } from '../data/storesData';
+
 import { useSpexsy } from '../context/SpexsyContext';
 
 export function AssistanceWidget() {
@@ -121,25 +123,12 @@ export function AssistanceWidget() {
                     className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#151515] text-[#F8F6EF] text-left text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <Send className="w-4 h-4 shrink-0 text-[#D7F542]" />
-                    Talk to SPEXSY (Send Enquiry)
+                    Preview an enquiry
                   </button>
 
                   {/* WhatsApp Config Status */}
                   <div className="pt-2 border-t border-[#E4E0D5] text-[11px] text-[#52524E]">
-                    {WHATSAPP_CONFIG.phoneNumber ? (
-                      <a
-                        href={`https://wa.me/${WHATSAPP_CONFIG.phoneNumber}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-semibold text-[#3448F5] hover:underline"
-                      >
-                        Chat on verified SPEXSY WhatsApp
-                      </a>
-                    ) : (
-                      <p>
-                        WhatsApp direct link: <span className="font-semibold text-[#151515]">Setup required</span> (configure verified official SPEXSY number before launch).
-                      </p>
-                    )}
+                    {stores.map(s=><a key={s.slug} className="block py-2 font-semibold text-[#3448F5]" href={"https://wa.me/"+s.whatsapp} onClick={()=>track("whatsapp_click")}>WhatsApp · {s.locality}</a>)}
                   </div>
                 </>
               ) : (
@@ -182,7 +171,7 @@ export function AssistanceWidget() {
                     type="submit"
                     className="w-full py-2.5 text-xs font-bold text-[#151515] bg-[#D7F542] rounded-lg cursor-pointer"
                   >
-                    Submit Message
+                    Preview message
                   </button>
                 </form>
               )}

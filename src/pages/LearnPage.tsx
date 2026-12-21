@@ -1,3 +1,4 @@
+import {GuideLinks} from '../seo/Editorial'
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -12,7 +13,6 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { LEARN_MODULES, LearnModule } from '../data/platformData';
-import { usePageMeta } from '../hooks/usePageMeta';
 import { useDebouncedValue } from '../hooks/useMotionQuality';
 import { ResilientImage } from '../components/ResilientImage';
 
@@ -48,10 +48,6 @@ const COATING_LAYERS = [
 ];
 
 export function LearnPage() {
-  usePageMeta(
-    'Lens Knowledge Centre — SPEXSY Optical Education',
-    'Visual, interactive optical guides covering lens types, coatings, eyewear maintenance, and scratch-free lens cleaning.'
-  );
 
   const [activeCategory, setActiveCategory] =
     useState<(typeof CATEGORIES)[number]>('All');
@@ -128,6 +124,7 @@ export function LearnPage() {
         </div>
 
         {/* Interactive Visual Lens Coating Stack Explorer */}
+        <GuideLinks/>
         <section className="bg-[#151515] text-[#F8F6EF] rounded-2xl p-6 sm:p-9 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5 space-y-4">
             <p className="font-mono text-xs text-[#D7F542] inline-flex items-center gap-1.5">

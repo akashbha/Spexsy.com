@@ -14,14 +14,9 @@ import { TrackedRepair } from '../types/platform';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
 import { REPAIR_STAGE_ORDER, repairAdapter } from '../services/spexsyPlatformAdapter';
-import { usePageMeta } from '../hooks/usePageMeta';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 
 export function RepairsPage() {
-  usePageMeta(
-    'Repair Status Checker — SPEXSY Eyewear Workshop',
-    'Track your SPEXSY eyewear repair progress across Received, Inspecting, In Repair, Ready for Pickup, and Collected stages.'
-  );
 
   const { customer } = useSpexsy();
   const { trackedRepairs } = usePlatform();

@@ -1,4 +1,4 @@
-import { PointerEvent, useEffect, useRef, useState } from 'react';
+import { PointerEvent, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowDown,
@@ -27,12 +27,6 @@ import { SpexsyLogo } from './SpexsyLogo';
 
 const HEADLINE_ROW_1 = ['SEE', 'DIFFERENT.'];
 const HEADLINE_ROW_2 = ['BE', 'DIFFERENT.'];
-
-function toWebp(src: string): string {
-  return src.startsWith('/src/assets/images/') && src.endsWith('.jpg')
-    ? `${src.slice(0, -4)}.webp`
-    : src;
-}
 
 export function CinematicHero() {
   const [themeIndex, setThemeIndex] = useState(0);
@@ -63,19 +57,6 @@ export function CinematicHero() {
   const featuredProduct =
     products.find((p) => p.id === activeTheme.featuredProductId) || products[0];
   const isDarkTheme = activeTheme.bgHex === '#151515';
-
-  // Gently preload only the next campaign theme's portrait & eyewear when idle
-  useEffect(() => {
-    const nextTheme = HERO_THEMES[(themeIndex + 1) % HERO_THEMES.length];
-    if (!nextTheme) return;
-    const timer = window.setTimeout(() => {
-      const preloadPortrait = new Image();
-      preloadPortrait.src = toWebp(nextTheme.editorialImage);
-      const preloadEyewear = new Image();
-      preloadEyewear.src = toWebp(nextTheme.floatingEyewearImage);
-    }, 800);
-    return () => window.clearTimeout(timer);
-  }, [themeIndex]);
 
   const handlePointerMove = (e: PointerEvent<HTMLElement>) => {
     if (!enableParallax || e.pointerType !== 'mouse' || !heroRef.current) return;
@@ -279,19 +260,12 @@ export function CinematicHero() {
               <span className="block overflow-hidden py-[0.04em]">
                 <span className="inline-flex flex-nowrap items-baseline gap-x-[0.26em] whitespace-nowrap">
                   {HEADLINE_ROW_1.map((word, idx) => (
-                    <motion.span
+                    <span
                       key={word}
-                      initial={isReduced ? false : { y: '105%', opacity: 0 }}
-                      animate={{ y: '0%', opacity: 1 }}
-                      transition={{
-                        duration: 0.52,
-                        delay: idx * 0.08,
-                        ease: [0.16, 1, 0.3, 1],
-                      }}
-                      className="inline-block"
+                      className="inline-block hero-word" style={{animationDelay:idx*80+"ms"}}
                     >
                       {word}
-                    </motion.span>
+                    </span>
                   ))}
                 </span>
               </span>
@@ -299,22 +273,15 @@ export function CinematicHero() {
               <span className="block overflow-hidden py-[0.04em] mt-0.5">
                 <span className="inline-flex flex-nowrap items-baseline gap-x-[0.26em] whitespace-nowrap">
                   {HEADLINE_ROW_2.map((word, idx) => (
-                    <motion.span
+                    <span
                       key={`${activeTheme.id}-${word}`}
-                      initial={isReduced ? false : { y: '105%', opacity: 0 }}
-                      animate={{ y: '0%', opacity: 1 }}
-                      transition={{
-                        duration: 0.48,
-                        delay: 0.1 + idx * 0.08,
-                        ease: [0.16, 1, 0.3, 1],
-                      }}
-                      className="inline-block"
+                      className="inline-block hero-word"
                       style={{
-                        color: activeTheme.accentHex,
+                        color: activeTheme.accentHex, animationDelay:(100+idx*80)+"ms", animationDuration:"480ms",
                       }}
                     >
                       {word}
-                    </motion.span>
+                    </span>
                   ))}
                 </span>
               </span>
@@ -332,14 +299,14 @@ export function CinematicHero() {
             />
 
             {/* Campaign Story Copy */}
-            <AnimatePresence mode="wait">
+            <AnimatePresence initial={false} mode="wait">
               <motion.div
                 key={`copy-${activeTheme.id}`}
                 initial={isReduced ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={isReduced ? undefined : { opacity: 0, y: -8 }}
                 transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
-                className="mt-4 max-w-[34rem] space-y-2.5"
+                className="campaign-copy mt-4 max-w-[34rem] space-y-2.5"
               >
                 <p className="text-base sm:text-[1.06rem] leading-[1.6] opacity-85 font-normal">
                   {activeTheme.subCopy}

@@ -16,13 +16,8 @@ import { WHATSAPP_CONFIG } from '../data/storesData';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
 import { referralAdapter } from '../services/spexsyPlatformAdapter';
-import { usePageMeta } from '../hooks/usePageMeta';
 
 export function ReferralsPage() {
-  usePageMeta(
-    'Refer a Friend — SPEXSY Member Programme',
-    'Share your personal SPEXSY referral link with friends after your first staff-verified purchase at our Bengaluru studios.'
-  );
 
   const { customer, showToast } = useSpexsy();
   const { membership, referrals, addReferralInvite } = usePlatform();

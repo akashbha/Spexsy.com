@@ -2,16 +2,11 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Calendar, Heart, Scale, Trash2 } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
-import { usePageMeta } from '../hooks/usePageMeta';
 import { ProductCard } from '../components/ProductCard';
 import { ResilientImage } from '../components/ResilientImage';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 
 export function WishlistPage() {
-  usePageMeta(
-    'Saved Frames, Compare & Store Trial',
-    'Review your saved SPEXSY frames, compare up to three silhouettes side by side, and book an in-store trial.'
-  );
 
   const {
     products,

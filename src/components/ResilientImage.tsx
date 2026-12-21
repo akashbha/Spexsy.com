@@ -1,3 +1,4 @@
+import images from '../seo/images.json'
 import { useEffect, useState } from 'react';
 import { Glasses } from 'lucide-react';
 
@@ -57,12 +58,13 @@ export function ResilientImage({
 
   const webpSrc = getWebpSibling(src);
 
+  const info=images[src as keyof typeof images]
   const imgEl = (
     <img
       src={src}
       alt={alt}
-      width={width}
-      height={height}
+      width={info?.width??width}
+      height={info?.height??height}
       sizes={sizes}
       loading={priority ? 'eager' : 'lazy'}
       decoding={priority ? 'sync' : 'async'}
@@ -78,6 +80,7 @@ export function ResilientImage({
   if (webpSrc) {
     return (
       <picture className="contents">
+        {info&&<source type="image/avif" sizes={sizes || (priority?"(max-width: 768px) 100vw, 50vw":"(max-width: 640px) 100vw, 33vw")} srcSet={info.sizes.map(w=>info.name+"-"+w+".avif "+w+"w").join(", ")} />}
         <source srcSet={webpSrc} type="image/webp" />
         {imgEl}
       </picture>

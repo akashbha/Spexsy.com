@@ -240,7 +240,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     createInitialFrameRequests()
   );
   const [contactLensRequests, setContactLensRequests] = useState<ContactLensRequest[]>(() =>
-    createInitialContactLensRequests()
+    import.meta.env.DEV ? createInitialContactLensRequests() : []
   );
 
   // Preserved Existing Platform State

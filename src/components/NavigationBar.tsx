@@ -306,17 +306,17 @@ export function NavigationBar() {
                   {
                     to: '/contact-lenses#request-lenses',
                     title: 'Request Contact Lenses',
-                    desc: 'Submit verified lens requests with optional prescription upload.',
+                    desc: 'Contact a branch or preview a contact lens request.',
                   },
                   {
                     to: '/contact-lenses#delivery-check',
                     title: 'Check Delivery Eligibility',
-                    desc: 'Verify if your Bengaluru address falls within 3 km of Kengeri or Mallathalli.',
+                    desc: 'Check local contact lens delivery options.',
                   },
                   {
                     to: '/contact-lenses?mode=pickup#request-lenses',
                     title: 'Store Pickup',
-                    desc: 'Request contact lenses online and collect them conveniently at your nearest studio.',
+                    desc: 'Ask your nearest studio about pickup.',
                   },
                 ].map((item) => (
                   <Link
@@ -478,7 +478,7 @@ export function NavigationBar() {
               <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-[#151515]">
                 <Link to="/contact-lenses" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Explore Contact Lenses</Link>
                 <Link to="/contact-lenses#request-lenses" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Request Lenses</Link>
-                <Link to="/contact-lenses#delivery-check" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">3 km Delivery Check</Link>
+                <Link to="/contact-lenses#delivery-check" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Delivery Check</Link>
                 <Link to="/contact-lenses?mode=pickup#request-lenses" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Store Pickup</Link>
               </div>
             </div>

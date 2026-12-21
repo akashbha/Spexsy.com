@@ -9,11 +9,11 @@ import { getUpcomingDates } from '../data/storesData';
 
 const PREFS_KEY = 'spexsy_non_sensitive_prefs_v2';
 
-const DEFAULT_PREFS: LocalPreferences = {
-  wishlistIds: ['spx-prism-01', 'spx-solaris-04'],
+export const DEFAULT_PREFS: LocalPreferences = {
+  wishlistIds: [],
   compareIds: [],
   recentlyViewedIds: [],
-  recentSearches: ['Cobalt', 'Titanium', 'Kids'],
+  recentSearches: [],
 };
 
 /**
@@ -25,6 +25,7 @@ const DEFAULT_PREFS: LocalPreferences = {
 export const preferencesService = {
   load(): LocalPreferences {
     try {
+      if(typeof window==="undefined")return DEFAULT_PREFS;
       const raw = localStorage.getItem(PREFS_KEY);
       if (!raw) return DEFAULT_PREFS;
       const parsed = JSON.parse(raw) as Partial<LocalPreferences>;

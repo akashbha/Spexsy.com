@@ -55,7 +55,7 @@ export function EditorialFooter() {
           </div>
 
           <div className="sm:col-span-2 lg:col-span-3 space-y-3">
-            <p className="text-xs font-semibold text-white/50">Bengaluru Studios (Provisional)</p>
+            <p className="text-xs font-semibold text-white/50">Bengaluru Studios</p>
             <ul className="space-y-3 text-sm text-white/85">
               {studios.map((s) => (
                 <li key={s.id}>
@@ -73,6 +73,7 @@ export function EditorialFooter() {
           </div>
         </div>
 
+        <nav className="flex flex-wrap gap-5 py-6 text-sm text-white/85" aria-label="Collections and company">{Object.entries({"/eyeglasses":"Eyeglasses","/sunglasses":"Sunglasses","/computer-glasses":"Computer glasses","/kids-eyewear":"Kids’ eyewear","/contact-lenses":"Contact lenses","/about":"About","/frame-repair":"Frame repair","/contact":"Contact"}).map(([url,label])=><Link key={url} to={url}>{label}</Link>)}</nav>
         {/* Creative Oversized Geometric SVG Path Wordmark */}
         <div className="py-8 sm:py-12 overflow-hidden">
           <div aria-hidden="true" className="w-full max-w-[1280px] mx-auto px-1">

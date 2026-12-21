@@ -1,0 +1,150 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "spexsy.in"
+        }
+      ],
+      "destination": "https://www.spexsy.in/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/admin",
+      "destination": "/dashboard",
+      "permanent": true
+    },
+    {
+      "source": "/eye-checkup",
+      "destination": "/book",
+      "permanent": true
+    },
+    {
+      "source": "/index",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/account",
+      "destination": "/api/access?route=/account"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/api/access?route=/dashboard"
+    },
+    {
+      "source": "/rewards/wallet",
+      "destination": "/api/access?route=/rewards/wallet"
+    },
+    {
+      "source": "/prescriptions",
+      "destination": "/api/access?route=/prescriptions"
+    },
+    {
+      "source": "/reminders",
+      "destination": "/api/access?route=/reminders"
+    },
+    {
+      "source": "/referrals",
+      "destination": "/api/access?route=/referrals"
+    },
+    {
+      "source": "/repairs",
+      "destination": "/api/access?route=/repairs"
+    },
+    {
+      "source": "/challenges",
+      "destination": "/api/access?route=/challenges"
+    },
+    {
+      "source": "/feedback",
+      "destination": "/api/access?route=/feedback"
+    },
+    {
+      "source": "/wishlist",
+      "destination": "/api/access?route=/wishlist"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/:file(.*-[a-zA-Z0-9_-]{8}.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/eyewear/:file*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/shop",
+      "has": [
+        {
+          "type": "query",
+          "key": "q"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/shop",
+      "has": [
+        {
+          "type": "query",
+          "key": "category"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/shop",
+      "has": [
+        {
+          "type": "query",
+          "key": "collection"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/fonts/:file*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
+    }
+  ]
+}

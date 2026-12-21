@@ -1,4 +1,4 @@
-import { Suspense, lazy, useMemo, useRef, useState } from 'react';
+import { useEffect, ReactNode, Suspense, lazy, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -16,7 +16,6 @@ import {
   VISION_EDIT_ARTICLES,
 } from '../data/catalogData';
 import { useSpexsy } from '../context/SpexsyContext';
-import { usePageMeta } from '../hooks/usePageMeta';
 import { CinematicHero } from '../components/CinematicHero';
 import { SPEXSY_PERSPECTIVE_ITEMS } from '../data/perspectiveRailData';
 import { BrandStatementMarquee } from '../components/BrandStatementMarquee';
@@ -51,6 +50,20 @@ const EyeBreakTimer = lazy(() =>
   }))
 );
 
+function OnApproach({children,fallback,id}:{children:ReactNode;fallback:ReactNode;id?:string}){
+ const ref=useRef<HTMLDivElement>(null)
+ const [ready,setReady]=useState(false)
+ useEffect(()=>{
+  if(!ref.current||!window.IntersectionObserver){setReady(true);return}
+  const observer=new IntersectionObserver(entries=>{
+   if(entries.some(entry=>entry.isIntersecting)){setReady(true);observer.disconnect()}
+  },{rootMargin:'220px'})
+  observer.observe(ref.current)
+  return ()=>observer.disconnect()
+ },[])
+ return <div ref={ref} id={id}>{ready?<Suspense fallback={fallback}>{children}</Suspense>:fallback}</div>
+}
+
 function WidgetPlaceholder({ heightClass }: { heightClass: string }) {
   return (
     <div
@@ -61,10 +74,6 @@ function WidgetPlaceholder({ heightClass }: { heightClass: string }) {
 }
 
 export function HomePage() {
-  usePageMeta(
-    'Beyond Vision — See Different. Be Different.',
-    'Explore sculptural Indian eyewear, interactive Frame Finder, SPEXSY Lens Lab, and book an in-store eye checkup at SPEXSY.'
-  );
 
   const { products, studios, setBookingPrefill, openFrameRequestModal } = useSpexsy();
   const { coinWallet, hasCheckedInTodayIst } = usePlatform();
@@ -85,14 +94,14 @@ export function HomePage() {
   };
 
   return (
-    <div>
+    <div className="home-content">
       {/* 1. CINEMATIC INTERACTIVE HERO */}
       <CinematicHero />
 
       {/* 1B. SPEXSY PERSPECTIVE RAIL — INTERACTIVE 3D DEPTH CAROUSEL */}
-      <Suspense fallback={<div className="min-h-[760px] bg-[#EEF1FF]" />}>
-        <DepthCarousel items={SPEXSY_PERSPECTIVE_ITEMS} />
-      </Suspense>
+      <OnApproach id="perspective-rail" fallback={<div className="min-h-[760px] bg-[#EEF1FF]" />}>
+        <DepthCarousel id="studio-carousel" items={SPEXSY_PERSPECTIVE_ITEMS} />
+      </OnApproach>
 
       {/* 2. ANIMATED BRAND STATEMENT MARQUEE */}
       <BrandStatementMarquee />
@@ -336,12 +345,12 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 4D. CONTACT LENSES & 3 KM LOCAL DELIVERY CAMPAIGN */}
+      {/* 4D. CONTACT LENSES & LOCAL DELIVERY CAMPAIGN */}
       <section className="py-20 lg:py-24 bg-[#F8F6EF] border-b border-[#E4E0D5]">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-5">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#3448F5] font-semibold">
-              CONTACT LENSES · 3 KM LOCAL DELIVERY &amp; STORE PICKUP
+              CONTACT LENSES · LOCAL DELIVERY &amp; STORE PICKUP
             </p>
             <h2 className="font-display text-[clamp(2.1rem,4vw,3.6rem)] font-bold tracking-tight leading-[1.02] text-[#151515]">
               COMFORT THAT COMES TO YOU.
@@ -365,7 +374,7 @@ export function HomePage() {
                 className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-white border border-[#151515] hover:bg-[#D7F542] text-[#151515] text-xs font-bold transition-colors"
               >
                 <MapPin className="w-4 h-4" />
-                Check 3 km Delivery Radius
+                Check Delivery Area
               </Link>
             </div>
           </div>
@@ -390,7 +399,7 @@ export function HomePage() {
       <section className="py-20 lg:py-28 bg-[#DCD2FF]">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
           <div className="max-w-2xl mb-10">
-            <p className="font-mono text-xs text-[#3448F5] font-semibold">
+            <p className="font-mono text-xs text-[#2837C4] font-semibold">
               03. FIND YOUR FRAME · NO ACCOUNT REQUIRED
             </p>
             <h2 className="mt-2 font-display text-[clamp(2rem,3.8vw,3.3rem)] font-bold tracking-tight leading-[1.04] text-[#151515] text-balance">
@@ -398,9 +407,9 @@ export function HomePage() {
             </h2>
           </div>
 
-          <Suspense fallback={<WidgetPlaceholder heightClass="min-h-[420px]" />}>
+          <OnApproach fallback={<WidgetPlaceholder heightClass="min-h-[420px]" />}>
             <FrameFinderWidget />
-          </Suspense>
+          </OnApproach>
         </div>
       </section>
 
@@ -425,9 +434,9 @@ export function HomePage() {
             </Link>
           </div>
 
-          <Suspense fallback={<WidgetPlaceholder heightClass="min-h-[480px]" />}>
+          <OnApproach fallback={<WidgetPlaceholder heightClass="min-h-[480px]" />}>
             <LensLabWidget />
-          </Suspense>
+          </OnApproach>
         </div>
       </section>
 
@@ -435,7 +444,7 @@ export function HomePage() {
       <section className="py-20 lg:py-28 bg-[#FFF0E8] border-y border-[#E4E0D5]">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-6">
-            <p className="font-mono text-xs text-[#FF794A] font-semibold">
+            <p className="font-mono text-xs text-[#AB3C15] font-semibold">
               05. IN-STORE OPTICAL CARE
             </p>
             <h2 className="font-display text-[clamp(2.1rem,4vw,3.6rem)] font-bold tracking-tight leading-[1.02] text-[#151515] text-balance">
@@ -559,7 +568,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 9. SPEXSY PHYSICAL STUDIO SHOWCASE (Bengaluru Kengeri & Mallathalli Provisional) */}
+      {/* 9. SPEXSY PHYSICAL STUDIO SHOWCASE (Bengaluru Kengeri & Mallathalli) */}
       <section className="py-20 lg:py-28 bg-[#151515] text-[#F8F6EF]">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
@@ -598,15 +607,15 @@ export function HomePage() {
                     ) : (
                       <ResilientImage
                         src={studio.heroImage}
-                        alt={`${studio.name} illustrative interior concept`}
+                        alt={`${studio.name} studio concept`}
                         fallbackTitle={studio.name}
                         className="w-full h-full object-cover"
                       />
                     )}
                     <div className="pointer-events-none absolute top-3 left-3 bg-[#151515]/85 text-[#F8F6EF] px-3 py-1 rounded-md text-[11px] font-mono">
                       {studio.tourVideoUrl
-                        ? `${studio.locality} Branch · Studio Preview`
-                        : 'Illustrative Concept · Provisional Listing'}
+                        ? `${studio.locality} · Studio concept film`
+                        : 'Illustrative studio concept'}
                     </div>
                   </div>
 
@@ -656,7 +665,7 @@ export function HomePage() {
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div>
-              <p className="font-mono text-xs text-[#3448F5] font-semibold">
+              <p className="font-mono text-xs text-[#2837C4] font-semibold">
                 08. THE VISION EDIT · EYE CARE HUB
               </p>
               <h2 className="mt-2 font-display text-[clamp(2rem,3.8vw,3.3rem)] font-bold tracking-tight leading-[1.04] text-[#151515]">
@@ -674,9 +683,9 @@ export function HomePage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-5">
-              <Suspense fallback={<WidgetPlaceholder heightClass="min-h-[440px]" />}>
+              <OnApproach fallback={<WidgetPlaceholder heightClass="min-h-[440px]" />}>
                 <EyeBreakTimer />
-              </Suspense>
+              </OnApproach>
             </div>
 
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -716,10 +725,10 @@ export function HomePage() {
               09. REAL CUSTOMER VOICES
             </p>
             <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-[#151515]">
-              Verified SPEXSY Bengaluru stories will appear here as our studios welcome guests.
+              How did your visit go?
             </h2>
             <p className="mt-2.5 text-sm text-[#52524E] max-w-2xl leading-relaxed">
-              We never publish invented reviews or fabricated ratings. Once official customer testimonials from our Kengeri and Mallathalli visits are supplied, this editorial gallery showcases real wearer experiences.
+              Have you visited us? Tell the team how your frames fit and what we could improve.
             </p>
           </div>
           <div className="lg:col-span-5 flex lg:justify-end">
@@ -801,7 +810,7 @@ export function HomePage() {
               Ready to see different in person?
             </h2>
             <p className="mt-4 text-base sm:text-lg text-[#151515]/80 max-w-xl">
-              Book an eye checkup, consultation, or frame trial at our upcoming Bengaluru studios and bring your shortlisted SPEXSY styles along.
+              Book an eye checkup, consultation, or frame trial at our Bengaluru studios and bring your shortlisted SPEXSY styles along.
             </p>
           </div>
 

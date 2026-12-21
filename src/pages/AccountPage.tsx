@@ -28,7 +28,6 @@ import { motion } from 'motion/react';
 import { DEFAULT_TIME_SLOTS } from '../data/storesData';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
-import { usePageMeta } from '../hooks/usePageMeta';
 import { useMotionQuality } from '../hooks/useMotionQuality';
 import { ProductCard } from '../components/ProductCard';
 import { SpexsyLogo } from '../components/SpexsyLogo';
@@ -39,10 +38,6 @@ type AccountTab = 'rewards' | 'requests' | 'appointments' | 'saved' | 'profile';
 type AuthMode = 'register' | 'login' | 'reset';
 
 export function AccountPage() {
-  usePageMeta(
-    'My Account, ₹500 Welcome Voucher & SPEXSY Coins — SPEXSY',
-    'Register or sign in to access your ₹500 Welcome Voucher, SPEXSY Coins Wallet, Daily Check-In streak, Frame Requests, Contact Lens Requests, Appointments, and Digital Membership.'
-  );
 
   const [searchParams] = useSearchParams();
   const {

@@ -1,11 +1,6 @@
-import { usePageMeta } from '../hooks/usePageMeta';
 import { FrameFinderWidget } from '../components/FrameFinderWidget';
 
 export function FrameFinderPage() {
-  usePageMeta(
-    'Find Your Frame — Interactive Style Quiz',
-    'Answer five quick questions about face contour, style, colour, usage, and INR budget to discover matching SPEXSY frames.'
-  );
 
   return (
     <div className="bg-[#DCD2FF] min-h-screen py-14 lg:py-20">

@@ -8,6 +8,7 @@ interface MagneticButtonProps {
   className?: string;
   type?: 'button' | 'submit';
   ariaLabel?: string;
+  'aria-label'?: string;
 }
 
 export function MagneticButton({
@@ -16,6 +17,7 @@ export function MagneticButton({
   className = '',
   type = 'button',
   ariaLabel,
+  'aria-label': label,
 }: MagneticButtonProps) {
   const { isFull, isReduced } = useMotionQuality();
   const ref = useRef<HTMLButtonElement>(null);
@@ -43,7 +45,7 @@ export function MagneticButton({
     <motion.button
       ref={ref}
       type={type}
-      aria-label={ariaLabel}
+      aria-label={label??ariaLabel}
       onClick={onClick}
       onPointerMove={isFull ? handleMove : undefined}
       onPointerLeave={isFull ? handleLeave : undefined}

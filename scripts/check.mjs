@@ -1,0 +1,70 @@
+import { pages, origin, privatePaths } from '../dist-ssr/render.js';
+import assert from 'node:assert/strict';
+const base = process.argv[2] || 'http://127.0.0.1:4211';
+const titles = new Set(),
+  descriptions = new Set(),
+  links = new Set(),
+  assets = new Set();
+const sitemap = await (await fetch(base + '/sitemap.xml')).text();
+const robots = await (await fetch(base + '/robots.txt')).text();
+assert(robots.includes('Sitemap: ' + origin + '/sitemap.xml'));
+assert.deepEqual(
+  [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((x) => x[1]).sort(),
+  Object.keys(pages)
+    .filter((p) => pages[p].index)
+    .map((p) => origin + p)
+    .sort(),
+);
+for (const [path, p] of Object.entries(pages)) {
+  const response = await fetch(base + path, {
+    redirect: 'manual',
+    headers: { 'user-agent': 'WhatsApp/2.0' },
+  });
+  assert.equal(response.status, 200, path);
+  const html = await response.text();
+  assert(!/3 km local delivery|exact verified street address pending|<meta name="keywords"/i.test(html),path);
+  assert(html.includes('property="og:image" content="https://www.spexsy.in/'),path);
+  assert(html.includes('name="twitter:card" content="summary_large_image"'),path);
+  assert.equal((html.match(/<h1\b/g) || []).length, 1, path);
+  const title = html.match(/<title data-seo>(.*?)<\/title>/)?.[1];
+  const description = html.match(/name="description" content="([^"]+)"/)?.[1];
+  assert(title && description && !titles.has(title) && !descriptions.has(description), path);
+  titles.add(title);
+  descriptions.add(description);
+  assert(html.includes('rel="canonical" href="' + origin + path + '"'), path);
+  assert(html.includes('name="robots" content="' + (p.index ? 'index' : 'noindex')), path);
+  const graph = JSON.parse(html.match(/application\/ld\+json">(.+?)<\/script>/)[1])['@graph'];
+  assert(graph.some((x) => x.url === origin + path && x['@type'] === 'WebPage'));
+  if (path.startsWith('/stores/'))
+    assert(
+      graph.some(
+        (x) =>
+          x['@type'] === 'Optician' &&
+          x.address.postalCode &&
+          x.telephone &&
+          x.geo.latitude &&
+          x.openingHoursSpecification.length === 7,
+      ),
+    );
+  for (const [, url] of html.matchAll(/<a [^>]*?href="(\/[^"]*)"/g)) links.add(url.split(/[?#]/)[0]);
+  for (const [img] of html.matchAll(/<img\b[^>]*>/g)) assert(img.includes('alt='), path);
+  for (const [, url] of html.matchAll(/(?:src|poster)="(\/[^"]+)"/g)) assets.add(url);
+  for (const [, url] of html.matchAll(/(\/eyewear\/[\w-]+\.avif)/g)) assets.add(url);
+}
+for (const url of links) assert(pages[url] || privatePaths.includes(url), url);
+for (const url of assets) assert.equal((await fetch(base + url, { method: 'HEAD' })).status, 200, url);
+for (const path of privatePaths)
+  assert([401, 403, 503].includes((await fetch(base + path)).status), path);
+for (const path of [
+  '/missing-page',
+  '/stores/bengaluru-marathahalli',
+  '/product/no-frame',
+  '/learn/unknown',
+])
+  assert.equal((await fetch(base + path)).status, 404, path);
+console.log({
+  pages: titles.size,
+  links: links.size,
+  assets: assets.size,
+  protected: privatePaths.length,
+});

@@ -44,7 +44,7 @@ export interface Product {
   lensCompatibility: string[];
   description: string;
   careNote: string;
-  isSampleProduct: true;
+  isSampleProduct: boolean;
   featured?: boolean;
   variants: ProductColorVariant[];
 }

@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { usePlatform } from '../context/PlatformContext';
-import { usePageMeta } from '../hooks/usePageMeta';
 
 const CONFETTI_PIECES = Array.from({ length: 18 }, (_, i) => ({
   id: i,
@@ -20,10 +19,6 @@ const CONFETTI_PIECES = Array.from({ length: 18 }, (_, i) => ({
 }));
 
 export function ChallengesPage() {
-  usePageMeta(
-    'Weekly Eye-Care Challenge — SPEXSY Habit Builder',
-    'Build everyday eyewear and screen-comfort habits with SPEXSY’s playful weekly checklist, progress ring, and streak celebration.'
-  );
 
   const {
     challengeTasks,

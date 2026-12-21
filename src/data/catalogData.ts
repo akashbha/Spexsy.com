@@ -609,12 +609,12 @@ export const FAQ_ITEMS = [
   {
     question: 'Do I need a prior prescription before booking an eye checkup at SPEXSY?',
     answer:
-      'No. You can book a physical studio eye checkup directly through our website. Our optical team conducts an in-store vision test and walks you through suitable lens and frame pairings during the same visit.',
+      'You can explore the checkup form without a prescription. Online bookings are in preview and do not reserve a slot.',
   },
   {
     question: 'Can I shortlist frames online and try them at a SPEXSY store?',
     answer:
-      'Yes. Save any frames to your Wishlist without creating an account, then attach those saved frames directly inside our 5-step booking flow so the studio team knows which styles you want to explore.',
+      'Save styles to your wishlist and select a frame trial in the booking preview. Confirm stock and your appointment with the store before visiting.',
   },
   {
     question: 'Are the Lens Lab visuals a guarantee of how prescription lenses will perform?',
@@ -624,7 +624,7 @@ export const FAQ_ITEMS = [
   {
     question: 'Where are SPEXSY physical studios located?',
     answer:
-      'We are preparing studio listings for Bengaluru branches in Kengeri and Mallathalli. Provisional entries are visible in our Find a Store section while exact verified street addresses, contact numbers, and operating hours are finalised.',
+      'Visit SPEXSY in Kengeri Satellite Town next to Giriyas or on Mallathalli Main Road near Krishna Hardware. Find a Store shows phone numbers, hours and directions.',
   },
   {
     question: 'Does SPEXSY offer Kids’ eyewear and Computer frames?',
@@ -651,7 +651,7 @@ export const VISION_EDIT_ARTICLES = [
     tag: 'Digital Wellness',
     title: 'Healthier digital screen habits for long workdays',
     summary:
-      'Extended close-up focus on laptops and phones reduces blink rate and can lead to temporary eye dryness or visual fatigue. Pairing ergonomic screen distance with deliberate rest intervals makes a measurable difference in daily comfort.',
+      'Extended close-up focus on laptops and phones reduces blink rate and can lead to temporary eye dryness or visual fatigue. Consider your screen distance and discuss persistent discomfort with a qualified professional.',
     tips: [
       'Position monitors roughly an arm’s length away with the top edge at or slightly below eye level.',
       'Reduce overhead glare bouncing off your screen and keep room lighting balanced.',

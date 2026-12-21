@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { usePlatform } from '../context/PlatformContext';
 import { useSpexsy } from '../context/SpexsyContext';
-import { usePageMeta } from '../hooks/usePageMeta';
 import {
   DailyCheckInWidget,
   SpexsyCoinBadge,
@@ -21,10 +20,6 @@ import {
 import { SpexsyQrCode } from '../components/SpexsyQrCode';
 
 export function CoinWalletPage() {
-  usePageMeta(
-    'SPEXSY Coins Wallet & Daily Check-In',
-    'Check in daily to earn SPEXSY Coins (1 Coin = ₹1 in eligible in-store value), track your streak, and generate staff-verified redemption requests.'
-  );
 
   const { studios, customer } = useSpexsy();
   const {

@@ -1,3 +1,5 @@
+import {Locator,StoreLinks} from '../seo/Locator'
+import {track} from '../seo/analytics'
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -12,29 +14,28 @@ import {
   Wrench,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { WHATSAPP_CONFIG } from '../data/storesData';
+
 import { STORE_MAP_META } from '../data/platformData';
 import { useSpexsy } from '../context/SpexsyContext';
-import { usePageMeta } from '../hooks/usePageMeta';
 import { ResilientImage } from '../components/ResilientImage';
 import { StudioVideoPlayer } from '../components/StudioVideoPlayer';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 
 export function StoresPage() {
-  usePageMeta(
-    'Smart Store Locator — SPEXSY Bengaluru Studios',
-    'Explore SPEXSY optical studios in Kengeri and Mallathalli, Bengaluru with interactive map selection, repair capabilities, and in-store appointment booking.'
-  );
 
-  const { studios, services, setBookingPrefill, showToast } = useSpexsy();
-  const [selectedStoreId, setSelectedStoreId] = useState<string>(
+  const { studios, services, setBookingPrefill } = useSpexsy();
+  const [selectedStoreId, select] = useState<string>(
     studios[0]?.id || 'spexsy-kengeri'
   );
+  const setSelectedStoreId = (id: string) => {
+    select(id);
+    track("store_selected");
+  };
   const navigate = useNavigate();
 
   const activeStudio =
     studios.find((s) => s.id === selectedStoreId) || studios[0];
-  const activeMapMeta = STORE_MAP_META[activeStudio.id];
+
 
   return (
     <div className="bg-[#F8F6EF] min-h-screen py-12 lg:py-16">
@@ -49,10 +50,10 @@ export function StoresPage() {
               </p>
             </div>
             <h1 className="mt-2 font-display text-[clamp(2.2rem,4.2vw,3.6rem)] font-bold tracking-tight leading-[1.03] text-[#151515]">
-              Two Bengaluru optical studios built around natural light &amp; personal care.
+              Find a SPEXSY optical store in Bengaluru.
             </h1>
             <p className="mt-3 text-sm sm:text-base text-[#52524E] leading-relaxed">
-              Select either studio on the interactive map or below to inspect available services, repair capabilities, and request an in-store visit. Exact street addresses, hours, and phone numbers remain configurable until verified.
+              Search by locality, landmark or store PIN code. Choose a branch to call, get directions or arrange a visit.
             </p>
           </div>
 
@@ -77,6 +78,7 @@ export function StoresPage() {
           </div>
         </div>
 
+        <Locator select={setSelectedStoreId}/>
         {/* Interactive Bengaluru Map + Active Studio Spotlight */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Interactive Stylised Vector Map */}
@@ -84,7 +86,7 @@ export function StoresPage() {
             <div className="flex items-center justify-between gap-3 relative z-10">
               <div>
                 <p className="font-mono text-[11px] text-[#D7F542]">
-                  INTERACTIVE STUDIO MAP · WEST &amp; SOUTHWEST BENGALURU
+                  ILLUSTRATIVE STUDIO MAP · WEST &amp; SOUTHWEST BENGALURU
                 </p>
                 <p className="text-xs text-white/65 mt-0.5">
                   Click a studio marker to switch branch details and booking links
@@ -133,26 +135,6 @@ export function StoresPage() {
                   strokeOpacity="0.45"
                   strokeWidth="2.5"
                 />
-                <text
-                  x="60"
-                  y="296"
-                  fill="#F8F6EF"
-                  fillOpacity="0.4"
-                  fontSize="10"
-                  fontFamily="monospace"
-                >
-                  MYSORE RD CORRIDOR
-                </text>
-                <text
-                  x="335"
-                  y="62"
-                  fill="#F8F6EF"
-                  fillOpacity="0.4"
-                  fontSize="10"
-                  fontFamily="monospace"
-                >
-                  OUTER RING / NAGARBHAVI
-                </text>
               </svg>
 
               {/* Interactive Animated Markers */}
@@ -192,7 +174,7 @@ export function StoresPage() {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-white/75 relative z-10">
-              <span>{activeMapMeta?.landmarkHint}</span>
+              <span>{activeStudio.addressText}</span>
               <span className="font-mono text-[#D7F542]">
                 {activeStudio.verificationStatus === 'verified'
                   ? 'Verified Pin'
@@ -282,7 +264,7 @@ export function StoresPage() {
                       storeId: activeStudio.id,
                       serviceId: 'eye-checkup',
                     });
-                    navigate('/book');
+                    navigate('/book?store='+activeStudio.id);
                   }}
                   className="inline-flex items-center justify-center gap-1.5 px-4 py-3 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl cursor-pointer"
                 >
@@ -305,13 +287,7 @@ export function StoresPage() {
                 </button>
               </div>
               <div className="flex items-center justify-between gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => showToast(activeStudio.directionsNote)}
-                  className="text-xs font-bold text-[#151515] hover:text-[#3448F5] cursor-pointer"
-                >
-                  Get Directions (Provisional)
-                </button>
+                <StoreLinks id={activeStudio.id} />
                 <Link
                   to={`/stores/${activeStudio.slug}`}
                   className="inline-flex items-center gap-1 text-xs font-bold text-[#3448F5] hover:underline"
@@ -403,7 +379,7 @@ export function StoresPage() {
                     type="button"
                     onClick={() => {
                       setBookingPrefill({ storeId: studio.id, serviceId: 'eye-checkup' });
-                      navigate('/book');
+                      navigate('/book?store='+studio.id);
                     }}
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl cursor-pointer"
                   >
@@ -411,29 +387,7 @@ export function StoresPage() {
                     Book Appointment
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => showToast(studio.directionsNote)}
-                    className="px-4 py-2.5 text-xs font-semibold text-[#151515] bg-[#F8F6EF] border border-[#E4E0D5] hover:border-[#151515] rounded-xl cursor-pointer"
-                  >
-                    Get Directions
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      showToast(
-                        WHATSAPP_CONFIG.phoneNumber
-                          ? `WhatsApp ready: ${WHATSAPP_CONFIG.phoneNumber}`
-                          : 'WhatsApp contact requires configuring a verified official SPEXSY number.'
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#151515] bg-[#F8F6EF] border border-[#E4E0D5] hover:border-[#151515] rounded-xl cursor-pointer"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" />
-                    WhatsApp
-                  </button>
-
+                  <StoreLinks id={studio.id}/>
                   <Link
                     to={`/stores/${studio.slug}`}
                     className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-[#3448F5] hover:underline py-2.5"

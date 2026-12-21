@@ -1,31 +1,24 @@
+import { points } from '../seo/nearby';
+import { StoreLinks } from '../seo/Locator';
+import { track } from '../seo/analytics';
 import { FormEvent, useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Calendar,
   CheckCircle2,
-  Compass,
   Eye,
   FileUp,
   Info,
   MapPin,
-  Navigation,
   Package,
   ShieldCheck,
   Store,
   Truck,
 } from 'lucide-react';
-import {
-  BENGALURU_LOCALITY_PRESETS,
-  CONTACT_LENS_CATEGORIES,
-  CONTACT_LENS_MEDIA,
-} from '../data/contactLensData';
+import { CONTACT_LENS_CATEGORIES, CONTACT_LENS_MEDIA } from '../data/contactLensData';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
-import { usePageMeta } from '../hooks/usePageMeta';
-import {
-  deliveryAdapter,
-  prescriptionAdapter,
-} from '../services/spexsyPlatformAdapter';
+import { deliveryAdapter, prescriptionAdapter } from '../services/spexsyPlatformAdapter';
 import {
   ContactLensFulfilmentMode,
   ContactLensRequest,
@@ -34,123 +27,78 @@ import {
 import { ResilientImage } from '../components/ResilientImage';
 
 export function ContactLensesPage() {
-  usePageMeta(
-    'SPEXSY Contact Lenses — Local Delivery & Store Pickup',
-    'Explore daily disposable, bi-weekly, monthly, coloured, spherical, toric, and multifocal contact lenses plus care solutions. Check 3 km local Bengaluru delivery or request store pickup.'
-  );
-
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+
   const { studios, customer, setBookingPrefill } = useSpexsy();
   const { contactLensRequests, submitContactLensRequest } = usePlatform();
 
   const activeCategories = CONTACT_LENS_CATEGORIES.filter((c) => c.enabled);
-  const [selectedCategoryId, setSelectedCategoryId] = useState(
-    activeCategories[0].id
-  );
+  const [selectedCategoryId, setSelectedCategoryId] = useState(activeCategories[0].id);
   const selectedCategory =
-    activeCategories.find((c) => c.id === selectedCategoryId) ||
-    activeCategories[0];
+    activeCategories.find((c) => c.id === selectedCategoryId) || activeCategories[0];
 
-  const [selectedOption, setSelectedOption] = useState(
-    selectedCategory.options[0]
-  );
+  const [selectedOption, setSelectedOption] = useState(selectedCategory.options[0]);
   const [quantityBoxes, setQuantityBoxes] = useState(1);
   const [prescriptionDetails, setPrescriptionDetails] = useState('');
   const [rxFileName, setRxFileName] = useState<string | undefined>();
   const [rxPreviewUrl, setRxPreviewUrl] = useState<string | undefined>();
   const [rxError, setRxError] = useState<string | null>(null);
 
-  const [fulfilmentMode, setFulfilmentMode] =
-    useState<ContactLensFulfilmentMode>(
-      searchParams.get('mode') === 'pickup' ? 'store_pickup' : 'local_delivery'
-    );
+  const [fulfilmentMode, setFulfilmentMode] = useState<ContactLensFulfilmentMode>('store_pickup');
   const [pickupStoreId, setPickupStoreId] = useState(
-    customer.preferredStoreId || studios[0]?.id || 'spexsy-kengeri'
+    customer.preferredStoreId || studios[0]?.id || 'spexsy-kengeri',
   );
 
-  // Delivery Eligibility State (Default to Kengeri Satellite Town preset so user sees live calculation)
-  const [selectedPresetId, setSelectedPresetId] = useState<string>(
-    BENGALURU_LOCALITY_PRESETS[0].id
-  );
   const [addressLine, setAddressLine] = useState('');
-  const [locality, setLocality] = useState(BENGALURU_LOCALITY_PRESETS[0].label);
-  const [pincode, setPincode] = useState(BENGALURU_LOCALITY_PRESETS[0].pincode);
+  const [locality, setLocality] = useState('');
+  const [pincode, setPincode] = useState('');
   const [deliveryInstructions, setDeliveryInstructions] = useState('');
   const [geoMessage, setGeoMessage] = useState<string | null>(null);
-  const [eligibility, setEligibility] = useState<DeliveryEligibilityResult>(() =>
-    deliveryAdapter.checkEligibility(
-      BENGALURU_LOCALITY_PRESETS[0].lat,
-      BENGALURU_LOCALITY_PRESETS[0].lng,
-      studios
-    )
-  );
-
+  const [eligibility, setEligibility] = useState<DeliveryEligibilityResult>({
+    eligible: false,
+    distanceKm: 0,
+    radiusLimitKm: 0,
+    nearestStoreId: studios[0]?.id,
+    nearestStoreName: '',
+    coordinates: { lat: 0, lng: 0 },
+    message: 'Use your location or call to check delivery.',
+  });
   // Customer Contact Info
   const [customerName, setCustomerName] = useState(customer.name || '');
   const [mobileNumber, setMobileNumber] = useState(customer.mobileNumber || '');
   const [email, setEmail] = useState(customer.email || '');
-  const [submittedRequest, setSubmittedRequest] =
-    useState<ContactLensRequest | null>(null);
+  const [submittedRequest, setSubmittedRequest] = useState<ContactLensRequest | null>(null);
 
   useEffect(() => {
     setSelectedOption(selectedCategory.options[0]);
   }, [selectedCategory]);
 
-  const handleSelectPreset = (presetId: string) => {
-    const preset = BENGALURU_LOCALITY_PRESETS.find((p) => p.id === presetId);
-    if (!preset) return;
-    setSelectedPresetId(preset.id);
-    setLocality(preset.label);
-    setPincode(preset.pincode);
-    setGeoMessage(null);
-    const result = deliveryAdapter.checkEligibility(
-      preset.lat,
-      preset.lng,
-      studios
-    );
+  const [point, setPoint] = useState('');
+  function checkPoint(lat: number, lng: number, label: string) {
+    const result = deliveryAdapter.checkEligibility(lat, lng, studios);
     setEligibility(result);
-    if (!result.eligible) {
-      setFulfilmentMode('store_pickup');
-      setPickupStoreId(result.nearestStoreId);
-    }
-  };
+    setGeoMessage(label + ' · ' + result.distanceKm.toFixed(2) + ' km from ');
+    setPickupStoreId(result.nearestStoreId);
+    if (!result.eligible) setFulfilmentMode('store_pickup');
+  }
 
   const handleUseCurrentLocation = () => {
+    track('delivery_area_check');
+    setPoint('');
     setGeoMessage('Requesting browser location permission...');
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setGeoMessage(
-        'Browser geolocation is unavailable. Please select a Bengaluru locality pin below.'
-      );
+      setGeoMessage('Location unavailable. Call a branch to check.');
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const { latitude, longitude } = pos.coords;
-        const result = deliveryAdapter.checkEligibility(
-          latitude,
-          longitude,
-          studios
-        );
-        setEligibility(result);
-        setSelectedPresetId('gps-custom');
-        setLocality(
-          `GPS Pin (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`
-        );
-        setGeoMessage(
-          `Location checked against SPEXSY Kengeri & Mallathalli (${result.distanceKm.toFixed(2)} km to nearest studio).`
-        );
-        if (!result.eligible) {
-          setFulfilmentMode('store_pickup');
-          setPickupStoreId(result.nearestStoreId);
-        }
+        setPoint('');
+        checkPoint(pos.coords.latitude, pos.coords.longitude, 'Current location');
       },
       () => {
-        setGeoMessage(
-          'Location permission declined or unavailable. Select a locality pin below to test our 3 km radius.'
-        );
+        setGeoMessage('Location permission declined or unavailable. Call the nearest branch to check.');
       },
-      { timeout: 6000 }
+      { timeout: 6000 },
     );
   };
 
@@ -177,6 +125,7 @@ export function ContactLensesPage() {
       ? studios.find((s) => s.id === eligibility.nearestStoreId) || studios[0]
       : studios.find((s) => s.id === pickupStoreId) || studios[0];
 
+    track('contact_lens_enquiry', true);
     const record = submitContactLensRequest({
       customerName: customerName.trim() || 'SPEXSY Guest',
       mobileNumber: mobileNumber.trim() || 'Pending mobile',
@@ -193,8 +142,7 @@ export function ContactLensesPage() {
       storeName: chosenStore.name,
       deliveryAddress: isDelivery
         ? {
-            addressLine:
-              addressLine.trim() || `${locality} (Demo street address)`,
+            addressLine: addressLine.trim() || `${locality} (Demo street address)`,
             locality,
             pincode: pincode.trim() || '560060',
             instructions: deliveryInstructions.trim() || undefined,
@@ -220,13 +168,12 @@ export function ContactLensesPage() {
               SPEXSY CONTACT LENSES · LOCAL DELIVERY &amp; STORE PICKUP
             </p>
             <h1 className="font-display text-[clamp(2.3rem,4.5vw,4rem)] font-bold tracking-tight leading-[1.02]">
-              COMFORT THAT COMES TO YOU.
+              Contact lenses in Bengaluru
             </h1>
             <p className="text-sm sm:text-base text-[#F8F6EF]/78 max-w-xl leading-relaxed">
-              Explore daily disposable, bi-weekly, monthly, coloured, spherical,
-              toric, and multifocal lenses plus hygiene solutions. Request local
-              home delivery within <strong>3 km</strong> of SPEXSY Kengeri or
-              Mallathalli, or collect effortlessly in store.
+              Explore daily disposable, bi-weekly, monthly, coloured, spherical, toric, and multifocal
+              lenses plus hygiene solutions. Call a branch to confirm your lens type, stock and delivery
+              options.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
               <button
@@ -243,7 +190,7 @@ export function ContactLensesPage() {
                 className="px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <MapPin className="w-4 h-4 text-[#D7F542]" />
-                Check 3 km Delivery Eligibility
+                Check delivery area
               </button>
               <button
                 type="button"
@@ -285,9 +232,8 @@ export function ContactLensesPage() {
               </h2>
             </div>
             <p className="text-xs text-[#52524E] max-w-md">
-              All prescription lens requests are verified by our optical team
-              prior to preparation. General hygiene notes are informational and
-              do not replace an optometrist consultation.
+              All prescription lens requests are verified by our optical team prior to preparation.
+              General hygiene notes are informational and do not replace an optometrist consultation.
             </p>
           </div>
 
@@ -315,20 +261,14 @@ export function ContactLensesPage() {
                     </span>
                   </div>
                   <div className="p-5 flex-1 flex flex-col">
-                    <h3 className="font-display text-lg font-bold text-[#151515]">
-                      {cat.name}
-                    </h3>
+                    <h3 className="font-display text-lg font-bold text-[#151515]">{cat.name}</h3>
                     <p className="mt-1 font-mono text-[11px] text-[#3448F5] font-semibold">
                       {cat.replacementSchedule}
                     </p>
-                    <p className="mt-2.5 text-xs text-[#52524E] leading-relaxed">
-                      {cat.summary}
-                    </p>
+                    <p className="mt-2.5 text-xs text-[#52524E] leading-relaxed">{cat.summary}</p>
 
                     <div className="mt-3 pt-3 border-t border-[#F2EFE7] space-y-1.5 flex-1">
-                      <p className="text-[11px] font-bold text-[#151515]">
-                        General Care Guidance:
-                      </p>
+                      <p className="text-[11px] font-bold text-[#151515]">General Care Guidance:</p>
                       <ul className="text-[11px] text-[#52524E] space-y-1">
                         {cat.careGuidance.slice(0, 2).map((tip) => (
                           <li key={tip}>• {tip}</li>
@@ -369,237 +309,84 @@ export function ContactLensesPage() {
           </div>
         </section>
 
-        {/* Interactive 3 km Delivery Eligibility Checker */}
         <section
           id="delivery-check"
-          className="rounded-3xl bg-white border border-[#E4E0D5] p-6 sm:p-8 lg:p-10 space-y-6"
+          className="rounded-3xl bg-white border border-[#E4E0D5] p-6 sm:p-9 space-y-5"
         >
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#3448F5] font-semibold">
-                3 KM LOCAL DELIVERY RADIUS CHECKER · BENGALURU
-              </p>
-              <h2 className="mt-1.5 font-display text-3xl font-bold text-[#151515]">
-                Check Your Local Delivery Eligibility
-              </h2>
-              <p className="mt-1 text-sm text-[#52524E] max-w-2xl">
-                Select a Bengaluru locality pin or share your browser location to
-                verify distance against SPEXSY Studio — Kengeri and SPEXSY Studio
-                — Mallathalli (provisional coordinates; 3 km radius).
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleUseCurrentLocation}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#3448F5] hover:bg-[#2739d9] text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
+          <h2 className="font-display text-3xl font-bold">
+            Is contact lens delivery available in my area?
+          </h2>
+          <p>
+            Delivery typically covers about 5–6 km. Check the straight-line distance from your location
+            or call a branch to confirm your address. The online request form is a preview.
+          </p>
+          <button
+            type="button"
+            className="bg-[#3448F5] text-white rounded-xl p-4 font-bold"
+            onClick={handleUseCurrentLocation}
+          >
+            Use My Location
+          </button>
+          <label className="block">
+            Or choose a nearby landmark for an estimate
+            <select
+              className="block w-full max-w-lg border rounded-xl p-3 mt-2"
+              value={point}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (!value) return;
+                setPoint(value);
+                const [name, lat, lng] = points[Number(value)];
+                track('delivery_area_check');
+                checkPoint(lat, lng, name);
+              }}
             >
-              <Navigation className="w-4 h-4" />
-              Use My Current Location
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Illustrative Bengaluru Studio Radius Map */}
-            <div className="lg:col-span-7 rounded-2xl bg-[#111111] text-white p-5 relative overflow-hidden min-h-[300px] border border-[#151515]">
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 opacity-20"
-                style={{
-                  backgroundImage:
-                    'radial-gradient(#D7F542 1px, transparent 1px)',
-                  backgroundSize: '20px 20px',
-                }}
-              />
-              <div className="relative z-10 flex items-center justify-between text-[11px] font-mono text-white/70 mb-4">
-                <span className="inline-flex items-center gap-1.5">
-                  <Compass className="w-3.5 h-3.5 text-[#D7F542]" />
-                  WEST &amp; SOUTHWEST BENGALURU · 3 KM ZONES (PROVISIONAL PINS)
-                </span>
-                <span>Haversine Distance Active</span>
-              </div>
-
-              <div className="relative h-[230px] rounded-xl bg-[#181B24] border border-white/10 overflow-hidden">
-                {/* Kengeri Studio 3 km zone */}
-                <div
-                  className="absolute -translate-x-1/2 -translate-y-1/2 w-28 h-28 rounded-full border-2 border-dashed border-[#D7F542]/70 bg-[#D7F542]/12"
-                  style={{ left: '28%', top: '68%' }}
-                />
-                <div
-                  className="absolute -translate-x-1/2 -translate-y-1/2 px-2 py-1 rounded bg-[#D7F542] text-[#111111] font-mono text-[10px] font-bold shadow"
-                  style={{ left: '28%', top: '68%' }}
-                >
-                  SPEXSY Kengeri
-                </div>
-
-                {/* Mallathalli Studio 3 km zone */}
-                <div
-                  className="absolute -translate-x-1/2 -translate-y-1/2 w-28 h-28 rounded-full border-2 border-dashed border-[#3448F5] bg-[#3448F5]/20"
-                  style={{ left: '54%', top: '38%' }}
-                />
-                <div
-                  className="absolute -translate-x-1/2 -translate-y-1/2 px-2 py-1 rounded bg-[#3448F5] text-white font-mono text-[10px] font-bold shadow"
-                  style={{ left: '54%', top: '38%' }}
-                >
-                  SPEXSY Mallathalli
-                </div>
-
-                {/* Clickable Bengaluru Locality Pins */}
-                {BENGALURU_LOCALITY_PRESETS.map((loc) => {
-                  const active = selectedPresetId === loc.id;
-                  return (
-                    <button
-                      key={loc.id}
-                      type="button"
-                      onClick={() => handleSelectPreset(loc.id)}
-                      style={{ left: `${loc.xPct}%`, top: `${loc.yPct}%` }}
-                      className={`absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg text-[10px] font-bold transition-transform cursor-pointer ${
-                        active
-                          ? 'bg-white text-[#111111] ring-2 ring-[#D7F542] scale-105 z-20'
-                          : 'bg-black/75 text-white/85 border border-white/25 hover:bg-white hover:text-[#111111] z-10'
-                      }`}
-                    >
-                      {loc.label.split(' ')[0]}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="relative z-10 mt-4 flex flex-wrap gap-2">
-                {BENGALURU_LOCALITY_PRESETS.map((loc) => (
-                  <button
-                    key={loc.id}
-                    type="button"
-                    onClick={() => handleSelectPreset(loc.id)}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
-                      selectedPresetId === loc.id
-                        ? 'bg-[#D7F542] text-[#111111] border-[#D7F542]'
-                        : 'bg-white/8 text-white/85 border-white/15 hover:bg-white/15'
-                    }`}
-                  >
-                    {loc.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Live Distance Result Card */}
-            <div className="lg:col-span-5 space-y-4">
-              <div
-                className={`rounded-2xl p-6 border ${
-                  eligibility.eligible
-                    ? 'bg-[#D7F542]/18 border-[#151515]'
-                    : 'bg-[#FFF5F0] border-[#FF794A]'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`px-2.5 py-1 rounded font-mono text-[11px] font-bold uppercase ${
-                      eligibility.eligible
-                        ? 'bg-[#151515] text-[#D7F542]'
-                        : 'bg-[#FF5A36] text-white'
-                    }`}
-                  >
-                    {eligibility.eligible
-                      ? 'LOCAL DELIVERY ELIGIBLE'
-                      : 'OUTSIDE 3 KM DELIVERY ZONE'}
-                  </span>
-                  <span className="font-mono text-xs font-bold text-[#151515] tabular-nums">
-                    {eligibility.distanceKm.toFixed(2)} km away
-                  </span>
-                </div>
-
-                <p className="mt-3 text-sm font-bold text-[#151515] leading-relaxed">
-                  {eligibility.message}
-                </p>
-
-                <div className="mt-4 pt-3 border-t border-black/10 text-xs text-[#52524E] space-y-1">
-                  <p>
-                    <strong>Checked Area:</strong> {locality}
-                  </p>
-                  <p>
-                    <strong>Nearest SPEXSY Studio:</strong>{' '}
-                    {eligibility.nearestStoreName}
-                  </p>
-                  <p>
-                    <strong>Delivery Radius Limit:</strong>{' '}
-                    {eligibility.radiusLimitKm} km (server-verified in production)
-                  </p>
-                </div>
-
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {eligibility.eligible ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFulfilmentMode('local_delivery');
-                        scrollToSection('request-lenses');
-                      }}
-                      className="px-4 py-2.5 rounded-xl bg-[#151515] text-[#D7F542] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Truck className="w-3.5 h-3.5" />
-                      Continue with Local Delivery
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFulfilmentMode('store_pickup');
-                        setPickupStoreId(eligibility.nearestStoreId);
-                        scrollToSection('request-lenses');
-                      }}
-                      className="px-4 py-2.5 rounded-xl bg-[#151515] text-[#D7F542] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Store className="w-3.5 h-3.5" />
-                      Switch to Store Pickup ({eligibility.nearestStoreName.split('—')[1]?.trim()})
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {geoMessage && (
-                <p className="text-xs font-mono text-[#3448F5] bg-[#3448F5]/8 px-3.5 py-2.5 rounded-xl">
-                  {geoMessage}
-                </p>
-              )}
-            </div>
-          </div>
+              <option disabled value="">
+                Select a starting point
+              </option>
+              {points.map(([name], i) => (
+                <option key={name} value={i}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p role="status">
+            {geoMessage} {eligibility.nearestStoreName} {eligibility.message}
+          </p>
+          <StoreLinks />
         </section>
 
         {/* Request Contact Lenses Form + Active Requests Tracker */}
-        <section
-          id="request-lenses"
-          className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
-        >
+        <section id="request-lenses" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left 7 Cols: Request Form */}
           <div className="lg:col-span-7 bg-white border border-[#E4E0D5] rounded-3xl p-6 sm:p-8 space-y-6">
             <div>
               <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#3448F5] font-semibold">
-                VERIFIED CONTACT LENS FULFILMENT REQUEST
+                CONTACT LENS REQUEST PREVIEW
               </p>
               <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#151515]">
                 Request Contact Lenses
               </h2>
               <p className="mt-1 text-xs text-[#52524E]">
-                No online payment or checkout required here. Our optical team
-                verifies your lens details and prescription before preparing
-                local delivery or store collection.
+                Use WhatsApp or call to enquire. The form below is a preview only. Please use sample
+                details and leave prescription files out.
               </p>
             </div>
 
+            <StoreLinks id={submittedRequest?.storeId || pickupStoreId} />
             {submittedRequest ? (
               <div className="p-6 rounded-2xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-4">
                 <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#D7F542] text-[#151515] font-mono text-xs font-bold">
                   <CheckCircle2 className="w-4 h-4" />
-                  REQUEST SUBMITTED · {submittedRequest.referenceCode}
+                  PREVIEW ONLY · {submittedRequest.referenceCode}
                 </div>
                 <h3 className="font-display text-2xl font-bold text-[#151515]">
                   {submittedRequest.categoryName} Request Logged (Demo)
                 </h3>
                 <p className="text-sm text-[#52524E] leading-relaxed">
-                  <strong>{submittedRequest.optionLabel}</strong> (Qty:{' '}
-                  {submittedRequest.quantityBoxes}) routed to{' '}
-                  <strong>{submittedRequest.storeName}</strong> for{' '}
+                  <strong>{submittedRequest.optionLabel}</strong> (Qty: {submittedRequest.quantityBoxes})
+                  selected for <strong>{submittedRequest.storeName}</strong> for{' '}
                   <strong>
                     {submittedRequest.fulfilmentMode === 'local_delivery'
                       ? `Local Delivery (${submittedRequest.deliveryAddress?.distanceKm} km)`
@@ -628,9 +415,7 @@ export function ContactLensesPage() {
                 {/* Step 1: Category & Option */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold mb-1.5">
-                      1. Contact Lens Category *
-                    </label>
+                    <label className="block text-xs font-bold mb-1.5">1. Contact Lens Category *</label>
                     <select
                       value={selectedCategoryId}
                       onChange={(e) => setSelectedCategoryId(e.target.value)}
@@ -653,17 +438,13 @@ export function ContactLensesPage() {
                       min={1}
                       max={12}
                       value={quantityBoxes}
-                      onChange={(e) =>
-                        setQuantityBoxes(Math.max(1, Number(e.target.value) || 1))
-                      }
+                      onChange={(e) => setQuantityBoxes(Math.max(1, Number(e.target.value) || 1))}
                       className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
                     />
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold mb-1.5">
-                      3. Lens Option / Pack *
-                    </label>
+                    <label className="block text-xs font-bold mb-1.5">3. Lens Option / Pack *</label>
                     <select
                       value={selectedOption}
                       onChange={(e) => setSelectedOption(e.target.value)}
@@ -705,27 +486,22 @@ export function ContactLensesPage() {
                       type="file"
                       accept="image/jpeg,image/png,image/webp,application/pdf"
                       className="sr-only"
-                      onChange={(e) =>
-                        handlePrescriptionUpload(e.target.files?.[0])
-                      }
+                      onChange={(e) => handlePrescriptionUpload(e.target.files?.[0])}
                     />
                   </label>
-                  {rxError && (
-                    <p className="text-xs font-semibold text-red-600">
-                      {rxError}
-                    </p>
-                  )}
+                  {rxError && <p className="text-xs font-semibold text-red-600">{rxError}</p>}
                 </div>
 
-                {/* Step 3: Fulfilment Option A (Local Delivery 3 km) vs Option B (Collect From Store) */}
+                {/* Step 3: Fulfilment Option A (Local Delivery) vs Option B (Collect From Store) */}
                 <div className="space-y-3">
-                  <p className="text-xs font-bold text-[#151515]">
-                    5. Choose Fulfilment Option *
-                  </p>
+                  <p className="text-xs font-bold text-[#151515]">5. Choose Fulfilment Option *</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button
                       type="button"
-                      onClick={() => setFulfilmentMode('local_delivery')}
+                      onClick={() => {
+                        setFulfilmentMode('local_delivery');
+                        if (!eligibility.eligible) scrollToSection('delivery-check');
+                      }}
                       className={`p-4 rounded-2xl border text-left transition-colors cursor-pointer ${
                         fulfilmentMode === 'local_delivery'
                           ? 'bg-[#151515] text-[#F8F6EF] border-[#151515]'
@@ -738,12 +514,10 @@ export function ContactLensesPage() {
                       </p>
                       <p
                         className={`text-[11px] mt-1 ${
-                          fulfilmentMode === 'local_delivery'
-                            ? 'text-[#F8F6EF]/75'
-                            : 'text-[#52524E]'
+                          fulfilmentMode === 'local_delivery' ? 'text-[#F8F6EF]/75' : 'text-[#52524E]'
                         }`}
                       >
-                        Within 3 km of SPEXSY Kengeri or Mallathalli
+                        Check your location first
                       </p>
                     </button>
 
@@ -762,9 +536,7 @@ export function ContactLensesPage() {
                       </p>
                       <p
                         className={`text-[11px] mt-1 ${
-                          fulfilmentMode === 'store_pickup'
-                            ? 'text-[#F8F6EF]/75'
-                            : 'text-[#52524E]'
+                          fulfilmentMode === 'store_pickup' ? 'text-[#F8F6EF]/75' : 'text-[#52524E]'
                         }`}
                       >
                         Available for all customers at Kengeri or Mallathalli
@@ -776,8 +548,7 @@ export function ContactLensesPage() {
                     eligibility.eligible ? (
                       <div className="p-4 rounded-2xl bg-[#D7F542]/15 border border-[#151515]/20 space-y-3">
                         <p className="text-xs font-bold text-[#151515]">
-                          Eligible for Local Delivery from{' '}
-                          {eligibility.nearestStoreName} (
+                          Estimated delivery area for {eligibility.nearestStoreName} (
                           {eligibility.distanceKm.toFixed(2)} km)
                         </p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -809,9 +580,7 @@ export function ContactLensesPage() {
                             <input
                               type="text"
                               value={deliveryInstructions}
-                              onChange={(e) =>
-                                setDeliveryInstructions(e.target.value)
-                              }
+                              onChange={(e) => setDeliveryInstructions(e.target.value)}
                               placeholder="Delivery instructions (optional, e.g., call at gate)"
                               className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#E4E0D5] rounded-xl"
                             />
@@ -820,9 +589,7 @@ export function ContactLensesPage() {
                       </div>
                     ) : (
                       <div className="p-4 rounded-2xl bg-[#FFF5F0] border border-[#FF794A] space-y-2.5 text-xs">
-                        <p className="font-bold text-[#151515]">
-                          {deliveryAdapter.outsideAreaMessage}
-                        </p>
+                        <p className="font-bold text-[#151515]">{eligibility.message}</p>
                         <button
                           type="button"
                           onClick={() => {
@@ -852,9 +619,8 @@ export function ContactLensesPage() {
                         ))}
                       </select>
                       <p className="text-[11px] text-[#52524E]">
-                        Once staff marks your request{' '}
-                        <strong>Ready for Pickup</strong>, present your request
-                        reference code at the front desk.
+                        Once staff marks your request <strong>Ready for Pickup</strong>, present your
+                        request reference code at the front desk.
                       </p>
                     </div>
                   )}
@@ -863,9 +629,7 @@ export function ContactLensesPage() {
                 {/* Step 4: Contact Details */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold mb-1.5">
-                      Your Name *
-                    </label>
+                    <label className="block text-xs font-bold mb-1.5">Your Name *</label>
                     <input
                       type="text"
                       required
@@ -875,9 +639,7 @@ export function ContactLensesPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1.5">
-                      Mobile Number *
-                    </label>
+                    <label className="block text-xs font-bold mb-1.5">Mobile Number *</label>
                     <input
                       type="tel"
                       required
@@ -887,9 +649,7 @@ export function ContactLensesPage() {
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold mb-1.5">
-                      Email (Optional)
-                    </label>
+                    <label className="block text-xs font-bold mb-1.5">Email (Optional)</label>
                     <input
                       type="email"
                       value={email}
@@ -902,17 +662,15 @@ export function ContactLensesPage() {
                 <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#3448F5]/8 text-xs text-[#151515]">
                   <Info className="w-4 h-4 text-[#3448F5] shrink-0 mt-0.5" />
                   <p>
-                    <strong>Optical Verification Notice:</strong> Powered contact
-                    lenses require valid prescription verification by SPEXSY
-                    studio staff before delivery or pickup preparation.
+                    <strong>Optical Verification Notice:</strong> Powered contact lenses require valid
+                    prescription verification by SPEXSY studio staff before delivery or pickup
+                    preparation.
                   </p>
                 </div>
 
                 <button
                   type="submit"
-                  disabled={
-                    fulfilmentMode === 'local_delivery' && !eligibility.eligible
-                  }
+                  disabled={fulfilmentMode === 'local_delivery' && !eligibility.eligible}
                   className="w-full py-3.5 px-5 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] disabled:opacity-45 text-[#151515] text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4" />
@@ -932,9 +690,8 @@ export function ContactLensesPage() {
                 Recent Contact Lens Requests
               </h3>
               <p className="mt-1 text-xs text-[#52524E]">
-                Staff updates fulfilment stages (Submitted → Under Review →
-                Confirmed → Preparing → Ready for Pickup / Out for Delivery →
-                Completed) in Store Operations.
+                Staff updates fulfilment stages (Submitted → Under Review → Confirmed → Preparing → Ready
+                for Pickup / Out for Delivery → Completed) in Store Operations.
               </p>
             </div>
 
@@ -946,9 +703,7 @@ export function ContactLensesPage() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-mono text-xs font-bold text-[#3448F5]">
-                        {req.referenceCode}
-                      </p>
+                      <p className="font-mono text-xs font-bold text-[#3448F5]">{req.referenceCode}</p>
                       <p className="text-sm font-bold text-[#151515]">
                         {req.categoryName} · {req.quantityBoxes} Box(es)
                       </p>
@@ -967,9 +722,7 @@ export function ContactLensesPage() {
                     <span>·</span>
                     <span>{req.storeName}</span>
                     <span>·</span>
-                    <span>
-                      Rx: {req.prescriptionVerified ? 'Verified' : 'Pending Check'}
-                    </span>
+                    <span>Rx: {req.prescriptionVerified ? 'Verified' : 'Pending Check'}</span>
                   </div>
                   {req.staffNote && (
                     <p className="text-xs bg-white p-2.5 rounded-xl border border-[#E4E0D5] text-[#151515]">

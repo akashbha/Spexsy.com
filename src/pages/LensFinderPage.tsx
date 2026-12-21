@@ -10,14 +10,9 @@ import {
 import { motion } from 'motion/react';
 import { VERIFIED_LENS_OPTIONS, VerifiedLensOption } from '../data/platformData';
 import { useSpexsy } from '../context/SpexsyContext';
-import { usePageMeta } from '../hooks/usePageMeta';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 
 export function LensFinderPage() {
-  usePageMeta(
-    "What's My Lens? — Interactive Lens Matcher | SPEXSY",
-    'Answer quick lifestyle and preference questions to compare verified SPEXSY-offered lens options and book a studio lens consultation.'
-  );
 
   const [primaryEnv, setPrimaryEnv] = useState<'screens' | 'mixed' | 'outdoor'>(
     'mixed'

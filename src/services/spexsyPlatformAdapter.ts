@@ -366,6 +366,8 @@ export const deliveryAdapter = {
     lng: number,
     studios: StudioBranch[]
   ): DeliveryEligibilityResult {
+    studios=studios.filter(s=>s.verificationStatus==="verified"&&!s.coordinates.provisional);
+    if(!studios.length)throw Error("No verified stores");
     let nearest = studios[0];
     let minDistance = Number.POSITIVE_INFINITY;
 
@@ -382,8 +384,8 @@ export const deliveryAdapter = {
       }
     }
 
-    const radiusLimitKm = nearest?.deliveryRadiusKm ?? 3;
-    const eligible = minDistance <= radiusLimitKm;
+    const radiusLimitKm = nearest.deliveryRadiusKm;
+    const eligible = radiusLimitKm>0 && minDistance <= radiusLimitKm;
 
     return {
       eligible,
@@ -393,8 +395,8 @@ export const deliveryAdapter = {
       nearestStoreName: nearest.name,
       coordinates: { lat, lng },
       message: eligible
-        ? `Local delivery eligible from ${nearest.name} (${minDistance.toFixed(2)} km away — within our ${radiusLimitKm} km delivery radius).`
-        : OUTSIDE_DELIVERY_MESSAGE,
+        ? `Estimated delivery area for ${nearest.name} (${minDistance.toFixed(2)} km away — within our ${radiusLimitKm} km delivery radius).`
+        : minDistance<=6 ? "Between 5 and 6 km. Confirm delivery by phone or WhatsApp." : radiusLimitKm ? OUTSIDE_DELIVERY_MESSAGE : "Call the branch to confirm delivery for your address.",
     };
   },
 };

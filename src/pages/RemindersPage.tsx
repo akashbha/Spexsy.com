@@ -3,13 +3,8 @@ import { Link } from 'react-router-dom';
 import { Bell, Calendar, CheckCircle2, Info, Plus } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
-import { usePageMeta } from '../hooks/usePageMeta';
 
 export function RemindersPage() {
-  usePageMeta(
-    'Eye-Care Check Reminders — Consent-Based Scheduling | SPEXSY',
-    'Set personal, consent-based reminders for eyewear fit checks and studio visits at SPEXSY Bengaluru.'
-  );
 
   const { studios } = useSpexsy();
   const {

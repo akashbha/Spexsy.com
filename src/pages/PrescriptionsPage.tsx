@@ -13,14 +13,9 @@ import { motion } from 'motion/react';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
 import { prescriptionAdapter } from '../services/spexsyPlatformAdapter';
-import { usePageMeta } from '../hooks/usePageMeta';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 
 export function PrescriptionsPage() {
-  usePageMeta(
-    'Online Prescription Submission — SPEXSY Optical Care',
-    'Securely submit your optical prescription image or PDF for SPEXSY studio review and track Submitted to Reviewed status.'
-  );
 
   const { customer, studios } = useSpexsy();
   const { prescriptions, addPrescriptionSubmission } = usePlatform();

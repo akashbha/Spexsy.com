@@ -1,3 +1,5 @@
+import {RequestLink} from '../seo/Locator'
+import {track} from '../seo/analytics'
 import { FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -100,6 +102,7 @@ export function RequestFrameModal() {
     e.preventDefault();
     const chosenStore =
       studios.find((s) => s.id === preferredStoreId) || studios[0];
+    track("frame_trial_requested",true);
     const rec = submitFrameRequest({
       customerName: customerName.trim() || 'SPEXSY Guest',
       mobileNumber: mobileNumber.trim() || 'Pending mobile',
@@ -172,19 +175,16 @@ export function RequestFrameModal() {
                       REFERENCE: {submittedRecord.referenceCode} · DEMO PREVIEW
                     </p>
                     <h3 className="mt-1 font-display text-2xl font-bold">
-                      Frame Request Sent to Store
+                      Frame enquiry preview
                     </h3>
                     <p className="mt-2 text-sm text-[#52524E] leading-relaxed">
-                      Our team at <strong>{submittedRecord.preferredStoreName}</strong>{' '}
-                      will review your enquiry for{' '}
-                      <strong>{submittedRecord.frameName}</strong> and update availability
-                      status inside your SPEXSY account.
+                      Ask {submittedRecord.preferredStoreName} about {submittedRecord.frameName}. This preview stays in your browser.
                     </p>
                   </div>
 
                   <div className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] text-xs text-[#52524E] space-y-1">
                     <p>
-                      <strong>Status:</strong> Submitted (Pending Store Review)
+                      <strong>Status:</strong> Preview only
                     </p>
                     <p>
                       <strong>Important:</strong> Submitting a request checks store
@@ -193,6 +193,7 @@ export function RequestFrameModal() {
                     </p>
                   </div>
 
+                  <RequestLink id={submittedRecord.preferredStoreId} service="frame-trial"/>
                   <div className="flex flex-wrap gap-3">
                     <Link
                       to="/account"
@@ -407,7 +408,7 @@ export function RequestFrameModal() {
                     </div>
                   </div>
 
-                  {/* Contact Details */}
+                  <RequestLink id={preferredStoreId} service="frame-trial"/><p className="text-xs">Optional preview only. Use sample details below.</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-bold mb-1.5">

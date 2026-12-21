@@ -3,15 +3,10 @@ import { Link } from 'react-router-dom';
 import { Calendar, ChevronDown, Info } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { VISION_EDIT_ARTICLES } from '../data/catalogData';
-import { usePageMeta } from '../hooks/usePageMeta';
 import { EyeBreakTimer } from '../components/EyeBreakTimer';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 
 export function EyeCarePage() {
-  usePageMeta(
-    'The Vision Edit — SPEXSY Eye Care Hub',
-    'Educational optical guides on choosing eyewear, screen habits, lens maintenance, checkup timing, and an interactive 20-20-20 eye break timer.'
-  );
 
   const [expandedId, setExpandedId] = useState<string>(VISION_EDIT_ARTICLES[0].id);
 
@@ -33,6 +28,7 @@ export function EyeCarePage() {
           </p>
         </div>
 
+        <Link className="inline-block mb-8 font-bold underline" to="/learn">Read all eyewear guides</Link>
         {/* Educational Medical Disclaimer Banner */}
         <div className="mb-10 bg-[#F8F6EF] border border-[#151515]/15 rounded-2xl p-5 flex items-start gap-3 text-xs sm:text-sm text-[#151515]">
           <Info className="w-5 h-5 text-[#3448F5] shrink-0 mt-0.5" />
