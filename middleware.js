@@ -1,7 +1,7 @@
 // Former numeric search URLs surfaced in Google's index with unrelated content.
 // Keep the real homepage and attribution links untouched.
 export const config = {
-  matcher: ['/404', { source: '/', has: [{ type: 'query', key: 's', value: '[0-9]+' }] }],
+  matcher: ['/', '/404'],
 };
 
 export default function middleware(request) {
