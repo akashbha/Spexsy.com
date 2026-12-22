@@ -102,7 +102,7 @@ export const topics: Record<string, Topic> = {
   '/about': {
     title: 'About SPEXSY — Beyond Vision',
     summary:
-      'SPEXSY is a Bengaluru eyewear brand. Explore the idea behind our lookbook, fit tools and in-store approach.',
+      'SPEXSY is a Bengaluru eyewear brand with optical stores in Kengeri Satellite Town and Mallathalli. Our official website is www.spexsy.in.',
     image: 'lookbookFashion',
     link: '/frame-finder',
     action: 'Find a frame shape',
@@ -127,7 +127,7 @@ export const topics: Record<string, Topic> = {
     sections: [
       [
         'How can I reach the nearest branch?',
-        'Use Find a Store to see confirmed phone numbers, directions and opening hours. If none appear, branch contacts are still awaiting verification.',
+        'Use Find a Store on www.spexsy.in to call or WhatsApp SPEXSY Kengeri next to Giriyas or SPEXSY Mallathalli near Krishna Hardware.',
       ],
       [
         'What should I include in an enquiry?',

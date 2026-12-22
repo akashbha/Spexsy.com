@@ -44,6 +44,14 @@ for (const [path, p] of Object.entries(pages)) {
   assert(html.includes('name="robots" content="' + (p.index ? 'index' : 'noindex')), path);
   const graph = JSON.parse(html.match(/application\/ld\+json">(.+?)<\/script>/)[1])['@graph'];
   assert(graph.some((x) => x.url === origin + path && x['@type'] === 'WebPage'));
+  if (path === '/') {
+    const brand = graph.find(x => x['@type'] === 'Organization');
+    assert.equal(brand.url, origin + '/');
+    assert.equal(graph.find(x => x['@type'] === 'WebSite').publisher['@id'], brand['@id']);
+    assert.deepEqual(brand.department.map(x => x.url).sort(),
+      Object.keys(pages).filter(p => p.startsWith('/stores/')).map(p => origin + p).sort());
+    assert(!/\bspexsy\.com\b/i.test(html));
+  }
   if (path.startsWith('/stores/'))
     assert(
       graph.some(

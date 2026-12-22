@@ -32,8 +32,8 @@ function add(
 }
 add(
   '/',
-  'SPEXSY | Eyeglasses, Sunglasses & Opticals in Bengaluru',
-  'Explore SPEXSY eyeglasses, sunglasses, computer glasses and contact lenses in Bengaluru. Compare frame shapes and plan an eye checkup.',
+  'SPEXSY Bengaluru | Official Site for Kengeri & Mallathalli',
+  'Visit SPEXSY optical stores in Kengeri and Mallathalli, Bengaluru. Explore eyeglasses, sunglasses and contact lenses, get directions or request an eye checkup.',
 );
 add(
   '/shop',
@@ -160,6 +160,16 @@ export function metadata(path: string, filter = false) {
       ...org,
       '@type': 'Organization',
       name: 'SPEXSY',
+      slogan: 'Beyond Vision',
+      description: 'Eyewear and optical stores in Bengaluru, Karnataka, India.',
+      department: path === '/' || path === '/about' || path === '/stores'
+        ? stores.map(store => ({
+            '@type': 'Organization',
+            '@id': origin + '/#' + store.storeId,
+            name: store.storeName,
+            url: origin + '/stores/' + store.slug,
+          }))
+        : undefined,
       url: origin + '/',
       logo: origin + '/icon-512x512.png',
     },
@@ -167,6 +177,7 @@ export function metadata(path: string, filter = false) {
       '@type': 'WebSite',
       '@id': origin + '/#website',
       name: 'SPEXSY',
+      alternateName: ['SPEXSY Bengaluru', 'spexsy.in'],
       url: origin + '/',
       publisher: org,
       inLanguage: 'en-IN',
@@ -174,6 +185,7 @@ export function metadata(path: string, filter = false) {
     {
       '@type': 'WebPage',
       '@id': url + '#page',
+      about: path === '/' || path === '/about' ? org : undefined,
       url,
       name: title,
       description,

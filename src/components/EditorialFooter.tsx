@@ -22,7 +22,7 @@ export function EditorialFooter() {
               Your vision. Your style. Your SPEXSY.
             </h2>
             <p className="text-sm text-white/65 max-w-sm leading-relaxed">
-              An Indian eyewear and physical optical studio platform uniting expressive frame styling with attentive in-store eye care across Bengaluru.
+              <Link to="/" className="underline underline-offset-4">www.spexsy.in</Link> is the official website of SPEXSY Bengaluru. Visit our optical stores in Kengeri and Mallathalli, Karnataka, India.
             </p>
           </div>
 

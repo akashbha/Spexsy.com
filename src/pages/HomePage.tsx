@@ -577,7 +577,7 @@ export function HomePage() {
                 07. FIND A SPEXSY STUDIO · BENGALURU
               </p>
               <h2 className="mt-2 font-display text-[clamp(2rem,3.8vw,3.3rem)] font-bold tracking-tight leading-[1.04] text-balance">
-                Step inside our neighbourhood optical spaces.
+                Visit SPEXSY in Kengeri and Mallathalli.
               </h2>
             </div>
             <Link
@@ -621,7 +621,9 @@ export function HomePage() {
 
                   <div className="p-6 sm:p-7 space-y-3">
                     <div className="flex items-center justify-between gap-3">
-                      <h3 className="font-display text-2xl font-bold">{studio.name}</h3>
+                      <h3 className="font-display text-2xl font-bold">
+                        <Link to={`/stores/${studio.slug}`} className="hover:underline">{studio.name}</Link>
+                      </h3>
                       <span className="font-mono text-[11px] text-[#D7F542]">
                         {studio.verificationStatus === 'verified' ? 'Verified' : 'Provisional'}
                       </span>
