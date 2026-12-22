@@ -31,6 +31,7 @@ for (const [path, p] of Object.entries(pages)) {
   assert(title && description && !titles.has(title) && !descriptions.has(description), path);
   titles.add(title);
   descriptions.add(description);
+  assert.equal((html.match(/<link\b[^>]*rel="canonical"/gi) || []).length, 1, path);
   assert(html.includes('rel="canonical" href="' + origin + path + '"'), path);
   assert(html.includes('name="robots" content="' + (p.index ? 'index' : 'noindex')), path);
   const graph = JSON.parse(html.match(/application\/ld\+json">(.+?)<\/script>/)[1])['@graph'];

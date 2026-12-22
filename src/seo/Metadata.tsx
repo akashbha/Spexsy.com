@@ -11,7 +11,11 @@ export function Metadata() {
       pathname === '/shop' &&
         ['q', 'collection', 'category'].some((k) => new URLSearchParams(search).has(k)),
     );
-    document.head.querySelectorAll('[data-seo]').forEach((n) => n.remove());
+    // Preserve the prerendered canonical through hydration and client navigation.
+    const link = document.head.querySelector<HTMLLinkElement>('link[data-seo][rel="canonical"]');
+    document.head.querySelectorAll('[data-seo]').forEach((n) => {
+      if (n !== link) n.remove();
+    });
     const add = (tag: string, attrs: Record<string, string>, content = '') => {
       const el = document.createElement(tag);
       el.dataset.seo = '';
@@ -22,7 +26,9 @@ export function Metadata() {
     add('title', {}, title);
     for (const [k, v] of Object.entries(tags))
       add('meta', { [k.startsWith('og:') ? 'property' : 'name']: k, content: v });
-    if (canonical) add('link', { rel: 'canonical', href: canonical });
+    if (!canonical) link?.remove();
+    else if (!link) add('link', { rel: 'canonical', href: canonical });
+    else if (link.href !== canonical) link.href = canonical;
     if (json) add('script', { type: 'application/ld+json' }, json);
   }, [pathname, search]);
   useEffect(() => {
