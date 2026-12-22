@@ -124,6 +124,7 @@ const DashboardPage = lazy(() =>
 
 import { Metadata, PrivateGate } from './seo/Metadata';
 import { topics } from './seo/content';
+import { RelatedReading } from './seo/RelatedReading';
 const Editorial = lazy(() => import('./seo/Editorial'));
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -286,6 +287,7 @@ function SpexsyShell() {
             </Routes>
           </PrivateGate>
         </Suspense>
+        <RelatedReading />
       </main>
 
       <EditorialFooter />

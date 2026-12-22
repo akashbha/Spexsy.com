@@ -1,0 +1,48 @@
+import { Link, useLocation } from 'react-router-dom';
+import { topics } from './content';
+
+// Match a visitor's current task with a useful next step.
+const reading: Record<string, string[]> = {
+  '/': ['choose-an-optical-store', 'face-shape', 'eye-checkup-visit'],
+  '/shop': ['frame-size', 'college-glasses', 'lightweight-eyeglasses'],
+  '/stores': ['choose-an-optical-store', 'eye-checkup-visit'],
+  '/stores/bengaluru-kengeri': ['kengeri-eye-checkup', 'college-glasses'],
+  '/stores/bengaluru-mallathalli': ['eye-checkup-visit', 'childrens-frame-fit'],
+  '/book': ['eye-checkup-visit', 'spectacle-prescription'],
+  '/contact-lenses': ['contacts-or-glasses', 'eye-checkup-visit'],
+  '/eye-care': ['cleaning-spectacles', 'replace-or-repair'],
+  '/frame-finder': ['face-shape', 'frame-size'],
+  '/lens-lab': ['spectacle-lens-types', 'travel-sunglasses'],
+  '/lens-finder': ['spectacle-prescription', 'spectacle-lens-types'],
+  '/quiz': ['desk-fitting', 'contacts-or-glasses'],
+  '/eyeglasses': ['frame-size', 'spectacle-lens-types', 'face-shape'],
+  '/sunglasses': ['travel-sunglasses', 'face-shape'],
+  '/computer-glasses': ['desk-fitting', 'college-glasses'],
+  '/kids-eyewear': ['childrens-frame-fit', 'cleaning-spectacles'],
+  '/frame-repair': ['replace-or-repair', 'cleaning-spectacles'],
+  '/learn/childrens-frame-fit': ['frame-size', 'replace-or-repair'],
+  '/learn/lightweight-eyeglasses': ['college-glasses', 'desk-fitting'],
+};
+
+export function RelatedReading() {
+  const { pathname } = useLocation();
+  const slugs = reading[pathname];
+  if (!slugs) return null;
+  return (
+    <nav aria-label="Related eyewear guides" className="mx-auto max-w-6xl px-5 py-8">
+      <h2 className="font-display text-2xl font-bold">Related eyewear guides</h2>
+      <ul className="mt-4 flex flex-wrap gap-x-8 gap-y-4">
+        {slugs.map(slug => {
+          const path = '/learn/' + slug;
+          return (
+            <li key={slug}>
+              <Link className="text-sm font-bold underline underline-offset-4" to={path}>
+                {topics[path].title}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

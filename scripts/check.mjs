@@ -7,6 +7,7 @@ const titles = new Set(),
   assets = new Set();
 const sitemap = await (await fetch(base + '/sitemap.xml')).text();
 const robots = await (await fetch(base + '/robots.txt')).text();
+const inbound = new Map();
 assert(robots.includes('Sitemap: ' + origin + '/sitemap.xml'));
 assert.deepEqual(
   [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((x) => x[1]).sort(),
@@ -22,6 +23,13 @@ for (const [path, p] of Object.entries(pages)) {
   });
   assert.equal(response.status, 200, path);
   const html = await response.text();
+  if (p.index) {
+    for (const [, target] of html.matchAll(/<a [^>]*?href="(\/[^"?#]*)"/g)) {
+      if (target === path) continue;
+      if (!inbound.has(target)) inbound.set(target, new Set());
+      inbound.get(target).add(path);
+    }
+  }
   assert(!/3 km local delivery|exact verified street address pending|<meta name="keywords"/i.test(html),path);
   assert(html.includes('property="og:image" content="https://www.spexsy.in/'),path);
   assert(html.includes('name="twitter:card" content="summary_large_image"'),path);
@@ -52,6 +60,9 @@ for (const [path, p] of Object.entries(pages)) {
   for (const [, url] of html.matchAll(/(?:src|poster)="(\/[^"]+)"/g)) assets.add(url);
   for (const [, url] of html.matchAll(/(\/eyewear\/[\w-]+\.avif)/g)) assets.add(url);
 }
+for (const [path, page] of Object.entries(pages)) {
+  if (page.index) assert(inbound.get(path)?.size >= 2, 'Insufficient linking pages: ' + path);
+}
 for (const url of links) assert(pages[url] || privatePaths.includes(url), url);
 for (const url of assets) assert.equal((await fetch(base + url, { method: 'HEAD' })).status, 200, url);
 for (const path of privatePaths)
@@ -65,6 +76,7 @@ for (const path of [
 ])
   assert.equal((await fetch(base + path)).status, 404, path);
 assert.equal((await fetch(base+'/?s=70192658')).status,410);
+assert.equal((await fetch(base+'/?items/59326067512281414.sthml')).status,410);
 assert.equal((await fetch(base+'/?utm_source=google')).status,200);
 console.log({
   pages: titles.size,

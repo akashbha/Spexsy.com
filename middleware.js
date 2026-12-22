@@ -6,7 +6,10 @@ export const config = {
 
 export default function middleware(request) {
   const url = new URL(request.url);
-  const gone = url.pathname === '/' && /^[0-9]+$/.test(url.searchParams.get('s') || '');
+  const gone = url.pathname === '/' && (
+    url.searchParams.getAll('s').some(value => /^\d+$/.test(value)) ||
+    [...url.searchParams.keys()].some(key => /^items\/\d+\.sthml$/i.test(key))
+  );
   if (!gone && url.pathname !== '/404') return;
   const title = gone ? 'This page is no longer available' : 'Page not found';
   return new Response(
