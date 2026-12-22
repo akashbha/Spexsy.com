@@ -12,9 +12,9 @@ export type Topic = {
 };
 export const topics: Record<string, Topic> = {
   '/eyeglasses': {
-    title: 'Prescription eyeglasses in Bengaluru',
+    title: 'Eyeglasses & prescription spectacles in Bengaluru',
     summary:
-      'Compare everyday spectacles by bridge fit, frame material and size. Shortlist styles to discuss with an optician.',
+      'Compare prescription eyeglasses by frame size, material and bridge fit. Ask SPEXSY in Kengeri or Mallathalli about a spectacle frame trial.',
     image: 'cobaltGeo',
     link: '/shop?category=Eyeglasses',
     action: 'Compare eyeglasses',
@@ -34,13 +34,17 @@ export const topics: Record<string, Topic> = {
     ],
   },
   '/sunglasses': {
-    title: 'Sunglasses in Bengaluru',
+    title: 'Sunglasses & cooling glasses in Bengaluru',
     summary:
-      'Explore tinted frames for everyday travel, compare wrap and coverage, and plan a sunglasses trial.',
+      'Explore sunglasses for everyday travel in Bengaluru. Compare tints and frame coverage, then ask SPEXSY Kengeri or Mallathalli about a trial.',
     image: 'amberSun',
     link: '/shop?category=Sunglasses',
     action: 'Explore sunglasses',
     sections: [
+      [
+        'Are cooling glasses the same as sunglasses?',
+        'Cooling glasses is a common name for sunglasses. When you visit, tell us whether you need a pair for commuting, outdoor walks or wearing over your spectacles. Ask the store to confirm the size and lens options before you travel.',
+      ],
       [
         'Try the shape in motion',
         'For a walking commute, look down at your bag and turn to either side. A larger lens may offer more coverage but check that the rim clears your cheeks when you smile.',

@@ -95,7 +95,14 @@ export function BranchInfo({ id }: { id: string }) {
   if (!s) return null;
   return (
     <section className="space-y-3 text-sm pt-6">
-      <h2 className="font-display text-xl font-bold">Visiting {s.locality}</h2>
+      <h2 className="font-display text-xl font-bold">Eyeglasses and sunglasses in {s.locality}</h2>
+      <p>
+        Compare <Link className="underline" to="/eyeglasses">prescription spectacles</Link>,{' '}
+        <Link className="underline" to="/sunglasses">sunglasses (cooling glasses)</Link>,{' '}
+        <Link className="underline" to="/computer-glasses">computer glasses</Link> and{' '}
+        <Link className="underline" to="/kids-eyewear">children’s frames</Link>.
+        Call {s.storeName} to check a style or size before visiting.
+      </p>
       <h3 className="font-bold">Where is the shop?</h3>
       <p>
         {s.streetAddress}.{' '}
@@ -147,20 +154,23 @@ export function Locator({ select }: { select: (id: string) => void }) {
     .replace(/kenegri|kengri/g, 'kengeri')
     .replace(/mallathahalli|malathalli/g, 'mallathalli')
     .replace(/ಕೆಂಗೇರಿ/g, 'kengeri')
-    .replace(/ಮಲ್ಲತ್ತಹಳ್ಳಿ/g, 'mallathalli');
-  const matches = stores.filter((s) =>
-    [
+    .replace(/ಮಲ್ಲತ್ತಹಳ್ಳಿ/g, 'mallathalli')
+    .replace(/\bbangalore\b/g, 'bengaluru')
+    .replace(/\b(spexsy|nearby|near|me|in|opticals?|opticians?|shops?|stores?|spectacles?|eyeglasses|sunglasses|cooling|glasses|eye|testing|checkup)\b/g, ' ')
+    .replace(/[,\s]+/g, ' ')
+    .trim();
+  const generic = Boolean(query.trim()) && !term;
+  const matches = stores.filter((s) => {
+    const fields = [
       s.locality,
       s.streetAddress,
       s.postalCode,
       s.city,
       ...s.nearbyLandmarks,
       ...nearby(s).map((a) => a.name),
-    ]
-      .join(' ')
-      .toLowerCase()
-      .includes(term),
-  );
+    ].join(' ').toLowerCase();
+    return term.split(' ').every(word => fields.includes(word));
+  });
   function locate() {
     const fallback = () =>
       setMessage('Location unavailable. Enter your locality or the store PIN code.');
@@ -187,6 +197,11 @@ export function Locator({ select }: { select: (id: string) => void }) {
   }
   return (
     <section className="space-y-3">
+      <h2 className="font-display text-xl font-bold">Which SPEXSY optical shop is closest to me?</h2>
+      <p className="text-sm">
+        Compare Kengeri Satellite Town and Mallathalli by choosing Use My Location, or enter
+        a locality, landmark or store PIN code. Location access is optional.
+      </p>
       <div className="flex gap-3 flex-wrap">
         <input
           type="search"
@@ -203,8 +218,9 @@ export function Locator({ select }: { select: (id: string) => void }) {
           Use My Location
         </button>
       </div>
-      <p role="status">{matches.length ? message : 'No matching store. Try Kengeri or Mallathalli.'}</p>
-      {term &&
+      <p role="status">{!matches.length ? 'No matching store. Try Kengeri or Mallathalli.' :
+        message || (generic ? 'Choose Use My Location to find the nearest shop, or select a branch below.' : '')}</p>
+      {(term || generic) &&
         matches.map((s) => (
           <button className="text-left underline block" key={s.slug} onClick={() => select(s.storeId)}>
             {s.storeName} · {s.streetAddress}

@@ -81,7 +81,11 @@ export function ShopPage() {
   }, [searchParams]);
 
   const filtered = useMemo(() => {
-    const q = debouncedQuery.trim().toLowerCase();
+    const q = debouncedQuery.trim().toLowerCase()
+      .replace(/^(?:cooling|sun)[ -]?glass(?:es)?$/, 'sunglasses')
+      .replace(/^(?:eye[ -]?glass(?:es)?|spectacles?|specs)$/, 'eyeglasses')
+      .replace(/^computer glasses$/, 'computer')
+      .replace(/^kids['’]? (?:glasses|spectacles|eyewear)$/, 'kids');
     const list = products.filter((p) => {
       if (category !== 'All' && p.category !== category) return false;
       if (collection !== 'all' && !p.collections.includes(collection)) return false;
@@ -93,6 +97,7 @@ export function ShopPage() {
       if (
         q &&
         !(
+          p.category.toLowerCase().includes(q) ||
           p.name.toLowerCase().includes(q) ||
           p.subtitle.toLowerCase().includes(q) ||
           p.shape.toLowerCase().includes(q) ||

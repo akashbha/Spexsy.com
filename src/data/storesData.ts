@@ -161,7 +161,7 @@ const directory: Store[] = [
     nearbyLandmarks: ['Giriyas'],
     video: '/assets/aistudio/fly_through_air_28be92c1_1080p_7380f3fb.mp4',
     description:
-      'Find SPEXSY in Kengeri Satellite Town next to Giriyas. Call to arrange an eye checkup, ask about spectacles or check a frame before visiting.',
+      'Visit SPEXSY Kengeri next to Giriyas in Kengeri Satellite Town. Explore eyeglasses and sunglasses, request an eye checkup or get directions to the shop.',
   },
   {
     ...shared,
@@ -185,7 +185,7 @@ const directory: Store[] = [
     nearbyLandmarks: ['Krishna Hardware'],
     video: '/assets/aistudio/fly_through_air_dc1d0b26_1080p_f291e075.mp4',
     description:
-      'Visit SPEXSY on Mallathalli Main Road in NGEF Layout near Krishna Hardware. Call about an eye test, lens options or a frame fitting.',
+      'Find SPEXSY Mallathalli near Krishna Hardware on Mallathalli Main Road, NGEF Layout. Call about spectacles, cooling glasses or an eye test.',
   },
 ];
 

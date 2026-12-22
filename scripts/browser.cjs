@@ -34,7 +34,15 @@ const { chromium } = require('playwright-core'),
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path);
     }
     console.log('Direct + refresh', Object.keys(pages).length);
+    for (const [query, count] of [['cooling glass', 2], ['eye glass', 4]]) {
+      await page.goto(base + '/shop?q=' + encodeURIComponent(query));
+      await page.getByText('Showing ' + count + ' of 10 studio frames').waitFor();
+    }
     await page.goto(base + '/stores');
+    for (const [query, branch] of [['kengeri near opticals', 'Kengeri'], ['mallathalli near spexsy', 'Mallathalli']]) {
+      await page.getByRole('searchbox').fill(query);
+      await page.getByRole('button', { name: new RegExp('SPEXSY ' + branch + ' ·') }).waitFor();
+    }
     await page
       .getByText(/(Open now|Closed) · IST/)
       .first()

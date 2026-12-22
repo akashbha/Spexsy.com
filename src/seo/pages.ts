@@ -52,8 +52,8 @@ add(
 );
 add(
   '/stores',
-  'Find a SPEXSY Optical Store in Bengaluru',
-  'Look up Bengaluru optical stores by locality or PIN code. Check verified directions, contact details and visiting hours before you travel.',
+  'Find a SPEXSY Optical Shop Near You in Bengaluru',
+  'Find your nearest SPEXSY in Kengeri or Mallathalli using your location, a landmark or PIN code. Check opening hours, call the shop or get directions.',
   stores.length > 0,
 );
 add(
@@ -133,7 +133,7 @@ for (const s of stores) {
     throw Error('Incomplete store ' + s.storeId);
   add(
     '/stores/' + s.slug,
-    'Optical Store in ' + s.locality + ', ' + s.city + ' | SPEXSY',
+    'Optical Shop in ' + s.locality + ', ' + s.city + ' | SPEXSY',
     s.description,
     true,
     s.images[0],
