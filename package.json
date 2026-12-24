@@ -11,7 +11,14 @@
     "preview": "node scripts/preview.mjs",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:sync": "node scripts/db-sync-migrations.mjs",
+    "db:start": "node scripts/db-sync-migrations.mjs && npx supabase start",
+    "db:status": "npx supabase status",
+    "db:migrate": "node scripts/db-sync-migrations.mjs && npx supabase migration up",
+    "db:reset": "node scripts/db-sync-migrations.mjs && npx supabase db reset",
+    "db:verify": "node scripts/db-static-check.mjs && node scripts/db-run-tests.mjs",
+    "db:stop": "npx supabase stop"
   },
   "dependencies": {
     "lucide-react": "^0.546.0",
