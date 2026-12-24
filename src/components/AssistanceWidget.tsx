@@ -1,3 +1,4 @@
+import {usePanel} from './Panel'
 import {stores} from '../data/storesData'
 import {track} from '../seo/analytics'
 import { FormEvent, useEffect, useRef, useState } from 'react';
@@ -24,7 +25,7 @@ export function AssistanceWidget() {
   const {
     setBookingPrefill,
     submitEnquiry,
-    searchOpen,
+
     quickPreviewProduct,
     frameRequestModalPrefill,
   } = useSpexsy();
@@ -51,7 +52,9 @@ export function AssistanceWidget() {
     };
   }, [open]);
 
-  const overlayActive = searchOpen || Boolean(quickPreviewProduct) || Boolean(frameRequestModalPrefill);
+  const {panel}=usePanel()
+  useEffect(()=>{if(panel)setOpen(false)},[panel])
+  const overlayActive = panel || Boolean(quickPreviewProduct) || Boolean(frameRequestModalPrefill);
   if (overlayActive) return null;
 
   const handleEnquirySubmit = (e: FormEvent) => {
@@ -71,7 +74,7 @@ export function AssistanceWidget() {
   };
 
   return (
-    <div ref={widgetRef} className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 sm:right-5 z-40">
+    <div ref={widgetRef} className="sx-assistant fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 sm:right-5 z-40">
       <AnimatePresence>
         {open && (
           <motion.div
@@ -79,7 +82,7 @@ export function AssistanceWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.96 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="mb-3 w-[min(340px,calc(100vw-2rem))] max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain bg-[#F8F6EF] border border-[#151515]/15 rounded-2xl shadow-2xl"
+            className="mb-3 w-[min(340px,calc(100vw-2rem))] max-h-[calc(100dvh-12rem)] overflow-y-auto overscroll-contain bg-[#F8F6EF] border border-[#151515]/15 rounded-2xl shadow-2xl"
           >
             <div className="bg-[#151515] text-[#F8F6EF] px-5 py-4 flex items-center justify-between">
               <div>

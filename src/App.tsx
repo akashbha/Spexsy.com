@@ -1,4 +1,5 @@
-import { Component, Suspense, lazy, useEffect, type ErrorInfo, type ReactNode } from 'react';
+import {useDetailSwipe} from './components/PageNavigation'
+import { Component, useLayoutEffect, Suspense, lazy, type ErrorInfo, type ReactNode } from 'react';
 import { BrowserRouter, Link, StaticRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { ArrowRight, Calendar, Check, Home, MapPin, RefreshCw, ShoppingBag } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -11,11 +12,6 @@ import { SpexsyLogo } from './components/SpexsyLogo';
 import { HomePage } from './pages/HomePage';
 
 // Lazy-load non-initial modals & floating widgets to keep initial JS lightweight
-const FullscreenSearch = lazy(() =>
-  import('./components/FullscreenSearch').then((mod) => ({
-    default: mod.FullscreenSearch,
-  })),
-);
 const QuickPreviewModal = lazy(() =>
   import('./components/QuickPreviewModal').then((mod) => ({
     default: mod.QuickPreviewModal,
@@ -129,41 +125,36 @@ const Editorial = lazy(() => import('./seo/Editorial'));
 const scrollHistory = new Map<string, number>();
 
 function ScrollToTop() {
-  const { pathname, hash, key } = useLocation();
-  const navigationType = useNavigationType();
-
-  useEffect(() => {
-    const currentKey = key || pathname;
-    return () => {
-      if (typeof window !== 'undefined') {
-        scrollHistory.set(currentKey, window.scrollY);
-      }
-    };
-  }, [key, pathname]);
-
-  useEffect(() => {
-    if (hash) {
-      const targetId = hash.slice(1);
-      const timer = window.setTimeout(() => {
-        const el = document.getElementById(targetId);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 60);
-      return () => window.clearTimeout(timer);
+  const { pathname, hash, key, state } = useLocation();
+  const type = useNavigationType();
+  useLayoutEffect(() => {
+    const remember = () => scrollHistory.set(key, window.scrollY);
+    if (scrollHistory.size > 160) scrollHistory.delete(scrollHistory.keys().next().value!);
+    window.addEventListener('scroll', remember, { passive: true });
+    return () => window.removeEventListener('scroll', remember);
+  }, [key]);
+  useLayoutEffect(() => {
+    if (type !== 'POP' && (state?.panel || state?.preserveScroll)) {
+      scrollHistory.set(key, scrollY);
+      return;
     }
-    if (navigationType === 'POP') {
-      const savedY = scrollHistory.get(key || pathname);
-      if (typeof savedY === 'number') {
-        window.requestAnimationFrame(() => {
-          window.scrollTo({ top: savedY, behavior: 'instant' as ScrollBehavior });
-        });
-        return;
-      }
+    const saved = type === 'POP' ? scrollHistory.get(key) : undefined;
+    let frame = 0,
+      tries = 0;
+    function restore() {
+      const anchor = hash && saved === undefined ? document.getElementById(hash.slice(1)) : null;
+      if (anchor) anchor.scrollIntoView({ block: 'start', behavior: 'instant' });
+      else if (
+        tries++ < 90 &&
+        ((hash && saved === undefined) ||
+          (saved && document.documentElement.scrollHeight - innerHeight < saved))
+      )
+        frame = requestAnimationFrame(restore);
+      else window.scrollTo({ top: saved ?? 0, behavior: 'instant' });
     }
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [pathname, hash, key, navigationType]);
-
+    restore();
+    return () => cancelAnimationFrame(frame);
+  }, [key, pathname, hash, type, state]);
   return null;
 }
 
@@ -327,7 +318,7 @@ function GlobalToast() {
           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
           role="status"
           aria-live="polite"
-          className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[75] bg-[#151515] text-[#F8F6EF] px-4 py-3 rounded-xl border border-[#F8F6EF]/15 shadow-2xl flex items-center gap-2.5 text-xs font-semibold max-w-[calc(100vw-2rem)]"
+          className="sx-toast fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[75] bg-[#151515] text-[#F8F6EF] px-4 py-3 rounded-xl border border-[#F8F6EF]/15 shadow-2xl flex items-center gap-2.5 text-xs font-semibold max-w-[calc(100vw-2rem)]"
         >
           <span className="w-5 h-5 rounded-full bg-[#D7F542] text-[#151515] flex items-center justify-center shrink-0">
             <Check className="w-3 h-3 stroke-[2.5]" />
@@ -340,15 +331,10 @@ function GlobalToast() {
 }
 
 function LazyGlobalOverlays() {
-  const { searchOpen, quickPreviewProduct, frameRequestModalPrefill } = useSpexsy();
+  const { quickPreviewProduct, frameRequestModalPrefill } = useSpexsy();
 
   return (
     <>
-      {searchOpen && (
-        <Suspense fallback={null}>
-          <FullscreenSearch />
-        </Suspense>
-      )}
       {quickPreviewProduct && (
         <Suspense fallback={null}>
           <QuickPreviewModal />
@@ -374,6 +360,7 @@ function LazyRoute({ children }: { children: ReactNode }) {
 }
 
 function SpexsyShell() {
+  useDetailSwipe()
   const { pathname } = useLocation();
   return (
     <div className="min-h-[100dvh] flex flex-col bg-[#F8F6EF] text-[#151515] overflow-x-clip">

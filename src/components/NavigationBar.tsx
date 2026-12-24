@@ -1,569 +1,436 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent, type MouseEvent } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
-  ArrowRight,
+  ArrowUpRight,
+  CalendarDays,
   ChevronDown,
-  Coins,
+  Compass,
   Heart,
-  Menu,
+  House,
+  MapPin,
   Search,
-  User,
-  X,
+  UserRound,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
-import { COLLECTIONS } from '../data/catalogData';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
-import { useMotionQuality } from '../hooks/useMotionQuality';
-import { ResilientImage } from './ResilientImage';
 import { SpexsyLogo } from './SpexsyLogo';
+import { ResilientImage } from './ResilientImage';
+import { groups, mega, shortcuts, type Destination } from './navigation';
+import { Panel, usePanel } from './Panel';
+import { stores } from '../data/storesData';
+import { ASSETS } from '../data/catalogData';
+import { CompactTitle } from './PageNavigation';
+import '../styles/navigation.css';
 
-type ActiveDropdown = 'discover' | 'contactlenses' | 'services' | 'rewards' | null;
+const SearchPanel = lazy(() => import('./FullscreenSearch'));
+const photos = [
+  ASSETS.lookbookFashion,
+  ASSETS.cobaltGeo,
+  ASSETS.lensIndoor,
+  ASSETS.boutiqueStudio,
+  ASSETS.campaignLavender,
+];
+const book = groups.Services[0][1];
+const actions = ['Home', 'Explore', 'Search', 'Saved', 'Account'];
+const icons = [House, Compass, Search, Heart, UserRound];
+
+function useShortcuts() {
+  const { open } = usePanel();
+  const timer = useRef<number>(undefined),
+    held = useRef(false);
+  const origin = useRef([0, 0]);
+  function cancel() {
+    clearTimeout(timer.current);
+  }
+  useEffect(() => {
+    window.addEventListener('scroll', cancel, true);
+    return () => {
+      cancel();
+      window.removeEventListener('scroll', cancel, true);
+    };
+  }, []);
+  return (name: string) => ({
+    onPointerDown(e: PointerEvent) {
+      cancel();
+      held.current = false;
+      if (!e.isPrimary || e.pointerType !== 'touch') return;
+      origin.current = [e.clientX, e.clientY];
+      timer.current = window.setTimeout(() => {
+        held.current = true;
+        open(name);
+      }, 500);
+    },
+    onPointerMove(e: PointerEvent) {
+      if (Math.hypot(e.clientX - origin.current[0], e.clientY - origin.current[1]) > 10) cancel();
+    },
+    onPointerUp: cancel,
+    onPointerCancel: cancel,
+    onPointerLeave: cancel,
+    onClickCapture(e: MouseEvent) {
+      if (held.current && e.detail) {
+        held.current = false;
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+  });
+}
+
+function Links({ items, replace = false }: { items: Destination[]; replace?: boolean }) {
+  return (
+    <div className="sx-links">
+      {items.map(([label, to], i) => (
+        <Link key={to} style={{ animationDelay: i * 30 + 'ms' }} replace={replace} to={to}>
+          {label}
+          <ArrowUpRight size={15} />
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function Studios() {
+  return (
+    <>
+      {stores.map((s) => (
+        <div className="sx-studio" key={s.slug}>
+          <Link replace to={'/stores/' + s.slug}>
+            <MapPin size={18} />
+            {s.locality} Store
+          </Link>
+          <a href={s.googleMapsUrl} target="_blank" rel="noreferrer">
+            Get Directions
+          </a>
+          <a href={'tel:' + s.phone}>Call Store</a>
+        </div>
+      ))}
+      <Link replace className="sx-cta" to="/stores">
+        All stores
+      </Link>
+    </>
+  );
+}
 
 export function NavigationBar() {
-  const { customer, wishlistIds, setSearchOpen, setBookingPrefill, openFrameRequestModal } =
+  const { wishlistIds, customer, openFrameRequestModal, quickPreviewProduct, frameRequestModalPrefill } =
     useSpexsy();
   const { coinWallet } = usePlatform();
-  const { isFull } = useMotionQuality();
-  const [openMenu, setOpenMenu] = useState<ActiveDropdown>(null);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
-  const headerRef = useRef<HTMLElement>(null);
-  const location = useLocation();
-  const navigate = useNavigate();
-
+  const { panel, open, close } = usePanel();
+  const { pathname: path, key } = useLocation();
+  const [compact, setCompact] = useState(false),
+    [down, setDown] = useState(false);
+  const [menu, setMenu] = useState('');
+  const header = useRef<HTMLElement>(null),
+    intent = useRef<number>(undefined);
+  const hold = useShortcuts();
   useEffect(() => {
-    const onScroll = () => {
-      setIsScrolled(window.scrollY > 24);
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  useEffect(() => {
-    setOpenMenu(null);
-    setMobileOpen(false);
-  }, [location.pathname, location.search]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpenMenu(null);
-        setMobileOpen(false);
-      }
-    };
-    const onOutside = (e: MouseEvent | TouchEvent) => {
-      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
-        setOpenMenu(null);
-        setMobileOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onOutside);
-    document.addEventListener('touchstart', onOutside);
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    function adjust() {
+      document.body.classList.toggle(
+        'sx-keyboard',
+        !!viewport && viewport.scale === 1 && innerHeight - viewport.height > 140,
+      );
+    }
+    viewport.addEventListener('resize', adjust);
     return () => {
-      window.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onOutside);
-      document.removeEventListener('touchstart', onOutside);
+      viewport.removeEventListener('resize', adjust);
+      document.body.classList.remove('sx-keyboard');
     };
   }, []);
-
+  const pinned = useRef('');
+  const dedicated =
+    path === '/book' || path.startsWith('/product/') || ['/dashboard', '/admin'].includes(path);
+  const active =
+    panel === 'search'
+      ? 2
+      : panel === 'saved'
+        ? 3
+        : path === '/'
+          ? 0
+          : path === '/wishlist'
+            ? 3
+            : /^\/(account|rewards|referrals|reminders|challenges)/.test(path)
+              ? 4
+              : 1;
   useEffect(() => {
-    if (!mobileOpen) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [mobileOpen]);
-
-  const handleBookClick = () => {
-    setBookingPrefill({ serviceId: 'eye-checkup' });
-    navigate('/book');
-  };
-
-  const handleFindShapeClick = () => {
-    setOpenMenu(null);
-    setMobileOpen(false);
-    if (location.pathname === '/') {
-      const target = document.getElementById('find-your-shape');
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    let last = scrollY,
+      small = false,
+      descending = false;
+    function scroll() {
+      const y = Math.max(scrollY, 0);
+      if (small ? y < 40 : y > 80) {
+        small = !small;
+        setCompact(small);
+      }
+      if (Math.abs(last - y) > 16 || y === 0) {
+        const next = y > last && y > 150;
+        if (next !== descending) {
+          descending = next;
+          setDown(next);
+        }
+        last = y;
       }
     }
-  };
-
-  const handleRequestFrameNav = () => {
-    setOpenMenu(null);
-    setMobileOpen(false);
+    scroll();
+    window.addEventListener('scroll', scroll, { passive: true });
+    return () => window.removeEventListener('scroll', scroll);
+  }, []);
+  function cancel() {
+    clearTimeout(intent.current);
+  }
+  function hide() {
+    pinned.current = '';
+    cancel();
+    setMenu('');
+  }
+  useEffect(() => {
+    hide();
+    return cancel;
+  }, [key, quickPreviewProduct, frameRequestModalPrefill]);
+  useEffect(() => {
+    if (!menu) return;
+    const outside = (e: Event) => {
+      if (!header.current?.contains(e.target as Node)) hide();
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        header.current?.querySelector<HTMLButtonElement>('[aria-expanded=true]')?.focus();
+        hide();
+      }
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [menu]);
+  const request = () => {
+    hide();
+    if (panel) close();
     openFrameRequestModal();
   };
-
+  const booking = (
+    <Link className="sx-cta" to={book} replace={!!panel}>
+      <CalendarDays size={17} />
+      Book Eye Checkup
+    </Link>
+  );
   return (
-    <header
-      ref={headerRef}
-      className={`sticky top-0 z-50 border-b border-[#E4E0D5] ${
-        isFull ? 'bg-[#F8F6EF] lg:bg-[#F8F6EF]/96 lg:backdrop-blur-md' : 'bg-[#F8F6EF]'
-      }`}
-      onMouseLeave={() => setOpenMenu(null)}
-    >
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-4">
-        {/* Official SPEXSY Brand Logo */}
-        <Link
-          to="/"
-          aria-label="SPEXSY home"
-          className="inline-flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] rounded-md py-1"
-        >
-          <SpexsyLogo
-            variant="full"
-            theme="light"
-            size="header"
-            animated
-            interactive
-            scrolled={isScrolled}
-            ariaLabel="SPEXSY"
-          />
-        </Link>
-
-        {/* Desktop Primary Links — Discover, Contact Lenses, Services, Rewards, Stores */}
-        <nav
-          aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-medium text-[#151515]"
-        >
-          {(
-            [
-              { id: 'discover', label: 'Discover' },
-              { id: 'contactlenses', label: 'Contact Lenses' },
-              { id: 'services', label: 'Services' },
-              { id: 'rewards', label: 'Rewards' },
-            ] as const
-          ).map((group) => {
-            const active = openMenu === group.id;
-            return (
-              <button
-                key={group.id}
-                type="button"
-                onMouseEnter={() => setOpenMenu(group.id)}
-                onClick={() => setOpenMenu(active ? null : group.id)}
-                aria-expanded={active}
-                className={`inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 min-h-[44px] py-2 cursor-pointer ${
-                  active ? 'text-[#3448F5]' : 'hover:text-[#3448F5]'
-                }`}
+    <>
+      <div className={'sx-reserve' + (dedicated ? ' dedicated' : '')} />
+      <header
+        ref={header}
+        className={'sx-header' + (compact ? ' compact' : '')}
+        onMouseLeave={() => {
+          cancel();
+          intent.current = window.setTimeout(hide, 180);
+        }}
+      >
+        <div className="sx-row">
+          <Link to="/" aria-label="SPEXSY home" className="sx-brand" onFocus={hide}>
+            <SpexsyLogo
+              animated
+              interactive
+              variant="full"
+              size="header"
+              theme="light"
+              scrolled={compact}
+              ariaLabel="SPEXSY"
+            />
+          </Link>
+          <nav aria-label="Primary navigation" className="sx-desktop">
+            {Object.entries(mega).map(([label, columns], i) => (
+              <div
+                key={label}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === 'mouse') {
+                    cancel();
+                    intent.current = window.setTimeout(() => {
+                      if (menu !== label) pinned.current = '';
+                      setMenu(label);
+                    }, 140);
+                  }
+                }}
+                onPointerLeave={cancel}
               >
-                {group.label}
-                <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                    active ? 'rotate-180' : ''
-                  }`}
-                />
+                <button
+                  aria-expanded={menu === label}
+                  onClick={() => {
+                    cancel();
+                    if (menu === label && pinned.current === label) hide();
+                    else {
+                      pinned.current = label;
+                      setMenu(label);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      setMenu(label);
+                      requestAnimationFrame(() =>
+                        header.current?.querySelector<HTMLAnchorElement>('.sx-mega a')?.focus(),
+                      );
+                    }
+                  }}
+                >
+                  {label}
+                  <ChevronDown size={13} />
+                </button>
+                {menu === label && (
+                  <div className="sx-mega" onMouseEnter={cancel}>
+                    {columns.map((group) => (
+                      <section key={group}>
+                        <h2>{group}</h2>
+                        <Links items={groups[group]} />
+                        {group === 'Studios' && (
+                          <button className="sx-request" onClick={request}>
+                            Request a Frame ↗
+                          </button>
+                        )}
+                      </section>
+                    ))}
+                    <Link className="sx-photo" to={groups[columns[0]][0][1]}>
+                      <ResilientImage src={photos[i]} alt="" className="size-full object-cover" />
+                      <span>
+                        {groups[columns[0]][0][0]} <ArrowUpRight size={18} />
+                      </span>
+                    </Link>
+                  </div>
+                )}
+              </div>
+            ))}
+            <Link to="/stores" onMouseEnter={hide} onFocus={hide}>
+              <MapPin size={16} />
+              Find a Store
+            </Link>
+          </nav>
+          <div className="sx-tools" onMouseEnter={hide} onFocus={hide}>
+            <button className="sx-icon sx-wide" aria-label="Search" onClick={() => open('search')}>
+              <Search />
+            </button>
+            <button
+              className="sx-icon sx-wide"
+              aria-label={'Saved frames (' + wishlistIds.length + ')'}
+              onClick={() => open('saved')}
+            >
+              <Heart fill={wishlistIds.length ? 'currentColor' : 'none'} />
+            </button>
+            <Link className="sx-icon sx-wide" aria-label="My account" to="/account">
+              <UserRound />
+            </Link>
+            {customer.signedIn && (
+              <Link className="sx-coins" to="/rewards/wallet" aria-label={coinWallet.balance + ' coins'}>
+                {coinWallet.balance}
+              </Link>
+            )}
+            <div className="sx-wide">{booking}</div>
+            <button
+              className="sx-icon sx-small"
+              aria-label="Choose a store"
+              {...hold('Store')}
+              onClick={() => open('Store')}
+            >
+              <MapPin />
+            </button>
+            <button
+              className="sx-icon sx-small sx-book"
+              aria-label="Booking options"
+              {...hold('Book')}
+              onClick={() => open('Book')}
+            >
+              <CalendarDays />
+            </button>
+            <button
+              className="sx-icon sx-small"
+              aria-label="Open menu"
+              aria-expanded={panel === 'menu'}
+              onClick={() => open('menu')}
+            >
+              <span className="sx-burger" />
+            </button>
+          </div>
+        </div>
+        <CompactTitle compact={compact} />
+      </header>
+      {!dedicated && (
+        <nav className={'sx-dock' + (down ? ' minimized' : '')} aria-label="Mobile navigation">
+          <span style={{ transform: 'translateX(' + active * 100 + '%)' }} />
+          {actions.map((label, i) => {
+            const Icon = icons[i],
+              content = (
+                <>
+                  <Icon size={20} />
+                  {label}
+                </>
+              );
+            const props = { key: label, 'aria-current': active === i ? ('page' as const) : undefined };
+            const to = ['/', '/shop', '', '', '/account'][i];
+            const { key, ...rest } = props;
+            return to ? (
+              <Link key={key} {...rest} {...(i ? hold(label) : {})} to={to}>
+                {content}
+              </Link>
+            ) : (
+              <button
+                key={key}
+                {...rest}
+                {...(i === 3 ? hold(label) : {})}
+                onClick={() => open(i === 2 ? 'search' : 'saved')}
+              >
+                {content}
               </button>
             );
           })}
-
-          <Link
-            to="/stores"
-            className="hover:text-[#3448F5] transition-colors whitespace-nowrap shrink-0 min-h-[44px] inline-flex items-center py-2"
-          >
-            Find a Store
-          </Link>
         </nav>
-
-        {/* Utility Icons + Coins Shortcut + Prominent Book Eye Checkup CTA */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            aria-label="Open product search"
-            className="w-11 h-11 rounded-lg flex items-center justify-center text-[#151515] hover:bg-[#151515]/5 transition-colors cursor-pointer"
-          >
-            <Search className="w-[18px] h-[18px]" />
+      )}
+      {panel === 'menu' && (
+        <Panel
+          kind="menu"
+          title="Menu"
+          brand={<SpexsyLogo size="mobile" variant="full" theme="light" />}
+          close={close}
+          footer={booking}
+        >
+          <button className="sx-search-link" onClick={() => open('search')}>
+            <Search size={18} />
+            Search SPEXSY
           </button>
-
-          {customer.signedIn ? (
-            <Link
-              to="/rewards/wallet"
-              aria-label={`SPEXSY Coins Wallet (${coinWallet.balance} coins)`}
-              className="hidden xl:inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg bg-[#151515] text-[#D7F542] hover:bg-[#3448F5] hover:text-white font-mono text-[11px] font-bold transition-colors whitespace-nowrap shrink-0"
-            >
-              <Coins className="w-3.5 h-3.5" />
-              <span>{coinWallet.balance}</span>
-            </Link>
-          ) : (
-            <Link
-              to="/rewards/wallet"
-              aria-label="SPEXSY Rewards & Wallet"
-              className="hidden xl:inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg bg-[#151515] text-[#D7F542] hover:bg-[#3448F5] hover:text-white font-mono text-[11px] font-bold transition-colors whitespace-nowrap shrink-0"
-            >
-              <Coins className="w-3.5 h-3.5" />
-              <span>Rewards</span>
-            </Link>
-          )}
-
-          <Link
-            to="/wishlist"
-            aria-label={`Saved styles (${wishlistIds.length})`}
-            className="relative w-11 h-11 rounded-lg flex items-center justify-center text-[#151515] hover:bg-[#151515]/5 transition-colors"
-          >
-            <Heart className="w-[18px] h-[18px]" />
-            {wishlistIds.length > 0 && (
-              <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#3448F5] text-white font-mono text-[10px] font-semibold flex items-center justify-center tabular-nums">
-                {wishlistIds.length}
-              </span>
-            )}
-          </Link>
-
-          <Link
-            to="/account"
-            aria-label="Customer account & rewards"
-            className="hidden sm:flex w-11 h-11 rounded-lg items-center justify-center text-[#151515] hover:bg-[#151515]/5 transition-colors"
-          >
-            <User className="w-[18px] h-[18px]" />
-          </Link>
-
-          <button
-            type="button"
-            onClick={handleBookClick}
-            className="hidden sm:inline-flex items-center gap-1.5 px-4 min-h-[44px] py-2.5 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] active:scale-[0.98] rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#151515]"
-          >
-            Book Eye Checkup
+          {Object.entries(groups).map(([title, items]) => (
+            <section key={title}>
+              <h2>{title}</h2>
+              <Links items={items} replace />
+            </section>
+          ))}
+          <button className="sx-request" onClick={request}>
+            Request a Frame ↗
           </button>
-
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-            className="lg:hidden w-11 h-11 rounded-lg flex items-center justify-center text-[#151515] hover:bg-[#151515]/5 cursor-pointer"
-          >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Animated Desktop Mega Menu Panels */}
-      <AnimatePresence>
-        {openMenu && (
-          <motion.div
-            key={openMenu}
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="hidden lg:block absolute inset-x-0 top-16 bg-[#F8F6EF] border-b border-[#E4E0D5] shadow-xl"
-          >
-            {openMenu === 'discover' && (
-              <div className="max-w-[1440px] mx-auto px-10 py-8 grid grid-cols-12 gap-8">
-                <div className="col-span-4 flex flex-col justify-between border-r border-[#E4E0D5] pr-6">
-                  <div>
-                    <p className="font-mono text-[11px] font-bold text-[#3448F5]">
-                      DISCOVER EYEWEAR &amp; OPTICAL CARE
-                    </p>
-                    <ul className="mt-4 space-y-2.5 text-sm font-semibold text-[#151515]">
-                      <li>
-                        <Link to="/shop?category=Eyeglasses" className="hover:text-[#3448F5]">
-                          Eyeglasses Lookbook
-                        </Link>
-                      </li>
-                      <li>
-                        <Link to="/shop?category=Sunglasses" className="hover:text-[#3448F5]">
-                          Sunglasses Lookbook
-                        </Link>
-                      </li>
-                      <li>
-                        <Link
-                          to="/#find-your-shape"
-                          onClick={handleFindShapeClick}
-                          className="hover:text-[#3448F5]"
-                        >
-                          Find Your Shape (Eyeglasses &amp; Sunglasses)
-                        </Link>
-                      </li>
-                      <li>
-                        <Link to="/quiz" className="hover:text-[#3448F5]">
-                          Vision Profile Quiz
-                        </Link>
-                      </li>
-                      <li>
-                        <Link to="/learn" className="hover:text-[#3448F5]">
-                          Lens Knowledge Centre
-                        </Link>
-                      </li>
-                      <li>
-                        <Link to="/lens-finder" className="hover:text-[#3448F5]">
-                          What’s My Lens? Matcher
-                        </Link>
-                      </li>
-                      <li>
-                        <Link to="/care?tab=companion" className="hover:text-[#3448F5]">
-                          Eye Care Hub &amp; 20-20-20 Timer
-                        </Link>
-                      </li>
-                    </ul>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleRequestFrameNav}
-                    className="mt-5 inline-flex items-center gap-2 text-xs font-bold text-[#3448F5] hover:underline cursor-pointer text-left"
-                  >
-                    Looking for a specific frame? Request This Frame
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                <div className="col-span-8 grid grid-cols-3 gap-4">
-                  {COLLECTIONS.map((col) => (
-                    <Link
-                      key={col.slug}
-                      to={`/shop?collection=${col.slug}`}
-                      className="group flex items-center gap-3 p-2.5 rounded-xl hover:bg-white transition-colors"
-                    >
-                      <div className="w-16 h-14 rounded-lg overflow-hidden bg-[#ECE9DF] shrink-0">
-                        <ResilientImage
-                          src={col.image}
-                          alt={col.title}
-                          fallbackTitle={col.title}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-display text-xs font-bold text-[#151515] group-hover:text-[#3448F5] truncate">
-                          {col.title}
-                        </p>
-                        <p className="text-[11px] text-[#52524E] line-clamp-2 mt-0.5">
-                          {col.description}
-                        </p>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {openMenu === 'contactlenses' && (
-              <div className="max-w-[1440px] mx-auto px-10 py-7 grid grid-cols-4 gap-5">
-                {[
-                  {
-                    to: '/contact-lenses',
-                    title: 'Explore Contact Lenses',
-                    desc: 'Daily disposable, bi-weekly, monthly, coloured, spherical, toric, multifocal & care solutions.',
-                  },
-                  {
-                    to: '/contact-lenses#request-lenses',
-                    title: 'Request Contact Lenses',
-                    desc: 'Contact a branch or preview a contact lens request.',
-                  },
-                  {
-                    to: '/contact-lenses#delivery-check',
-                    title: 'Check Delivery Eligibility',
-                    desc: 'Check local contact lens delivery options.',
-                  },
-                  {
-                    to: '/contact-lenses?mode=pickup#request-lenses',
-                    title: 'Store Pickup',
-                    desc: 'Ask your nearest studio about pickup.',
-                  },
-                ].map((item) => (
-                  <Link
-                    key={item.title}
-                    to={item.to}
-                    className="p-5 rounded-xl bg-white border border-[#E4E0D5] hover:border-[#151515] transition-colors space-y-1.5"
-                  >
-                    <p className="font-display text-base font-bold text-[#151515]">
-                      {item.title}
-                    </p>
-                    <p className="text-xs text-[#52524E] leading-relaxed">
-                      {item.desc}
-                    </p>
-                  </Link>
-                ))}
-              </div>
-            )}
-
-            {openMenu === 'services' && (
-              <div className="max-w-[1440px] mx-auto px-10 py-7 grid grid-cols-5 gap-4">
-                {[
-                  {
-                    to: '/book?service=eye-checkup',
-                    title: 'Book Eye Checkup',
-                    desc: 'Schedule an in-store vision checkup or contact lens consultation.',
-                  },
-                  {
-                    to: '/book?service=eyewear-repair',
-                    title: 'Book Repair',
-                    desc: 'Reserve workshop alignment, screw fitting, or nose-pad service.',
-                  },
-                  {
-                    to: '/prescriptions',
-                    title: 'Submit Prescription',
-                    desc: 'Upload your prescription image or PDF for optometrist review.',
-                  },
-                  {
-                    to: '/repairs',
-                    title: 'Track Repair',
-                    desc: 'Follow real-time workshop milestones with your ticket code.',
-                  },
-                ].map((item) => (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className="p-5 rounded-xl bg-white border border-[#E4E0D5] hover:border-[#151515] transition-colors space-y-1.5"
-                  >
-                    <p className="font-display text-base font-bold text-[#151515]">
-                      {item.title}
-                    </p>
-                    <p className="text-xs text-[#52524E] leading-relaxed">
-                      {item.desc}
-                    </p>
-                  </Link>
-                ))}
-
-                <button
-                  type="button"
-                  onClick={handleRequestFrameNav}
-                  className="p-5 rounded-xl bg-[#151515] text-[#F8F6EF] hover:bg-[#3448F5] transition-colors space-y-1.5 text-left cursor-pointer"
-                >
-                  <p className="font-display text-base font-bold text-[#D7F542]">
-                    Request a Frame
-                  </p>
-                  <p className="text-xs text-white/80 leading-relaxed">
-                    Enquire about a specific silhouette or upload an inspiration
-                    photo for our store team.
-                  </p>
-                </button>
-              </div>
-            )}
-
-            {openMenu === 'rewards' && (
-              <div className="max-w-[1440px] mx-auto px-10 py-7 grid grid-cols-5 gap-4">
-                {[
-                  {
-                    to: '/account',
-                    title: '₹500 Welcome Voucher',
-                    desc: 'Unlock your one-time digital ₹500 voucher for eligible in-store redemption.',
-                  },
-                  {
-                    to: '/rewards/wallet',
-                    title: 'SPEXSY Coins',
-                    desc: 'View your coin wallet (1 Coin = ₹1), ledger history, and in-store redemptions.',
-                  },
-                  {
-                    to: '/rewards/wallet',
-                    title: 'Daily Check-In',
-                    desc: 'Check in once daily (IST) to earn SPEXSY Coins and build your streak.',
-                  },
-                  {
-                    to: '/referrals',
-                    title: 'Refer a Friend',
-                    desc: 'Share your personal referral link after a staff-verified purchase.',
-                  },
-                  {
-                    to: '/account?tab=requests',
-                    title: 'Membership & Requests',
-                    desc: 'Digital Bengaluru pass, Frame Requests, Contact Lens Requests & Profile.',
-                  },
-                ].map((item) => (
-                  <Link
-                    key={item.title}
-                    to={item.to}
-                    className="p-5 rounded-xl bg-white border border-[#E4E0D5] hover:border-[#151515] transition-colors space-y-1.5"
-                  >
-                    <p className="font-display text-base font-bold text-[#151515]">
-                      {item.title}
-                    </p>
-                    <p className="text-xs text-[#52524E] leading-relaxed">
-                      {item.desc}
-                    </p>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Mobile Navigation Drawer — Complete Access to All Journey Groups */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:hidden bg-[#F8F6EF] border-t border-[#E4E0D5] px-4 sm:px-6 py-5 pb-24 space-y-5 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain shadow-xl"
-          >
-            <button
-              type="button"
-              onClick={handleBookClick}
-              className="w-full min-h-[46px] py-3.5 px-5 text-sm font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl cursor-pointer"
-            >
-              Book an Eye Checkup
-            </button>
-
-            <div className="space-y-2">
-              <p className="font-mono text-[11px] font-bold text-[#3448F5]">DISCOVER</p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-semibold text-[#151515]">
-                <Link to="/shop?category=Eyeglasses" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Eyeglasses</Link>
-                <Link to="/shop?category=Sunglasses" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Sunglasses</Link>
-                <Link
-                  to="/#find-your-shape"
-                  onClick={handleFindShapeClick}
-                  className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]"
-                >
-                  Find Your Shape
-                </Link>
-                <Link to="/quiz" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Vision Profile Quiz</Link>
-                <Link to="/learn" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Lens Knowledge</Link>
-                <Link to="/lens-finder" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">What’s My Lens?</Link>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <p className="font-mono text-[11px] font-bold text-[#3448F5]">CONTACT LENSES</p>
-              <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-[#151515]">
-                <Link to="/contact-lenses" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Explore Contact Lenses</Link>
-                <Link to="/contact-lenses#request-lenses" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Request Lenses</Link>
-                <Link to="/contact-lenses#delivery-check" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Delivery Check</Link>
-                <Link to="/contact-lenses?mode=pickup#request-lenses" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Store Pickup</Link>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <p className="font-mono text-[11px] font-bold text-[#3448F5]">SERVICES</p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-semibold text-[#151515]">
-                <button
-                  type="button"
-                  onClick={handleRequestFrameNav}
-                  className="min-h-[44px] flex items-center py-2.5 px-3 bg-[#151515] text-[#D7F542] rounded-lg cursor-pointer text-left"
-                >
-                  Request a Frame
-                </button>
-                <Link to="/book?service=eye-checkup" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Book Checkup</Link>
-                <Link to="/book?service=eyewear-repair" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Book Repair</Link>
-                <Link to="/prescriptions" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Submit Prescription</Link>
-                <Link to="/repairs" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Track Repair</Link>
-                <Link to="/stores" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Find a Store</Link>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <p className="font-mono text-[11px] font-bold text-[#3448F5]">REWARDS &amp; ACCOUNT</p>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-semibold text-[#151515]">
-                <Link to="/account" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">₹500 Voucher &amp; Profile</Link>
-                <Link to="/rewards/wallet" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">
-                  {customer.signedIn ? `SPEXSY Coins (${coinWallet.balance})` : 'SPEXSY Coins'}
-                </Link>
-                <Link to="/account?tab=requests" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">My Requests</Link>
-                <Link to="/account?tab=appointments" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">My Appointments</Link>
-                <Link to="/referrals" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Refer a Friend</Link>
-                <Link to="/wishlist" className="min-h-[44px] flex items-center py-2.5 px-3 bg-[#151515] text-[#D7F542] rounded-lg">
-                  Saved Styles ({wishlistIds.length})
-                </Link>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </header>
+        </Panel>
+      )}
+      {panel === 'search' && (
+        <Suspense
+          fallback={
+            <Panel title="Search" close={close}>
+              Loading search…
+            </Panel>
+          }
+        >
+          <SearchPanel />
+        </Suspense>
+      )}
+      {panel && shortcuts[panel] && (
+        <Panel title={panel + ' shortcuts'} close={close}>
+          <Links items={shortcuts[panel]} replace />
+        </Panel>
+      )}
+      {panel === 'Store' && (
+        <Panel title="Choose a store" close={close}>
+          <Studios />
+        </Panel>
+      )}
+    </>
   );
 }

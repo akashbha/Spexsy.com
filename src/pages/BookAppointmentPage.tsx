@@ -137,6 +137,48 @@ export function BookAppointmentPage() {
     };
   }, [repairPhotoPreview]);
 
+  useEffect(() => {
+    if (!step || submittedRecord) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = true;
+    };
+    const guard = (e: MouseEvent) => {
+      const link = (e.target as Element).closest('a');
+      if (
+        !link ||
+        link.target ||
+        e.ctrlKey ||
+        e.metaKey ||
+        !link.href.startsWith(location.origin) ||
+        (link.pathname === '/book' && link.search === location.search)
+      )
+        return;
+      if (!window.confirm('Leave this booking? Your entered details will be lost.')) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener('beforeunload', warn);
+    document.addEventListener('click', guard, true);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      document.removeEventListener('click', guard, true);
+    };
+  }, [step, submittedRecord]);
+
+  useEffect(() => {
+    if (step && !submittedRecord) {
+      const timer = window.setTimeout(() => {
+        const row = document.getElementById('booking-steps');
+        const current = row?.querySelector<HTMLElement>('[aria-current="step"]');
+        if (row && current) row.scrollLeft = current.offsetLeft - row.offsetLeft - 8;
+        row?.scrollIntoView({ block: 'start' });
+      }, 300);
+      return () => clearTimeout(timer);
+    }
+  }, [step, submittedRecord]);
+
   // Only show stores supporting the selected service
   const eligibleStudios = useMemo(
     () => studios.filter((st) => st.availableServiceIds.includes(serviceId)),
@@ -336,7 +378,7 @@ export function BookAppointmentPage() {
                     PREVIEW SUMMARY · NOT SENT AUTOMATICALLY
                   </p>
                   <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#151515]">
-                    Request Reference: {submittedRecord.referenceCode}
+                    <Calendar className="sx-confirm inline mr-2" size={18}/>Request Reference: {submittedRecord.referenceCode}
                   </h2>
                 </div>
               </div>
@@ -493,7 +535,7 @@ export function BookAppointmentPage() {
         ) : (
           /* 5-Step Interactive Stepper */
           <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-8 lg:p-10">
-            <div className="flex items-center justify-between gap-2 pb-7 border-b border-[#E4E0D5] overflow-x-auto">
+            <div id="booking-steps" className="flex items-center justify-between gap-2 pb-7 border-b border-[#E4E0D5] overflow-x-auto">
               {STEP_LABELS.map((label, idx) => {
                 const active = idx === step;
                 const done = idx < step;
@@ -501,7 +543,7 @@ export function BookAppointmentPage() {
                   <button
                     key={label}
                     type="button"
-                    disabled={idx > step}
+                    aria-current={active?"step":undefined} disabled={idx > step}
                     onClick={() => idx < step && setStep(idx)}
                     className={`flex items-center gap-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
                       active
@@ -1004,7 +1046,7 @@ export function BookAppointmentPage() {
                 </p>
               )}
 
-              <div className="mt-8 pt-6 border-t border-[#E4E0D5] flex items-center justify-between gap-4">
+              <div className="sx-book-actions mt-8 pt-6 border-t border-[#E4E0D5] flex items-center justify-between gap-4">
                 <button
                   key="step-back"
                   type="button"

@@ -1,3 +1,5 @@
+import {SwipeTabs} from './PageNavigation'
+import {useSearchParams} from 'react-router-dom'
 import {
   KeyboardEvent,
   MutableRefObject,
@@ -182,6 +184,19 @@ export function FindYourShape({
     eyeglasses: initialEyeglassesIdx,
     sunglasses: 2, // Start Sunglasses on iconic Aviator
   });
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const index = FRAME_SHAPES.findIndex((s) => s.slug === params.get('shape'));
+    if (index >= 0) setSelectedByCategory((prev) => ({ ...prev, eyeglasses: index }));
+    setCategory(
+      params.get('eyewear') === 'sunglasses'
+        ? 'sunglasses'
+        : index >= 0
+          ? 'eyeglasses'
+          : initialCategory,
+    );
+  }, [params, initialCategory]);
+
   const [activeTab, setActiveTab] = useState<'design' | 'styling'>('design');
   const [direction, setDirection] = useState<1 | -1>(1);
 
@@ -239,10 +254,16 @@ export function FindYourShape({
     [activeIndex, category, totalShapes, centerCardInRail]
   );
 
-  const handleCategoryChange = useCallback((nextCat: FrameShapeCategory) => {
-    setDirection(nextCat === 'sunglasses' ? 1 : -1);
-    setCategory(nextCat);
-  }, []);
+  const handleCategoryChange = useCallback(
+    (nextCat: FrameShapeCategory) => {
+      setDirection(nextCat === 'sunglasses' ? 1 : -1);
+      setCategory(nextCat);
+      const next = new URLSearchParams(params);
+      next.set('eyewear', nextCat);
+      setParams(next, { replace: true, state: { preserveScroll: true } });
+    },
+    [params, setParams],
+  );
 
   const handleExploreAnother = useCallback(() => {
     handleStep(1);
@@ -362,60 +383,13 @@ export function FindYourShape({
             </p>
           </div>
 
-          <div className="flex flex-col items-start lg:items-end gap-4 shrink-0">
+          <div className="flex flex-col items-start lg:items-end gap-4 shrink-0 max-w-full">
             {/* Clean Top Category Switcher: Eyeglasses | Sunglasses */}
-            <div
-              role="tablist"
-              aria-label="Choose eyewear category"
-              className="inline-flex items-center p-1.5 rounded-2xl bg-white/90 border border-[#151515]/12 shadow-[0_8px_24px_-16px_rgba(21,21,21,0.2)]"
-            >
-              {(
-                [
-                  { id: 'eyeglasses', label: 'Eyeglasses', icon: Glasses },
-                  { id: 'sunglasses', label: 'Sunglasses', icon: Sun },
-                ] as const
-              ).map((tab) => {
-                const Icon = tab.icon;
-                const active = category === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => handleCategoryChange(tab.id)}
-                    className={`relative min-h-[42px] px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] ${
-                      active
-                        ? 'text-[#F8F6EF]'
-                        : 'text-[#52524E] hover:text-[#151515]'
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="find-your-shape-category-tab"
-                        transition={
-                          isReduced
-                            ? { duration: 0.08 }
-                            : { type: 'spring', stiffness: 420, damping: 34 }
-                        }
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-xl bg-[#151515]"
-                      />
-                    )}
-                    <Icon
-                      className={`relative z-10 w-4 h-4 ${
-                        active ? 'text-[#D7F542]' : 'text-[#52524E]'
-                      }`}
-                    />
-                    <span className="relative z-10">{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <SwipeTabs label="eyewear type" items={['Eyeglasses','Sunglasses']} index={isSunglasses?1:0} select={i=>handleCategoryChange(i?'sunglasses':'eyeglasses')}/>
 
             <Link
               to="/quiz"
-              className="inline-flex items-center gap-2 text-xs font-bold text-[#151515] hover:text-[#3448F5] transition-colors whitespace-nowrap group"
+              className="inline-flex items-center gap-2 text-xs font-bold text-[#151515] hover:text-[#3448F5] transition-colors sm:whitespace-nowrap group"
             >
               <Compass className="w-4 h-4 text-[#3448F5]" />
               <span>Not sure which shape? Take the Vision Profile Quiz</span>

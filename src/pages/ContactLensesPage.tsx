@@ -1,3 +1,5 @@
+import {useSearchParams} from 'react-router-dom'
+import {SwipeTabs} from '../components/PageNavigation'
 import { points } from '../seo/nearby';
 import { StoreLinks } from '../seo/Locator';
 import { track } from '../seo/analytics';
@@ -33,7 +35,14 @@ export function ContactLensesPage() {
   const { contactLensRequests, submitContactLensRequest } = usePlatform();
 
   const activeCategories = CONTACT_LENS_CATEGORIES.filter((c) => c.enabled);
-  const [selectedCategoryId, setSelectedCategoryId] = useState(activeCategories[0].id);
+  const [lensParams, setLensParams] = useSearchParams();
+  const selectedCategoryId = lensParams.get('lens') || activeCategories[0].id;
+  function setSelectedCategoryId(id: string) {
+    const next = new URLSearchParams(lensParams);
+    next.set('lens', id);
+    setLensParams(next, { replace: true, state: { preserveScroll: true } });
+  }
+
   const selectedCategory =
     activeCategories.find((c) => c.id === selectedCategoryId) || activeCategories[0];
 
@@ -416,17 +425,7 @@ export function ContactLensesPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold mb-1.5">1. Contact Lens Category *</label>
-                    <select
-                      value={selectedCategoryId}
-                      onChange={(e) => setSelectedCategoryId(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
-                    >
-                      {activeCategories.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
+                    <SwipeTabs label="lens category" items={activeCategories.map(c=>c.name)} index={activeCategories.indexOf(selectedCategory)} select={i=>setSelectedCategoryId(activeCategories[i].id)}/>
                   </div>
 
                   <div>

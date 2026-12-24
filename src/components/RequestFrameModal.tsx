@@ -10,7 +10,7 @@ import {
   Store,
   X,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import {Panel} from './Panel'
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
 import { frameRequestAdapter } from '../services/spexsyPlatformAdapter';
@@ -70,12 +70,6 @@ export function RequestFrameModal() {
 
   useEffect(() => {
     if (!frameRequestModalPrefill) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeFrameRequestModal();
-    };
-    window.addEventListener('keydown', onKey);
     setSubmittedRecord(null);
     setUploadError(null);
     setUploadedFileName(undefined);
@@ -90,10 +84,6 @@ export function RequestFrameModal() {
     setMobileNumber(customer.mobileNumber || '');
     setEmail(customer.email || '');
     setPreferredStoreId(customer.preferredStoreId || studios[0]?.id || 'spexsy-kengeri');
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
-    };
   }, [frameRequestModalPrefill, customer, studios, closeFrameRequestModal]);
 
   const handleFileChange = (file?: File) => {
@@ -134,47 +124,10 @@ export function RequestFrameModal() {
   };
 
   return (
-    <AnimatePresence>
+    <>
       {frameRequestModalPrefill && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[85] bg-black/65 backdrop-blur-xs flex items-center justify-end"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Request This Frame"
-          onClick={closeFrameRequestModal}
-        >
-          <motion.div
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full max-w-xl h-full bg-[#F8F6EF] text-[#151515] overflow-y-auto shadow-2xl border-l border-[#E4E0D5] flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header */}
-            <div className="sticky top-0 z-10 bg-[#151515] text-[#F8F6EF] px-6 py-5 flex items-center justify-between">
-              <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#D7F542]">
-                  OFFLINE STUDIO ENQUIRY · NO ONLINE CHECKOUT
-                </p>
-                <h2 className="mt-1 font-display text-xl font-bold">
-                  Request This Frame
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={closeFrameRequestModal}
-                aria-label="Close request frame drawer"
-                className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-6 flex-1">
+        <Panel title="Request This Frame" close={closeFrameRequestModal}>
+        <p className="font-mono text-xs mb-4">OFFLINE STUDIO ENQUIRY · NO ONLINE CHECKOUT</p>
               {submittedRecord ? (
                 <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
                   <div className="w-12 h-12 rounded-2xl bg-[#D7F542] text-[#151515] flex items-center justify-center">
@@ -478,10 +431,8 @@ export function RequestFrameModal() {
                   </button>
                 </form>
               )}
-            </div>
-          </motion.div>
-        </motion.div>
+        </Panel>
       )}
-    </AnimatePresence>
+    </>
   );
 }
