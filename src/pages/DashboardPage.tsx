@@ -157,7 +157,7 @@ export function DashboardPage() {
         <div className="max-w-lg mx-auto px-5">
           <div className="bg-white border border-[#E4E0D5] rounded-2xl p-7 sm:p-9 space-y-6 shadow-sm">
             <div className="space-y-3">
-              <SpexsyLogo variant="horizontal" theme="light" size="sm" />
+              <SpexsyLogo variant="full" theme="light" size="sm" />
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#151515] text-[#D7F542] font-mono text-[11px] font-bold">
                 <Lock className="w-3.5 h-3.5" />
                 STAFF AUTHENTICATION GATE (DEMO)
@@ -294,7 +294,7 @@ export function DashboardPage() {
         {/* Top Operational Header Bar */}
         <div className="bg-[#151515] text-[#F8F6EF] rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-2">
-            <SpexsyLogo variant="horizontal" theme="lime" size="xs" />
+            <SpexsyLogo variant="full" theme="dark" size="xs" />
             <div>
               <p className="font-mono text-[11px] text-[#D7F542] font-bold">
                 STORE OPERATIONS DASHBOARD · DEMO PREVIEW · 10 STAFF MODULES

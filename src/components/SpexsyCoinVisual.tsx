@@ -94,20 +94,15 @@ export function SpexsyCoinBadge({
           strokeWidth="1"
           strokeDasharray="3 4"
         />
-        {/* Geometric Vision X Eyewear Emblem */}
-        <g transform="translate(22, 41) scale(0.38)">
+        {/* Official Geometric SPEXSY Eyewear Emblem */}
+        <g transform="translate(21, 44) scale(0.283)">
           <path
-            d="M14 10 L76 10 L100 36 L124 10 L186 10 L196 24 L172 86 L122 86 L100 62 L78 86 L28 86 L4 24 Z"
-            fill="none"
-            stroke="url(#spxCoinSymbol)"
-            strokeWidth="13"
-            strokeLinejoin="miter"
+            d="M 14 0 L 84 0 L 98 14.5 L 17 14.5 L 43 64.5 L 99 64.5 L 122.4 41.4 L 122.4 60.2 L 103 79 L 36 79 L 0 16 Z M 93 0 L 112 0 L 122.4 10.4 L 122.4 29.4 Z M 262 0 L 192 0 L 178 14.5 L 259 14.5 L 233 64.5 L 177 64.5 L 153.6 41.4 L 153.6 60.2 L 173 79 L 240 79 L 276 16 Z M 183 0 L 164 0 L 153.6 10.4 L 153.6 29.4 Z M 121.8 9.8 L 121.8 28.8 L 154.2 61.2 L 154.2 42.2 Z M 154.2 9.8 L 154.2 28.8 L 121.8 61.2 L 121.8 42.2 Z"
+            fill="#3448F5"
           />
           <path
-            d="M84 22 L116 74 M116 22 L84 74"
-            stroke="#3448F5"
-            strokeWidth="10"
-            strokeLinecap="square"
+            d="M 138 26.5 L 147 35.5 L 138 44.5 L 129 35.5 Z"
+            fill="#D7F542"
           />
         </g>
         <text

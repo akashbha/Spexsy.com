@@ -27,9 +27,19 @@ export function NavigationBar() {
   const { isFull } = useMotionQuality();
   const [openMenu, setOpenMenu] = useState<ActiveDropdown>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 24);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     setOpenMenu(null);
@@ -99,19 +109,20 @@ export function NavigationBar() {
       onMouseLeave={() => setOpenMenu(null)}
     >
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-4">
-        {/* Official Geometric Vision X Brand Logo */}
+        {/* Official SPEXSY Brand Logo */}
         <Link
           to="/"
-          aria-label="SPEXSY — Beyond Vision Home"
+          aria-label="SPEXSY home"
           className="inline-flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] rounded-md py-1"
         >
           <SpexsyLogo
-            variant="horizontal"
+            variant="full"
             theme="light"
-            size="md"
+            size="header"
             animated
             interactive
-            className="[&_svg]:h-6 sm:[&_svg]:h-7"
+            scrolled={isScrolled}
+            ariaLabel="SPEXSY"
           />
         </Link>
 

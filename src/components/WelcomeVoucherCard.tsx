@@ -78,7 +78,7 @@ export function WelcomeVoucherCard({
         {/* Top Row: Geometric Vision X Logo + Status */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <SpexsyLogo variant="horizontal" theme="dark" size="sm" />
+            <SpexsyLogo variant="full" theme="dark" size="sm" />
             <span className="font-mono text-[10px] uppercase tracking-[0.18em] px-2.5 py-1 rounded bg-[#D7F542]/15 text-[#D7F542] border border-[#D7F542]/30">
               MEMBER WELCOME BENEFIT
             </span>

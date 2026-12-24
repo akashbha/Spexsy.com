@@ -89,33 +89,257 @@
   animation-play-state: paused;
 }
 
-/* Subtle one-shot optical alignment hover micro-motion for SpexsyLogo */
-@keyframes spexsy-align-left {
-  0%, 100% {
+/* ============================================================================
+ * SPEXSY Brand Signature Animations ("From Frame to Vision") & Micro-Motion
+ * ============================================================================ */
+@keyframes spexsy-diamond-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.28);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes spexsy-mask-draw {
+  0% {
+    stroke-dashoffset: var(--spx-dash, 148);
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes spexsy-letter-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 7px, 0);
+  }
+  100% {
+    opacity: 1;
     transform: translate3d(0, 0, 0);
   }
+}
+
+@keyframes spexsy-optical-pulse {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.6);
+  }
+  18% {
+    opacity: 0.95;
+    transform: translate3d(60px, 0, 0) scale(1);
+  }
+  85% {
+    opacity: 0.9;
+    transform: translate3d(460px, 2px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(495px, 2px, 0) scale(0.5);
+  }
+}
+
+@keyframes spexsy-hover-symbol {
+  0%,
+  100% {
+    transform: scale(1);
+  }
   45% {
-    transform: translate3d(-1.8px, 0, 0);
+    transform: scale(1.028);
   }
 }
 
-@keyframes spexsy-align-right {
-  0%, 100% {
-    transform: translate3d(0, 0, 0);
+@keyframes spexsy-hover-diamond {
+  0% {
+    transform: rotate(0deg) scale(1);
   }
   45% {
-    transform: translate3d(1.8px, 0, 0);
+    transform: rotate(45deg) scale(1.08);
+  }
+  100% {
+    transform: rotate(90deg) scale(1);
   }
 }
 
-.spexsy-logo-interactive:hover .spexsy-lens-left,
-.spexsy-logo-interactive:focus-visible .spexsy-lens-left {
-  animation: spexsy-align-left 360ms cubic-bezier(0.16, 1, 0.3, 1) 1;
+@keyframes spexsy-hover-sheen {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) skewX(-22deg);
+  }
+  20% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(125px, 0, 0) skewX(-22deg);
+  }
 }
 
-.spexsy-logo-interactive:hover .spexsy-lens-right,
-.spexsy-logo-interactive:focus-visible .spexsy-lens-right {
-  animation: spexsy-align-right 360ms cubic-bezier(0.16, 1, 0.3, 1) 1;
+/* Signature 1.15s Desktop Sequence */
+.spexsy-anim-signature .spexsy-bridge-diamond {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spexsy-diamond-in 180ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+}
+
+.spexsy-anim-signature .spexsy-mask-glasses-left,
+.spexsy-anim-signature .spexsy-mask-glasses-right {
+  --spx-dash: 148;
+  stroke-dasharray: 148;
+  stroke-dashoffset: 148;
+  animation: spexsy-mask-draw 420ms cubic-bezier(0.22, 1, 0.36, 1) 180ms forwards;
+}
+
+.spexsy-anim-signature .spexsy-letter {
+  animation: spexsy-letter-rise 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.spexsy-anim-signature .spexsy-l1 { animation-delay: 400ms; }
+.spexsy-anim-signature .spexsy-l2 { animation-delay: 440ms; }
+.spexsy-anim-signature .spexsy-l3 { animation-delay: 480ms; }
+.spexsy-anim-signature .spexsy-l4 { animation-delay: 540ms; }
+.spexsy-anim-signature .spexsy-l5 { animation-delay: 580ms; }
+
+.spexsy-anim-signature .spexsy-mask-x-left {
+  --spx-dash: 118;
+  stroke-dasharray: 118;
+  stroke-dashoffset: 118;
+  animation: spexsy-mask-draw 330ms cubic-bezier(0.22, 1, 0.36, 1) 650ms forwards;
+}
+
+.spexsy-anim-signature .spexsy-mask-x-right {
+  --spx-dash: 118;
+  stroke-dasharray: 118;
+  stroke-dashoffset: 118;
+  animation: spexsy-mask-draw 320ms cubic-bezier(0.22, 1, 0.36, 1) 680ms forwards;
+}
+
+.spexsy-anim-signature .spexsy-optical-travel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spexsy-optical-pulse 310ms cubic-bezier(0.22, 1, 0.36, 1) 650ms both;
+}
+
+.spexsy-anim-signature .spexsy-x-diamond {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spexsy-diamond-in 240ms cubic-bezier(0.22, 1, 0.36, 1) 900ms both;
+}
+
+.spexsy-anim-signature .spexsy-x-sheen {
+  animation: spexsy-hover-sheen 320ms cubic-bezier(0.22, 1, 0.36, 1) 900ms both;
+}
+
+/* Simplified 620ms Mobile Sequence */
+.spexsy-anim-mobile .spexsy-bridge-diamond {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spexsy-diamond-in 140ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+}
+
+.spexsy-anim-mobile .spexsy-mask-glasses-left,
+.spexsy-anim-mobile .spexsy-mask-glasses-right {
+  --spx-dash: 148;
+  stroke-dasharray: 148;
+  stroke-dashoffset: 148;
+  animation: spexsy-mask-draw 280ms cubic-bezier(0.22, 1, 0.36, 1) 100ms forwards;
+}
+
+.spexsy-anim-mobile .spexsy-letter {
+  animation: spexsy-letter-rise 260ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+}
+
+.spexsy-anim-mobile .spexsy-mask-x-left,
+.spexsy-anim-mobile .spexsy-mask-x-right {
+  --spx-dash: 118;
+  stroke-dasharray: 118;
+  stroke-dashoffset: 118;
+  animation: spexsy-mask-draw 240ms cubic-bezier(0.22, 1, 0.36, 1) 300ms forwards;
+}
+
+.spexsy-anim-mobile .spexsy-x-diamond {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spexsy-diamond-in 200ms cubic-bezier(0.22, 1, 0.36, 1) 420ms both;
+}
+
+/* Scroll-Triggered 750ms Footer Sequence */
+.spexsy-anim-footer .spexsy-bridge-diamond {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spexsy-diamond-in 150ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+}
+
+.spexsy-anim-footer .spexsy-mask-glasses-left,
+.spexsy-anim-footer .spexsy-mask-glasses-right {
+  --spx-dash: 148;
+  stroke-dasharray: 148;
+  stroke-dashoffset: 148;
+  animation: spexsy-mask-draw 280ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards;
+}
+
+.spexsy-anim-footer .spexsy-letter {
+  animation: spexsy-letter-rise 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.spexsy-anim-footer .spexsy-l1 { animation-delay: 240ms; }
+.spexsy-anim-footer .spexsy-l2 { animation-delay: 280ms; }
+.spexsy-anim-footer .spexsy-l3 { animation-delay: 320ms; }
+.spexsy-anim-footer .spexsy-l4 { animation-delay: 360ms; }
+.spexsy-anim-footer .spexsy-l5 { animation-delay: 400ms; }
+
+.spexsy-anim-footer .spexsy-mask-x-left,
+.spexsy-anim-footer .spexsy-mask-x-right {
+  --spx-dash: 118;
+  stroke-dasharray: 118;
+  stroke-dashoffset: 118;
+  animation: spexsy-mask-draw 280ms cubic-bezier(0.22, 1, 0.36, 1) 340ms forwards;
+}
+
+.spexsy-anim-footer .spexsy-x-diamond {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spexsy-diamond-in 210ms cubic-bezier(0.22, 1, 0.36, 1) 540ms both;
+}
+
+/* Navbar Hover & Active Micro-Interactions */
+.spexsy-x-sheen {
+  opacity: 0;
+}
+
+.spexsy-logo-interactive svg {
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: left center;
+}
+
+.spexsy-logo-interactive:active svg {
+  transform: scale(0.97);
+}
+
+.spexsy-logo-interactive .spexsy-symbol-group,
+.spexsy-logo-interactive .spexsy-bridge-diamond {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.spexsy-logo-interactive:hover .spexsy-symbol-group,
+.spexsy-logo-interactive:focus-visible .spexsy-symbol-group {
+  animation: spexsy-hover-symbol 420ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.spexsy-logo-interactive:hover .spexsy-bridge-diamond,
+.spexsy-logo-interactive:focus-visible .spexsy-bridge-diamond {
+  animation: spexsy-hover-diamond 420ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.spexsy-logo-interactive:hover .spexsy-x-sheen,
+.spexsy-logo-interactive:focus-visible .spexsy-x-sheen {
+  animation: spexsy-hover-sheen 440ms cubic-bezier(0.22, 1, 0.36, 1) 1;
 }
 
 /* Subtle reflective hover sheen sweep for SPEXSY Digital Membership Card */

@@ -293,7 +293,7 @@ export function VisionQuizPage() {
                 className="space-y-6"
               >
                 <div className="bg-[#151515] text-[#F8F6EF] rounded-2xl p-6 sm:p-8 space-y-3">
-                  <SpexsyLogo variant="horizontal" theme="lime" size="xs" />
+                  <SpexsyLogo variant="full" theme="dark" size="xs" />
                   <p className="font-mono text-xs text-[#D7F542]">
                     YOUR PERSONALISED LIFESTYLE SUMMARY
                   </p>

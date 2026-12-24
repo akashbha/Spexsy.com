@@ -239,10 +239,10 @@ export function CinematicHero() {
             </AnimatePresence>
           </div>
 
-          <div className="hidden md:flex items-center gap-2.5 opacity-75">
+          <div className="hidden md:flex items-center gap-2.5 opacity-85">
             <SpexsyLogo
-              variant="icon"
-              theme={isDarkTheme ? 'lime' : 'light'}
+              variant="symbol"
+              theme={isDarkTheme ? 'dark' : 'light'}
               size="xs"
             />
             <span className="font-mono text-[11px] tracking-[0.16em]">

@@ -232,7 +232,7 @@ export function metadata(path: string, filter = false) {
           }))
         : undefined,
       url: origin + '/',
-      logo: origin + '/icon-512x512.png',
+      logo: origin + '/brand/spexsy-logo.png',
     },
     {
       '@type': 'WebSite',

@@ -1,11 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 268 44" fill="none" role="img" aria-label="SPEXSY">
-  <g fill="#151515">
-    <path d="M 35 4 L 35 11 L 11 11 L 9 13 L 9 17.5 L 11 19 L 31 19 L 36 24 L 36 35 L 31 40 L 2 40 L 2 33 L 27 33 L 29 31 L 29 26.5 L 27 25 L 7 25 L 2 20 L 2 9 L 7 4 Z" />
-    <path d="M 48 4 L 76 4 L 82 10 L 82 22 L 76 28 L 55 28 L 55 40 L 48 40 Z M 55 11 L 55 21 L 73 21 L 75 19 L 75 13 L 73 11 Z" fill-rule="evenodd" />
-    <path d="M 94 4 L 126 4 L 126 11 L 101 11 L 101 18.5 L 122 18.5 L 122 25.5 L 101 25.5 L 101 33 L 126 33 L 126 40 L 94 40 Z" />
-    <path d="M 136 4 L 144.5 4 L 174 40 L 165.5 40 Z" />
-    <path d="M 165.5 4 L 174 4 L 144.5 40 L 136 40 Z" />
-    <path d="M 217 4 L 217 11 L 193 11 L 191 13 L 191 17.5 L 193 19 L 213 19 L 218 24 L 218 35 L 213 40 L 184 40 L 184 33 L 209 33 L 211 31 L 211 26.5 L 209 25 L 189 25 L 184 20 L 184 9 L 189 4 Z" />
-    <path d="M 228 4 L 236.5 4 L 247 18.5 L 257.5 4 L 266 4 L 250.5 24.5 L 250.5 40 L 243.5 40 L 243.5 24.5 Z" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="315 0 550 91" fill="none" role="img" aria-label="SPEXSY">
+  <g id="letter-s-first" fill="#151515">
+    <path d="M 329 2 L 391 2 L 379 16.5 L 333 16.5 L 333 31 L 380 31 L 391 42 L 391 62 L 379 75 L 316 75 L 327 60 L 376 60 L 376 46 L 330 46 L 318 32 L 318 13 Z" />
+  </g>
+  <g id="letter-p" fill="#151515">
+    <path d="M 411 2 L 469 2 L 482 15 L 482 38 L 469 51 L 426 51 L 426 90 L 411 90 Z M 426 36 L 463 36 L 467 32 L 467 21 L 463 17 L 426 17 Z" fill-rule="evenodd" />
+  </g>
+  <g id="letter-e" fill="#151515">
+    <path d="M 514 2 L 573 2 L 568 17 L 519 17 L 519 31 L 564 31 L 564 46 L 519 46 L 519 60 L 573 60 L 573 75 L 502 75 L 502 14 Z" />
+  </g>
+  <g id="letter-x-left" fill="#2438F5">
+    <path d="M 588 1 L 608.5 1 L 677 75 L 656.5 75 Z" />
+  </g>
+  <g id="letter-x-right" fill="#2438F5">
+    <path d="M 657.5 1 L 678 1 L 608.5 75 L 588 75 Z" />
+  </g>
+  <g id="letter-x-diamond" fill="#D7F542">
+    <path d="M 633 27.5 L 642.5 37.5 L 633 47.5 L 623.5 37.5 Z" />
+  </g>
+  <g id="letter-s-second" fill="#151515">
+    <path d="M 702 2 L 764 2 L 752 16.5 L 706 16.5 L 706 31 L 753 31 L 764 42 L 764 62 L 752 75 L 689 75 L 700 60 L 749 60 L 749 46 L 703 46 L 691 32 L 691 13 Z" />
+  </g>
+  <g id="letter-y" fill="#151515">
+    <path d="M 777 1 L 796.5 1 L 820 29.5 L 843.5 1 L 863 1 L 828 44 L 828 75 L 812 75 L 812 44 Z" />
   </g>
 </svg>

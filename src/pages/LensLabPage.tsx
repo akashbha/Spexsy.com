@@ -7,7 +7,7 @@ export function LensLabPage() {
     <div className="bg-[#151515] text-[#F8F6EF] min-h-screen py-14 lg:py-20">
       <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12">
         <div className="max-w-2xl mb-12 space-y-3">
-          <SpexsyLogo variant="horizontal" theme="lime" size="sm" />
+          <SpexsyLogo variant="full" theme="dark" size="sm" />
           <p className="font-mono text-xs text-[#D7F542] font-semibold">
             OPTICAL DEMONSTRATION · INTERACTIVE LENS LAB
           </p>

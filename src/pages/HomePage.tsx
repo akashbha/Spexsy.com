@@ -815,7 +815,7 @@ export function HomePage() {
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
           <div className="max-w-3xl">
             <SpexsyLogo
-              variant="horizontal"
+              variant="full"
               theme="light"
               size="sm"
               showTagline

@@ -203,7 +203,7 @@ export function AccountPage() {
         <div className="max-w-5xl mx-auto px-5 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Editorial Welcome Incentive Panel */}
           <div className="lg:col-span-5 rounded-3xl bg-[#111111] text-[#F8F6EF] p-7 sm:p-8 space-y-6 border border-[#D7F542]/30">
-            <SpexsyLogo variant="horizontal" theme="dark" size="sm" />
+            <SpexsyLogo variant="full" theme="dark" size="sm" />
             <div>
               <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#D7F542] font-semibold">
                 SPEXSY MEMBER BENEFITS
@@ -708,8 +708,8 @@ export function AccountPage() {
                   <div className="relative z-10 flex items-start justify-between gap-4">
                     <div className="space-y-2">
                       <SpexsyLogo
-                        variant="horizontal"
-                        theme="lime"
+                        variant="full"
+                        theme="dark"
                         size="sm"
                         interactive
                       />

@@ -13,9 +13,11 @@ export function EditorialFooter() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 sm:gap-10 pb-12 sm:pb-14 border-b border-white/12">
           <div className="sm:col-span-2 lg:col-span-4 space-y-4">
             <SpexsyLogo
-              variant="horizontal"
-              theme="lime"
-              size="sm"
+              variant="full"
+              theme="dark"
+              size="footer"
+              animated
+              trigger="inView"
               showTagline
             />
             <h2 className="font-display text-2xl sm:text-3xl font-bold leading-tight text-balance">
@@ -75,11 +77,12 @@ export function EditorialFooter() {
 
         <nav className="flex flex-wrap gap-5 py-6 text-sm text-white/85" aria-label="Collections and company">{Object.entries({"/eyeglasses":"Eyeglasses","/sunglasses":"Sunglasses","/computer-glasses":"Computer glasses","/kids-eyewear":"Kids’ eyewear","/contact-lenses":"Contact lenses","/about":"About","/frame-repair":"Frame repair","/contact":"Contact"}).map(([url,label])=><Link key={url} to={url}>{label}</Link>)}</nav>
         {/* Creative Oversized Geometric SVG Path Wordmark */}
-        <div className="py-8 sm:py-12 overflow-hidden">
+        <div className="py-8 sm:py-12 overflow-x-clip">
           <div aria-hidden="true" className="w-full max-w-[1280px] mx-auto px-1">
             <SpexsyLogo
               variant="wordmark"
               theme="dark"
+              size="custom"
               className="w-full [&_svg]:w-full [&_svg]:h-auto opacity-95"
               ariaLabel="SPEXSY"
             />
