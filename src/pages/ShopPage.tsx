@@ -204,6 +204,8 @@ export function ShopPage() {
             <div className="relative w-full sm:w-64">
               <Search className="w-4 h-4 text-[#52524E] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
+                id="shop-search"
+                name="q"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -214,10 +216,12 @@ export function ShopPage() {
             </div>
 
             <select
+              id="shop-sort"
+              name="sort"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
               aria-label="Sort eyewear silhouettes"
-              className="px-3.5 py-2.5 text-xs font-semibold bg-white border border-[#E4E0D5] rounded-xl cursor-pointer"
+              className="px-3.5 py-2.5 text-xs font-semibold bg-white border border-[#E4E0D5] rounded-xl cursor-pointer focus:outline-none focus:border-[#3448F5]"
             >
               <option value="featured">Sort: Featured</option>
               <option value="weight-asc">Weight: Lightest First</option>
@@ -306,6 +310,7 @@ export function ShopPage() {
               </label>
               <select
                 id="collection-select"
+                name="collection"
                 value={collection}
                 onChange={(e) => setCollection(e.target.value as 'all' | CollectionSlug)}
                 className="w-full px-3 py-2 text-xs font-semibold bg-[#F8F6EF] border border-[#E4E0D5] rounded-lg cursor-pointer"
@@ -347,6 +352,7 @@ export function ShopPage() {
               </label>
               <select
                 id="material-select"
+                name="material"
                 value={material}
                 onChange={(e) => setMaterial(e.target.value as 'All' | FrameMaterial)}
                 className="w-full px-3 py-2 text-xs font-semibold bg-[#F8F6EF] border border-[#E4E0D5] rounded-lg cursor-pointer"

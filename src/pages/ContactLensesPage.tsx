@@ -327,9 +327,11 @@ export function ContactLensesPage() {
           >
             Use My Location
           </button>
-          <label className="block">
+          <label htmlFor="cl-landmark-select" className="block">
             Or choose a nearby landmark for an estimate
             <select
+              id="cl-landmark-select"
+              name="landmark"
               className="block w-full max-w-lg border rounded-xl p-3 mt-2"
               value={point}
               onChange={(e) => {
@@ -415,11 +417,14 @@ export function ContactLensesPage() {
                 {/* Step 1: Category & Option */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold mb-1.5">1. Contact Lens Category *</label>
+                    <label htmlFor="cl-category" className="block text-xs font-bold mb-1.5">1. Contact Lens Category *</label>
                     <select
+                      id="cl-category"
+                      name="categoryId"
+                      required
                       value={selectedCategoryId}
                       onChange={(e) => setSelectedCategoryId(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl focus:outline-none focus:border-[#3448F5]"
                     >
                       {activeCategories.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -430,25 +435,31 @@ export function ContactLensesPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold mb-1.5">
+                    <label htmlFor="cl-quantity" className="block text-xs font-bold mb-1.5">
                       2. Quantity (Boxes / Packs) *
                     </label>
                     <input
+                      id="cl-quantity"
+                      name="quantityBoxes"
                       type="number"
+                      required
                       min={1}
                       max={12}
                       value={quantityBoxes}
                       onChange={(e) => setQuantityBoxes(Math.max(1, Number(e.target.value) || 1))}
-                      className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                      className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl focus:outline-none focus:border-[#3448F5]"
                     />
                   </div>
 
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold mb-1.5">3. Lens Option / Pack *</label>
+                    <label htmlFor="cl-option" className="block text-xs font-bold mb-1.5">3. Lens Option / Pack *</label>
                     <select
+                      id="cl-option"
+                      name="optionLabel"
+                      required
                       value={selectedOption}
                       onChange={(e) => setSelectedOption(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                      className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl focus:outline-none focus:border-[#3448F5]"
                     >
                       {selectedCategory.options.map((opt) => (
                         <option key={opt} value={opt}>
@@ -461,18 +472,20 @@ export function ContactLensesPage() {
 
                 {/* Step 2: Prescription Details / Upload */}
                 <div className="p-4 rounded-2xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-3">
-                  <p className="text-xs font-bold text-[#151515] inline-flex items-center gap-1.5">
+                  <label htmlFor="cl-rx-details" className="text-xs font-bold text-[#151515] inline-flex items-center gap-1.5">
                     <Eye className="w-4 h-4 text-[#3448F5]" />
                     4. Prescription Details (Required for Powered Lenses)
-                  </p>
+                  </label>
                   <input
+                    id="cl-rx-details"
+                    name="prescriptionDetails"
                     type="text"
                     value={prescriptionDetails}
                     onChange={(e) => setPrescriptionDetails(e.target.value)}
                     placeholder="e.g., Right Eye (OD): -2.25 SPH · Left Eye (OS): -2.00 SPH · BC 8.6 (or Plano)"
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#E4E0D5] rounded-xl"
+                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#E4E0D5] rounded-xl focus:outline-none focus:border-[#3448F5]"
                   />
-                  <label className="flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer">
+                  <label htmlFor="cl-rx-file" className="flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer">
                     <span className="inline-flex items-center gap-2 text-[#52524E]">
                       <FileUp className="w-4 h-4 text-[#3448F5]" />
                       {rxFileName
@@ -483,6 +496,8 @@ export function ContactLensesPage() {
                       Upload Rx
                     </span>
                     <input
+                      id="cl-rx-file"
+                      name="prescriptionFile"
                       type="file"
                       accept="image/jpeg,image/png,image/webp,application/pdf"
                       className="sr-only"
