@@ -88,6 +88,7 @@ export function ProductDetailPage() {
                 src={activeVariant.image}
                 alt={product.name+" in "+activeVariant.name+", "+product.shape+" "+product.material+" frame"}
                 fallbackTitle={product.name}
+                priority
                 className="w-full h-full object-cover"
               />
             </div>

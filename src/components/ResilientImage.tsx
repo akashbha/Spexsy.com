@@ -79,7 +79,7 @@ export function ResilientImage({
 
   if (webpSrc) {
     return (
-      <picture className="contents">
+      <picture className="block w-full h-full">
         {info&&<source type="image/avif" sizes={sizes || (priority?"(max-width: 768px) 100vw, 50vw":"(max-width: 640px) 100vw, 33vw")} srcSet={info.sizes.map(w=>info.name+"-"+w+".avif "+w+"w").join(", ")} />}
         <source srcSet={webpSrc} type="image/webp" />
         {imgEl}
