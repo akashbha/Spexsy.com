@@ -34,7 +34,7 @@ export function RepairsPage() {
     const result = repairAdapter.lookupAuthorisedRepair(
       trackedRepairs,
       refInput,
-      customer.signedIn ? (customer.customerId || 'demo-cust-01') : null,
+      customer.signedIn && customer.customerId ? customer.customerId : null,
       mobileVerify
     );
     if (!result.repair) {

@@ -74,7 +74,7 @@ export function PrescriptionsPage() {
     const chosenStudio = studios.find((s) => s.id === storeId) || studios[0];
     addPrescriptionSubmission({
       referenceCode: result.referenceCode,
-      customerId: 'demo-cust-01',
+      customerId: customer.customerId,
       customerName: customer.name,
       storeId: chosenStudio.id,
       storeName: chosenStudio.name,

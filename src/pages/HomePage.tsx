@@ -96,7 +96,7 @@ export function HomePage() {
   };
 
   return (
-    <div className="home-content">
+    <div className="home-content w-full min-w-0">
       {/* 1. CINEMATIC INTERACTIVE HERO */}
       <CinematicHero />
 
@@ -114,7 +114,7 @@ export function HomePage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div>
               <p className="font-mono text-xs text-[#3448F5] font-semibold">
-                01. EXPLORE COLLECTIONS
+                EXPLORE COLLECTIONS
               </p>
               <h2 className="mt-2 font-display text-[clamp(2rem,4vw,3.5rem)] font-bold tracking-tight leading-[1.02] text-[#151515] text-balance">
                 Six distinct silhouettes. Built for real Indian days.
@@ -214,7 +214,7 @@ export function HomePage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
               <p className="font-mono text-xs text-[#52524E] font-semibold">
-                02. FEATURED STUDIO LOOKBOOK
+                FEATURED STUDIO LOOKBOOK
               </p>
               <h2 className="mt-2 font-display text-[clamp(1.9rem,3.5vw,3rem)] font-bold tracking-tight text-[#151515]">
                 Switch colours live. Shortlist for store trial.
@@ -412,7 +412,7 @@ export function HomePage() {
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
           <div className="max-w-2xl mb-10">
             <p className="font-mono text-xs text-[#2837C4] font-semibold">
-              03. FIND YOUR FRAME · NO ACCOUNT REQUIRED
+              FIND YOUR FRAME · NO ACCOUNT REQUIRED
             </p>
             <h2 className="mt-2 font-display text-[clamp(2rem,3.8vw,3.3rem)] font-bold tracking-tight leading-[1.04] text-[#151515] text-balance">
               Five quick taps to discover silhouettes that fit your face.
@@ -431,7 +431,7 @@ export function HomePage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div>
               <p className="font-mono text-xs text-[#D7F542] font-semibold">
-                04. SPEXSY LENS LAB
+                SPEXSY LENS LAB
               </p>
               <h2 className="mt-2 font-display text-[clamp(2rem,3.8vw,3.3rem)] font-bold tracking-tight leading-[1.04] text-balance">
                 See how lenses transform sunlight and screens.
@@ -457,7 +457,7 @@ export function HomePage() {
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-6">
             <p className="font-mono text-xs text-[#AB3C15] font-semibold">
-              05. IN-STORE OPTICAL CARE
+              IN-STORE OPTICAL CARE
             </p>
             <h2 className="font-display text-[clamp(2.1rem,4vw,3.6rem)] font-bold tracking-tight leading-[1.02] text-[#151515] text-balance">
               Real eye checkups happen face to face.
@@ -511,7 +511,7 @@ export function HomePage() {
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
           <div className="mb-12 max-w-2xl">
             <p className="font-mono text-xs text-[#3448F5] font-semibold">
-              06. BEYOND VISION LOOKBOOK
+              BEYOND VISION LOOKBOOK
             </p>
             <h2 className="mt-2 font-display text-[clamp(2rem,3.8vw,3.3rem)] font-bold tracking-tight leading-[1.04] text-[#151515] text-balance">
               Designed for campus corridors, sunlit drives, and late studio nights.
@@ -586,7 +586,7 @@ export function HomePage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div>
               <p className="font-mono text-xs text-[#D7F542] font-semibold">
-                07. FIND A SPEXSY STUDIO · BENGALURU
+                FIND A SPEXSY STUDIO · BENGALURU
               </p>
               <h2 className="mt-2 font-display text-[clamp(2rem,3.8vw,3.3rem)] font-bold tracking-tight leading-[1.04] text-balance">
                 Visit SPEXSY in Kengeri and Mallathalli.
@@ -680,7 +680,7 @@ export function HomePage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div>
               <p className="font-mono text-xs text-[#2837C4] font-semibold">
-                08. THE VISION EDIT · EYE CARE HUB
+                THE VISION EDIT · EYE CARE HUB
               </p>
               <h2 className="mt-2 font-display text-[clamp(2rem,3.8vw,3.3rem)] font-bold tracking-tight leading-[1.04] text-[#151515]">
                 Practical optical habits for sharper days.
@@ -736,7 +736,7 @@ export function HomePage() {
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7">
             <p className="font-mono text-xs text-[#52524E] font-semibold">
-              09. REAL CUSTOMER VOICES
+              SHARE YOUR STUDIO EXPERIENCE
             </p>
             <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-[#151515]">
               How did your visit go?
@@ -747,10 +747,10 @@ export function HomePage() {
           </div>
           <div className="lg:col-span-5 flex lg:justify-end">
             <Link
-              to="/book"
+              to="/feedback"
               className="inline-flex items-center gap-2 px-5 py-3 text-xs font-bold text-[#151515] bg-white border border-[#151515] hover:bg-[#D7F542] rounded-xl transition-colors"
             >
-              Experience SPEXSY In-Store
+              Share Visit Feedback
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -761,7 +761,7 @@ export function HomePage() {
       <section className="py-20 lg:py-24 bg-[#F8F6EF]">
         <div className="max-w-[1000px] mx-auto px-5 sm:px-8">
           <p className="font-mono text-xs text-[#3448F5] font-semibold">
-            10. FREQUENTLY ASKED QUESTIONS
+            FREQUENTLY ASKED QUESTIONS
           </p>
           <h2 className="mt-2 font-display text-[clamp(1.9rem,3.5vw,3rem)] font-bold tracking-tight text-[#151515] mb-10">
             Clear answers before your visit
