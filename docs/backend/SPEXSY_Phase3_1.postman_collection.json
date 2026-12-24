@@ -1,0 +1,59 @@
+{
+  "info": {
+    "name": "SPEXSY Phase 3.1 API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:3001" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/health" }
+    },
+    {
+      "name": "Readiness",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/health/ready" }
+    },
+    {
+      "name": "List Stores",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/stores" }
+    },
+    {
+      "name": "Get Kengeri Store",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/stores/bengaluru-kengeri" }
+    },
+    {
+      "name": "Get Kengeri Availability",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/stores/bengaluru-kengeri/availability?serviceId=eye-checkup" }
+    },
+    {
+      "name": "List Products",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/products?page=1&limit=6" }
+    },
+    {
+      "name": "Get Product Detail",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/products/prism-01-geometric" }
+    },
+    {
+      "name": "List Collections",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/collections" }
+    },
+    {
+      "name": "List Appointment Services",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/appointment-services" }
+    },
+    {
+      "name": "Submit Synthetic Enquiry (Dev)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/enquiries",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Synthetic Test Visitor\",\n  \"mobileNumber\": \"+91 90000 00001\",\n  \"email\": \"synthetic@example.test\",\n  \"category\": \"Eye Checkup\",\n  \"message\": \"Testing local dev enquiry endpoint.\",\n  \"preferredStoreSlug\": \"bengaluru-kengeri\",\n  \"consentGiven\": true\n}"
+        }
+      }
+    }
+  ]
+}

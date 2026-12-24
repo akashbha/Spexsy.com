@@ -1,0 +1,209 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { loadServerConfig, type ServerConfig } from './config/env.js';
+import {
+  applySecurityHeaders,
+  enforceDevRateLimit,
+  getRequestId,
+  readJsonBody,
+  sendError,
+  sendSuccess,
+} from './core/http.js';
+import { MethodNotAllowedError, NotFoundError } from './errors/AppError.js';
+import { handleAuthRoutes } from './modules/auth/auth.routes.js';
+import { resolveAuthContext } from './middleware/auth.js';
+import { getRepositories } from './repositories/registry.js';
+import { appointmentService } from './services/appointmentService.js';
+import { enquiryService } from './services/enquiryService.js';
+import { productService } from './services/productService.js';
+import { storeService } from './services/storeService.js';
+import {
+  availabilityQuerySchema,
+  createEnquirySchema,
+  parseWithZod,
+  productQuerySchema,
+} from './validation/schemas.js';
+
+function queryToObject(searchParams: URLSearchParams): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of searchParams.entries()) {
+    out[k] = v;
+  }
+  return out;
+}
+
+function assertMethod(method: string, allowed: string[]): void {
+  if (!allowed.includes(method)) {
+    throw new MethodNotAllowedError(allowed);
+  }
+}
+
+export async function handleApiRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  overrideConfig?: ServerConfig
+): Promise<void> {
+  const config = overrideConfig ?? loadServerConfig();
+  const requestId = getRequestId(req);
+  applySecurityHeaders(req, res, requestId, config);
+
+  const method = (req.method || 'GET').toUpperCase();
+  if (method === 'OPTIONS') {
+    res.statusCode = 204;
+    res.end();
+    return;
+  }
+
+  try {
+    enforceDevRateLimit(req, config);
+
+    const url = new URL(req.url || '/', 'http://localhost');
+    const pathname = url.pathname.replace(/\/+$/, '') || '/';
+
+    // Health & Readiness
+    if (pathname === '/api/health') {
+      assertMethod(method, ['GET']);
+      return sendSuccess(
+        res,
+        200,
+        {
+          service: 'SPEXSY API',
+          status: 'ok',
+          environment: config.appEnv,
+          databaseConnected: config.dataProvider === 'supabase' && config.supabaseConfigured,
+        },
+        requestId
+      );
+    }
+
+    if (pathname === '/api/v1/health/ready') {
+      assertMethod(method, ['GET']);
+      const databaseConnected =
+        config.dataProvider === 'supabase' && config.supabaseConfigured;
+      const ready =
+        config.appEnv === 'production'
+          ? databaseConnected && config.authConfigured
+          : config.dataProvider === 'memory' || databaseConnected;
+
+      return sendSuccess(
+        res,
+        ready ? 200 : 503,
+        {
+          service: 'SPEXSY API',
+          ready,
+          environment: config.appEnv,
+          dataProvider: config.dataProvider,
+          databaseConnected,
+          authConfigured: config.authConfigured,
+        },
+        requestId
+      );
+    }
+
+    const repos = getRepositories(config);
+    const authCtx = await resolveAuthContext(req, config, repos);
+
+    const handledAuth = await handleAuthRoutes({
+      pathname,
+      method,
+      url,
+      req,
+      res,
+      config,
+      repos,
+      authCtx,
+      requestId,
+    });
+    if (handledAuth) return;
+
+    // Stores
+    if (pathname === '/api/v1/stores') {
+      assertMethod(method, ['GET']);
+      const stores = await storeService.listStores(repos);
+      return sendSuccess(res, 200, { stores }, requestId);
+    }
+
+    const storeMatch = pathname.match(/^\/api\/v1\/stores\/([^/]+)$/);
+    if (storeMatch) {
+      assertMethod(method, ['GET']);
+      const store = await storeService.getStoreBySlug(repos, decodeURIComponent(storeMatch[1]));
+      return sendSuccess(res, 200, { store }, requestId);
+    }
+
+    const storeServicesMatch = pathname.match(/^\/api\/v1\/stores\/([^/]+)\/services$/);
+    if (storeServicesMatch) {
+      assertMethod(method, ['GET']);
+      const result = await storeService.getStoreServices(
+        repos,
+        decodeURIComponent(storeServicesMatch[1])
+      );
+      return sendSuccess(res, 200, result, requestId);
+    }
+
+    const storeAvailMatch = pathname.match(/^\/api\/v1\/stores\/([^/]+)\/availability$/);
+    if (storeAvailMatch) {
+      assertMethod(method, ['GET']);
+      const q = parseWithZod(availabilityQuerySchema, queryToObject(url.searchParams));
+      const availability = await appointmentService.getStoreAvailability(
+        repos,
+        decodeURIComponent(storeAvailMatch[1]),
+        q.date,
+        q.serviceId
+      );
+      return sendSuccess(res, 200, availability, requestId);
+    }
+
+    // Products & Collections
+    if (pathname === '/api/v1/products') {
+      assertMethod(method, ['GET']);
+      const q = parseWithZod(productQuerySchema, queryToObject(url.searchParams));
+      const result = await productService.listProducts(repos, q);
+      return sendSuccess(res, 200, { products: result.items }, requestId, result.pagination);
+    }
+
+    if (pathname === '/api/v1/collections') {
+      assertMethod(method, ['GET']);
+      const collections = await productService.listCollections(repos);
+      return sendSuccess(res, 200, { collections }, requestId);
+    }
+
+    const relatedMatch = pathname.match(/^\/api\/v1\/products\/([^/]+)\/related$/);
+    if (relatedMatch) {
+      assertMethod(method, ['GET']);
+      const related = await productService.getRelatedProducts(
+        repos,
+        decodeURIComponent(relatedMatch[1])
+      );
+      return sendSuccess(res, 200, { products: related }, requestId);
+    }
+
+    const productMatch = pathname.match(/^\/api\/v1\/products\/([^/]+)$/);
+    if (productMatch) {
+      assertMethod(method, ['GET']);
+      const product = await productService.getProductBySlug(
+        repos,
+        decodeURIComponent(productMatch[1])
+      );
+      return sendSuccess(res, 200, { product }, requestId);
+    }
+
+    // Appointment Services
+    if (pathname === '/api/v1/appointment-services') {
+      assertMethod(method, ['GET']);
+      const services = await appointmentService.listServices(repos);
+      return sendSuccess(res, 200, { services }, requestId);
+    }
+
+    // Enquiries (Development Memory Write Only)
+    if (pathname === '/api/v1/enquiries') {
+      assertMethod(method, ['POST']);
+      const rawBody = await readJsonBody(req, config.bodyLimitBytes);
+      const parsed = parseWithZod(createEnquirySchema, rawBody);
+      const result = await enquiryService.submitEnquiry(repos, config, parsed);
+      return sendSuccess(res, 201, result, requestId);
+    }
+
+    throw new NotFoundError(`API route "${pathname}" was not found.`, 'ROUTE_NOT_FOUND');
+  } catch (err) {
+    return sendError(res, err, requestId);
+  }
+}

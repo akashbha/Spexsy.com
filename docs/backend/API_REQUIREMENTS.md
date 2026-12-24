@@ -1,5 +1,10 @@
 # SPEXSY — Backend API Requirements Inventory
 
+> **Phase 3.1 Implementation Status:**
+> - **IMPLEMENTED AND VERIFIED (Memory Provider):** `GET /api/health`, `GET /api/v1/health/ready`, `GET /api/v1/stores`, `GET /api/v1/stores/:slug`, `GET /api/v1/stores/:slug/services`, `GET /api/v1/stores/:slug/availability` (synthetic IST fixture), `GET /api/v1/products`, `GET /api/v1/products/:slug`, `GET /api/v1/products/:slug/related`, `GET /api/v1/collections`, `GET /api/v1/appointment-services`.
+> - **DEVELOPMENT ONLY (Memory Write):** `POST /api/v1/enquiries` (explicitly blocked in `APP_ENV=production`).
+> - **DEFERRED TO PHASE 3.2+ (Auth & Supabase Persistence):** Authentication (`/api/auth/*`, `/api/staff/auth/*`), Bookings (`POST/PATCH /api/appointments`), Wishlist, Frame Requests, Contact Lenses, Prescriptions, Repairs, Loyalty/Vouchers/Coins/Referrals, Feedback, Notifications, Dashboard Analytics, Audit Logs.
+
 This inventory maps every customer-facing and staff-facing operation in the SPEXSY frontend (`SpexsyContext.tsx`, `PlatformContext.tsx`, `spexsyPlatformAdapter.ts`, `AccountPage.tsx`, `DashboardPage.tsx`, and service pages) to the production backend APIs and PostgreSQL tables (`db/migrations/001`–`010`).
 
 ---

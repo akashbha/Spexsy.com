@@ -1,0 +1,120 @@
+import type { IncomingMessage } from 'node:http';
+import type { ServerConfig } from '../config/env.js';
+import { parseCookies } from '../core/http.js';
+import { ForbiddenError, UnauthorizedError } from '../errors/AppError.js';
+import type { RepositoryRegistry } from '../repositories/interfaces/index.js';
+
+export type StaffRoleId =
+  | 'admin'
+  | 'store_manager'
+  | 'optometrist'
+  | 'workshop_specialist'
+  | 'store_associate';
+
+export interface VisitorIdentity {
+  kind: 'anonymous';
+}
+
+export interface CustomerIdentity {
+  kind: 'customer';
+  customerId: string;
+  authUserId: string;
+}
+
+export interface StaffIdentity {
+  kind: 'staff';
+  staffId: string;
+  authUserId: string;
+  roleId: StaffRoleId;
+  assignedStoreIds: string[];
+  isActive: boolean;
+}
+
+export interface AdminIdentity {
+  kind: 'admin';
+  staffId: string;
+  authUserId: string;
+  roleId: 'admin';
+  isActive: boolean;
+}
+
+export type RequestIdentity =
+  | VisitorIdentity
+  | CustomerIdentity
+  | StaffIdentity
+  | AdminIdentity;
+
+export interface RequestAuthContext {
+  identity: RequestIdentity;
+  sessionToken?: string;
+}
+
+/**
+ * Resolves caller identity strictly from a verified server session cookie.
+ * Untrusted client headers (e.g. x-user-id, x-staff-role) are NEVER accepted.
+ */
+export async function resolveAuthContext(
+  req: IncomingMessage,
+  config: ServerConfig,
+  repos?: RepositoryRegistry
+): Promise<RequestAuthContext> {
+  if (!repos || config.appEnv === 'production' && config.authProvider === 'development') {
+    return { identity: { kind: 'anonymous' } };
+  }
+  const cookies = parseCookies(req);
+  const token = cookies[config.sessionCookieName];
+  if (!token) {
+    return { identity: { kind: 'anonymous' } };
+  }
+
+  const session = await repos.sessions.findValidSession(token);
+  if (!session) {
+    return { identity: { kind: 'anonymous' } };
+  }
+
+  const customer = await repos.customers.findById(session.customerId);
+  if (!customer) {
+    return { identity: { kind: 'anonymous' } };
+  }
+
+  return {
+    identity: {
+      kind: 'customer',
+      customerId: customer.customerId,
+      authUserId: customer.customerId,
+    },
+    sessionToken: token,
+  };
+}
+
+export function requireAuth(ctx: RequestAuthContext): Exclude<RequestIdentity, VisitorIdentity> {
+  if (ctx.identity.kind === 'anonymous') {
+    throw new UnauthorizedError(
+      'Protected endpoint requires verified authentication (Phase 3.2).'
+    );
+  }
+  return ctx.identity;
+}
+
+export function requireStaffRole(
+  ctx: RequestAuthContext,
+  allowedRoles: StaffRoleId[],
+  targetStoreId?: string
+): StaffIdentity | AdminIdentity {
+  const identity = requireAuth(ctx);
+  if (identity.kind !== 'staff' && identity.kind !== 'admin') {
+    throw new ForbiddenError('Staff authorization required.');
+  }
+  if (!identity.isActive) {
+    throw new ForbiddenError('Inactive staff account.');
+  }
+  if (identity.kind === 'staff') {
+    if (!allowedRoles.includes(identity.roleId)) {
+      throw new ForbiddenError('Insufficient staff role permissions.');
+    }
+    if (targetStoreId && !identity.assignedStoreIds.includes(targetStoreId)) {
+      throw new ForbiddenError('Store-level permission denied.');
+    }
+  }
+  return identity;
+}

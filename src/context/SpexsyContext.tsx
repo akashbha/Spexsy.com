@@ -32,6 +32,8 @@ import {
   createInitialSlotAvailability,
   DEFAULT_PREFS, preferencesService,
 } from '../services/spexsyServices';
+import { authApi } from '../services/authApi';
+import type { PublicCustomerProfile } from '../../shared/contracts/auth';
 
 interface BookingPrefill {
   serviceId?: ServiceId;
@@ -83,21 +85,13 @@ interface SpexsyContextValue {
   submitEnquiry: (payload: Omit<CustomerEnquiry, 'id' | 'status' | 'createdAt'>) => void;
   markEnquiryReplied: (id: string) => void;
 
-  // Demo Customer Account (in-memory only, never localStorage)
+  // Customer Account (API-backed session, never localStorage)
   customer: CustomerProfile;
+  authStatus: 'checking' | 'signed_out' | 'authenticated';
   registeredCustomersCount: number;
-  registerDemoCustomer: (payload: {
-    name: string;
-    mobileNumber: string;
-    email: string;
-    mobileVerified: boolean;
-    emailVerified: boolean;
-    preferredStoreId?: string;
-    birthMonth?: string;
-  }) => { isFirstTimeRegistration: boolean; customerId: string };
-  signInDemoCustomer: (name: string, mobile: string, email: string) => void;
-  signOutDemoCustomer: () => void;
-  requestPasswordResetDemo: (contact: string) => void;
+  applyAuthenticatedCustomer: (profile: PublicCustomerProfile) => void;
+  refreshSession: () => Promise<void>;
+  signOutCustomer: () => Promise<void>;
   updateCustomerProfile: (patch: Partial<CustomerProfile>) => void;
 
   // Global UI Modals & Feedback
@@ -152,8 +146,10 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
     smsUpdates: false,
     emailUpdates: false,
   });
+  const [authStatus, setAuthStatus] = useState<'checking' | 'signed_out' | 'authenticated'>(
+    typeof window === 'undefined' ? 'signed_out' : 'checking'
+  );
   const [registeredCustomersCount, setRegisteredCustomersCount] = useState<number>(3);
-  const [registeredContacts, setRegisteredContacts] = useState<Set<string>>(() => new Set());
 
   // Global overlays
   const [quickPreviewProduct, setQuickPreviewProduct] = useState<Product | null>(null);
@@ -398,90 +394,83 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const registerDemoCustomer = useCallback<
-    SpexsyContextValue['registerDemoCustomer']
-  >(
-    (payload) => {
-      const normalizedEmail = payload.email.trim().toLowerCase();
-      const normalizedMobile = payload.mobileNumber.replace(/\D/g, '');
-      const alreadyRegistered =
-        (normalizedEmail && registeredContacts.has(normalizedEmail)) ||
-        (normalizedMobile.length >= 8 && registeredContacts.has(normalizedMobile));
-
-      const newCustomerId = alreadyRegistered
-        ? customer.customerId
-        : `demo-cust-${Date.now().toString(36)}`;
-
-      if (!alreadyRegistered) {
-        setRegisteredContacts((prev) => {
-          const next = new Set(prev);
-          if (normalizedEmail) next.add(normalizedEmail);
-          if (normalizedMobile) next.add(normalizedMobile);
-          return next;
-        });
-        setRegisteredCustomersCount((c) => c + 1);
-      }
-
+  const applyAuthenticatedCustomer = useCallback(
+    (profile: PublicCustomerProfile) => {
       setCustomer((prev) => ({
         ...prev,
-        customerId: newCustomerId,
+        customerId: profile.customerId,
         signedIn: true,
-        name: payload.name.trim() || 'SPEXSY Member',
-        mobileNumber: payload.mobileNumber.trim(),
-        email: payload.email.trim(),
-        mobileVerified: payload.mobileVerified,
-        emailVerified: payload.emailVerified,
-        preferredStoreId: payload.preferredStoreId || prev.preferredStoreId,
-        birthMonth: payload.birthMonth || prev.birthMonth,
-        registeredAt: new Date().toLocaleDateString('en-IN', {
+        name: profile.fullName,
+        mobileNumber: profile.mobileMasked,
+        email: profile.email || '',
+        mobileVerified: profile.mobileVerified,
+        emailVerified: profile.emailVerified,
+        preferredStoreId: profile.preferredStoreId || prev.preferredStoreId,
+        birthMonth: profile.birthMonth || prev.birthMonth,
+        registeredAt: new Date(profile.registeredAt).toLocaleDateString('en-IN', {
           day: 'numeric',
           month: 'short',
           year: 'numeric',
         }),
         welcomeVoucherIssued: true,
       }));
-
-      showToast(
-        alreadyRegistered
-          ? 'Welcome back! Signed in (welcome voucher is issued once per account).'
-          : 'Account registered — ₹500 Welcome Voucher unlocked for studio visit!'
-      );
-      return {
-        isFirstTimeRegistration: !alreadyRegistered,
-        customerId: newCustomerId,
-      };
+      setAuthStatus('authenticated');
+      setRegisteredCustomersCount((c) => (c < 4 ? 4 : c));
     },
-    [customer.customerId, registeredContacts, showToast]
+    []
   );
 
-  const signInDemoCustomer = useCallback(
-    (name: string, mobileNumber: string, email: string) => {
-      setCustomer((prev) => ({
-        ...prev,
-        customerId: prev.customerId || 'member-session-01',
-        signedIn: true,
-        name: name.trim() || prev.name || 'SPEXSY Member',
-        mobileNumber: mobileNumber.trim() || prev.mobileNumber,
-        email: email.trim() || prev.email,
-      }));
-      showToast('Signed in to SPEXSY member session');
-    },
-    [showToast]
-  );
+  const refreshSession = useCallback(async () => {
+    if (typeof window === 'undefined') return;
+    try {
+      const session = await authApi.getSession();
+      if (session.authenticated && session.customer) {
+        applyAuthenticatedCustomer(session.customer);
+      } else {
+        setCustomer((prev) => ({
+          ...prev,
+          customerId: '',
+          signedIn: false,
+          name: '',
+          mobileNumber: '',
+          email: '',
+          mobileVerified: false,
+          emailVerified: false,
+          registeredAt: '',
+          welcomeVoucherIssued: false,
+        }));
+        setAuthStatus('signed_out');
+      }
+    } catch {
+      setAuthStatus('signed_out');
+    }
+  }, [applyAuthenticatedCustomer]);
 
-  const signOutDemoCustomer = useCallback(() => {
-    setCustomer((prev) => ({ ...prev, signedIn: false }));
+  useEffect(() => {
+    void refreshSession();
+  }, [refreshSession]);
+
+  const signOutCustomer = useCallback(async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      // Clear local session state even if network request fails
+    }
+    setCustomer((prev) => ({
+      ...prev,
+      customerId: '',
+      signedIn: false,
+      name: '',
+      mobileNumber: '',
+      email: '',
+      mobileVerified: false,
+      emailVerified: false,
+      registeredAt: '',
+      welcomeVoucherIssued: false,
+    }));
+    setAuthStatus('signed_out');
     showToast('Signed out of your SPEXSY session');
   }, [showToast]);
-
-  const requestPasswordResetDemo = useCallback(
-    (contact: string) => {
-      showToast(
-        `Recovery instructions cannot be emailed in preview mode (${contact.trim() || 'contact'}). Please message or call a studio for assistance.`
-      );
-    },
-    [showToast]
-  );
 
   const updateCustomerProfile = useCallback(
     (patch: Partial<CustomerProfile>) => {
@@ -531,11 +520,11 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
       submitEnquiry,
       markEnquiryReplied,
       customer,
+      authStatus,
       registeredCustomersCount,
-      registerDemoCustomer,
-      signInDemoCustomer,
-      signOutDemoCustomer,
-      requestPasswordResetDemo,
+      applyAuthenticatedCustomer,
+      refreshSession,
+      signOutCustomer,
       updateCustomerProfile,
       quickPreviewProduct,
       setQuickPreviewProduct,
@@ -578,11 +567,11 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
       submitEnquiry,
       markEnquiryReplied,
       customer,
+      authStatus,
       registeredCustomersCount,
-      registerDemoCustomer,
-      signInDemoCustomer,
-      signOutDemoCustomer,
-      requestPasswordResetDemo,
+      applyAuthenticatedCustomer,
+      refreshSession,
+      signOutCustomer,
       updateCustomerProfile,
       quickPreviewProduct,
       frameRequestModalPrefill,

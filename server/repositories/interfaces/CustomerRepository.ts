@@ -1,0 +1,29 @@
+import type { PublicCustomerProfile } from '../../../shared/contracts/auth.js';
+
+export interface StoredCustomerRecord {
+  customerId: string;
+  fullName: string;
+  normalizedMobile: string;
+  normalizedEmail: string;
+  mobileVerified: boolean;
+  emailVerified: boolean;
+  preferredStoreId: string;
+  birthMonth?: string;
+  createdAtIso: string;
+}
+
+export interface CreateCustomerParams {
+  fullName: string;
+  normalizedMobile: string;
+  normalizedEmail: string;
+  preferredStoreId: string;
+  birthMonth?: string;
+}
+
+export interface CustomerRepository {
+  findById(customerId: string): Promise<StoredCustomerRecord | null>;
+  findByMobile(normalizedMobile: string): Promise<StoredCustomerRecord | null>;
+  findByEmail(normalizedEmail: string): Promise<StoredCustomerRecord | null>;
+  createVerifiedCustomer(params: CreateCustomerParams): Promise<StoredCustomerRecord>;
+  toPublicProfile(record: StoredCustomerRecord): PublicCustomerProfile;
+}

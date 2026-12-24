@@ -29,6 +29,8 @@ import { motion } from 'motion/react';
 import { DEFAULT_TIME_SLOTS } from '../data/storesData';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
+import { authApi } from '../services/authApi';
+import { ApiClientError } from '../services/apiClient';
 import { useMotionQuality } from '../hooks/useMotionQuality';
 import { ProductCard } from '../components/ProductCard';
 import { SpexsyLogo } from '../components/SpexsyLogo';
@@ -49,10 +51,9 @@ export function AccountPage() {
       : null;
   const {
     customer,
-    registerDemoCustomer,
-    signInDemoCustomer,
-    signOutDemoCustomer,
-    requestPasswordResetDemo,
+    authStatus,
+    applyAuthenticatedCustomer,
+    signOutCustomer,
     updateCustomerProfile,
     appointments,
     updateAppointmentStatus,
@@ -62,6 +63,7 @@ export function AccountPage() {
     wishlistIds,
     studios,
     openFrameRequestModal,
+    showToast,
   } = useSpexsy();
 
   const {
@@ -98,7 +100,7 @@ export function AccountPage() {
   const [cardTilt, setCardTilt] = useState({ x: 0, y: 0 });
   const [rescheduleId, setRescheduleId] = useState<string | null>(null);
 
-  // Registration & Login Form State
+  // Registration, Login & Recovery Form State
   const [regName, setRegName] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [regEmail, setRegEmail] = useState('');
@@ -106,14 +108,30 @@ export function AccountPage() {
     studios[0]?.id || 'spexsy-kengeri'
   );
   const [regBirthMonth, setRegBirthMonth] = useState('October');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [regChallengeId, setRegChallengeId] = useState<string | null>(null);
+  const [regOtpCode, setRegOtpCode] = useState('');
 
-  const [loginName, setLoginName] = useState('');
   const [loginPhone, setLoginPhone] = useState('');
-  const [loginEmail, setLoginEmail] = useState('');
+  const [loginChallengeId, setLoginChallengeId] = useState<string | null>(null);
+  const [loginOtpCode, setLoginOtpCode] = useState('');
+
   const [resetContact, setResetContact] = useState('');
+  const [resetChallengeId, setResetChallengeId] = useState<string | null>(null);
+  const [resetOtpCode, setResetOtpCode] = useState('');
+
+  const [maskedTarget, setMaskedTarget] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
 
   useEffect(() => {
     const modeParam = searchParams.get('mode');
@@ -151,53 +169,187 @@ export function AccountPage() {
     );
   };
 
-  const handleRegisterSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    setAuthError(null);
-    if (!regName.trim() || regPhone.replace(/\D/g, '').length < 8 || !regEmail.includes('@')) {
-      setAuthError('Please enter a valid full name, mobile number, and email address.');
-      return;
+  const formatAuthError = (err: unknown, fallback: string) => {
+    if (err instanceof ApiClientError) {
+      return err.message;
     }
-    if (!otpSent) {
-      setOtpSent(true);
-      setOtpCode('482910'); // Demo preview verification code prefilled for smooth testing
-      return;
+    if (err instanceof Error && err.message) {
+      return err.message;
     }
-    if (otpCode.trim().length < 4) {
-      setAuthError('Please enter the 6-digit verification code shown above.');
-      return;
-    }
-    const res = registerDemoCustomer({
-      name: regName,
-      mobileNumber: regPhone,
-      email: regEmail,
-      preferredStoreId: regStoreId,
-      birthMonth: regBirthMonth,
-      mobileVerified: true,
-      emailVerified: true,
-    });
-    if (res.isFirstTimeRegistration) {
-      issueOneTimeWelcomeVoucher(res.customerId);
-    }
-    setOtpSent(false);
-    if (safeRedirect) navigate(safeRedirect);
+    return fallback;
   };
 
-  const handleDemoSignIn = (e: FormEvent) => {
-    e.preventDefault();
+  const resetChallengeState = () => {
+    setRegChallengeId(null);
+    setRegOtpCode('');
+    setLoginChallengeId(null);
+    setLoginOtpCode('');
+    setResetChallengeId(null);
+    setResetOtpCode('');
+    setMaskedTarget(null);
+    setResendCooldown(0);
     setAuthError(null);
-    if (loginName.trim().length < 2 || loginPhone.replace(/\D/g, '').length < 10) {
-      setAuthError('Please enter your name and a valid 10-digit mobile number.');
-      return;
-    }
-    signInDemoCustomer(loginName, loginPhone, loginEmail);
-    if (safeRedirect) navigate(safeRedirect);
+    setAuthNotice(null);
   };
 
-  const handleResetPassword = (e: FormEvent) => {
+  const handleRegisterSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    requestPasswordResetDemo(resetContact);
-    setResetContact('');
+    setAuthError(null);
+    setAuthNotice(null);
+
+    if (regName.trim().length < 2 || regPhone.replace(/\D/g, '').length < 10 || !regEmail.includes('@')) {
+      setAuthError('Please enter your full name, a 10-digit Indian mobile number, and a valid email address.');
+      return;
+    }
+
+    setAuthLoading(true);
+    try {
+      if (!regChallengeId) {
+        const res = await authApi.startRegister({
+          fullName: regName.trim(),
+          mobileNumber: regPhone.trim(),
+          email: regEmail.trim(),
+          preferredStoreId: regStoreId,
+          birthMonth: regBirthMonth,
+          consentGiven: true,
+        });
+        setRegChallengeId(res.challengeId);
+        setMaskedTarget(res.maskedDestination);
+        setResendCooldown(res.resendCooldownSeconds);
+        setRegOtpCode('');
+        setAuthNotice(`Enter the 6-digit verification code sent to ${res.maskedDestination}.`);
+        return;
+      }
+
+      if (regOtpCode.trim().length !== 6) {
+        setAuthError('Please enter the 6-digit verification code.');
+        return;
+      }
+
+      const verified = await authApi.verifyRegister({
+        challengeId: regChallengeId,
+        otp: regOtpCode.trim(),
+      });
+      applyAuthenticatedCustomer(verified.customer);
+      issueOneTimeWelcomeVoucher(verified.customer.customerId);
+      showToast(verified.message || 'Account registered — ₹500 Welcome Voucher unlocked for studio visit!');
+      resetChallengeState();
+      if (safeRedirect) navigate(safeRedirect);
+    } catch (err) {
+      setAuthError(formatAuthError(err, 'Unable to verify registration right now. Please try again.'));
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleLoginSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthNotice(null);
+
+    if (loginPhone.replace(/\D/g, '').length < 10) {
+      setAuthError('Please enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+
+    setAuthLoading(true);
+    try {
+      if (!loginChallengeId) {
+        const res = await authApi.startLogin({ mobileNumber: loginPhone.trim() });
+        setLoginChallengeId(res.challengeId);
+        setMaskedTarget(res.maskedDestination);
+        setResendCooldown(res.resendCooldownSeconds);
+        setLoginOtpCode('');
+        setAuthNotice(`If an account exists for ${res.maskedDestination}, enter the 6-digit verification code.`);
+        return;
+      }
+
+      if (loginOtpCode.trim().length !== 6) {
+        setAuthError('Please enter the 6-digit verification code.');
+        return;
+      }
+
+      const verified = await authApi.verifyLogin({
+        challengeId: loginChallengeId,
+        otp: loginOtpCode.trim(),
+      });
+      applyAuthenticatedCustomer(verified.customer);
+      showToast('Signed in to your SPEXSY account.');
+      resetChallengeState();
+      if (safeRedirect) navigate(safeRedirect);
+    } catch (err) {
+      setAuthError(formatAuthError(err, 'Unable to sign in right now. Please check your OTP and try again.'));
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleResetSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthNotice(null);
+
+    if (resetContact.replace(/\D/g, '').length < 10) {
+      setAuthError('Please enter your registered 10-digit Indian mobile number.');
+      return;
+    }
+
+    setAuthLoading(true);
+    try {
+      if (!resetChallengeId) {
+        const res = await authApi.startRecover({ mobileNumber: resetContact.trim() });
+        setResetChallengeId(res.challengeId);
+        setMaskedTarget(res.maskedDestination);
+        setResendCooldown(res.resendCooldownSeconds);
+        setResetOtpCode('');
+        setAuthNotice(`If an account exists for ${res.maskedDestination}, enter the 6-digit recovery code.`);
+        return;
+      }
+
+      if (resetOtpCode.trim().length !== 6) {
+        setAuthError('Please enter the 6-digit recovery code.');
+        return;
+      }
+
+      const verified = await authApi.verifyRecover({
+        challengeId: resetChallengeId,
+        otp: resetOtpCode.trim(),
+      });
+      applyAuthenticatedCustomer(verified.customer);
+      showToast('Account recovered and signed in.');
+      resetChallengeState();
+      if (safeRedirect) navigate(safeRedirect);
+    } catch (err) {
+      setAuthError(formatAuthError(err, 'Unable to complete account recovery right now.'));
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleResendCode = async (mode: AuthMode) => {
+    const activeId =
+      mode === 'register'
+        ? regChallengeId
+        : mode === 'login'
+          ? loginChallengeId
+          : resetChallengeId;
+    if (!activeId || resendCooldown > 0 || authLoading) return;
+
+    setAuthError(null);
+    setAuthLoading(true);
+    try {
+      const res = await authApi.resendOtp({ challengeId: activeId });
+      if (mode === 'register') setRegChallengeId(res.challengeId);
+      if (mode === 'login') setLoginChallengeId(res.challengeId);
+      if (mode === 'reset') setResetChallengeId(res.challengeId);
+      setMaskedTarget(res.maskedDestination);
+      setResendCooldown(res.resendCooldownSeconds);
+      setAuthNotice(`A fresh 6-digit verification code has been sent to ${res.maskedDestination}.`);
+    } catch (err) {
+      setAuthError(formatAuthError(err, 'Please wait before requesting another verification code.'));
+    } finally {
+      setAuthLoading(false);
+    }
   };
 
   // Signed-Out Customer Auth Gate (Register + Login + Forgot Password)
@@ -266,7 +418,7 @@ export function AccountPage() {
                   type="button"
                   onClick={() => {
                     setAuthMode(m.id);
-                    setAuthError(null);
+                    resetChallengeState();
                   }}
                   className={`py-2.5 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                     authMode === m.id
@@ -278,6 +430,12 @@ export function AccountPage() {
                 </button>
               ))}
             </div>
+
+            {authStatus === 'checking' && (
+              <p className="font-mono text-[11px] text-[#52524E]">
+                Checking active session...
+              </p>
+            )}
 
             {authMode === 'register' && (
               <form onSubmit={handleRegisterSubmit} className="space-y-4">
@@ -377,71 +535,77 @@ export function AccountPage() {
                   </div>
                 </div>
 
-                {otpSent && (
-                  <div className="p-4 rounded-2xl bg-[#D7F542]/20 border border-[#151515]/20 space-y-2">
-                    <p className="text-xs font-bold text-[#151515]">
-                      Mobile &amp; Email Verification Step (Preview Mode)
-                    </p>
+                {regChallengeId && (
+                  <div className="p-4 rounded-2xl bg-[#D7F542]/20 border border-[#151515]/20 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-[#151515]">
+                        Mobile Verification · {maskedTarget || 'Your mobile'}
+                      </p>
+                      <button
+                        type="button"
+                        disabled={resendCooldown > 0 || authLoading}
+                        onClick={() => handleResendCode('register')}
+                        className="text-[11px] font-semibold text-[#3448F5] disabled:text-[#71717A] cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend OTP'}
+                      </button>
+                    </div>
                     <p className="text-[11px] text-[#52524E]">
-                      Confirm the preview verification code below to unlock your
-                      one-time ₹500 studio welcome voucher:
+                      Enter the 6-digit verification code to activate your account and unlock your one-time ₹500 studio welcome voucher.
                     </p>
                     <input
                       type="text"
-                      value={otpCode}
-                      onChange={(e) => setOtpCode(e.target.value)}
-                      placeholder="6-digit OTP"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      value={regOtpCode}
+                      onChange={(e) => setRegOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="Enter 6-digit OTP"
                       className="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest bg-white border border-[#151515] rounded-xl"
                     />
                   </div>
                 )}
 
+                {authNotice && (
+                  <p className="text-xs font-medium text-[#151515] bg-[#F8F6EF] border border-[#E4E0D5] px-3 py-2 rounded-xl">
+                    {authNotice}
+                  </p>
+                )}
+
                 {authError && (
-                  <p className="text-xs font-semibold text-red-600">
+                  <p role="alert" className="text-xs font-semibold text-red-600">
                     {authError}
                   </p>
                 )}
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] text-[#151515] text-xs font-bold cursor-pointer transition-colors"
+                  disabled={authLoading}
+                  className="w-full py-3.5 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] disabled:opacity-60 text-[#151515] text-xs font-bold cursor-pointer disabled:cursor-not-allowed transition-colors"
                 >
-                  {otpSent
-                    ? 'Verify & Unlock ₹500 Welcome Voucher'
-                    : 'Continue to Verification'}
+                  {authLoading
+                    ? 'Please wait...'
+                    : regChallengeId
+                      ? 'Verify & Unlock ₹500 Welcome Voucher'
+                      : 'Continue to Verification'}
                 </button>
               </form>
             )}
 
             {authMode === 'login' && (
-              <form onSubmit={handleDemoSignIn} className="space-y-4">
+              <form onSubmit={handleLoginSubmit} className="space-y-4">
                 <div>
                   <p className="font-mono text-[11px] uppercase tracking-wider text-[#3448F5] font-semibold">
-                    RETURNING MEMBER SIGN IN · PREVIEW
+                    RETURNING MEMBER SIGN IN · OTP VERIFICATION
                   </p>
                   <h2 className="mt-1 font-display text-2xl font-bold text-[#151515]">
                     Welcome Back to SPEXSY
                   </h2>
                   <p className="mt-1 text-xs text-[#52524E]">
-                    Returning logins access existing vouchers and coin balances
-                    without issuing duplicate welcome vouchers.
+                    Sign in with your registered mobile number to access your vouchers, coin wallet, and studio requests.
                   </p>
                 </div>
 
-                <div>
-                  <label htmlFor="acc-name" className="block text-xs font-bold mb-1">
-                    Full Name
-                  </label>
-                  <input
-                    id="acc-name"
-                    type="text"
-                    required
-                    value={loginName}
-                    onChange={(e) => setLoginName(e.target.value)}
-                    placeholder="e.g. Meera Rao"
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
-                  />
-                </div>
                 <div>
                   <label htmlFor="acc-phone" className="block text-xs font-bold mb-1">
                     Mobile Number *
@@ -450,25 +614,55 @@ export function AccountPage() {
                     id="acc-phone"
                     type="tel"
                     required
+                    disabled={Boolean(loginChallengeId)}
                     value={loginPhone}
                     onChange={(e) => setLoginPhone(e.target.value)}
                     placeholder="98450 12345"
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl disabled:opacity-70"
                   />
                 </div>
-                <div>
-                  <label htmlFor="acc-email" className="block text-xs font-bold mb-1">
-                    Email
-                  </label>
-                  <input
-                    id="acc-email"
-                    type="email"
-                    value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
-                    placeholder="meera@example.com"
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
-                  />
-                </div>
+
+                {loginChallengeId && (
+                  <div className="p-4 rounded-2xl bg-[#D7F542]/20 border border-[#151515]/20 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-[#151515]">
+                        Enter 6-Digit OTP · {maskedTarget || 'Your mobile'}
+                      </p>
+                      <button
+                        type="button"
+                        disabled={resendCooldown > 0 || authLoading}
+                        onClick={() => handleResendCode('login')}
+                        className="text-[11px] font-semibold text-[#3448F5] disabled:text-[#71717A] cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend OTP'}
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      value={loginOtpCode}
+                      onChange={(e) => setLoginOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="Enter 6-digit OTP"
+                      className="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest bg-white border border-[#151515] rounded-xl"
+                    />
+                    <button
+                      type="button"
+                      onClick={resetChallengeState}
+                      className="text-[11px] text-[#52524E] underline cursor-pointer"
+                    >
+                      Use a different mobile number
+                    </button>
+                  </div>
+                )}
+
+                {authNotice && (
+                  <p className="text-xs font-medium text-[#151515] bg-[#F8F6EF] border border-[#E4E0D5] px-3 py-2 rounded-xl">
+                    {authNotice}
+                  </p>
+                )}
+
                 {authError && (
                   <p role="alert" className="text-xs font-semibold text-[#DC2626]">
                     {authError}
@@ -476,46 +670,98 @@ export function AccountPage() {
                 )}
                 <button
                   type="submit"
-                  className="w-full py-3.5 min-h-[44px] text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-xl cursor-pointer transition-colors"
+                  disabled={authLoading}
+                  className="w-full py-3.5 min-h-[44px] text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] disabled:opacity-60 rounded-xl cursor-pointer disabled:cursor-not-allowed transition-colors"
                 >
-                  Sign In to SPEXSY Account
+                  {authLoading
+                    ? 'Please wait...'
+                    : loginChallengeId
+                      ? 'Verify OTP & Sign In'
+                      : 'Send Verification OTP'}
                 </button>
               </form>
             )}
 
             {authMode === 'reset' && (
-              <form onSubmit={handleResetPassword} className="space-y-4">
+              <form onSubmit={handleResetSubmit} className="space-y-4">
                 <div>
                   <p className="font-mono text-[11px] uppercase tracking-wider text-[#3448F5] font-semibold">
                     ACCOUNT RECOVERY
                   </p>
                   <h2 className="mt-1 font-display text-2xl font-bold text-[#151515]">
-                    Reset Your Password
+                    Recover Your Account
                   </h2>
                   <p className="mt-1 text-xs text-[#52524E]">
-                    Enter your registered mobile number or email to queue a
-                    secure recovery link (preview simulation).
+                    Enter your registered 10-digit mobile number to verify your identity with a one-time code.
                   </p>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold mb-1">
-                    Registered Email or Mobile *
+                  <label htmlFor="acc-recover-phone" className="block text-xs font-bold mb-1">
+                    Registered Mobile Number *
                   </label>
                   <input
-                    type="text"
+                    id="acc-recover-phone"
+                    type="tel"
                     required
+                    disabled={Boolean(resetChallengeId)}
                     value={resetContact}
                     onChange={(e) => setResetContact(e.target.value)}
-                    placeholder="guest@example.com or 98765 43210"
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                    placeholder="98450 12345"
+                    className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl disabled:opacity-70"
                   />
                 </div>
+
+                {resetChallengeId && (
+                  <div className="p-4 rounded-2xl bg-[#D7F542]/20 border border-[#151515]/20 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-[#151515]">
+                        Recovery OTP · {maskedTarget || 'Your mobile'}
+                      </p>
+                      <button
+                        type="button"
+                        disabled={resendCooldown > 0 || authLoading}
+                        onClick={() => handleResendCode('reset')}
+                        className="text-[11px] font-semibold text-[#3448F5] disabled:text-[#71717A] cursor-pointer disabled:cursor-not-allowed"
+                      >
+                        {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend OTP'}
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      value={resetOtpCode}
+                      onChange={(e) => setResetOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="Enter 6-digit recovery OTP"
+                      className="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest bg-white border border-[#151515] rounded-xl"
+                    />
+                  </div>
+                )}
+
+                {authNotice && (
+                  <p className="text-xs font-medium text-[#151515] bg-[#F8F6EF] border border-[#E4E0D5] px-3 py-2 rounded-xl">
+                    {authNotice}
+                  </p>
+                )}
+
+                {authError && (
+                  <p role="alert" className="text-xs font-semibold text-[#DC2626]">
+                    {authError}
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  className="w-full py-3.5 rounded-xl bg-[#151515] text-[#D7F542] text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                  disabled={authLoading}
+                  className="w-full py-3.5 rounded-xl bg-[#151515] text-[#D7F542] disabled:opacity-60 text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
                 >
                   <KeyRound className="w-4 h-4" />
-                  Send Recovery Instructions
+                  {authLoading
+                    ? 'Please wait...'
+                    : resetChallengeId
+                      ? 'Verify & Recover Account'
+                      : 'Send Recovery OTP'}
                 </button>
               </form>
             )}
@@ -557,7 +803,7 @@ export function AccountPage() {
             </Link>
             <button
               type="button"
-              onClick={signOutDemoCustomer}
+              onClick={() => void signOutCustomer()}
               className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2.5 text-xs font-semibold bg-white border border-[#E4E0D5] hover:border-[#151515] rounded-xl cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
