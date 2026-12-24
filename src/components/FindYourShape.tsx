@@ -636,7 +636,7 @@ export function FindYourShape({
                       notes: `Selected from Find Your Shape: ${activeShape.tagline}`,
                     })
                   }
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 text-xs sm:text-sm font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl transition-colors whitespace-nowrap cursor-pointer"
+                  className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3.5 text-xs sm:text-sm font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <span>Request This Frame</span>
                 </MagneticButton>

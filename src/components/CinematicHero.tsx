@@ -205,10 +205,10 @@ export function CinematicHero() {
       />
 
       {/* MAIN EDITORIAL CANVAS */}
-      <div className="relative z-10 max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:px-12 pt-6 pb-6 lg:pt-8 lg:pb-8 flex-1 flex flex-col justify-between gap-7 lg:gap-6">
+      <div className="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-8 lg:px-12 pt-5 pb-6 lg:pt-8 lg:pb-8 flex-1 flex flex-col justify-between gap-6">
         {/* TOP EDITORIAL CAMPAIGN HEADER BAR */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-current/12 pb-3.5">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div className="min-h-5 flex items-center shrink-0">
               <AnimatePresence mode="wait">
                 <motion.span
@@ -252,13 +252,13 @@ export function CinematicHero() {
         </div>
 
         {/* CENTRAL ASYMMETRIC FASHION CAMPAIGN GRID */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-center my-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-center my-auto min-w-0">
           {/* LEFT COLUMN: Art-Directed Typography, Story, Conversion CTAs & Campaign Switcher */}
-          <div className="lg:col-span-7 lg:pr-4 xl:pr-8 relative z-20 flex flex-col justify-center">
-            {/* Art-Directed 2-Line Locked Editorial Display Type */}
-            <h1 className="font-display font-extrabold uppercase tracking-[-0.03em] leading-[1.08] text-[clamp(1.32rem,6vw,2.6rem)] sm:text-[clamp(2.25rem,5.4vw,3.35rem)] lg:text-[clamp(2.15rem,3.45vw,3.1rem)] xl:text-[clamp(2.65rem,3.5vw,3.6rem)]">
+          <div className="lg:col-span-7 lg:pr-4 xl:pr-8 relative z-20 flex flex-col justify-center min-w-0">
+            {/* Art-Directed 2-Line Editorial Display Type (fits cleanly at 320px+) */}
+            <h1 className="font-display font-extrabold uppercase tracking-[-0.03em] leading-[1.08] text-[clamp(1.08rem,5.2vw,2.6rem)] sm:text-[clamp(2.25rem,5.4vw,3.35rem)] lg:text-[clamp(2.15rem,3.45vw,3.1rem)] xl:text-[clamp(2.65rem,3.5vw,3.6rem)]">
               <span className="block py-[0.04em]">
-                <span className="inline-flex flex-nowrap items-baseline gap-x-[0.26em] whitespace-nowrap">
+                <span className="inline-flex flex-wrap min-[360px]:flex-nowrap items-baseline gap-x-[0.26em]">
                   {HEADLINE_ROW_1.map((word, idx) => (
                     <span
                       key={word}
@@ -271,7 +271,7 @@ export function CinematicHero() {
               </span>
 
               <span className="block py-[0.04em] mt-0.5">
-                <span className="inline-flex flex-nowrap items-baseline gap-x-[0.26em] whitespace-nowrap">
+                <span className="inline-flex flex-wrap min-[360px]:flex-nowrap items-baseline gap-x-[0.26em]">
                   {HEADLINE_ROW_2.map((word, idx) => (
                     <span
                       key={`${activeTheme.id}-${word}`}
@@ -406,7 +406,7 @@ export function CinematicHero() {
           </div>
 
           {/* RIGHT COLUMN: Art-Directed Fashion Portrait + Transparent Floating Eyewear Sculpture */}
-          <div className="lg:col-span-5 relative w-full max-w-[540px] mx-auto lg:max-w-none lg:mx-0">
+          <div className="lg:col-span-5 relative w-full max-w-[540px] mx-auto lg:max-w-none lg:mx-0 min-w-0">
             <div className="relative lg:pl-4 xl:pl-6">
               {/* Primary Editorial Campaign Frame with GPU-Friendly Reveal */}
               <motion.div
