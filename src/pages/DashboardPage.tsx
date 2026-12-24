@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -30,6 +30,9 @@ import { REPAIR_STAGE_ORDER } from '../services/spexsyPlatformAdapter';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
 import { useDebouncedValue } from '../hooks/useMotionQuality';
+import { staffAuthApi } from '../services/staffAuthApi';
+import { ApiClientError } from '../services/apiClient';
+import type { PublicStaffProfile, StaffPermission } from '../../shared/contracts/staffAuth';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 import {
   StaffAnalyticsModule,
@@ -58,21 +61,22 @@ const STAFF_MODULES: {
   id: StaffModuleId;
   label: string;
   icon: typeof LayoutDashboard;
+  requiredPermission: StaffPermission;
 }[] = [
-  { id: 'overview', label: '01 Overview & Visits', icon: LayoutDashboard },
-  { id: 'vouchers_coins', label: '02 Vouchers & Coins', icon: Coins },
-  { id: 'frame_requests', label: '03 Frame Requests', icon: Glasses },
-  { id: 'contact_lenses', label: '04 Contact Lenses', icon: Eye },
-  { id: 'analytics', label: '05 Loyalty Analytics', icon: BarChart3 },
-  { id: 'appointments', label: '06 Appointments', icon: Calendar },
-  { id: 'slots', label: '07 Slot Calendar', icon: Clock },
-  { id: 'prescriptions', label: '08 Prescriptions', icon: FileText },
-  { id: 'repairs', label: '09 Repairs Workshop', icon: Wrench },
-  { id: 'customers', label: '10 Customers & Purchases', icon: UserCheck },
-  { id: 'rewards', label: '11 Birthday Privileges', icon: Gift },
-  { id: 'referrals', label: '12 Referrals', icon: Users },
-  { id: 'feedback', label: '13 Feedback & Callbacks', icon: MessageSquareHeart },
-  { id: 'operations', label: '14 Reminders, Stores & Audit', icon: Store },
+  { id: 'overview', label: '01 Overview & Visits', icon: LayoutDashboard, requiredPermission: 'dashboard:access' },
+  { id: 'vouchers_coins', label: '02 Vouchers & Coins', icon: Coins, requiredPermission: 'vouchers:redeem' },
+  { id: 'frame_requests', label: '03 Frame Requests', icon: Glasses, requiredPermission: 'frame_requests:manage' },
+  { id: 'contact_lenses', label: '04 Contact Lenses', icon: Eye, requiredPermission: 'contact_lenses:manage' },
+  { id: 'analytics', label: '05 Loyalty Analytics', icon: BarChart3, requiredPermission: 'reports:read' },
+  { id: 'appointments', label: '06 Appointments', icon: Calendar, requiredPermission: 'appointments:read' },
+  { id: 'slots', label: '07 Slot Calendar', icon: Clock, requiredPermission: 'slots:manage' },
+  { id: 'prescriptions', label: '08 Prescriptions', icon: FileText, requiredPermission: 'prescriptions:read' },
+  { id: 'repairs', label: '09 Repairs Workshop', icon: Wrench, requiredPermission: 'repairs:manage' },
+  { id: 'customers', label: '10 Customers & Purchases', icon: UserCheck, requiredPermission: 'customers:read' },
+  { id: 'rewards', label: '11 Birthday Privileges', icon: Gift, requiredPermission: 'coins:approve' },
+  { id: 'referrals', label: '12 Referrals', icon: Users, requiredPermission: 'referrals:manage' },
+  { id: 'feedback', label: '13 Feedback & Callbacks', icon: MessageSquareHeart, requiredPermission: 'feedback:manage' },
+  { id: 'operations', label: '14 Reminders, Stores & Audit', icon: Store, requiredPermission: 'audit:read' },
 ];
 
 export function DashboardPage() {
@@ -112,12 +116,19 @@ export function DashboardPage() {
     auditLog,
   } = usePlatform();
 
-  // Demo staff sign-in gate form
-  const [loginName, setLoginName] = useState('Priya Nair (Demo Staff)');
-  const [loginRole, setLoginRole] =
-    useState<StaffSession['role']>('Store Manager');
-  const [loginStore, setLoginStore] =
-    useState<StaffSession['assignedStoreId']>('all');
+  // Server-verified staff authentication state (separate from customer session)
+  const [serverStaff, setServerStaff] = useState<PublicStaffProfile | null>(null);
+  const [staffPermissions, setStaffPermissions] = useState<StaffPermission[]>([]);
+  const [permittedStores, setPermittedStores] = useState<string[]>([]);
+  const [staffAuthStatus, setStaffAuthStatus] = useState<'checking' | 'signed_out' | 'authenticated'>(
+    typeof window === 'undefined' ? 'signed_out' : 'checking'
+  );
+  const [loginEmail, setLoginEmail] = useState('');
+  const [challengeId, setChallengeId] = useState<string | null>(null);
+  const [otpCode, setOtpCode] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   // Dashboard filters & UI state
   const [activeModule, setActiveModule] = useState<StaffModuleId>('overview');
@@ -145,13 +156,113 @@ export function DashboardPage() {
     'Prescription eyeglasses + multi-coat lens order verified at billing desk'
   );
 
-  const handleStaffLogin = (e: FormEvent) => {
-    e.preventDefault();
-    signInDemoStaff(loginName, loginRole, loginStore);
-    setStoreFilter(loginStore);
+  const syncPlatformStaffContext = (
+    staff: PublicStaffProfile,
+    stores: string[]
+  ) => {
+    const mappedRole: StaffSession['role'] =
+      staff.roleId === 'optometrist'
+        ? 'Optometrist'
+        : staff.roleId === 'workshop_specialist'
+          ? 'Workshop Specialist'
+          : 'Store Manager';
+    const mappedStore: StaffSession['assignedStoreId'] =
+      stores.length === 1 && (stores[0] === 'spexsy-kengeri' || stores[0] === 'spexsy-mallathalli')
+        ? stores[0]
+        : 'all';
+    signInDemoStaff(staff.fullName, mappedRole, mappedStore);
+    setStoreFilter(stores.length === 1 ? stores[0] : 'all');
   };
 
-  if (!staffSession.signedIn) {
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let cancelled = false;
+    staffAuthApi
+      .getSession()
+      .then((res) => {
+        if (cancelled) return;
+        if (res.authenticated && res.staff) {
+          setServerStaff(res.staff);
+          setStaffPermissions(res.permissions);
+          setPermittedStores(res.permittedStores);
+          setStaffAuthStatus('authenticated');
+          syncPlatformStaffContext(res.staff, res.permittedStores);
+        } else {
+          setStaffAuthStatus('signed_out');
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setStaffAuthStatus('signed_out');
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleStaffLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthNotice(null);
+
+    if (!loginEmail.trim() || !loginEmail.includes('@')) {
+      setAuthError('Please enter your assigned SPEXSY staff email address.');
+      return;
+    }
+
+    setAuthLoading(true);
+    try {
+      if (!challengeId) {
+        const res = await staffAuthApi.startLogin({ email: loginEmail.trim() });
+        setChallengeId(res.challengeId);
+        setOtpCode('');
+        setAuthNotice(`Enter the 6-digit verification code for ${res.maskedEmail}.`);
+        return;
+      }
+
+      if (otpCode.trim().length !== 6) {
+        setAuthError('Please enter the 6-digit verification code.');
+        return;
+      }
+
+      const verified = await staffAuthApi.verifyLogin({
+        challengeId,
+        otp: otpCode.trim(),
+      });
+      setServerStaff(verified.staff);
+      setStaffPermissions(verified.permissions);
+      setPermittedStores(verified.permittedStores);
+      setStaffAuthStatus('authenticated');
+      setChallengeId(null);
+      setOtpCode('');
+      syncPlatformStaffContext(verified.staff, verified.permittedStores);
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setAuthError(err.message);
+      } else {
+        setAuthError('Unable to verify staff sign-in right now.');
+      }
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleStaffLogout = async () => {
+    try {
+      await staffAuthApi.logout();
+    } catch {
+      // Clear local state even if network fails
+    }
+    setServerStaff(null);
+    setStaffPermissions([]);
+    setPermittedStores([]);
+    setStaffAuthStatus('signed_out');
+    setChallengeId(null);
+    setOtpCode('');
+    signOutDemoStaff();
+  };
+
+  if (staffAuthStatus !== 'authenticated' || !serverStaff) {
     return (
       <div className="bg-[#F8F6EF] min-h-screen py-14 lg:py-20">
         <div className="max-w-lg mx-auto px-5">
@@ -160,83 +271,98 @@ export function DashboardPage() {
               <SpexsyLogo variant="full" theme="light" size="sm" />
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#151515] text-[#D7F542] font-mono text-[11px] font-bold">
                 <Lock className="w-3.5 h-3.5" />
-                STAFF AUTHENTICATION GATE (DEMO)
+                STAFF AUTHENTICATION GATE
               </div>
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#151515]">
                 SPEXSY Store Operations Dashboard
               </h1>
               <p className="text-xs text-[#52524E] leading-relaxed">
-                Protected staff workspace for Bengaluru Kengeri &amp; Mallathalli operations. In production, this route authenticates against server-verified JWT (jose) + bcryptjs credentials with strict store RBAC.
+                Protected staff workspace for Bengaluru Kengeri &amp; Mallathalli operations. Roles and store access are enforced by the backend RBAC policy.
               </p>
             </div>
 
+            {staffAuthStatus === 'checking' && (
+              <p className="font-mono text-[11px] text-[#52524E]">
+                Checking active staff session...
+              </p>
+            )}
+
             <form onSubmit={handleStaffLogin} className="space-y-4">
               <div>
-                <label htmlFor="st-name" className="block text-xs font-bold mb-1">
-                  Staff Operator Name (Preview)
+                <label htmlFor="st-email" className="block text-xs font-bold mb-1">
+                  Staff Email *
                 </label>
                 <input
-                  id="st-name"
-                  type="text"
+                  id="st-email"
+                  type="email"
                   required
-                  value={loginName}
-                  onChange={(e) => setLoginName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                  disabled={Boolean(challengeId)}
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder="e.g. kengeri.manager@spexsy.local"
+                  className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl disabled:opacity-70"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="st-role" className="block text-xs font-bold mb-1">
-                    Role
-                  </label>
-                  <select
-                    id="st-role"
-                    value={loginRole}
-                    onChange={(e) =>
-                      setLoginRole(e.target.value as StaffSession['role'])
-                    }
-                    className="w-full px-3 py-2.5 text-xs bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+              {challengeId && (
+                <div className="p-4 rounded-2xl bg-[#D7F542]/20 border border-[#151515]/20 space-y-2.5">
+                  <p className="text-xs font-bold text-[#151515]">
+                    Staff Verification Code
+                  </p>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="Enter 6-digit OTP"
+                    className="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest bg-white border border-[#151515] rounded-xl"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChallengeId(null);
+                      setOtpCode('');
+                      setAuthError(null);
+                      setAuthNotice(null);
+                    }}
+                    className="text-[11px] text-[#52524E] underline cursor-pointer"
                   >
-                    <option value="Store Manager">Store Manager</option>
-                    <option value="Optometrist">Optometrist</option>
-                    <option value="Workshop Specialist">Workshop Specialist</option>
-                  </select>
+                    Use a different staff email
+                  </button>
                 </div>
+              )}
 
-                <div>
-                  <label htmlFor="st-scope" className="block text-xs font-bold mb-1">
-                    Branch Scope
-                  </label>
-                  <select
-                    id="st-scope"
-                    value={loginStore}
-                    onChange={(e) =>
-                      setLoginStore(
-                        e.target.value as StaffSession['assignedStoreId']
-                      )
-                    }
-                    className="w-full px-3 py-2.5 text-xs bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
-                  >
-                    <option value="all">Both Bengaluru Studios</option>
-                    <option value="spexsy-kengeri">SPEXSY Kengeri Only</option>
-                    <option value="spexsy-mallathalli">SPEXSY Mallathalli Only</option>
-                  </select>
-                </div>
-              </div>
+              {authNotice && (
+                <p className="text-xs font-medium text-[#151515] bg-[#F8F6EF] border border-[#E4E0D5] px-3 py-2 rounded-xl">
+                  {authNotice}
+                </p>
+              )}
+
+              {authError && (
+                <p role="alert" className="text-xs font-semibold text-[#DC2626]">
+                  {authError}
+                </p>
+              )}
 
               <button
                 type="submit"
-                className="w-full py-3.5 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#D7F542] text-xs font-bold transition-colors cursor-pointer"
+                disabled={authLoading}
+                className="w-full py-3.5 rounded-xl bg-[#151515] hover:bg-[#3448F5] disabled:opacity-60 text-[#D7F542] text-xs font-bold transition-colors cursor-pointer disabled:cursor-not-allowed"
               >
-                Enter Demo Staff Operations Session
+                {authLoading
+                  ? 'Please wait...'
+                  : challengeId
+                    ? 'Verify & Enter Staff Dashboard'
+                    : 'Send Staff Verification OTP'}
               </button>
             </form>
 
             <div className="p-3.5 rounded-xl bg-[#FFF0E8] border border-[#FF794A]/30 text-[11px] text-[#151515] flex items-start gap-2">
               <ShieldAlert className="w-4 h-4 text-[#FF794A] shrink-0 mt-0.5" />
               <span>
-                Preview session runs strictly in memory (never stored in localStorage) and does not represent production staff authentication.
+                Customer accounts cannot access this dashboard. Staff roles and assigned stores are verified server-side.
               </span>
             </div>
           </div>
@@ -303,7 +429,7 @@ export function DashboardPage() {
                 Bengaluru Optical Operations
               </h1>
               <p className="text-xs text-white/65 mt-0.5">
-                Operator: <strong className="text-white">{staffSession.staffName}</strong> ({staffSession.role})
+                Operator: <strong className="text-white">{serverStaff.fullName}</strong> ({serverStaff.roleDisplayName})
               </p>
             </div>
           </div>
@@ -315,14 +441,18 @@ export function DashboardPage() {
               onChange={(e) => setStoreFilter(e.target.value)}
               className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 text-xs font-bold bg-white/10 border border-white/20 rounded-xl text-[#F8F6EF]"
             >
-              <option value="all" className="text-[#151515]">
-                All Bengaluru Studios
-              </option>
-              {studios.map((s) => (
-                <option key={s.id} value={s.id} className="text-[#151515]">
-                  {s.name}
+              {permittedStores.length > 1 && (
+                <option value="all" className="text-[#151515]">
+                  All Assigned Studios
                 </option>
-              ))}
+              )}
+              {studios
+                .filter((s) => permittedStores.includes(s.id))
+                .map((s) => (
+                  <option key={s.id} value={s.id} className="text-[#151515]">
+                    {s.name}
+                  </option>
+                ))}
             </select>
 
             <div className="relative flex-1 sm:flex-none">
@@ -339,11 +469,11 @@ export function DashboardPage() {
 
             <button
               type="button"
-              onClick={signOutDemoStaff}
+              onClick={() => void handleStaffLogout()}
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
-              Lock Session
+              Sign Out
             </button>
           </div>
         </div>
@@ -383,7 +513,9 @@ export function DashboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Module Sidebar */}
           <aside className="lg:col-span-3 bg-white border border-[#E4E0D5] rounded-2xl p-3 space-y-1">
-            {STAFF_MODULES.map((mod) => {
+            {STAFF_MODULES.filter((mod) =>
+              staffPermissions.includes(mod.requiredPermission)
+            ).map((mod) => {
               const Icon = mod.icon;
               const active = mod.id === activeModule;
               return (
