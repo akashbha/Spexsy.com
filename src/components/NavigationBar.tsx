@@ -134,13 +134,32 @@ export function NavigationBar() {
         >
           {(
             [
-              { id: 'discover', label: 'Discover' },
-              { id: 'contactlenses', label: 'Contact Lenses' },
-              { id: 'services', label: 'Services' },
-              { id: 'rewards', label: 'Rewards' },
+              {
+                id: 'discover',
+                label: 'Discover',
+                matchPrefixes: ['/shop', '/product', '/eyeglasses', '/sunglasses', '/computer-glasses', '/kids-eyewear', '/learn', '/quiz', '/frame-finder', '/lens-finder', '/lens-lab'],
+              },
+              {
+                id: 'contactlenses',
+                label: 'Contact Lenses',
+                matchPrefixes: ['/contact-lenses'],
+              },
+              {
+                id: 'services',
+                label: 'Services',
+                matchPrefixes: ['/book', '/eye-care', '/care', '/prescriptions', '/repairs', '/frame-repair', '/reminders', '/feedback'],
+              },
+              {
+                id: 'rewards',
+                label: 'Rewards',
+                matchPrefixes: ['/account', '/rewards', '/referrals', '/challenges'],
+              },
             ] as const
           ).map((group) => {
             const active = openMenu === group.id;
+            const routeMatch = group.matchPrefixes.some((prefix) =>
+              location.pathname.startsWith(prefix)
+            );
             return (
               <button
                 key={group.id}
@@ -149,8 +168,10 @@ export function NavigationBar() {
                 onClick={() => setOpenMenu(active ? null : group.id)}
                 aria-expanded={active}
                 className={`inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 min-h-[44px] py-2 cursor-pointer ${
-                  active ? 'text-[#3448F5]' : 'hover:text-[#3448F5]'
-                }`}
+                  active || routeMatch
+                    ? 'text-[#3448F5] font-semibold'
+                    : 'hover:text-[#3448F5]'
+                } ${routeMatch ? 'underline decoration-2 underline-offset-8' : ''}`}
               >
                 {group.label}
                 <ChevronDown

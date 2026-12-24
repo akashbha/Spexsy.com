@@ -214,10 +214,10 @@ export function AssistanceWidget() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        aria-label="Open SPEXSY Studio Assistance"
-        className="min-h-[48px] min-w-[48px] h-12 px-3.5 sm:px-4 rounded-full bg-[#151515] hover:bg-[#3448F5] text-[#F8F6EF] shadow-lg flex items-center justify-center gap-2 text-xs font-bold transition-colors cursor-pointer"
+        aria-label="Assist — Open SPEXSY Studio Assistance"
+        className="min-h-[48px] min-w-[48px] h-12 px-3.5 sm:px-4 rounded-full bg-[#151515] hover:bg-[#3448F5] text-[#F8F6EF] shadow-lg flex items-center justify-center gap-2 text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5]"
       >
-        <MessageCircle className="w-4 h-4 text-[#D7F542]" />
+        <MessageCircle className="w-4 h-4 text-[#D7F542]" aria-hidden="true" />
         <span className="hidden sm:inline">Assist</span>
       </button>
     </div>
