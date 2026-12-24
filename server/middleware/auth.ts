@@ -87,6 +87,60 @@ export async function resolveAuthContext(
   };
 }
 
+/**
+ * Resolves staff/admin identity strictly from the dedicated `spexsy_staff_session`
+ * HttpOnly cookie. Customer cookies and untrusted headers are never accepted.
+ */
+export async function resolveStaffAuthContext(
+  req: IncomingMessage,
+  config: ServerConfig,
+  repos?: RepositoryRegistry
+): Promise<RequestAuthContext> {
+  if (!repos || (config.appEnv === 'production' && config.authProvider === 'development')) {
+    return { identity: { kind: 'anonymous' } };
+  }
+  const cookies = parseCookies(req);
+  const token = cookies[config.staffSessionCookieName];
+  if (!token) {
+    return { identity: { kind: 'anonymous' } };
+  }
+
+  const session = await repos.staff.findActiveSession(token);
+  if (!session) {
+    return { identity: { kind: 'anonymous' } };
+  }
+
+  const staff = await repos.staff.findById(session.staffId);
+  if (!staff || !staff.isActive) {
+    return { identity: { kind: 'anonymous' } };
+  }
+
+  if (staff.roleId === 'admin') {
+    return {
+      identity: {
+        kind: 'admin',
+        staffId: staff.id,
+        authUserId: staff.id,
+        roleId: 'admin',
+        isActive: staff.isActive,
+      },
+      sessionToken: token,
+    };
+  }
+
+  return {
+    identity: {
+      kind: 'staff',
+      staffId: staff.id,
+      authUserId: staff.id,
+      roleId: staff.roleId,
+      assignedStoreIds: staff.assignedStoreIds,
+      isActive: staff.isActive,
+    },
+    sessionToken: token,
+  };
+}
+
 export function requireAuth(ctx: RequestAuthContext): Exclude<RequestIdentity, VisitorIdentity> {
   if (ctx.identity.kind === 'anonymous') {
     throw new UnauthorizedError(

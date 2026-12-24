@@ -11,6 +11,7 @@ import type {
 
 import type { CustomerRepository } from './CustomerRepository.js';
 import type { SessionRepository } from './SessionRepository.js';
+import type { StaffRepository } from './StaffRepository.js';
 
 export interface ProductQueryOptions {
   q?: string;
@@ -63,4 +64,5 @@ export interface RepositoryRegistry {
   enquiries: EnquiryRepository;
   customers: CustomerRepository;
   sessions: SessionRepository;
+  staff: StaffRepository;
 }

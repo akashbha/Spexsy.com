@@ -20,6 +20,8 @@ export interface ServerConfig {
   otpMaxAttempts: number;
   sessionTtlSeconds: number;
   sessionCookieName: string;
+  staffSessionTtlSeconds: number;
+  staffSessionCookieName: string;
   isVercelDeployment: boolean;
 }
 
@@ -88,6 +90,8 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
     otpMaxAttempts: parsePositiveInt(env.OTP_MAX_ATTEMPTS, 5),
     sessionTtlSeconds: parsePositiveInt(env.SESSION_TTL_SECONDS, 86400),
     sessionCookieName: env.SESSION_COOKIE_NAME?.trim() || 'spexsy_session',
+    staffSessionTtlSeconds: parsePositiveInt(env.STAFF_SESSION_TTL_SECONDS, 28800),
+    staffSessionCookieName: env.STAFF_SESSION_COOKIE_NAME?.trim() || 'spexsy_staff_session',
     isVercelDeployment: Boolean(env.VERCEL || env.VERCEL_ENV),
   };
 }

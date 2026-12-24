@@ -6,6 +6,7 @@ import { MemoryCustomerRepository } from './memory/MemoryCustomerRepository.js';
 import { MemoryEnquiryRepository } from './memory/MemoryEnquiryRepository.js';
 import { MemoryProductRepository } from './memory/MemoryProductRepository.js';
 import { MemorySessionRepository } from './memory/MemorySessionRepository.js';
+import { MemoryStaffRepository } from './memory/MemoryStaffRepository.js';
 import { MemoryStoreRepository } from './memory/MemoryStoreRepository.js';
 
 let cachedMemoryRegistry: RepositoryRegistry | null = null;
@@ -37,6 +38,7 @@ export function getRepositories(config: ServerConfig): RepositoryRegistry {
       enquiries: new MemoryEnquiryRepository(),
       customers: new MemoryCustomerRepository(),
       sessions: new MemorySessionRepository(),
+      staff: new MemoryStaffRepository(),
     };
   }
 
