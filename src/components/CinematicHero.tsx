@@ -320,30 +320,30 @@ export function CinematicHero() {
             {/* Primary & Secondary Conversion CTAs */}
             <div className="mt-6 sm:mt-7 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-3.5">
               <MagneticButton
-                onClick={() => navigate('/shop')}
+                onClick={() => {
+                  setBookingPrefill({ serviceId: 'eye-checkup' });
+                  navigate('/book');
+                }}
                 className={`w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 sm:px-7 py-3.5 sm:py-4 text-sm font-bold rounded-xl transition-colors whitespace-nowrap cursor-pointer shadow-lg ${
                   isDarkTheme
                     ? 'bg-[#D7F542] text-[#151515] hover:bg-[#c8e733]'
                     : 'bg-[#151515] text-[#F8F6EF] hover:bg-[#3448F5]'
                 }`}
               >
-                <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
-                Explore Eyewear
+                <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
+                Book an Eye Checkup
               </MagneticButton>
 
               <MagneticButton
-                onClick={() => {
-                  setBookingPrefill({ serviceId: 'eye-checkup' });
-                  navigate('/book');
-                }}
+                onClick={() => navigate('/quiz')}
                 className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 sm:py-4 text-sm font-bold rounded-xl border transition-colors whitespace-nowrap cursor-pointer ${
                   isDarkTheme
                     ? 'border-white/25 text-[#F8F6EF] hover:bg-white/10 hover:border-[#D7F542]'
                     : 'border-[#151515]/25 text-[#151515] hover:bg-[#D7F542] hover:border-[#151515]'
                 }`}
               >
-                <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
-                Book Eye Checkup
+                <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+                Discover Your Vision
               </MagneticButton>
             </div>
 
