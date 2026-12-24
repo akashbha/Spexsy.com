@@ -109,12 +109,20 @@ export function PrescriptionsPage() {
             <p className="text-xs text-[#52524E] leading-relaxed">
               Prescription uploads and submission history are restricted to authorised customer accounts. Please sign in through the Customer Account portal first.
             </p>
-            <Link
-              to="/account"
-              className="inline-flex px-5 py-3 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold"
+              <Link
+              to="/account?redirect=/prescriptions"
+              className="inline-flex min-h-[44px] items-center px-5 py-3 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold"
             >
-              Go to Customer Account
+              Sign In to Continue
             </Link>
+            <div className="pt-2 flex flex-wrap justify-center gap-3 text-xs">
+              <Link to="/book?service=eye-checkup" className="text-[#3448F5] font-semibold hover:underline">
+                Book an In-Store Eye Checkup
+              </Link>
+              <Link to="/stores" className="text-[#52524E] hover:underline">
+                Find a Studio
+              </Link>
+            </div>
           </div>
         </div>
       </div>
@@ -128,14 +136,14 @@ export function PrescriptionsPage() {
           <div className="inline-flex items-center gap-2.5">
             <SpexsyLogo variant="icon" theme="cobalt" size="xs" />
             <p className="font-mono text-xs text-[#3448F5] font-semibold">
-              BOOK · ONLINE PRESCRIPTION SUBMISSION · PREVIEW ADAPTER
+              PRESCRIPTION UPLOAD · PRE-VISIT PREPARATION
             </p>
           </div>
           <h1 className="font-display text-[clamp(2.1rem,4vw,3.5rem)] font-bold tracking-tight text-[#151515]">
             Submit Your Optical Prescription
           </h1>
           <p className="text-sm text-[#52524E] leading-relaxed">
-            Share your latest prescription ahead of a Bengaluru studio consultation. Uploads follow a strict <strong>Submitted → Reviewed</strong> staff workflow and are never stored in browser localStorage.
+            Share your latest prescription ahead of a Bengaluru studio consultation. Our optometrists review each submission in store before recommending lens powers.
           </p>
         </div>
 
@@ -144,14 +152,14 @@ export function PrescriptionsPage() {
           <div className="flex items-start gap-3">
             <ShieldCheck className="w-5 h-5 text-[#D7F542] shrink-0 mt-0.5" />
             <p className="leading-relaxed text-white/85">
-              <strong>Privacy Safeguard Active:</strong> Files stay strictly in temporary React memory in this preview build—never persisted to localStorage—and are ready to wire to encrypted Supabase Storage with signed URLs.
+              <strong>Privacy Notice:</strong> Files remain only in your current browser session preview and are never saved permanently on public browsers. Bring a copy or WhatsApp only upon speaking directly with your optician.
             </p>
           </div>
           <Link
-            to="/dashboard"
+            to="/stores"
             className="text-[#D7F542] font-bold hover:underline shrink-0"
           >
-            Staff Review Queue →
+            Contact a Studio →
           </Link>
         </div>
 

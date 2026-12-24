@@ -1,6 +1,6 @@
 import {stores} from '../data/storesData'
 import {track} from '../seo/analytics'
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Calendar,
@@ -21,8 +21,38 @@ export function AssistanceWidget() {
   const [senderName, setSenderName] = useState('');
   const [contact, setContact] = useState('');
   const [message, setMessage] = useState('');
-  const { setBookingPrefill, submitEnquiry } = useSpexsy();
+  const {
+    setBookingPrefill,
+    submitEnquiry,
+    searchOpen,
+    quickPreviewProduct,
+    frameRequestModalPrefill,
+  } = useSpexsy();
   const navigate = useNavigate();
+  const widgetRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const onOutside = (e: MouseEvent | TouchEvent) => {
+      if (widgetRef.current && !widgetRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('touchstart', onOutside);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('touchstart', onOutside);
+    };
+  }, [open]);
+
+  const overlayActive = searchOpen || Boolean(quickPreviewProduct) || Boolean(frameRequestModalPrefill);
+  if (overlayActive) return null;
 
   const handleEnquirySubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -41,7 +71,7 @@ export function AssistanceWidget() {
   };
 
   return (
-    <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 sm:right-5 z-40">
+    <div ref={widgetRef} className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 sm:right-5 z-40">
       <AnimatePresence>
         {open && (
           <motion.div
@@ -123,7 +153,7 @@ export function AssistanceWidget() {
                     className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#151515] text-[#F8F6EF] text-left text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <Send className="w-4 h-4 shrink-0 text-[#D7F542]" />
-                    Preview an enquiry
+                    Quick message summary
                   </button>
 
                   {/* WhatsApp Config Status */}
@@ -134,7 +164,7 @@ export function AssistanceWidget() {
               ) : (
                 <form onSubmit={handleEnquirySubmit} className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-bold text-[#151515]">Send a Demo Enquiry</p>
+                    <p className="text-xs font-bold text-[#151515]">Send a Quick Enquiry</p>
                     <button
                       type="button"
                       onClick={() => setShowMessageForm(false)}
@@ -183,8 +213,9 @@ export function AssistanceWidget() {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
         aria-label="Open SPEXSY Studio Assistance"
-        className="h-12 px-4 rounded-full bg-[#151515] hover:bg-[#3448F5] text-[#F8F6EF] shadow-lg flex items-center gap-2 text-xs font-bold transition-colors cursor-pointer"
+        className="min-h-[48px] min-w-[48px] h-12 px-3.5 sm:px-4 rounded-full bg-[#151515] hover:bg-[#3448F5] text-[#F8F6EF] shadow-lg flex items-center justify-center gap-2 text-xs font-bold transition-colors cursor-pointer"
       >
         <MessageCircle className="w-4 h-4 text-[#D7F542]" />
         <span className="hidden sm:inline">Assist</span>

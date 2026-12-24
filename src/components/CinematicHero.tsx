@@ -209,7 +209,7 @@ export function CinematicHero() {
         {/* TOP EDITORIAL CAMPAIGN HEADER BAR */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-current/12 pb-3.5">
           <div className="flex items-center gap-3">
-            <div className="overflow-hidden h-5 flex items-center">
+            <div className="min-h-5 flex items-center shrink-0">
               <AnimatePresence mode="wait">
                 <motion.span
                   key={activeTheme.campaignNumber}
@@ -217,7 +217,7 @@ export function CinematicHero() {
                   animate={{ y: 0, opacity: 1 }}
                   exit={isReduced ? undefined : { y: -16, opacity: 0 }}
                   transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                  className="font-mono text-xs font-bold tracking-widest"
+                  className="font-mono text-xs font-bold tracking-widest whitespace-nowrap shrink-0"
                   style={{ color: activeTheme.accentHex }}
                 >
                   {activeTheme.campaignNumber} / 04
@@ -256,8 +256,8 @@ export function CinematicHero() {
           {/* LEFT COLUMN: Art-Directed Typography, Story, Conversion CTAs & Campaign Switcher */}
           <div className="lg:col-span-7 lg:pr-4 xl:pr-8 relative z-20 flex flex-col justify-center">
             {/* Art-Directed 2-Line Locked Editorial Display Type */}
-            <h1 className="font-display font-extrabold uppercase tracking-[-0.032em] leading-[1.08] text-[clamp(1.45rem,6.6vw,2.65rem)] sm:text-[clamp(2.4rem,6vw,3.55rem)] lg:text-[clamp(2.3rem,3.8vw,3.2rem)] xl:text-[clamp(3rem,3.95vw,3.95rem)]">
-              <span className="block overflow-hidden py-[0.04em]">
+            <h1 className="font-display font-extrabold uppercase tracking-[-0.03em] leading-[1.08] text-[clamp(1.32rem,6vw,2.6rem)] sm:text-[clamp(2.25rem,5.4vw,3.35rem)] lg:text-[clamp(2.15rem,3.45vw,3.1rem)] xl:text-[clamp(2.65rem,3.5vw,3.6rem)]">
+              <span className="block py-[0.04em]">
                 <span className="inline-flex flex-nowrap items-baseline gap-x-[0.26em] whitespace-nowrap">
                   {HEADLINE_ROW_1.map((word, idx) => (
                     <span
@@ -270,7 +270,7 @@ export function CinematicHero() {
                 </span>
               </span>
 
-              <span className="block overflow-hidden py-[0.04em] mt-0.5">
+              <span className="block py-[0.04em] mt-0.5">
                 <span className="inline-flex flex-nowrap items-baseline gap-x-[0.26em] whitespace-nowrap">
                   {HEADLINE_ROW_2.map((word, idx) => (
                     <span
@@ -366,8 +366,9 @@ export function CinematicHero() {
                       key={t.id}
                       type="button"
                       onClick={() => setThemeIndex(idx)}
-                      aria-label={`Switch campaign to ${t.campaignNumber} ${t.swatchLabel}`}
-                      className={`relative text-left px-3 py-2.5 rounded-xl border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] ${
+                      aria-pressed={active}
+                      aria-label={`${t.campaignNumber} ${t.swatchLabel} campaign`}
+                      className={`relative text-left px-3 py-2.5 min-h-[58px] rounded-xl border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] ${
                         active
                           ? isDarkTheme
                             ? 'bg-white/10 border-[#D7F542]'
@@ -451,10 +452,11 @@ export function CinematicHero() {
                 />
 
                 {/* Top-Right Macro Texture & Optical Lens Detail Medallion */}
-                <button
+                  <button
                   type="button"
                   onClick={() => navigate(`/product/${featuredProduct.slug}`)}
-                  className={`group absolute top-4 right-4 z-10 flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-full border border-white/15 text-[#F8F6EF] cursor-pointer hover:bg-[#151515] transition-colors ${
+                  aria-label={`Macro craft ${featuredProduct.material} — inspect ${featuredProduct.name}`}
+                  className={`group absolute top-4 left-4 z-10 flex items-center gap-2.5 min-h-[44px] pl-1.5 pr-3 py-1.5 rounded-full border border-white/15 text-[#F8F6EF] cursor-pointer hover:bg-[#151515] transition-colors ${
                     isFull ? 'bg-[#151515]/80 backdrop-blur-sm' : 'bg-[#151515]/92'
                   }`}
                 >
@@ -465,6 +467,7 @@ export function CinematicHero() {
                       fallbackTitle="Macro"
                       width={64}
                       height={64}
+                      sizes="32px"
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                     />
                   </span>
@@ -493,7 +496,7 @@ export function CinematicHero() {
               <motion.button
                 type="button"
                 onClick={() => navigate(`/product/${featuredProduct.slug}`)}
-                aria-label={`Inspect ${activeTheme.frameTitle} optical details`}
+                aria-label={`${activeTheme.frameTitle} — inspect optical details`}
                 style={
                   enableParallax
                     ? {
@@ -598,7 +601,10 @@ export function CinematicHero() {
                   {/* Minimal Editorial Silhouette Caption (No Pricing!) */}
                   <div className="mt-2 pt-2.5 border-t border-current/12 flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-mono text-[10px] tracking-[0.12em] opacity-65 flex items-center gap-1">
+                      <p
+                        aria-hidden="true"
+                        className="font-mono text-[10px] tracking-[0.12em] opacity-65 flex items-center gap-1"
+                      >
                         <Sparkles className="w-3 h-3" style={{ color: activeTheme.accentHex }} />
                         STUDIO PIECE · {featuredProduct.weightGrams}G
                       </p>
@@ -635,38 +641,42 @@ export function CinematicHero() {
             type="button"
             onClick={scrollToNextSection}
             aria-label="Scroll down to explore SPEXSY"
-            className="group relative mr-14 sm:mr-20 lg:mr-0 w-16 h-16 sm:w-[72px] sm:h-[72px] shrink-0 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] rounded-full"
+            className="group relative mr-16 sm:mr-20 lg:mr-28 w-16 h-16 sm:w-[72px] sm:h-[72px] shrink-0 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] rounded-full"
           >
-            <motion.svg
-              viewBox="0 0 100 100"
-              className="w-full h-full"
-              animate={canRunAmbientLoops ? { rotate: 360 } : { rotate: 0 }}
-              transition={
-                canRunAmbientLoops
-                  ? { duration: 18, repeat: Infinity, ease: 'linear' }
-                  : { duration: 0 }
-              }
-              aria-hidden="true"
-            >
-              <defs>
-                <path
-                  id="heroScrollCircle"
-                  d="M 50, 50 m -36, 0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0"
-                />
-              </defs>
-              <text
-                fill="currentColor"
-                fontSize="9.2"
-                fontFamily="monospace"
-                fontWeight="600"
-                letterSpacing="2.4"
-                opacity="0.72"
+            <span aria-hidden="true" className="w-full h-full block">
+              <motion.svg
+                viewBox="0 0 100 100"
+                className="w-full h-full"
+                animate={canRunAmbientLoops ? { rotate: 360 } : { rotate: 0 }}
+                transition={
+                  canRunAmbientLoops
+                    ? { duration: 18, repeat: Infinity, ease: 'linear' }
+                    : { duration: 0 }
+                }
+                aria-hidden="true"
+                role="presentation"
               >
-                <textPath href="#heroScrollCircle">
-                  SCROLL TO EXPLORE · BEYOND VISION ·
-                </textPath>
-              </text>
-            </motion.svg>
+                <defs>
+                  <path
+                    id="heroScrollCircle"
+                    d="M 50, 50 m -36, 0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0"
+                  />
+                </defs>
+                <text
+                  aria-hidden="true"
+                  fill="currentColor"
+                  fontSize="9.2"
+                  fontFamily="monospace"
+                  fontWeight="600"
+                  letterSpacing="2.4"
+                  opacity="0.72"
+                >
+                  <textPath href="#heroScrollCircle">
+                    SCROLL TO EXPLORE · BEYOND VISION ·
+                  </textPath>
+                </text>
+              </motion.svg>
+            </span>
             <motion.span
               animate={canRunAmbientLoops ? { y: [0, 3, 0] } : { y: 0 }}
               transition={

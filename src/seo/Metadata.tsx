@@ -94,11 +94,42 @@ export function PrivateGate({ children }: { children: ReactNode }) {
   }, [locked, key]);
   if (locked && status !== key)
     return (
-      <div className="p-12">
-        <h1 className="font-display text-3xl">
-          {status === 'denied' ? 'Private preview unavailable' : 'Checking access…'}
-        </h1>
-        <Link to="/">Return home</Link>
+      <div className="bg-[#F8F6EF] min-h-[70vh] py-16 px-5 flex items-center justify-center">
+        <div className="max-w-lg w-full bg-white border border-[#E4E0D5] rounded-3xl p-7 sm:p-9 space-y-5 shadow-sm">
+          <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#3448F5] font-semibold">
+            {status === 'denied' ? 'Staff Access Required' : 'Verifying Studio Access'}
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#151515]">
+            {status === 'denied'
+              ? 'Restricted to authorised SPEXSY team members'
+              : 'Checking studio authorisation…'}
+          </h1>
+          <p className="text-sm text-[#52524E] leading-relaxed">
+            {status === 'denied'
+              ? 'This internal store operations route requires staff authentication and is not open to public visitors. You can return to the eyewear catalogue, locate a Bengaluru studio, or book an eye checkup.'
+              : 'Confirming staff session permissions before loading internal studio tools.'}
+          </p>
+          <div className="flex flex-wrap gap-3 pt-1">
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#F8F6EF] text-xs font-bold transition-colors"
+            >
+              Return Home
+            </Link>
+            <Link
+              to="/shop"
+              className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] text-[#151515] text-xs font-bold transition-colors"
+            >
+              Explore Eyewear
+            </Link>
+            <Link
+              to="/stores"
+              className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs font-bold transition-colors"
+            >
+              Find a Store
+            </Link>
+          </div>
+        </div>
       </div>
     );
   return children;

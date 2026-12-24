@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   Award,
@@ -40,6 +40,12 @@ type AuthMode = 'register' | 'login' | 'reset';
 export function AccountPage() {
 
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const rawRedirect = searchParams.get('redirect') || '';
+  const safeRedirect =
+    rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+      ? rawRedirect
+      : null;
   const {
     customer,
     registerDemoCustomer,
@@ -105,9 +111,9 @@ export function AccountPage() {
   const [otpCode, setOtpCode] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const [loginName, setLoginName] = useState('Aarav Demo Guest');
-  const [loginPhone, setLoginPhone] = useState('98765 43210');
-  const [loginEmail, setLoginEmail] = useState('guest@example.com');
+  const [loginName, setLoginName] = useState('');
+  const [loginPhone, setLoginPhone] = useState('');
+  const [loginEmail, setLoginEmail] = useState('');
   const [resetContact, setResetContact] = useState('');
 
   useEffect(() => {
@@ -154,7 +160,7 @@ export function AccountPage() {
       return;
     }
     if (otpCode.trim().length < 4) {
-      setAuthError('Please enter the 6-digit verification code (demo preview).');
+      setAuthError('Please enter the 6-digit verification code shown above.');
       return;
     }
     const res = registerDemoCustomer({
@@ -170,11 +176,18 @@ export function AccountPage() {
       issueOneTimeWelcomeVoucher(res.customerId);
     }
     setOtpSent(false);
+    if (safeRedirect) navigate(safeRedirect);
   };
 
   const handleDemoSignIn = (e: FormEvent) => {
     e.preventDefault();
+    setAuthError(null);
+    if (loginName.trim().length < 2 || loginPhone.replace(/\D/g, '').length < 10) {
+      setAuthError('Please enter your name and a valid 10-digit mobile number.');
+      return;
+    }
     signInDemoCustomer(loginName, loginPhone, loginEmail);
+    if (safeRedirect) navigate(safeRedirect);
   };
 
   const handleResetPassword = (e: FormEvent) => {
@@ -225,8 +238,9 @@ export function AccountPage() {
               <li className="flex items-start gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#D7F542] shrink-0 mt-0.5" />
                 <span>
-                  <strong>Privacy Boundary:</strong> Demo preview sessions stay
-                  strictly in memory — zero PII written to localStorage.
+                  <strong>Privacy Notice:</strong> Preview sign-in sessions stay
+                  strictly in your browser session memory without storing
+                  personal data across devices.
                 </span>
               </li>
             </ul>
@@ -362,12 +376,11 @@ export function AccountPage() {
                 {otpSent && (
                   <div className="p-4 rounded-2xl bg-[#D7F542]/20 border border-[#151515]/20 space-y-2">
                     <p className="text-xs font-bold text-[#151515]">
-                      Mobile &amp; Email Verification Step (Demo Preview)
+                      Mobile &amp; Email Verification Step (Preview Mode)
                     </p>
                     <p className="text-[11px] text-[#52524E]">
-                      In production, a one-time verification code is sent via SMS
-                      and email before issuing the ₹500 welcome voucher. Confirm
-                      the preview code below:
+                      Confirm the preview verification code below to unlock your
+                      one-time ₹500 studio welcome voucher:
                     </p>
                     <input
                       type="text"
@@ -390,8 +403,8 @@ export function AccountPage() {
                   className="w-full py-3.5 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] text-[#151515] text-xs font-bold cursor-pointer transition-colors"
                 >
                   {otpSent
-                    ? 'Verify & Unlock ₹500 Welcome Voucher (Demo)'
-                    : 'Send Verification Code & Continue'}
+                    ? 'Verify & Unlock ₹500 Welcome Voucher'
+                    : 'Continue to Verification'}
                 </button>
               </form>
             )}
@@ -400,7 +413,7 @@ export function AccountPage() {
               <form onSubmit={handleDemoSignIn} className="space-y-4">
                 <div>
                   <p className="font-mono text-[11px] uppercase tracking-wider text-[#3448F5] font-semibold">
-                    RETURNING MEMBER SIGN IN · DEMO PREVIEW
+                    RETURNING MEMBER SIGN IN · PREVIEW
                   </p>
                   <h2 className="mt-1 font-display text-2xl font-bold text-[#151515]">
                     Welcome Back to SPEXSY
@@ -421,12 +434,13 @@ export function AccountPage() {
                     required
                     value={loginName}
                     onChange={(e) => setLoginName(e.target.value)}
+                    placeholder="e.g. Meera Rao"
                     className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
                   />
                 </div>
                 <div>
                   <label htmlFor="acc-phone" className="block text-xs font-bold mb-1">
-                    Mobile Number
+                    Mobile Number *
                   </label>
                   <input
                     id="acc-phone"
@@ -434,6 +448,7 @@ export function AccountPage() {
                     required
                     value={loginPhone}
                     onChange={(e) => setLoginPhone(e.target.value)}
+                    placeholder="98450 12345"
                     className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
                   />
                 </div>
@@ -446,14 +461,20 @@ export function AccountPage() {
                     type="email"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="meera@example.com"
                     className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
                   />
                 </div>
+                {authError && (
+                  <p role="alert" className="text-xs font-semibold text-[#DC2626]">
+                    {authError}
+                  </p>
+                )}
                 <button
                   type="submit"
-                  className="w-full py-3.5 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-xl cursor-pointer transition-colors"
+                  className="w-full py-3.5 min-h-[44px] text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-xl cursor-pointer transition-colors"
                 >
-                  Sign In to Demo Customer Account
+                  Sign In to SPEXSY Account
                 </button>
               </form>
             )}
@@ -490,7 +511,7 @@ export function AccountPage() {
                   className="w-full py-3.5 rounded-xl bg-[#151515] text-[#D7F542] text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <KeyRound className="w-4 h-4" />
-                  Send Recovery Link (Demo)
+                  Send Recovery Instructions
                 </button>
               </form>
             )}
@@ -533,10 +554,10 @@ export function AccountPage() {
             <button
               type="button"
               onClick={signOutDemoCustomer}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold bg-white border border-[#E4E0D5] hover:border-[#151515] rounded-xl cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2.5 text-xs font-semibold bg-white border border-[#E4E0D5] hover:border-[#151515] rounded-xl cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
-              Switch / Register Account
+              Sign Out
             </button>
           </div>
         </div>
@@ -789,10 +810,10 @@ export function AccountPage() {
                     Share Visit Feedback ({feedbackList.length})
                   </Link>
                   <Link
-                    to="/dashboard"
+                    to="/stores"
                     className="ml-auto text-xs font-bold text-[#3448F5] hover:underline"
                   >
-                    Staff Verification Demo →
+                    Visit Studio for Verification →
                   </Link>
                 </div>
               </div>
@@ -1099,7 +1120,7 @@ export function AccountPage() {
                             {apt.referenceCode}
                           </span>
                           <span className="font-semibold text-[#151515]">
-                            {apt.status} (Demo)
+                            {apt.status}
                           </span>
                         </div>
                         <div>
@@ -1241,7 +1262,7 @@ export function AccountPage() {
               </div>
 
               <label className="flex items-center justify-between py-2 text-sm cursor-pointer">
-                <span>Appointment &amp; Request SMS Updates (Demo)</span>
+                <span>Appointment &amp; Request SMS Updates</span>
                 <input
                   type="checkbox"
                   checked={customer.smsUpdates}
@@ -1253,7 +1274,7 @@ export function AccountPage() {
               </label>
 
               <label className="flex items-center justify-between py-2 text-sm cursor-pointer">
-                <span>Studio Care &amp; Lookbook Emails (Demo)</span>
+                <span>Studio Care &amp; Lookbook Emails</span>
                 <input
                   type="checkbox"
                   checked={customer.emailUpdates}

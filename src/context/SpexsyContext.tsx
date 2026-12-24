@@ -140,24 +140,22 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
   );
 
   const [customer, setCustomer] = useState<CustomerProfile>({
-    customerId: 'demo-cust-aarav-01',
-    signedIn: true,
-    name: 'Aarav Demo Guest',
-    mobileNumber: '98XXX-XXXXX (Demo)',
-    email: 'guest@example.com',
-    mobileVerified: true,
-    emailVerified: true,
+    customerId: '',
+    signedIn: false,
+    name: '',
+    mobileNumber: '',
+    email: '',
+    mobileVerified: false,
+    emailVerified: false,
     preferredStoreId: 'spexsy-kengeri',
     birthMonth: 'October',
-    registeredAt: '12 Feb 2026',
-    welcomeVoucherIssued: true,
-    smsUpdates: true,
+    registeredAt: '',
+    welcomeVoucherIssued: false,
+    smsUpdates: false,
     emailUpdates: false,
   });
   const [registeredCustomersCount, setRegisteredCustomersCount] = useState<number>(3);
-  const [registeredContacts, setRegisteredContacts] = useState<Set<string>>(
-    () => new Set(['guest@example.com'])
-  );
+  const [registeredContacts, setRegisteredContacts] = useState<Set<string>>(() => new Set());
 
   // Global overlays
   const [searchOpen, setSearchOpen] = useState(false);
@@ -449,7 +447,7 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
       showToast(
         alreadyRegistered
           ? 'Welcome back! Signed in (welcome voucher is issued once per account).'
-          : 'Account registered (Demo) — ₹500 Welcome Voucher unlocked!'
+          : 'Account registered — ₹500 Welcome Voucher unlocked for studio visit!'
       );
       return {
         isFirstTimeRegistration: !alreadyRegistered,
@@ -463,25 +461,26 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
     (name: string, mobileNumber: string, email: string) => {
       setCustomer((prev) => ({
         ...prev,
+        customerId: prev.customerId || 'member-session-01',
         signedIn: true,
-        name: name.trim() || prev.name || 'SPEXSY Guest',
+        name: name.trim() || prev.name || 'SPEXSY Member',
         mobileNumber: mobileNumber.trim() || prev.mobileNumber,
         email: email.trim() || prev.email,
       }));
-      showToast('Signed into SPEXSY demo session (returning login — no duplicate voucher issued)');
+      showToast('Signed in to SPEXSY member session');
     },
     [showToast]
   );
 
   const signOutDemoCustomer = useCallback(() => {
     setCustomer((prev) => ({ ...prev, signedIn: false }));
-    showToast('Signed out of demo session');
+    showToast('Signed out of your SPEXSY session');
   }, [showToast]);
 
   const requestPasswordResetDemo = useCallback(
     (contact: string) => {
       showToast(
-        `Password reset link preview queued for ${contact.trim() || 'your registered contact'} (Demo)`
+        `Recovery instructions cannot be emailed in preview mode (${contact.trim() || 'contact'}). Please message or call a studio for assistance.`
       );
     },
     [showToast]
@@ -490,7 +489,7 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
   const updateCustomerProfile = useCallback(
     (patch: Partial<CustomerProfile>) => {
       setCustomer((prev) => ({ ...prev, ...patch }));
-      showToast('Demo profile preferences updated');
+      showToast('Profile preferences updated');
     },
     [showToast]
   );

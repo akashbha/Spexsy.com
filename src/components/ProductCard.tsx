@@ -34,6 +34,7 @@ export const ProductCard = memo(function ProductCard({
       <div className="relative aspect-[4/3] bg-[#F2EFE7] overflow-hidden">
         <Link
           to={`/product/${product.slug}`}
+          state={{ variantIndex: variantIdx }}
           className="block w-full h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3448F5]"
           aria-label={`View ${product.name}`}
         >
@@ -56,12 +57,12 @@ export const ProductCard = memo(function ProductCard({
         </Link>
 
         {/* Action controls top-right */}
-        <div className="absolute top-3 right-3 flex items-center gap-1.5">
+        <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setQuickPreviewProduct(product)}
             aria-label={`Quick preview ${product.name}`}
-            className="w-9 h-9 rounded-lg bg-[#F8F6EF]/92 hover:bg-white text-[#151515] border border-[#E4E0D5] flex items-center justify-center transition-colors cursor-pointer"
+            className="w-11 h-11 rounded-lg bg-[#F8F6EF]/95 hover:bg-white text-[#151515] border border-[#E4E0D5] flex items-center justify-center transition-colors cursor-pointer"
           >
             <Eye className="w-4 h-4" />
           </button>
@@ -73,7 +74,7 @@ export const ProductCard = memo(function ProductCard({
                 ? `Remove ${product.name} from saved styles`
                 : `Save ${product.name} style`
             }
-            className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-transform active:scale-90 cursor-pointer ${
+            className={`w-11 h-11 rounded-lg border flex items-center justify-center transition-transform active:scale-90 cursor-pointer ${
               isSaved
                 ? 'bg-[#151515] text-[#D7F542] border-[#151515]'
                 : 'bg-[#F8F6EF]/92 hover:bg-white text-[#151515] border-[#E4E0D5]'
@@ -89,22 +90,23 @@ export const ProductCard = memo(function ProductCard({
         <div>
           <p className="text-xs text-[#52524E]">
             {product.category} <span aria-hidden="true">·</span> {product.shape}{' '}
-            <span aria-hidden="true">·</span> In-Store Collection
+            <span aria-hidden="true">·</span>{' '}
+            <span className="font-mono font-semibold tabular-nums">
+              {product.weightGrams}g · {product.fitSize}
+            </span>
           </p>
 
-          <div className="mt-1 flex items-baseline justify-between gap-2">
+          <div className="mt-1">
             <Link
               to={`/product/${product.slug}`}
-              className="font-display text-base sm:text-lg font-bold text-[#151515] hover:text-[#3448F5] transition-colors truncate"
+              state={{ variantIndex: variantIdx }}
+              className="font-display text-base sm:text-lg font-bold text-[#151515] hover:text-[#3448F5] transition-colors block leading-snug"
             >
               {product.name}
             </Link>
-            <span className="font-mono text-xs font-semibold text-[#52524E] tabular-nums shrink-0">
-              {product.weightGrams}g · {product.fitSize}
-            </span>
           </div>
 
-          <p className="mt-0.5 text-xs text-[#52524E] truncate">
+          <p className="mt-0.5 text-xs text-[#52524E]">
             {product.material} <span aria-hidden="true">·</span>{' '}
             {product.dimensions.lensMm}-{product.dimensions.bridgeMm}-{product.dimensions.templeMm}mm
           </p>
@@ -112,7 +114,7 @@ export const ProductCard = memo(function ProductCard({
 
         {/* Colour Swatches + Compare Toggle */}
         <div className="pt-3 border-t border-[#F2EFE7] flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-0.5 min-w-0">
             {product.variants.map((v, idx) => (
               <button
                 key={v.id}
@@ -120,21 +122,25 @@ export const ProductCard = memo(function ProductCard({
                 title={v.name}
                 aria-label={`Select colour ${v.name}`}
                 onClick={() => setVariantIdx(idx)}
-                className={`w-5 h-5 rounded-full shrink-0 transition-transform cursor-pointer ${
-                  idx === variantIdx
-                    ? 'ring-2 ring-offset-2 ring-[#151515] scale-105'
-                    : 'hover:scale-105'
-                }`}
-                style={{ backgroundColor: v.hex }}
-              />
+                className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer hover:bg-[#F2EFE7]/70 transition-colors"
+              >
+                <span
+                  className={`w-5 h-5 rounded-full transition-transform ${
+                    idx === variantIdx
+                      ? 'ring-2 ring-offset-2 ring-[#151515] scale-105'
+                      : ''
+                  }`}
+                  style={{ backgroundColor: v.hex }}
+                />
+              </button>
             ))}
-            <span className="text-[11px] text-[#52524E] truncate">{activeVariant.name}</span>
+            <span className="ml-1 text-[11px] text-[#52524E] truncate">{activeVariant.name}</span>
           </div>
 
           <button
             type="button"
             onClick={() => toggleCompare(product.id)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`min-h-[40px] inline-flex items-center gap-1 px-3 py-2 text-[11px] font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               isCompared
                 ? 'bg-[#3448F5] text-white'
                 : 'bg-[#F8F6EF] text-[#151515] hover:bg-[#E4E0D5]'
@@ -159,7 +165,7 @@ export const ProductCard = memo(function ProductCard({
               previewImageUrl: activeVariant.image,
             })
           }
-          className="w-full py-2.5 px-3 rounded-lg bg-[#151515] hover:bg-[#3448F5] text-[#D7F542] hover:text-white text-xs font-bold transition-colors cursor-pointer"
+          className="w-full min-h-[44px] py-2.5 px-3 rounded-lg bg-[#151515] hover:bg-[#3448F5] text-[#D7F542] hover:text-white text-xs font-bold transition-colors cursor-pointer"
         >
           Request This Frame
         </button>

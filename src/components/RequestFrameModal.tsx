@@ -70,6 +70,12 @@ export function RequestFrameModal() {
 
   useEffect(() => {
     if (!frameRequestModalPrefill) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeFrameRequestModal();
+    };
+    window.addEventListener('keydown', onKey);
     setSubmittedRecord(null);
     setUploadError(null);
     setUploadedFileName(undefined);
@@ -84,7 +90,11 @@ export function RequestFrameModal() {
     setMobileNumber(customer.mobileNumber || '');
     setEmail(customer.email || '');
     setPreferredStoreId(customer.preferredStoreId || studios[0]?.id || 'spexsy-kengeri');
-  }, [frameRequestModalPrefill, customer, studios]);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [frameRequestModalPrefill, customer, studios, closeFrameRequestModal]);
 
   const handleFileChange = (file?: File) => {
     setUploadError(null);
@@ -172,7 +182,7 @@ export function RequestFrameModal() {
                   </div>
                   <div>
                     <p className="font-mono text-xs font-bold text-[#3448F5]">
-                      REFERENCE: {submittedRecord.referenceCode} · DEMO PREVIEW
+                      REFERENCE: {submittedRecord.referenceCode} · SAVED PREVIEW
                     </p>
                     <h3 className="mt-1 font-display text-2xl font-bold">
                       Frame enquiry preview
@@ -464,7 +474,7 @@ export function RequestFrameModal() {
                     className="w-full py-3.5 px-5 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] text-[#151515] text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     <Sparkles className="w-4 h-4" />
-                    Submit Frame Request to Store (Demo)
+                    Submit Frame Request to Studio
                   </button>
                 </form>
               )}

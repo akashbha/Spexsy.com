@@ -5,17 +5,8 @@ import { topics } from './content';
 
 export const origin = 'https://www.spexsy.in';
 export const privatePaths = [
-  '/account',
   '/dashboard',
   '/admin',
-  '/rewards/wallet',
-  '/prescriptions',
-  '/reminders',
-  '/referrals',
-  '/repairs',
-  '/challenges',
-  '/feedback',
-  '/wishlist',
 ];
 type Page = { title: string; description: string; image?: string; index: boolean; parent?: string };
 export const pages: Record<string, Page> = {};
@@ -91,6 +82,76 @@ add(
   'Frame Care & Eye Break Timer | SPEXSY',
   'Use a screen break timer, explore frame maintenance and find practical care tools.',
   false,
+);
+add(
+  '/wishlist',
+  'Saved Frames & Trial Shortlist | SPEXSY',
+  'Review your saved SPEXSY frames, compare eyewear specifications side by side, and carry your shortlist to a Bengaluru studio.',
+  false,
+  undefined,
+  '/shop',
+);
+add(
+  '/repairs',
+  'Track Eyewear Repair | SPEXSY Bengaluru',
+  'Check the progress of an active eyewear adjustment or repair using your SPEXSY studio reference code.',
+  false,
+  undefined,
+  '/frame-repair',
+);
+add(
+  '/feedback',
+  'Studio Visit Feedback | SPEXSY Bengaluru',
+  'Share feedback from your recent visit to SPEXSY Kengeri or Mallathalli and request a studio follow-up if needed.',
+  false,
+  undefined,
+  '/stores',
+);
+add(
+  '/challenges',
+  'Weekly Eye-Care Habits | SPEXSY',
+  'Track daily optical care habits and 20-20-20 screen breaks to keep eyewear clean and balanced.',
+  false,
+  undefined,
+  '/eye-care',
+);
+add(
+  '/account',
+  'Member Account & Benefits | SPEXSY',
+  'Sign in or create a SPEXSY member profile to manage saved styles, visit preferences, and studio requests.',
+  false,
+);
+add(
+  '/rewards/wallet',
+  'SPEXSY Coins Rewards Wallet | SPEXSY',
+  'View how SPEXSY Coins work in-store at Kengeri and Mallathalli, or sign in to check your member balance.',
+  false,
+  undefined,
+  '/account',
+);
+add(
+  '/referrals',
+  'Refer a Friend | SPEXSY Rewards',
+  'Sign in to view referral program rules and share SPEXSY with friends in Bengaluru.',
+  false,
+  undefined,
+  '/account',
+);
+add(
+  '/prescriptions',
+  'Prescription Upload & Records | SPEXSY',
+  'Sign in to submit or review eyewear prescriptions for in-store verification with a SPEXSY optician.',
+  false,
+  undefined,
+  '/account',
+);
+add(
+  '/reminders',
+  'Eye-Care Visit Reminders | SPEXSY',
+  'Sign in to manage personal opt-in eye-care reminder dates and communication preferences.',
+  false,
+  undefined,
+  '/account',
 );
 for (const [path, t] of Object.entries(topics))
   add(

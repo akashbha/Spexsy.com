@@ -3,9 +3,7 @@
 @font-face{font-family:"Manrope";src:url("/fonts/manrope.woff2") format("woff2");font-weight:200 800;font-display:swap}
 @font-face{font-family:"Syne";src:url("/fonts/syne.woff2") format("woff2");font-weight:400 800;font-display:swap}
 @font-face{font-family:"JetBrains Mono";src:url("/fonts/jetbrains-mono.woff2") format("woff2");font-weight:100 800;font-display:swap}
-@supports (content-visibility:auto){
- .home-content > section:nth-child(n+5){content-visibility:auto;contain-intrinsic-size:auto 650px}
-}
+/* Removed home-section content-visibility:auto containment so dynamic backgrounds and target geometry never overlap across sections during fast scroll */
 
 @theme {
   --font-display: "Syne", ui-sans-serif, system-ui, sans-serif;

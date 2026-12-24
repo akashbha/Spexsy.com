@@ -16,6 +16,8 @@ export function FullscreenSearch() {
 
   useEffect(() => {
     if (!searchOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const timer = window.setTimeout(() => inputRef.current?.focus(), 60);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSearchOpen(false);
@@ -24,6 +26,7 @@ export function FullscreenSearch() {
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
     };
   }, [searchOpen, setSearchOpen]);
 

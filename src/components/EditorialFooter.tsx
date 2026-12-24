@@ -86,15 +86,20 @@ export function EditorialFooter() {
           </div>
         </div>
 
-        {/* Quiet Bottom Legal & Store Operations Dashboard Link */}
-        <div className="pt-6 border-t border-white/12 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/55">
-          <p>© {new Date().getFullYear()} SPEXSY — Beyond Vision. Preview platform operating with typed demo adapters.</p>
-          <div className="flex items-center gap-6">
-            <Link to="/wishlist" className="hover:text-[#F8F6EF] transition-colors">
+        {/* Legal & Customer Shortcuts (bottom padded to clear floating studio desk button) */}
+        <div className="pt-6 pb-10 sm:pb-4 border-t border-white/12 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/65">
+          <p className="text-center sm:text-left">
+            © {new Date().getFullYear()} SPEXSY — Beyond Vision. Bengaluru studios in Kengeri &amp; Mallathalli. Online forms are preview requests; contact a branch to confirm bookings.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-5 shrink-0 pr-0 sm:pr-20">
+            <Link to="/wishlist" className="min-h-[44px] inline-flex items-center hover:text-[#F8F6EF] transition-colors">
               Saved Frames
             </Link>
-            <Link to="/dashboard" className="hover:text-[#D7F542] transition-colors font-medium">
-              Store Operations Dashboard
+            <Link to="/stores" className="min-h-[44px] inline-flex items-center hover:text-[#D7F542] transition-colors font-medium">
+              Bengaluru Studios
+            </Link>
+            <Link to="/book" className="min-h-[44px] inline-flex items-center hover:text-[#D7F542] transition-colors font-medium">
+              Book Eye Checkup
             </Link>
           </div>
         </div>

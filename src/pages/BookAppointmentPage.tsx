@@ -208,13 +208,19 @@ export function BookAppointmentPage() {
       return;
     }
     if (step === 3) {
-      const cleanedDigits = mobileNumber.replace(/\D/g, '');
+      const digitsOnly = mobileNumber.replace(/\D/g, '');
+      const tenDigitIndian =
+        digitsOnly.length === 12 && digitsOnly.startsWith('91')
+          ? digitsOnly.slice(2)
+          : digitsOnly.length === 11 && digitsOnly.startsWith('0')
+            ? digitsOnly.slice(1)
+            : digitsOnly;
       if (customerName.trim().length < 2) {
         setErrorMsg('Please enter your full name.');
         return;
       }
-      if (cleanedDigits.length < 10) {
-        setErrorMsg('Please enter a valid 10-digit mobile number.');
+      if (!/^[6-9]\d{9}$/.test(tenDigitIndian)) {
+        setErrorMsg('Please enter a valid 10-digit Indian mobile number (starting with 6–9).');
         return;
       }
       if (isRepairService && repairFrameModel.trim().length < 2) {
@@ -223,7 +229,7 @@ export function BookAppointmentPage() {
       }
       if (!consent) {
         setErrorMsg(
-          'Please confirm consent so our studio team can contact you regarding this request.'
+          'Please confirm consent so you can review and share this appointment summary.'
         );
         return;
       }
@@ -234,6 +240,7 @@ export function BookAppointmentPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (step < 4 || submitting) return;
     setErrorMsg(null);
 
     const todayIso = new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Kolkata"});
@@ -326,7 +333,7 @@ export function BookAppointmentPage() {
                 <SpexsyLogo variant="horizontal" theme="light" size="xs" />
                 <div>
                   <p className="font-mono text-xs font-bold text-[#3448F5]">
-                    DEMO APPOINTMENT · NOT SENT
+                    PREVIEW SUMMARY · NOT SENT AUTOMATICALLY
                   </p>
                   <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#151515]">
                     Request Reference: {submittedRecord.referenceCode}
@@ -876,7 +883,7 @@ export function BookAppointmentPage() {
                                     {repairPhotoFile?.name}
                                   </p>
                                   <p className="text-[#52524E]">
-                                    Held in temporary memory only — never written to localStorage.
+                                    Held in temporary session memory only for your preview summary.
                                   </p>
                                 </div>
                               </div>
@@ -985,7 +992,7 @@ export function BookAppointmentPage() {
                     </div>
 
                     <p className="text-xs text-[#52524E]">
-                      This is a preview. To reach the branch, use the WhatsApp link after reviewing your choices.
+                      Online appointment slots are a preview summary prepared in your browser. Please call or send via WhatsApp above to confirm with the branch.
                     </p>
                   </motion.div>
                 )}
@@ -999,13 +1006,14 @@ export function BookAppointmentPage() {
 
               <div className="mt-8 pt-6 border-t border-[#E4E0D5] flex items-center justify-between gap-4">
                 <button
+                  key="step-back"
                   type="button"
                   disabled={step === 0 || submitting}
                   onClick={() => {
                     setErrorMsg(null);
                     setStep((s) => Math.max(0, s - 1));
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-[#151515] bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2.5 text-xs font-bold text-[#151515] bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   Back
@@ -1013,18 +1021,20 @@ export function BookAppointmentPage() {
 
                 {step < 4 ? (
                   <button
+                    key="step-continue"
                     type="button"
                     onClick={goNext}
-                    className="inline-flex items-center gap-2 px-6 py-3 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-xl transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-xl transition-colors cursor-pointer"
                   >
                     Continue
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 ) : (
                   <button
+                    key="step-submit"
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex items-center gap-2 px-7 py-3 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl transition-colors cursor-pointer disabled:opacity-60"
+                    className="inline-flex items-center gap-2 min-h-[44px] px-7 py-3 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl transition-colors cursor-pointer disabled:opacity-60"
                   >
                     {submitting ? (
                       <>
@@ -1034,7 +1044,7 @@ export function BookAppointmentPage() {
                     ) : (
                       <>
                         <Calendar className="w-4 h-4" />
-                        Submit Demo Request
+                        Prepare Booking Request Summary
                       </>
                     )}
                   </button>
@@ -1047,10 +1057,10 @@ export function BookAppointmentPage() {
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-[#52524E]">
           <span className="inline-flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5" />
-            Bengaluru studio scheduling preview
+            Direct confirmation by phone or WhatsApp with Kengeri &amp; Mallathalli
           </span>
-          <Link to="/dashboard" className="font-semibold text-[#3448F5] hover:underline">
-            Review in Store Operations Dashboard →
+          <Link to="/stores" className="font-semibold text-[#3448F5] hover:underline">
+            View Studio Hours &amp; Locations →
           </Link>
         </div>
       </div>

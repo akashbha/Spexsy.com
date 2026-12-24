@@ -25,11 +25,16 @@ export function QuickPreviewModal() {
 
   useEffect(() => {
     if (!quickPreviewProduct) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setQuickPreviewProduct(null);
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
   }, [quickPreviewProduct, setQuickPreviewProduct]);
 
   const activeVariant = quickPreviewProduct
@@ -155,11 +160,13 @@ export function QuickPreviewModal() {
                     setBookingPrefill({
                       serviceId: 'frame-trial',
                       trialFrameIds: [quickPreviewProduct.id],
+                      preferredShape: quickPreviewProduct.shape,
+                      notes: `Interested in trying ${quickPreviewProduct.name} (${activeVariant.name}) in-store.`,
                     });
                     setQuickPreviewProduct(null);
                     navigate('/book');
                   }}
-                  className="w-full py-2.5 px-4 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  className="w-full min-h-[44px] py-2.5 px-4 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
                 >
                   <Calendar className="w-4 h-4 text-[#D7F542]" />
                   Try In-Store
@@ -191,7 +198,7 @@ export function QuickPreviewModal() {
                     onClick={() => {
                       const slug = quickPreviewProduct.slug;
                       setQuickPreviewProduct(null);
-                      navigate(`/product/${slug}`);
+                      navigate(`/product/${slug}`, { state: { variantIndex: variantIdx } });
                     }}
                     className="col-span-2 sm:col-span-1 py-2.5 px-2 text-xs font-semibold bg-[#151515] text-[#F8F6EF] rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer"
                   >

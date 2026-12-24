@@ -33,47 +33,20 @@
   ],
   "rewrites": [
     {
-      "source": "/account",
-      "destination": "/api/access?route=/account"
-    },
-    {
       "source": "/dashboard",
       "destination": "/api/access?route=/dashboard"
-    },
-    {
-      "source": "/rewards/wallet",
-      "destination": "/api/access?route=/rewards/wallet"
-    },
-    {
-      "source": "/prescriptions",
-      "destination": "/api/access?route=/prescriptions"
-    },
-    {
-      "source": "/reminders",
-      "destination": "/api/access?route=/reminders"
-    },
-    {
-      "source": "/referrals",
-      "destination": "/api/access?route=/referrals"
-    },
-    {
-      "source": "/repairs",
-      "destination": "/api/access?route=/repairs"
-    },
-    {
-      "source": "/challenges",
-      "destination": "/api/access?route=/challenges"
-    },
-    {
-      "source": "/feedback",
-      "destination": "/api/access?route=/feedback"
-    },
-    {
-      "source": "/wishlist",
-      "destination": "/api/access?route=/wishlist"
     }
   ],
   "headers": [
+    {
+      "source": "/(account|rewards/wallet|prescriptions|reminders|referrals|repairs|challenges|feedback|wishlist|care)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
     {
       "source": "/assets/:file(.*-[a-zA-Z0-9_-]{8}.*)",
       "headers": [

@@ -1,12 +1,12 @@
 import { FormEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, Calendar, CheckCircle2, Info, Plus } from 'lucide-react';
+import { Bell, Calendar, CheckCircle2, Info, Lock, Plus } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
 
 export function RemindersPage() {
 
-  const { studios } = useSpexsy();
+  const { customer, studios } = useSpexsy();
   const {
     reminders,
     addReminder,
@@ -22,6 +22,38 @@ export function RemindersPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const todayIso = new Date().toISOString().split('T')[0];
+
+  if (!customer.signedIn) {
+    return (
+      <div className="bg-[#F8F6EF] min-h-screen py-16">
+        <div className="max-w-lg mx-auto px-5">
+          <div className="bg-white border border-[#E4E0D5] rounded-2xl p-8 text-center space-y-4">
+            <Lock className="w-8 h-8 text-[#3448F5] mx-auto" />
+            <h1 className="font-display text-2xl font-bold text-[#151515]">
+              Sign in to Manage Eye-Care Reminders
+            </h1>
+            <p className="text-xs text-[#52524E] leading-relaxed">
+              Personal checkup reminders and notification channels are saved to your member profile. Sign in to set up custom dates, or book a studio visit directly.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3 pt-1">
+              <Link
+                to="/account?redirect=/reminders"
+                className="inline-flex min-h-[44px] items-center px-5 py-3 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold"
+              >
+                Sign In to Continue
+              </Link>
+              <Link
+                to="/book"
+                className="inline-flex min-h-[44px] items-center px-5 py-3 rounded-xl bg-[#151515] text-[#F8F6EF] text-xs font-bold"
+              >
+                Book Checkup Instead
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -188,7 +220,7 @@ export function RemindersPage() {
               type="submit"
               className="w-full py-3 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#F8F6EF] text-xs font-bold transition-colors cursor-pointer"
             >
-              Save Reminder Preference (Demo)
+              Save Reminder Preference
             </button>
           </form>
 

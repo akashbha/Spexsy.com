@@ -382,7 +382,7 @@ export function ContactLensesPage() {
                   PREVIEW ONLY · {submittedRequest.referenceCode}
                 </div>
                 <h3 className="font-display text-2xl font-bold text-[#151515]">
-                  {submittedRequest.categoryName} Request Logged (Demo)
+                  {submittedRequest.categoryName} Enquiry Preview Saved
                 </h3>
                 <p className="text-sm text-[#52524E] leading-relaxed">
                   <strong>{submittedRequest.optionLabel}</strong> (Qty: {submittedRequest.quantityBoxes})
@@ -553,7 +553,11 @@ export function ContactLensesPage() {
                         </p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div className="sm:col-span-2">
+                            <label htmlFor="cl-address" className="sr-only">
+                              Street Address or Landmark *
+                            </label>
                             <input
+                              id="cl-address"
                               type="text"
                               required
                               value={addressLine}
@@ -562,22 +566,38 @@ export function ContactLensesPage() {
                               className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#E4E0D5] rounded-xl"
                             />
                           </div>
-                          <input
-                            type="text"
-                            value={locality}
-                            onChange={(e) => setLocality(e.target.value)}
-                            placeholder="Locality"
-                            className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#E4E0D5] rounded-xl"
-                          />
-                          <input
-                            type="text"
-                            value={pincode}
-                            onChange={(e) => setPincode(e.target.value)}
-                            placeholder="PIN Code"
-                            className="w-full px-3.5 py-2.5 text-sm font-mono bg-white border border-[#E4E0D5] rounded-xl"
-                          />
-                          <div className="sm:col-span-2">
+                          <div>
+                            <label htmlFor="cl-locality" className="sr-only">
+                              Locality
+                            </label>
                             <input
+                              id="cl-locality"
+                              type="text"
+                              value={locality}
+                              onChange={(e) => setLocality(e.target.value)}
+                              placeholder="Locality"
+                              className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#E4E0D5] rounded-xl"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="cl-pincode" className="sr-only">
+                              PIN Code
+                            </label>
+                            <input
+                              id="cl-pincode"
+                              type="text"
+                              value={pincode}
+                              onChange={(e) => setPincode(e.target.value)}
+                              placeholder="PIN Code"
+                              className="w-full px-3.5 py-2.5 text-sm font-mono bg-white border border-[#E4E0D5] rounded-xl"
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <label htmlFor="cl-instructions" className="sr-only">
+                              Delivery instructions
+                            </label>
+                            <input
+                              id="cl-instructions"
                               type="text"
                               value={deliveryInstructions}
                               onChange={(e) => setDeliveryInstructions(e.target.value)}
@@ -604,10 +624,11 @@ export function ContactLensesPage() {
                     )
                   ) : (
                     <div className="p-4 rounded-2xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-3">
-                      <label className="block text-xs font-bold text-[#151515]">
+                      <label htmlFor="cl-pickup-store" className="block text-xs font-bold text-[#151515]">
                         Select Preferred SPEXSY Pickup Studio
                       </label>
                       <select
+                        id="cl-pickup-store"
                         value={pickupStoreId}
                         onChange={(e) => setPickupStoreId(e.target.value)}
                         className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#E4E0D5] rounded-xl"
@@ -629,8 +650,9 @@ export function ContactLensesPage() {
                 {/* Step 4: Contact Details */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold mb-1.5">Your Name *</label>
+                    <label htmlFor="cl-name" className="block text-xs font-bold mb-1.5">Your Name *</label>
                     <input
+                      id="cl-name"
                       type="text"
                       required
                       value={customerName}
@@ -639,8 +661,9 @@ export function ContactLensesPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1.5">Mobile Number *</label>
+                    <label htmlFor="cl-mob" className="block text-xs font-bold mb-1.5">Mobile Number *</label>
                     <input
+                      id="cl-mob"
                       type="tel"
                       required
                       value={mobileNumber}
@@ -649,8 +672,9 @@ export function ContactLensesPage() {
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold mb-1.5">Email (Optional)</label>
+                    <label htmlFor="cl-email" className="block text-xs font-bold mb-1.5">Email (Optional)</label>
                     <input
+                      id="cl-email"
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -674,7 +698,7 @@ export function ContactLensesPage() {
                   className="w-full py-3.5 px-5 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] disabled:opacity-45 text-[#151515] text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4" />
-                  Submit Contact Lens Request (Demo Preview)
+                  Save Contact Lens Enquiry Preview
                 </button>
               </form>
             )}
@@ -690,8 +714,7 @@ export function ContactLensesPage() {
                 Recent Contact Lens Requests
               </h3>
               <p className="mt-1 text-xs text-[#52524E]">
-                Staff updates fulfilment stages (Submitted → Under Review → Confirmed → Preparing → Ready
-                for Pickup / Out for Delivery → Completed) in Store Operations.
+                Requests follow an in-studio verification workflow (Submitted → Reviewed → Confirmed → Preparing → Ready for Pickup / Delivery) coordinated directly by Kengeri or Mallathalli staff.
               </p>
             </div>
 

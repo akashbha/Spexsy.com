@@ -340,9 +340,9 @@ export function FindYourShape({
       <div className="relative max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
         {/* Editorial Top Header + Eyeglasses / Sunglasses Tab Switcher */}
         <motion.div
-          initial={isReduced ? false : { opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
+          initial={false}
+          whileInView={isReduced ? undefined : { opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.08 }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           className="flex flex-col lg:flex-row lg:items-end justify-between gap-7 pb-10 lg:pb-12 border-b border-[#151515]/10"
         >

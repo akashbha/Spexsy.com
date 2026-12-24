@@ -46,8 +46,8 @@ export function FeedbackPage() {
     setSubmitting(true);
     const store = studios.find((s) => s.id === storeId) || studios[0];
     const entry = await feedbackAdapter.submitFeedback({
-      customerId: 'demo-cust-01',
-      customerName: customer.signedIn ? customer.name : 'Studio Visitor (Demo)',
+      customerId: customer.signedIn ? (customer.customerId || 'member-session-01') : 'guest-feedback',
+      customerName: customer.signedIn ? customer.name : 'Studio Visitor',
       mobileNumber: customer.signedIn ? customer.mobileNumber : 'Provided at Studio',
       visitRef: visitRef || undefined,
       storeId: store.id,
@@ -91,7 +91,7 @@ export function FeedbackPage() {
               Thank you for sharing your feedback
             </h2>
             <p className="text-sm text-[#52524E] max-w-md mx-auto">
-              Your response has been logged in preview mode and is visible inside the Store Operations Dashboard under Feedback &amp; Callbacks.
+              Your feedback has been recorded in this preview session. Because live store dispatch is offline in preview mode, please call or message our Kengeri or Mallathalli team directly if your eyewear needs an urgent adjustment.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
               <button
@@ -102,10 +102,10 @@ export function FeedbackPage() {
                 Submit Another Response
               </button>
               <Link
-                to="/dashboard"
+                to="/stores"
                 className="px-5 py-2.5 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold"
               >
-                View in Store Dashboard
+                Contact Kengeri or Mallathalli Studio
               </Link>
             </div>
           </motion.div>
@@ -144,11 +144,12 @@ export function FeedbackPage() {
                   className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
                 >
                   <option value="">General Studio Visit</option>
-                  {appointments.map((apt) => (
-                    <option key={apt.id} value={apt.referenceCode}>
-                      {apt.referenceCode} — {apt.serviceName} ({apt.dateLabel})
-                    </option>
-                  ))}
+                  {customer.signedIn &&
+                    appointments.map((apt) => (
+                      <option key={apt.id} value={apt.referenceCode}>
+                        {apt.referenceCode} — {apt.serviceName} ({apt.dateLabel})
+                      </option>
+                    ))}
                 </select>
               </div>
             </div>
@@ -214,7 +215,7 @@ export function FeedbackPage() {
                   Request a follow-up callback from our studio manager
                 </strong>
                 <span className="block text-[#52524E] mt-0.5">
-                  Flags your feedback in the Store Operations Dashboard so our team can reach out promptly.
+                  Includes a callback note with your submission for studio follow-up.
                 </span>
               </span>
             </label>
@@ -245,10 +246,12 @@ export function FeedbackPage() {
           </form>
         )}
 
-        {/* Recent Demo Feedback Counter */}
-        <p className="text-xs text-[#52524E]">
-          {feedbackList.length} feedback submission{feedbackList.length === 1 ? '' : 's'} currently recorded in this preview session.
-        </p>
+        {/* Session Submission Count */}
+        {feedbackList.length > 0 && customer.signedIn && (
+          <p className="text-xs text-[#52524E]">
+            {feedbackList.length} feedback submission{feedbackList.length === 1 ? '' : 's'} recorded in your current session.
+          </p>
+        )}
       </div>
     </div>
   );

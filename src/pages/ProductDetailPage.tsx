@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
@@ -15,6 +15,11 @@ import { ProductCard } from '../components/ProductCard';
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const stateVariantIndex =
+    typeof (location.state as { variantIndex?: unknown } | null)?.variantIndex === 'number'
+      ? ((location.state as { variantIndex: number }).variantIndex)
+      : 0;
   const {
     products,
     wishlistIds,
@@ -27,11 +32,14 @@ export function ProductDetailPage() {
   } = useSpexsy();
 
   const product = products.find((p) => p.slug === slug);
-  const [variantIdx, setVariantIdx] = useState(0);
-
+  const [variantIdx, setVariantIdx] = useState(stateVariantIndex);
 
   useEffect(() => {
-    setVariantIdx(0);
+    setVariantIdx(
+      product && stateVariantIndex >= 0 && stateVariantIndex < product.variants.length
+        ? stateVariantIndex
+        : 0
+    );
     if (product) markViewed(product.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
@@ -220,6 +228,8 @@ export function ProductDetailPage() {
                   setBookingPrefill({
                     serviceId: 'frame-trial',
                     trialFrameIds: [product.id],
+                    preferredShape: product.shape,
+                    notes: `Requesting studio frame trial for ${product.name} (${activeVariant.name}).`,
                   });
                   navigate('/book');
                 }}

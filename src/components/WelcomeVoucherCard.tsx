@@ -80,7 +80,7 @@ export function WelcomeVoucherCard({
           <div className="flex items-center gap-3">
             <SpexsyLogo variant="horizontal" theme="dark" size="sm" />
             <span className="font-mono text-[10px] uppercase tracking-[0.18em] px-2.5 py-1 rounded bg-[#D7F542]/15 text-[#D7F542] border border-[#D7F542]/30">
-              DEMO PREVIEW VOUCHER
+              MEMBER WELCOME BENEFIT
             </span>
           </div>
           <span
@@ -215,8 +215,7 @@ export function WelcomeVoucherCard({
                   at the desk.
                 </p>
                 <p>
-                  2. Authorised SPEXSY store staff verify eligibility and mark
-                  the voucher redeemed in the Store Operations Dashboard.
+                  2. Our SPEXSY Kengeri or Mallathalli studio team verifies eligibility at billing before applying the voucher.
                 </p>
                 <p className="text-[11px] text-[#F8F6EF]/70">
                   Vouchers cannot be self-redeemed online or transferred to

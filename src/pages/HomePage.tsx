@@ -28,6 +28,7 @@ import { FindYourShape } from '../components/FindYourShape';
 import { SpexsyCoinBadge } from '../components/SpexsyCoinVisual';
 import { CONTACT_LENS_MEDIA } from '../data/contactLensData';
 import { usePlatform } from '../context/PlatformContext';
+import { useMotionQuality } from '../hooks/useMotionQuality';
 
 const DepthCarousel = lazy(() =>
   import('../components/DepthCarousel').then((mod) => ({
@@ -75,8 +76,9 @@ function WidgetPlaceholder({ heightClass }: { heightClass: string }) {
 
 export function HomePage() {
 
-  const { products, studios, setBookingPrefill, openFrameRequestModal } = useSpexsy();
+  const { customer, products, studios, setBookingPrefill, openFrameRequestModal } = useSpexsy();
   const { coinWallet, hasCheckedInTodayIst } = usePlatform();
+  const { isFull } = useMotionQuality();
   const navigate = useNavigate();
   const galleryScrollRef = useRef<HTMLDivElement>(null);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
@@ -312,33 +314,43 @@ export function HomePage() {
               <SpexsyCoinBadge size={74} />
             </div>
 
-            <div className="p-4 rounded-2xl bg-white border border-[#E4E0D5] flex items-center justify-between text-xs">
+            <div className="p-4 rounded-2xl bg-white border border-[#E4E0D5] flex items-center justify-between gap-3 text-xs">
               <div>
                 <p className="font-mono text-[10px] text-[#52524E] uppercase">
-                  Preview Wallet Balance
+                  {customer.signedIn ? 'Member Coin Balance' : 'Member Rewards Program'}
                 </p>
-                <p className="font-display text-xl font-bold text-[#151515] tabular-nums">
-                  {coinWallet.balance} Coins (₹{coinWallet.balance})
+                <p className="font-display text-lg sm:text-xl font-bold text-[#151515] tabular-nums">
+                  {customer.signedIn
+                    ? `${coinWallet.balance} Coins (₹${coinWallet.balance})`
+                    : 'Sign in to check your balance'}
                 </p>
               </div>
-              <span className="px-2.5 py-1 rounded-md bg-[#151515] text-[#D7F542] font-mono text-[10px] font-bold">
-                {hasCheckedInTodayIst ? 'Checked In Today' : '+1 Coin Ready'}
+              <span className="px-2.5 py-1 rounded-md bg-[#151515] text-[#D7F542] font-mono text-[10px] font-bold shrink-0">
+                {customer.signedIn
+                  ? hasCheckedInTodayIst
+                    ? 'Checked In Today'
+                    : '+1 Coin Ready'
+                  : '1 Coin = ₹1'}
               </span>
             </div>
 
             <div className="flex flex-wrap gap-3">
               <Link
-                to="/rewards/wallet"
-                className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#D7F542] hover:text-white text-xs font-bold transition-colors"
+                to={customer.signedIn ? '/rewards/wallet' : '/account?redirect=/rewards/wallet'}
+                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#D7F542] hover:text-white text-xs font-bold transition-colors"
               >
-                {hasCheckedInTodayIst ? 'Open Coins Wallet' : 'Claim Daily Coin'}
+                {customer.signedIn
+                  ? hasCheckedInTodayIst
+                    ? 'Open Coins Wallet'
+                    : 'Claim Daily Coin'
+                  : 'Sign In to Open Wallet'}
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               <Link
-                to="/referrals"
-                className="inline-flex items-center justify-center px-4 py-3 rounded-xl bg-white border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs font-bold transition-colors"
+                to={customer.signedIn ? '/referrals' : '/rewards/wallet'}
+                className="min-h-[44px] inline-flex items-center justify-center px-4 py-3 rounded-xl bg-white border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs font-bold transition-colors"
               >
-                Refer a Friend
+                {customer.signedIn ? 'Refer a Friend' : 'How Coins Work'}
               </Link>
             </div>
           </div>
@@ -508,9 +520,9 @@ export function HomePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.25 }}
+              initial={false}
+              whileInView={isFull ? { opacity: 1, y: 0 } : undefined}
+              viewport={{ once: true, amount: 0.08 }}
               transition={{ duration: 0.45 }}
               className="md:col-span-5 rounded-2xl overflow-hidden bg-[#ECE9DF] aspect-[3/4]"
             >
@@ -524,9 +536,9 @@ export function HomePage() {
 
             <div className="md:col-span-7 flex flex-col gap-6">
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
+                initial={false}
+                whileInView={isFull ? { opacity: 1, y: 0 } : undefined}
+                viewport={{ once: true, amount: 0.08 }}
                 transition={{ duration: 0.45, delay: 0.08 }}
                 className="flex-1 rounded-2xl overflow-hidden bg-[#ECE9DF] min-h-[260px]"
               >

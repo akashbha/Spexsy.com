@@ -76,12 +76,23 @@ export function ReferralsPage() {
             <h1 className="font-display text-2xl font-bold">
               Sign in to View Referral Eligibility
             </h1>
-            <Link
-              to="/account"
-              className="inline-flex px-5 py-3 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold"
-            >
-              Go to Customer Account
-            </Link>
+            <p className="text-xs text-[#52524E] leading-relaxed">
+              Referral privileges are linked to verified SPEXSY customer accounts. Sign in to view your status, or explore our Bengaluru optical studios.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3 pt-1">
+              <Link
+                to="/account?redirect=/referrals"
+                className="inline-flex min-h-[44px] items-center px-5 py-3 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold"
+              >
+                Sign In to Continue
+              </Link>
+              <Link
+                to="/stores"
+                className="inline-flex min-h-[44px] items-center px-5 py-3 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] text-[#151515] text-xs font-bold"
+              >
+                Find a Studio
+              </Link>
+            </div>
           </div>
         </div>
       </div>
@@ -120,7 +131,7 @@ export function ReferralsPage() {
               Your personal referral code unlocks after your first verified studio purchase.
             </h2>
             <p className="text-xs sm:text-sm text-white/75 max-w-2xl leading-relaxed">
-              Per SPEXSY’s referral rules, customers cannot self-verify purchases. After you complete an eyewear purchase at Kengeri or Mallathalli, our studio team marks it verified in the Store Operations Dashboard and your referral link becomes active immediately.
+              Per SPEXSY’s referral rules, customers cannot self-verify purchases. After you complete an eyewear purchase at Kengeri or Mallathalli, our studio team confirms eligibility at the desk and activates your referral code.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
@@ -130,11 +141,10 @@ export function ReferralsPage() {
                 Book a Studio Visit
               </Link>
               <Link
-                to="/dashboard"
+                to="/stores"
                 className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-[#F8F6EF] text-xs font-bold inline-flex items-center gap-1.5"
               >
-                <ShieldCheck className="w-4 h-4 text-[#D7F542]" />
-                Demo Staff: Verify a Purchase to Test Unlock →
+                Find SPEXSY Studios →
               </Link>
             </div>
           </motion.div>
@@ -209,16 +219,16 @@ export function ReferralsPage() {
               </p>
             </div>
 
-            {/* Right Log Friend Invite (Demo) */}
+            {/* Right Log Friend Invite */}
             <form
               onSubmit={handleLogInvite}
               className="lg:col-span-5 bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4"
             >
               <h2 className="font-display text-xl font-bold text-[#151515]">
-                Track a Friend Invite (Demo)
+                Log a Friend Invite
               </h2>
               <p className="text-xs text-[#52524E]">
-                Log an invite so you can watch staff verify their purchase in the Store Operations Dashboard. Anti-abuse guards block self-referrals and duplicates.
+                Record a referral invite ahead of your friend’s visit to SPEXSY Kengeri or Mallathalli. Self-referrals and duplicate invites are blocked automatically.
               </p>
               <div>
                 <label htmlFor="rf-name" className="block text-xs font-bold mb-1">

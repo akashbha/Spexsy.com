@@ -304,13 +304,13 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     [staffSession.role, staffSession.signedIn, staffSession.staffName]
   );
 
-  // Active customer's welcome voucher
+  // Active customer's welcome voucher (never fall back to another customer's record when signed out)
   const welcomeVoucher = useMemo(
     () =>
-      allIssuedVouchers.find((v) => v.customerId === customer.customerId) ??
-      allIssuedVouchers[0] ??
-      null,
-    [allIssuedVouchers, customer.customerId]
+      customer.signedIn && customer.customerId
+        ? allIssuedVouchers.find((v) => v.customerId === customer.customerId) ?? null
+        : null,
+    [allIssuedVouchers, customer.customerId, customer.signedIn]
   );
 
   const dismissWelcomeVoucherModal = useCallback(() => {

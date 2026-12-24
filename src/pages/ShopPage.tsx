@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigationType, useSearchParams } from 'react-router-dom';
 import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { COLLECTIONS } from '../data/catalogData';
@@ -45,20 +45,48 @@ export function ShopPage() {
 
   const { products } = useSpexsy();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigationType = useNavigationType();
+  const skipNextSyncRef = useRef(true);
 
-  const [query, setQuery] = useState(searchParams.get('q') || '');
+  const restoredFilters = useMemo(() => {
+    if (navigationType !== 'POP' || typeof window === 'undefined') return null;
+    try {
+      const raw = window.sessionStorage.getItem('spexsy:shop-filters');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }, [navigationType]);
+
+  const [query, setQuery] = useState(
+    searchParams.get('q') ?? restoredFilters?.query ?? ''
+  );
   const debouncedQuery = useDebouncedValue(query, 150);
   const [category, setCategory] = useState<'All' | ProductCategory>(
-    (searchParams.get('category') as ProductCategory) || 'All'
+    (searchParams.get('category') as ProductCategory) ||
+      restoredFilters?.category ||
+      'All'
   );
   const [collection, setCollection] = useState<'all' | CollectionSlug>(
-    (searchParams.get('collection') as CollectionSlug) || 'all'
+    (searchParams.get('collection') as CollectionSlug) ||
+      restoredFilters?.collection ||
+      'all'
   );
-  const [shape, setShape] = useState<'All' | FrameShape>('All');
-  const [material, setMaterial] = useState<'All' | FrameMaterial>('All');
-  const [colorFamily, setColorFamily] = useState<string>('All');
-  const [fitSize, setFitSize] = useState<string>('All');
-  const [sortBy, setSortBy] = useState<SortOption>('featured');
+  const [shape, setShape] = useState<'All' | FrameShape>(
+    restoredFilters?.shape || 'All'
+  );
+  const [material, setMaterial] = useState<'All' | FrameMaterial>(
+    restoredFilters?.material || 'All'
+  );
+  const [colorFamily, setColorFamily] = useState<string>(
+    restoredFilters?.colorFamily || 'All'
+  );
+  const [fitSize, setFitSize] = useState<string>(
+    restoredFilters?.fitSize || 'All'
+  );
+  const [sortBy, setSortBy] = useState<SortOption>(
+    restoredFilters?.sortBy || 'featured'
+  );
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const activeFilterCount =
@@ -73,12 +101,28 @@ export function ShopPage() {
     const qParam = searchParams.get('q');
     const catParam = searchParams.get('category') as ProductCategory | null;
     const colParam = searchParams.get('collection') as CollectionSlug | null;
+    if (skipNextSyncRef.current) {
+      skipNextSyncRef.current = false;
+      if (navigationType === 'POP' && restoredFilters) return;
+    }
     if (qParam !== null) setQuery(qParam);
     if (catParam) setCategory(catParam);
     else if (!colParam) setCategory('All');
     if (colParam) setCollection(colParam);
     else setCollection('all');
-  }, [searchParams]);
+  }, [searchParams, navigationType, restoredFilters]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.sessionStorage.setItem(
+        'spexsy:shop-filters',
+        JSON.stringify({ query, category, collection, shape, material, colorFamily, fitSize, sortBy })
+      );
+    } catch {
+      // Ignore storage quota / private mode restrictions
+    }
+  }, [query, category, collection, shape, material, colorFamily, fitSize, sortBy]);
 
   const filtered = useMemo(() => {
     const q = debouncedQuery.trim().toLowerCase()
@@ -127,6 +171,11 @@ export function ShopPage() {
     setColorFamily('All');
     setFitSize('All');
     setSortBy('featured');
+    try {
+      window.sessionStorage.removeItem('spexsy:shop-filters');
+    } catch {
+      // ignore
+    }
     setSearchParams({});
   };
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -21,12 +21,13 @@ import { SpexsyLogo } from './SpexsyLogo';
 type ActiveDropdown = 'discover' | 'contactlenses' | 'services' | 'rewards' | null;
 
 export function NavigationBar() {
-  const { wishlistIds, setSearchOpen, setBookingPrefill, openFrameRequestModal } =
+  const { customer, wishlistIds, setSearchOpen, setBookingPrefill, openFrameRequestModal } =
     useSpexsy();
   const { coinWallet } = usePlatform();
   const { isFull } = useMotionQuality();
   const [openMenu, setOpenMenu] = useState<ActiveDropdown>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -42,9 +43,30 @@ export function NavigationBar() {
         setMobileOpen(false);
       }
     };
+    const onOutside = (e: MouseEvent | TouchEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+        setMobileOpen(false);
+      }
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('touchstart', onOutside);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('touchstart', onOutside);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileOpen]);
 
   const handleBookClick = () => {
     setBookingPrefill({ serviceId: 'eye-checkup' });
@@ -70,8 +92,9 @@ export function NavigationBar() {
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b border-[#E4E0D5] ${
-        isFull ? 'bg-[#F8F6EF]/92 backdrop-blur-md' : 'bg-[#F8F6EF]/98'
+      ref={headerRef}
+      className={`sticky top-0 z-50 border-b border-[#E4E0D5] ${
+        isFull ? 'bg-[#F8F6EF] lg:bg-[#F8F6EF]/96 lg:backdrop-blur-md' : 'bg-[#F8F6EF]'
       }`}
       onMouseLeave={() => setOpenMenu(null)}
     >
@@ -113,7 +136,7 @@ export function NavigationBar() {
                 onMouseEnter={() => setOpenMenu(group.id)}
                 onClick={() => setOpenMenu(active ? null : group.id)}
                 aria-expanded={active}
-                className={`inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 py-1 cursor-pointer ${
+                className={`inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 min-h-[44px] py-2 cursor-pointer ${
                   active ? 'text-[#3448F5]' : 'hover:text-[#3448F5]'
                 }`}
               >
@@ -129,36 +152,47 @@ export function NavigationBar() {
 
           <Link
             to="/stores"
-            className="hover:text-[#3448F5] transition-colors whitespace-nowrap shrink-0 py-1"
+            className="hover:text-[#3448F5] transition-colors whitespace-nowrap shrink-0 min-h-[44px] inline-flex items-center py-2"
           >
             Find a Store
           </Link>
         </nav>
 
         {/* Utility Icons + Coins Shortcut + Prominent Book Eye Checkup CTA */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label="Open product search"
-            className="w-10 h-10 rounded-lg flex items-center justify-center text-[#151515] hover:bg-[#151515]/5 transition-colors cursor-pointer"
+            className="w-11 h-11 rounded-lg flex items-center justify-center text-[#151515] hover:bg-[#151515]/5 transition-colors cursor-pointer"
           >
             <Search className="w-[18px] h-[18px]" />
           </button>
 
-          <Link
-            to="/rewards/wallet"
-            aria-label={`SPEXSY Coins Wallet (${coinWallet.balance} coins)`}
-            className="hidden xl:inline-flex items-center gap-1.5 px-2.5 h-9 rounded-lg bg-[#151515] text-[#D7F542] hover:bg-[#3448F5] hover:text-white font-mono text-[11px] font-bold transition-colors whitespace-nowrap shrink-0"
-          >
-            <Coins className="w-3.5 h-3.5" />
-            <span>{coinWallet.balance}</span>
-          </Link>
+          {customer.signedIn ? (
+            <Link
+              to="/rewards/wallet"
+              aria-label={`SPEXSY Coins Wallet (${coinWallet.balance} coins)`}
+              className="hidden xl:inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg bg-[#151515] text-[#D7F542] hover:bg-[#3448F5] hover:text-white font-mono text-[11px] font-bold transition-colors whitespace-nowrap shrink-0"
+            >
+              <Coins className="w-3.5 h-3.5" />
+              <span>{coinWallet.balance}</span>
+            </Link>
+          ) : (
+            <Link
+              to="/rewards/wallet"
+              aria-label="SPEXSY Rewards & Wallet"
+              className="hidden xl:inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg bg-[#151515] text-[#D7F542] hover:bg-[#3448F5] hover:text-white font-mono text-[11px] font-bold transition-colors whitespace-nowrap shrink-0"
+            >
+              <Coins className="w-3.5 h-3.5" />
+              <span>Rewards</span>
+            </Link>
+          )}
 
           <Link
             to="/wishlist"
             aria-label={`Saved styles (${wishlistIds.length})`}
-            className="relative w-10 h-10 rounded-lg flex items-center justify-center text-[#151515] hover:bg-[#151515]/5 transition-colors"
+            className="relative w-11 h-11 rounded-lg flex items-center justify-center text-[#151515] hover:bg-[#151515]/5 transition-colors"
           >
             <Heart className="w-[18px] h-[18px]" />
             {wishlistIds.length > 0 && (
@@ -171,7 +205,7 @@ export function NavigationBar() {
           <Link
             to="/account"
             aria-label="Customer account & rewards"
-            className="hidden sm:flex w-10 h-10 rounded-lg items-center justify-center text-[#151515] hover:bg-[#151515]/5 transition-colors"
+            className="hidden sm:flex w-11 h-11 rounded-lg items-center justify-center text-[#151515] hover:bg-[#151515]/5 transition-colors"
           >
             <User className="w-[18px] h-[18px]" />
           </Link>
@@ -179,7 +213,7 @@ export function NavigationBar() {
           <button
             type="button"
             onClick={handleBookClick}
-            className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] active:scale-[0.98] rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#151515]"
+            className="hidden sm:inline-flex items-center gap-1.5 px-4 min-h-[44px] py-2.5 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] active:scale-[0.98] rounded-lg transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#151515]"
           >
             Book Eye Checkup
           </button>
@@ -188,7 +222,7 @@ export function NavigationBar() {
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-            className="lg:hidden w-10 h-10 rounded-lg flex items-center justify-center text-[#151515] hover:bg-[#151515]/5 cursor-pointer"
+            className="lg:hidden w-11 h-11 rounded-lg flex items-center justify-center text-[#151515] hover:bg-[#151515]/5 cursor-pointer"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -445,7 +479,7 @@ export function NavigationBar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:hidden bg-[#F8F6EF] border-t border-[#E4E0D5] px-4 sm:px-6 py-5 pb-8 space-y-5 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain shadow-xl"
+            className="lg:hidden bg-[#F8F6EF] border-t border-[#E4E0D5] px-4 sm:px-6 py-5 pb-24 space-y-5 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain shadow-xl"
           >
             <button
               type="button"
@@ -505,11 +539,15 @@ export function NavigationBar() {
               <p className="font-mono text-[11px] font-bold text-[#3448F5]">REWARDS &amp; ACCOUNT</p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-semibold text-[#151515]">
                 <Link to="/account" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">₹500 Voucher &amp; Profile</Link>
-                <Link to="/rewards/wallet" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">SPEXSY Coins ({coinWallet.balance})</Link>
+                <Link to="/rewards/wallet" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">
+                  {customer.signedIn ? `SPEXSY Coins (${coinWallet.balance})` : 'SPEXSY Coins'}
+                </Link>
                 <Link to="/account?tab=requests" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">My Requests</Link>
                 <Link to="/account?tab=appointments" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">My Appointments</Link>
                 <Link to="/referrals" className="min-h-[44px] flex items-center py-2.5 px-3 bg-white rounded-lg border border-[#E4E0D5]">Refer a Friend</Link>
-                <Link to="/dashboard" className="min-h-[44px] flex items-center py-2.5 px-3 bg-[#151515] text-[#D7F542] rounded-lg">Store Dashboard</Link>
+                <Link to="/wishlist" className="min-h-[44px] flex items-center py-2.5 px-3 bg-[#151515] text-[#D7F542] rounded-lg">
+                  Saved Styles ({wishlistIds.length})
+                </Link>
               </div>
             </div>
           </motion.div>

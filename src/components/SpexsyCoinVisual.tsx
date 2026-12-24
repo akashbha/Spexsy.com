@@ -272,7 +272,7 @@ export function DailyCheckInWidget({
             className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] text-[#151515] text-xs font-bold shadow-sm transition-colors cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />
-            Claim +{rewardConfig.dailyCheckInCoins} SPEXSY Coin Today (Demo)
+            Claim +{rewardConfig.dailyCheckInCoins} SPEXSY Coin Today
           </button>
         )}
 

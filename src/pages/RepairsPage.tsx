@@ -21,7 +21,7 @@ export function RepairsPage() {
   const { customer } = useSpexsy();
   const { trackedRepairs } = usePlatform();
 
-  const [refInput, setRefInput] = useState('DEMO-REP-208');
+  const [refInput, setRefInput] = useState('');
   const [mobileVerify, setMobileVerify] = useState('');
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [activeRepair, setActiveRepair] = useState<TrackedRepair | null>(
@@ -34,7 +34,7 @@ export function RepairsPage() {
     const result = repairAdapter.lookupAuthorisedRepair(
       trackedRepairs,
       refInput,
-      customer.signedIn ? 'demo-cust-01' : null,
+      customer.signedIn ? (customer.customerId || 'demo-cust-01') : null,
       mobileVerify
     );
     if (!result.repair) {
@@ -95,7 +95,7 @@ export function RepairsPage() {
               type="text"
               value={refInput}
               onChange={(e) => setRefInput(e.target.value)}
-              placeholder="e.g. DEMO-REP-208 or DEMO-REP-195"
+              placeholder="Enter slip reference code"
               className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
             />
           </div>
@@ -172,7 +172,7 @@ export function RepairsPage() {
             <div className="flex flex-wrap items-start justify-between gap-4 pb-6 border-b border-[#E4E0D5]">
               <div>
                 <p className="font-mono text-xs font-bold text-[#3448F5]">
-                  {syncedRepair.referenceCode} · DEMO WORKSHOP RECORD
+                  {syncedRepair.referenceCode} · WORKSHOP STATUS
                 </p>
                 <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#151515]">
                   {syncedRepair.frameModel}
@@ -261,7 +261,7 @@ export function RepairsPage() {
                     IN PROGRESS
                   </p>
                   <p className="text-xs text-[#151515] leading-relaxed">
-                    Collection instructions will appear here automatically once studio staff mark this frame <strong>Ready for Pickup</strong> in the Store Operations Dashboard.
+                    Collection instructions will appear here once studio staff mark your frame <strong>Ready for Pickup</strong>. For urgent questions, contact Kengeri or Mallathalli directly.
                   </p>
                 </div>
               )}
@@ -298,9 +298,23 @@ export function RepairsPage() {
             <p className="font-display text-lg font-bold text-[#151515]">
               Authorised Repair Access
             </p>
-            <p className="text-xs text-[#52524E] max-w-md mx-auto">
-              Enter your repair reference code above (or sign in to your SPEXSY Customer Account) to view live workshop stages.
+            <p className="text-xs text-[#52524E] max-w-md mx-auto leading-relaxed">
+              Enter the repair slip reference code and the last 4+ digits of your registered mobile number above, or sign in to view active tickets linked to your account.
             </p>
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
+              <Link
+                to="/account?redirect=/repairs"
+                className="inline-flex min-h-[44px] items-center px-5 py-2.5 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold"
+              >
+                Sign In to Account
+              </Link>
+              <Link
+                to="/stores"
+                className="inline-flex min-h-[44px] items-center px-5 py-2.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] text-[#151515] text-xs font-bold"
+              >
+                Contact Kengeri / Mallathalli
+              </Link>
+            </div>
           </div>
         )}
       </div>

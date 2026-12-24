@@ -2,10 +2,12 @@ import { FormEvent, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowDownLeft,
+  ArrowRight,
   ArrowUpRight,
   Coins,
   Gift,
   Info,
+  Lock,
   ShieldCheck,
   Store,
   Users,
@@ -51,6 +53,66 @@ export function CoinWalletPage() {
     setRedeemFeedback({ ok: res.ok, message: res.message });
   };
 
+  if (!customer.signedIn) {
+    return (
+      <div className="bg-[#F8F6EF] min-h-screen py-14 lg:py-20">
+        <div className="max-w-3xl mx-auto px-5 space-y-6">
+          <div className="rounded-3xl bg-[#111111] text-[#F8F6EF] p-7 sm:p-10 space-y-5 border border-[#D7F542]/30">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-3">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#D7F542]/15 text-[#D7F542] border border-[#D7F542]/30 font-mono text-[11px] uppercase tracking-widest">
+                  <Lock className="w-3.5 h-3.5" />
+                  Member Rewards Wallet
+                </div>
+                <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
+                  SPEXSY Coins Rewards Wallet
+                </h1>
+                <p className="text-sm text-[#F8F6EF]/80 max-w-xl leading-relaxed">
+                  Sign in to view your personal coin balance, daily check-in streak, and in-store redemption codes. Every{' '}
+                  <strong className="text-[#D7F542]">1 SPEXSY Coin = ₹{rewardConfig.coinInrValue}</strong>{' '}
+                  in eligible in-store value at SPEXSY Kengeri &amp; Mallathalli.
+                </p>
+              </div>
+              <SpexsyCoinBadge size={84} />
+            </div>
+
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Link
+                to="/account?redirect=/rewards/wallet"
+                className="inline-flex items-center gap-2 min-h-[46px] px-6 py-3 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] text-[#111111] text-xs font-bold transition-colors"
+              >
+                Sign In to Open Wallet
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                to="/account?mode=register&redirect=/rewards/wallet"
+                className="inline-flex items-center gap-2 min-h-[46px] px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-[#F8F6EF] text-xs font-bold transition-colors"
+              >
+                Create Account (₹500 Voucher)
+              </Link>
+              <Link
+                to="/shop"
+                className="inline-flex items-center min-h-[46px] px-4 py-3 rounded-xl border border-white/20 hover:border-white text-[#F8F6EF] text-xs font-semibold transition-colors"
+              >
+                Explore Eyewear
+              </Link>
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-2 text-xs text-[#52524E] leading-relaxed">
+            <p className="font-bold text-[#151515] inline-flex items-center gap-1.5">
+              <Info className="w-4 h-4 text-[#3448F5]" />
+              How SPEXSY Rewards Work
+            </p>
+            <p>
+              Coin balances, daily check-in eligibility, and welcome vouchers are issued per verified member account and verified in person by store staff at Kengeri and Mallathalli. No placeholder or guest sample balances are shown when you are signed out.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-[#F8F6EF] min-h-screen py-10 lg:py-16">
       <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 space-y-8">
@@ -68,7 +130,7 @@ export function CoinWalletPage() {
             <div className="lg:col-span-7 space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#D7F542]/15 text-[#D7F542] border border-[#D7F542]/30 font-mono text-[11px] uppercase tracking-widest">
                 <Coins className="w-3.5 h-3.5" />
-                SPEXSY COINS WALLET · DEMO PREVIEW
+                SPEXSY COINS WALLET · MEMBER REWARDS
               </div>
               <h1 className="font-display text-[clamp(2rem,4vw,3.4rem)] font-bold tracking-tight leading-[1.05]">
                 GOOD VISION. GREAT REWARDS.
@@ -209,7 +271,7 @@ export function CoinWalletPage() {
                   className="w-full py-3 px-4 rounded-xl bg-[#151515] hover:bg-[#3448F5] disabled:opacity-45 text-[#F8F6EF] text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <Store className="w-4 h-4 text-[#D7F542]" />
-                  Generate Store Redemption Code (Demo)
+                  Generate Store Redemption Code
                 </button>
               </form>
 
@@ -260,14 +322,7 @@ export function CoinWalletPage() {
                           </div>
                           <div className="flex-1 text-[11px] text-[#52524E] space-y-2">
                             <p>
-                              Show this QR in store. Staff can approve it inside{' '}
-                              <Link
-                                to="/dashboard"
-                                className="underline font-semibold text-[#3448F5]"
-                              >
-                                Store Operations
-                              </Link>
-                              .
+                              Show this QR in store at SPEXSY Kengeri or Mallathalli for in-store staff verification.
                             </p>
                             <button
                               type="button"
