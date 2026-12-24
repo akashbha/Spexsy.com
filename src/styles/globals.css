@@ -18,6 +18,27 @@
   --color-spex-lavender: #dcd2ff;
   --color-spex-tangerine: #ff794a;
   --color-spex-hairline: #e4e0d5;
+
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --radius-banner: 1.5rem;
+}
+
+@layer components {
+  .spexsy-input {
+    background-color: var(--color-spex-ivory);
+    border: 1px solid var(--color-spex-hairline);
+    border-radius: var(--radius-control);
+    color: var(--color-spex-ink);
+    min-height: 44px;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .spexsy-input:focus-visible {
+    outline: none;
+    border-color: var(--color-spex-cobalt);
+    box-shadow: 0 0 0 2px rgba(52, 72, 245, 0.18);
+  }
 }
 
 @layer base {

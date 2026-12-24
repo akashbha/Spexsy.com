@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useEffect, type ErrorInfo, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { BrowserRouter, Link, StaticRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { ArrowRight, Calendar, Check, Home, MapPin, RefreshCw, ShoppingBag } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -168,16 +168,34 @@ function ScrollToTop() {
 }
 
 function RouteFallback() {
+  const [showSkeleton, setShowSkeleton] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowSkeleton(true), 140);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  if (!showSkeleton) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        aria-label="Loading page"
+        className="min-h-[60vh] bg-[#F8F6EF]"
+      />
+    );
+  }
+
   return (
     <div
       role="status"
       aria-live="polite"
-      className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-12 lg:py-16 space-y-6 animate-pulse"
+      className="max-w-[1440px] mx-auto min-h-[60vh] px-5 sm:px-8 lg:px-12 py-12 lg:py-16 space-y-6 motion-safe:animate-pulse"
     >
       <div className="flex items-center gap-3">
         <SpexsyLogo variant="icon" theme="cobalt" size="xs" />
         <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#52524E]">
-          Opening SPEXSY page
+          Loading page
         </span>
       </div>
       <div className="h-10 w-2/3 max-w-md rounded-2xl bg-[#EAE5D8]" />
@@ -375,8 +393,9 @@ function LazyRoute({ children }: { children: ReactNode }) {
 
 function SpexsyShell() {
   const { pathname } = useLocation();
+  const { compareIds } = useSpexsy();
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-[#F8F6EF] text-[#151515] overflow-x-clip">
+    <div className={`min-h-[100dvh] flex flex-col bg-[#F8F6EF] text-[#151515] overflow-x-clip ${compareIds.length > 0 ? 'pb-24 sm:pb-20' : ''}`}>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:bg-[#D7F542] focus:text-[#151515] focus:font-semibold focus:text-xs"
@@ -387,7 +406,7 @@ function SpexsyShell() {
       <NavigationBar />
 
       <Metadata />
-      <main id="main-content" className="flex-1">
+      <main id="main-content" className="flex-1 min-w-0 w-full">
         <RouteErrorBoundary resetKey={pathname}>
           <PrivateGate>
             <Routes>
