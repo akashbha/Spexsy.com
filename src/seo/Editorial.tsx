@@ -1,3 +1,4 @@
+import {useBack} from '../components/PageNavigation'
 import { Link, useLocation } from 'react-router-dom';
 import { topics, guides } from './content';
 import { ASSETS } from '../data/catalogData';
@@ -25,11 +26,13 @@ export function GuideLinks() {
 }
 export default function Editorial() {
   const { pathname } = useLocation();
+  const back=useBack()
   const t = topics[pathname];
   if (!t) return null;
   return (
     <article className="mx-auto max-w-6xl px-5 py-14 grid gap-10 lg:grid-cols-5">
       <div className="lg:col-span-3 space-y-7">
+        {t.article&&<button className="sx-chip" onClick={back}>← Back</button>}
         <p className="font-mono text-xs text-[#3448F5]">
           SPEXSY · {t.article ? 'THE VISION EDIT' : 'BEYOND VISION'}
         </p>

@@ -101,8 +101,6 @@ interface SpexsyContextValue {
   updateCustomerProfile: (patch: Partial<CustomerProfile>) => void;
 
   // Global UI Modals & Feedback
-  searchOpen: boolean;
-  setSearchOpen: (open: boolean) => void;
   quickPreviewProduct: Product | null;
   setQuickPreviewProduct: (product: Product | null) => void;
   frameRequestModalPrefill: RequestFramePrefill | null;
@@ -158,7 +156,6 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
   const [registeredContacts, setRegisteredContacts] = useState<Set<string>>(() => new Set());
 
   // Global overlays
-  const [searchOpen, setSearchOpen] = useState(false);
   const [quickPreviewProduct, setQuickPreviewProduct] = useState<Product | null>(null);
   const [frameRequestModalPrefill, setFrameRequestModalPrefill] =
     useState<RequestFramePrefill | null>(null);
@@ -540,8 +537,6 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
       signOutDemoCustomer,
       requestPasswordResetDemo,
       updateCustomerProfile,
-      searchOpen,
-      setSearchOpen,
       quickPreviewProduct,
       setQuickPreviewProduct,
       frameRequestModalPrefill,
@@ -589,7 +584,6 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
       signOutDemoCustomer,
       requestPasswordResetDemo,
       updateCustomerProfile,
-      searchOpen,
       quickPreviewProduct,
       frameRequestModalPrefill,
       openFrameRequestModal,

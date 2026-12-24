@@ -1,3 +1,5 @@
+import {SwipeTabs} from '../components/PageNavigation'
+import {useLocation} from 'react-router-dom'
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Calendar, Heart, Scale, Trash2 } from 'lucide-react';
@@ -18,6 +20,7 @@ export function WishlistPage() {
     setBookingPrefill,
   } = useSpexsy();
   const navigate = useNavigate();
+  const comparing=useLocation().hash==='#compare'
 
   const savedProducts = products.filter((p) => wishlistIds.includes(p.id));
   const comparedProducts = products.filter((p) => compareIds.includes(p.id));
@@ -64,7 +67,7 @@ export function WishlistPage() {
               <button
                 type="button"
                 onClick={handleBookTrial}
-                className="inline-flex items-center gap-2 px-6 py-3.5 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-6 py-3.5 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl cursor-pointer sm:whitespace-nowrap"
               >
                 <Calendar className="w-4 h-4" />
                 Book In-Store Trial for Saved Frames
@@ -72,7 +75,8 @@ export function WishlistPage() {
             )}
           </div>
 
-          {savedProducts.length === 0 ? (
+          <div className="mt-6"><SwipeTabs label="shortlist" items={['Saved','Compare']} index={comparing?1:0} select={i=>navigate(i?'/wishlist#compare':'/wishlist',{replace:true,state:{preserveScroll:true}})}/></div>
+          {!comparing&&(savedProducts.length === 0 ? (
             <div className="mt-8 bg-white border border-[#E4E0D5] rounded-2xl p-12 text-center">
               <div className="flex items-center justify-center gap-2 mb-3">
                 <SpexsyLogo variant="icon" theme="light" size="md" className="opacity-25" />
@@ -120,11 +124,11 @@ export function WishlistPage() {
                 ))}
               </div>
             </div>
-          )}
+          ))}
         </section>
 
         {/* Side-by-Side Comparison Matrix */}
-        <section id="compare" className="pt-10 border-t border-[#E4E0D5]">
+        <section hidden={!comparing} id="compare" className="pt-10 border-t border-[#E4E0D5]">
           <div className="flex items-center justify-between gap-4 mb-6">
             <div className="flex items-center gap-2.5">
               <Scale className="w-5 h-5 text-[#3448F5]" />

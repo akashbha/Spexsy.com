@@ -1,6 +1,8 @@
+import {SwipeTabs} from '../components/PageNavigation'
+import {useSearchParams} from 'react-router-dom'
 import {Locator,StoreLinks} from '../seo/Locator'
 import {track} from '../seo/analytics'
-import { useState } from 'react';
+
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -24,13 +26,15 @@ import { SpexsyLogo } from '../components/SpexsyLogo';
 export function StoresPage() {
 
   const { studios, services, setBookingPrefill } = useSpexsy();
-  const [selectedStoreId, select] = useState<string>(
-    studios[0]?.id || 'spexsy-kengeri'
-  );
+  const [params, setParams] = useSearchParams();
+  const selectedStoreId = params.get('studio') || studios[0]?.id;
   const setSelectedStoreId = (id: string) => {
-    select(id);
-    track("store_selected");
+    const next = new URLSearchParams(params);
+    next.set('studio', id);
+    setParams(next, { replace: true, state: { preserveScroll: true } });
+    track('store_selected');
   };
+
   const navigate = useNavigate();
 
   const activeStudio =
@@ -57,25 +61,7 @@ export function StoresPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {studios.map((st) => {
-              const active = st.id === activeStudio.id;
-              return (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => setSelectedStoreId(st.id)}
-                  className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    active
-                      ? 'bg-[#151515] text-[#D7F542]'
-                      : 'bg-white text-[#151515] border border-[#E4E0D5] hover:border-[#151515]'
-                  }`}
-                >
-                  {st.locality} Studio
-                </button>
-              );
-            })}
-          </div>
+          <SwipeTabs label="studio" items={studios.map(s=>s.locality)} index={studios.indexOf(activeStudio)} select={i=>setSelectedStoreId(studios[i].id)}/>
         </div>
 
         <Locator select={setSelectedStoreId}/>

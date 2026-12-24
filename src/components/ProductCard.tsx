@@ -1,6 +1,6 @@
 import { memo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, Heart, Scale } from 'lucide-react';
+import { Eye, Heart } from 'lucide-react';
 import { Product } from '../types/spexsy';
 import { useSpexsy } from '../context/SpexsyContext';
 import { ResilientImage } from './ResilientImage';
@@ -139,14 +139,14 @@ export const ProductCard = memo(function ProductCard({
 
           <button
             type="button"
-            onClick={() => toggleCompare(product.id)}
+            aria-pressed={isCompared} onClick={() => toggleCompare(product.id)}
             className={`min-h-[40px] inline-flex items-center gap-1 px-3 py-2 text-[11px] font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               isCompared
                 ? 'bg-[#3448F5] text-white'
                 : 'bg-[#F8F6EF] text-[#151515] hover:bg-[#E4E0D5]'
             }`}
           >
-            <Scale className="w-3 h-3" />
+            <svg aria-hidden="true" width="18" height="15" viewBox="0 0 18 15" fill="none" stroke="currentColor" strokeWidth="1.5" className="sx-pair"><rect x="1" y="4" width="7" height="7" rx="3"/><rect x="10" y="4" width="7" height="7" rx="3"/></svg>
             {isCompared ? 'Added' : 'Compare'}
           </button>
         </div>

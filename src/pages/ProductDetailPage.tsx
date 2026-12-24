@@ -1,5 +1,6 @@
+import {SwipeTabs,useBack} from '../components/PageNavigation'
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useSearchParams, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
@@ -14,6 +15,9 @@ import { ProductCard } from '../components/ProductCard';
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const back=useBack()
+  const [params,setParams]=useSearchParams()
+  const info=params.get('info')==='lenses'?1:0
   const navigate = useNavigate();
   const location = useLocation();
   const stateVariantIndex =
@@ -72,11 +76,11 @@ export function ProductDetailPage() {
     <div className="bg-[#F8F6EF] py-10 lg:py-16">
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
         <Link
-          to="/shop"
+          to="/shop" onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();back()}}}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#52524E] hover:text-[#151515] mb-8"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          Back to Lookbook
+          Back
         </Link>
 
         {/* Sticky Gallery Left + Contiguous Info & Booking Module Right */}
@@ -119,12 +123,12 @@ export function ProductDetailPage() {
           </div>
 
           {/* Contiguous Product Module */}
-          <div className="lg:col-span-5 bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="lg:col-span-5 min-w-0 bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-8 space-y-6">
             <div>
               <p className="font-mono text-xs text-[#3448F5] font-semibold">
                 SPEXSY STUDIO LOOKBOOK · {product.category.toUpperCase()}
               </p>
-              <div className="mt-2 flex items-baseline justify-between gap-4">
+              <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
                 <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#151515]">
                   {product.name}
                 </h1>
@@ -162,8 +166,12 @@ export function ProductDetailPage() {
               </div>
             </div>
 
-            {/* Frame Measurements */}
-            <div className="pt-4 border-t border-[#F2EFE7]">
+            <SwipeTabs label="product information" items={['Measurements','Lens options']} index={info} select={i=>{
+ const next=new URLSearchParams(params)
+ if(i)next.set('info','lenses');else next.delete('info')
+ setParams(next,{replace:true,state:{...location.state,preserveScroll:true}})
+ }}/>
+ <div hidden={info!==0} className="pt-4 border-t border-[#F2EFE7]">
               <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[#151515] mb-3">
                 <Ruler className="w-3.5 h-3.5 text-[#3448F5]" />
                 Frame Measurements &amp; Material
@@ -189,8 +197,7 @@ export function ProductDetailPage() {
               </p>
             </div>
 
-            {/* Lens Compatibility */}
-            <div className="pt-4 border-t border-[#F2EFE7]">
+            <div hidden={info!==1} className="pt-4 border-t border-[#F2EFE7]">
               <p className="text-xs font-bold text-[#151515] mb-2.5">Lens Compatibility</p>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#151515]">
                 {product.lensCompatibility.map((lc) => (
@@ -218,9 +225,9 @@ export function ProductDetailPage() {
                     previewImageUrl: activeVariant.image,
                   })
                 }
-                className="w-full py-3.5 px-5 text-sm font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="sx-product-request w-full py-3.5 px-5 text-sm font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                Request This Frame (Check With Store)
+                Request This Frame <span className="hidden md:inline">(Check With Store)</span>
               </button>
 
               <button

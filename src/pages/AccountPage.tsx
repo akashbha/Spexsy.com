@@ -1,3 +1,4 @@
+import {SwipeTabs} from '../components/PageNavigation'
 import { FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -39,7 +40,7 @@ type AuthMode = 'register' | 'login' | 'reset';
 
 export function AccountPage() {
 
-  const [searchParams] = useSearchParams();
+  const [searchParams,setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const rawRedirect = searchParams.get('redirect') || '';
   const safeRedirect =
@@ -83,14 +84,12 @@ export function AccountPage() {
   const { isFull } = useMotionQuality();
 
   const initialTabParam = searchParams.get('tab') as AccountTab | null;
-  const [tab, setTab] = useState<AccountTab>(
+  const tab: AccountTab =
     initialTabParam &&
-      ['rewards', 'requests', 'appointments', 'saved', 'profile'].includes(
-        initialTabParam
-      )
+    ['rewards', 'requests', 'appointments', 'saved', 'profile'].includes(initialTabParam)
       ? initialTabParam
-      : 'rewards'
-  );
+      : 'rewards';
+
   const [authMode, setAuthMode] = useState<AuthMode>(
     searchParams.get('mode') === 'register' ? 'register' : 'login'
   );
@@ -121,18 +120,23 @@ export function AccountPage() {
     if (modeParam === 'register') {
       setAuthMode('register');
     }
-    const tabParam = searchParams.get('tab') as AccountTab | null;
-    if (
-      tabParam &&
-      ['rewards', 'requests', 'appointments', 'saved', 'profile'].includes(
-        tabParam
-      )
-    ) {
-      setTab(tabParam);
-    }
   }, [searchParams]);
 
   const savedProducts = products.filter((p) => wishlistIds.includes(p.id));
+  const sections = [
+    { id: 'rewards', label: 'Voucher, Coins & Membership' },
+    {
+      id: 'requests',
+      label: `My Requests (${frameRequests.length + contactLensRequests.length})`,
+    },
+    {
+      id: 'appointments',
+      label: `Appointments (${appointments.length})`,
+    },
+    { id: 'saved', label: `Saved Styles (${savedProducts.length})` },
+    { id: 'profile', label: 'Profile & Settings' },
+  ] as const;
+
   const upcoming = appointments.filter(
     (a) => a.status === 'Pending' || a.status === 'Confirmed'
   );
@@ -638,37 +642,16 @@ export function AccountPage() {
           })}
         </div>
 
-        {/* Account Section Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          {(
-            [
-              { id: 'rewards', label: 'Voucher, Coins & Membership' },
-              {
-                id: 'requests',
-                label: `My Requests (${frameRequests.length + contactLensRequests.length})`,
-              },
-              {
-                id: 'appointments',
-                label: `Appointments (${appointments.length})`,
-              },
-              { id: 'saved', label: `Saved Styles (${savedProducts.length})` },
-              { id: 'profile', label: 'Profile & Settings' },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              className={`px-4 py-2.5 text-xs font-bold rounded-xl whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                tab === item.id
-                  ? 'bg-[#151515] text-[#D7F542]'
-                  : 'bg-white text-[#151515] border border-[#E4E0D5]'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <SwipeTabs
+          label="account section"
+          items={sections.map(item=>item.label)}
+          index={sections.findIndex(item=>item.id===tab)}
+          select={index=>{
+            const next=new URLSearchParams(searchParams)
+            next.set('tab',sections[index].id)
+            setSearchParams(next,{replace:true,state:{preserveScroll:true}})
+          }}
+        />
 
         {/* TAB 1: PRIORITISED ₹500 WELCOME VOUCHER + DAILY CHECK-IN + DIGITAL MEMBERSHIP */}
         {tab === 'rewards' && (
