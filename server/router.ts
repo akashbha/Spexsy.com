@@ -66,10 +66,9 @@ export async function handleApiRequest(
   }
 
   try {
-    enforceDevRateLimit(req, config);
-
     const url = new URL(req.url || '/', 'http://localhost');
     const pathname = url.pathname.replace(/\/+$/, '') || '/';
+    enforceDevRateLimit(req, config, pathname, res);
 
     // Health & Readiness
     if (pathname === '/api/health') {

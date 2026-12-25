@@ -6,6 +6,7 @@ export class ApiClientError extends Error {
   public readonly code: ApiErrorCode | 'NETWORK_ERROR' | 'TIMEOUT_ERROR' | 'PARSE_ERROR';
   public readonly fields?: Record<string, string[]>;
   public readonly requestId?: string;
+  public readonly retryAfterSeconds?: number;
 
   constructor(params: {
     message: string;
@@ -13,6 +14,7 @@ export class ApiClientError extends Error {
     code: ApiErrorCode | 'NETWORK_ERROR' | 'TIMEOUT_ERROR' | 'PARSE_ERROR';
     fields?: Record<string, string[]>;
     requestId?: string;
+    retryAfterSeconds?: number;
   }) {
     super(params.message);
     this.name = 'ApiClientError';
@@ -20,6 +22,7 @@ export class ApiClientError extends Error {
     this.code = params.code;
     this.fields = params.fields;
     this.requestId = params.requestId;
+    this.retryAfterSeconds = params.retryAfterSeconds;
   }
 }
 
@@ -43,6 +46,8 @@ function buildUrl(path: string, baseUrlOverride?: string): string {
   return base ? `${base}${cleanPath}` : cleanPath;
 }
 
+const inFlightGets = new Map<string, Promise<ApiResultWithMeta<unknown>>>();
+
 export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {}
@@ -55,73 +60,96 @@ export async function apiRequest<T>(
     baseUrl,
   } = options;
 
-  const controller = new AbortController();
-  const onExternalAbort = () => controller.abort();
-  if (signal) {
-    if (signal.aborted) controller.abort();
-    else signal.addEventListener('abort', onExternalAbort, { once: true });
+  const targetUrl = buildUrl(path, baseUrl);
+  if (method === 'GET' && !signal) {
+    const existing = inFlightGets.get(targetUrl);
+    if (existing) {
+      return existing as Promise<ApiResultWithMeta<T>>;
+    }
   }
 
-  const timer = setTimeout(() => controller.abort('timeout'), timeoutMs);
+  const execute = async (): Promise<ApiResultWithMeta<T>> => {
+    const controller = new AbortController();
+    const onExternalAbort = () => controller.abort();
+    if (signal) {
+      if (signal.aborted) controller.abort();
+      else signal.addEventListener('abort', onExternalAbort, { once: true });
+    }
 
-  try {
-    const response = await fetch(buildUrl(path, baseUrl), {
-      method,
-      credentials: 'include',
-      signal: controller.signal,
-      headers: {
-        Accept: 'application/json',
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
+    const timer = setTimeout(() => controller.abort('timeout'), timeoutMs);
 
-    let parsed: ApiResponse<T>;
     try {
-      parsed = (await response.json()) as ApiResponse<T>;
-    } catch {
-      throw new ApiClientError({
-        message: 'Unexpected non-JSON response from server.',
-        statusCode: response.status,
-        code: 'PARSE_ERROR',
+      const response = await fetch(targetUrl, {
+        method,
+        credentials: 'include',
+        signal: controller.signal,
+        headers: {
+          Accept: 'application/json',
+          ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
       });
-    }
 
-    if (!response.ok || !parsed.success) {
-      const errBody = !parsed.success ? parsed.error : undefined;
-      throw new ApiClientError({
-        message: errBody?.message || `Request failed with status ${response.status}.`,
-        statusCode: response.status,
-        code: errBody?.code || 'INTERNAL_ERROR',
-        fields: errBody?.fields,
-        requestId: parsed.meta?.requestId,
-      });
-    }
+      let parsed: ApiResponse<T>;
+      try {
+        parsed = (await response.json()) as ApiResponse<T>;
+      } catch {
+        throw new ApiClientError({
+          message: 'Unexpected non-JSON response from server.',
+          statusCode: response.status,
+          code: 'PARSE_ERROR',
+        });
+      }
 
-    return {
-      data: parsed.data,
-      requestId: parsed.meta.requestId,
-      pagination: parsed.meta.pagination,
-    };
-  } catch (err) {
-    if (err instanceof ApiClientError) throw err;
-    if (err instanceof Error && err.name === 'AbortError') {
+      if (!response.ok || !parsed.success) {
+        const errBody = !parsed.success ? parsed.error : undefined;
+        const retryHeader = response.headers.get('Retry-After');
+        const retryAfterSeconds = retryHeader ? Number.parseInt(retryHeader, 10) : undefined;
+        throw new ApiClientError({
+          message: errBody?.message || `Request failed with status ${response.status}.`,
+          statusCode: response.status,
+          code: errBody?.code || 'INTERNAL_ERROR',
+          fields: errBody?.fields,
+          requestId: parsed.meta?.requestId,
+          retryAfterSeconds: Number.isFinite(retryAfterSeconds) ? retryAfterSeconds : undefined,
+        });
+      }
+
+      return {
+        data: parsed.data,
+        requestId: parsed.meta.requestId,
+        pagination: parsed.meta.pagination,
+      };
+    } catch (err) {
+      if (err instanceof ApiClientError) throw err;
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw new ApiClientError({
+          message:
+            controller.signal.reason === 'timeout'
+              ? 'Request timed out. Please try again.'
+              : 'Request was cancelled.',
+          statusCode: 0,
+          code: 'TIMEOUT_ERROR',
+        });
+      }
       throw new ApiClientError({
-        message:
-          controller.signal.reason === 'timeout'
-            ? 'Request timed out. Please try again.'
-            : 'Request was cancelled.',
+        message: 'Network error while connecting to SPEXSY API.',
         statusCode: 0,
-        code: 'TIMEOUT_ERROR',
+        code: 'NETWORK_ERROR',
       });
+    } finally {
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', onExternalAbort);
     }
-    throw new ApiClientError({
-      message: 'Network error while connecting to SPEXSY API.',
-      statusCode: 0,
-      code: 'NETWORK_ERROR',
+  };
+
+  if (method === 'GET' && !signal) {
+    const promise = execute().finally(() => {
+      inFlightGets.delete(targetUrl);
     });
-  } finally {
-    clearTimeout(timer);
-    if (signal) signal.removeEventListener('abort', onExternalAbort);
+    inFlightGets.set(targetUrl, promise as Promise<ApiResultWithMeta<unknown>>);
+    return promise;
   }
+
+  return execute();
 }

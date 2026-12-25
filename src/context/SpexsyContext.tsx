@@ -1,4 +1,5 @@
 import {track} from '../seo/analytics'
+import { ApiClientError } from '../services/apiClient';
 import {
   createContext,
   ReactNode,
@@ -471,7 +472,14 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
         }));
         setAuthStatus('signed_out');
       }
-    } catch {
+    } catch (err) {
+      // Do not treat transient 429 or network/timeout errors as an unauthenticated session
+      if (
+        err instanceof ApiClientError &&
+        (err.statusCode === 429 || err.code === 'NETWORK_ERROR' || err.code === 'TIMEOUT_ERROR')
+      ) {
+        return;
+      }
       setAuthStatus('signed_out');
     }
   }, [applyAuthenticatedCustomer]);
@@ -483,8 +491,11 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
   const signOutCustomer = useCallback(async () => {
     try {
       await authApi.logout();
-    } catch {
-      // Clear local session state even if network request fails
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Unable to complete server sign-out. Please try again.';
+      showToast(message);
+      return;
     }
     setCustomer((prev) => ({
       ...prev,
