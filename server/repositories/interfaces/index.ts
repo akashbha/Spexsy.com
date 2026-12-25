@@ -20,6 +20,7 @@ import type {
 } from '../../../shared/contracts/appointments.js';
 
 import type { CatalogManagementRepository } from './CatalogManagementRepository.js';
+import type { ContactLensRepository } from './ContactLensRepository.js';
 import type { CustomerAccountRepository } from './CustomerAccountRepository.js';
 import type { CustomerRepository } from './CustomerRepository.js';
 import type { FrameRequestRepository } from './FrameRequestRepository.js';
@@ -150,4 +151,5 @@ export interface RepositoryRegistry {
   staff: StaffRepository;
   vouchers: VoucherRepository;
   frameRequests: FrameRequestRepository;
+  contactLenses: ContactLensRepository;
 }
