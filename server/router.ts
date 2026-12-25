@@ -14,6 +14,8 @@ import { handleContactLensRoutes } from './modules/contactLenses/contactLens.rou
 import { handleCartRoutes } from './modules/cart/cart.routes.js';
 import { handleDeliveryRoutes } from './modules/delivery/delivery.routes.js';
 import { handleOrderRoutes } from './modules/orders/order.routes.js';
+import { handleLoyaltyRoutes } from './modules/loyalty/loyalty.routes.js';
+import { handleCareRoutes } from './modules/care/care.routes.js';
 import { handleAuthRoutes } from './modules/auth/auth.routes.js';
 import { handleCatalogStaffRoutes } from './modules/catalog/catalog.routes.js';
 import { handleCustomerRoutes } from './modules/customer/customer.routes.js';
@@ -168,6 +170,12 @@ export async function handleApiRequest(
 
     const handledOrders = await handleOrderRoutes(req, res, url, method, repos, config, requestId);
     if (handledOrders) return;
+
+    const handledLoyalty = await handleLoyaltyRoutes(req, res, url, method, repos, config, requestId);
+    if (handledLoyalty) return;
+
+    const handledCare = await handleCareRoutes(req, res, url, method, repos, config, requestId);
+    if (handledCare) return;
 
     const handledCustomer = await handleCustomerRoutes({
       req,
