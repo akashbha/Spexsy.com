@@ -77,8 +77,14 @@ export function ContactLensDetailPage() {
         <div className="bg-white border border-[#E4E0D5] rounded-3xl p-6 sm:p-10 grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="aspect-square rounded-2xl bg-[#F8F6EF] flex items-center justify-center p-8">
             <img
-              src={product.images[0]?.url || '/images/contact-lens-placeholder.svg'}
-              alt={product.name}
+              src={
+                (product.images.find((i) => i.isPrimary) ?? product.images[0])?.url ||
+                '/images/contact-lenses/daily-clear.svg'
+              }
+              alt={
+                (product.images.find((i) => i.isPrimary) ?? product.images[0])?.altText ||
+                product.name
+              }
               className="max-h-full max-w-full object-contain"
             />
           </div>

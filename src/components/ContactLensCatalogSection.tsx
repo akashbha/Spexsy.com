@@ -182,8 +182,14 @@ export function ContactLensCatalogSection() {
                 <div className="space-y-3">
                   <div className="aspect-[4/3] rounded-xl bg-[#F8F6EF] flex items-center justify-center p-4 overflow-hidden">
                     <img
-                      src={product.images[0]?.url || '/images/contact-lens-placeholder.svg'}
-                      alt={product.images[0]?.altText || product.name}
+                      src={
+                        (product.images.find((i) => i.isPrimary) ?? product.images[0])?.url ||
+                        '/images/contact-lenses/daily-clear.svg'
+                      }
+                      alt={
+                        (product.images.find((i) => i.isPrimary) ?? product.images[0])?.altText ||
+                        product.name
+                      }
                       loading="lazy"
                       className="max-h-full max-w-full object-contain"
                     />
