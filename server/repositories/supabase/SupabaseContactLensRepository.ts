@@ -256,33 +256,47 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
       stock = qty;
     }
     const now = new Date().toISOString();
-    await this.db.update('contact_lens_variants', `sku=eq.${encodeURIComponent(sku)}`, {
-      stock_on_hand: stock,
-      manual_unavailable: input.manualUnavailable ?? v.manual_unavailable,
-      low_stock_threshold: input.lowStockThreshold ?? v.low_stock_threshold,
-      updated_at: now,
-    });
+    let updatedVariant = v;
     if (delta !== 0) {
-      await this.db.insert('contact_lens_inventory_movements', {
-        sku,
-        delta,
-        reason: input.mode.toUpperCase(),
-        note: input.note ?? null,
-        acted_by_staff_id: staffId,
-      });
+      updatedVariant = await this.db.rpc<Record<string, unknown>>(
+        'adjust_contact_lens_inventory_atomic',
+        {
+          p_variant_id: String(v.id),
+          p_delta: delta,
+          p_reason: input.mode.toUpperCase(),
+          p_staff_id: staffId,
+          p_note: input.note ?? null,
+        }
+      );
+    }
+    if (input.manualUnavailable !== undefined || input.lowStockThreshold !== undefined) {
+      const patched = await this.db.update<Record<string, unknown>>(
+        'contact_lens_variants',
+        `id=eq.${encodeURIComponent(String(v.id))}`,
+        {
+          manual_unavailable: input.manualUnavailable ?? v.manual_unavailable,
+          low_stock_threshold: input.lowStockThreshold ?? v.low_stock_threshold,
+          updated_at: now,
+        }
+      );
+      if (patched[0]) updatedVariant = patched[0];
     }
     if (input.idempotencyKey) {
       await this.db.insert('idempotency_keys', { key: input.idempotencyKey, scope: 'inventory_adjust' });
     }
+    const finalStock = Number(updatedVariant.stock_on_hand ?? stock);
+    const finalReserved = Number(updatedVariant.reserved_quantity ?? reserved);
+    const finalThreshold = Number(updatedVariant.low_stock_threshold ?? input.lowStockThreshold ?? 10);
+    const finalUnavailable = Boolean(updatedVariant.manual_unavailable ?? input.manualUnavailable ?? false);
     return {
       sku,
-      stockOnHand: stock,
-      reservedQuantity: reserved,
-      availableQuantity: Math.max(0, stock - reserved),
-      lowStockThreshold: Number(input.lowStockThreshold ?? v.low_stock_threshold ?? 10),
-      manualUnavailable: Boolean(input.manualUnavailable ?? v.manual_unavailable ?? false),
-      availability: stock - reserved <= 0 ? 'OUT_OF_STOCK' : 'IN_STOCK',
-      updatedAt: now,
+      stockOnHand: finalStock,
+      reservedQuantity: finalReserved,
+      availableQuantity: Math.max(0, finalStock - finalReserved),
+      lowStockThreshold: finalThreshold,
+      manualUnavailable: finalUnavailable,
+      availability: finalUnavailable || finalStock - finalReserved <= 0 ? 'OUT_OF_STOCK' : 'IN_STOCK',
+      updatedAt: String(updatedVariant.updated_at ?? now),
     };
   }
 

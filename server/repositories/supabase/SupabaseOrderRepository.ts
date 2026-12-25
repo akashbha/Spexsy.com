@@ -132,20 +132,39 @@ export class SupabaseOrderRepository implements OrderRepository {
   }
 
   async cancelOrder(orderId: string): Promise<ContactLensOrder> {
-    const rows = await this.db.update<Record<string, unknown>>(
-      'contact_lens_orders',
-      `id=eq.${encodeURIComponent(orderId)}`,
-      { order_status: 'CANCELLED', updated_at: new Date().toISOString() }
-    );
-    if (!rows[0]) throw new NotFoundError('Order not found.');
-    return this.map(rows[0]);
+    const existing = await this.findById(orderId);
+    if (!existing) throw new NotFoundError('Order not found.');
+    const row = await this.db.rpc<Record<string, unknown>>('cancel_contact_lens_order_atomic', {
+      p_order_id: orderId,
+      p_customer_id: existing.customerId,
+    });
+    return this.map(row);
   }
 
   async updateStatus(
     orderId: string,
-    _actedBy: string,
+    actedBy: string,
     patch: { orderStatus?: OrderStatus; paymentStatus?: PaymentStatus }
   ): Promise<ContactLensOrder> {
+    if (patch.orderStatus === 'DELIVERED' || patch.orderStatus === 'COLLECTED') {
+      const row = await this.db.rpc<Record<string, unknown>>('complete_contact_lens_order_atomic', {
+        p_order_id: orderId,
+        p_new_status: patch.orderStatus,
+        p_staff_id: actedBy,
+      });
+      if (patch.paymentStatus) {
+        const updated = await this.db.update<Record<string, unknown>>(
+          'contact_lens_orders',
+          `id=eq.${encodeURIComponent(orderId)}`,
+          { payment_status: patch.paymentStatus, updated_at: new Date().toISOString() }
+        );
+        if (updated[0]) return this.map(updated[0]);
+      }
+      return this.map(row);
+    }
+    if (patch.orderStatus === 'CANCELLED') {
+      return this.cancelOrder(orderId);
+    }
     const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (patch.orderStatus) payload.order_status = patch.orderStatus;
     if (patch.paymentStatus) payload.payment_status = patch.paymentStatus;
