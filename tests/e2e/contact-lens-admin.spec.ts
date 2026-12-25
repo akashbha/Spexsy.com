@@ -9,7 +9,7 @@ test.describe('Contact Lens Admin & Shared Inventory E2E', () => {
     const adminPage = await adminCtx.newPage();
 
     await loginStaffInBrowser(adminPage, DEV_STAFF_ACCOUNTS.admin);
-    await adminPage.getByRole('button', { name: /Contact Lenses/i }).first().click();
+    await adminPage.getByRole('button', { name: '04 Contact Lenses' }).click();
 
     await adminPage.getByRole('button', { name: /Add Contact Lens Product/i }).click();
     const slug = `demo-cl-${Date.now()}`;
