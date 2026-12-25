@@ -238,4 +238,47 @@ describe('SPEXSY Phase 3.10 Contact Lens Catalog & Centralized Inventory', () =>
     const readBack = await storage.readImage(saved.filename);
     expect(readBack?.mimeType).toBe('image/png');
   });
+
+  it('supports multiple variants per product, enforces SKU uniqueness, and manages independent SKU stock', async () => {
+    const repo = new MemoryContactLensRepository();
+    const daily = await repo.findProductBySlug('daily-clear-30-pack');
+    expect(daily).not.toBeNull();
+
+    const v2 = await repo.addVariant(daily!.id, 'admin-1', {
+      sku: 'SPX-CL-DAILY-MINUS-200',
+      label: '-2.00 SPH (30 lenses)',
+      packSize: '30 lenses',
+      spherePower: '-2.00',
+      sellingPricePaise: 279900,
+      initialStock: 25,
+    });
+    expect(v2.sku).toBe('SPX-CL-DAILY-MINUS-200');
+    expect(v2.sellingPricePaise).toBe(279900);
+    expect(v2.inventory.availableQuantity).toBe(25);
+
+    // Duplicate SKU rejected
+    await expect(
+      repo.addVariant(daily!.id, 'admin-1', {
+        sku: 'SPX-CL-DAILY-MINUS-200',
+        label: 'Duplicate',
+        packSize: '30 lenses',
+        sellingPricePaise: 279900,
+      })
+    ).rejects.toThrow(/already exists/i);
+
+    // Independent stock adjustment on v2 does not affect v1
+    await repo.adjustInventory('SPX-CL-DAILY-MINUS-200', 'admin-1', {
+      mode: 'reduce',
+      quantity: 5,
+      idempotencyKey: 'var-2-reduce',
+    });
+    const refreshed = await repo.findProductBySlug('daily-clear-30-pack');
+    expect(refreshed?.variants[0].inventory.availableQuantity).toBe(100);
+    expect(refreshed?.variants[1].inventory.availableQuantity).toBe(20);
+
+    // Deactivate variant
+    const deactivated = await repo.updateVariant(v2.id, { active: false });
+    expect(deactivated.active).toBe(false);
+    expect(deactivated.inventory.availability).toBe('TEMPORARILY_UNAVAILABLE');
+  });
 });
