@@ -87,6 +87,18 @@ export function StaffContactLensModule() {
   const [quickPriceId, setQuickPriceId] = useState<string | null>(null);
   const [quickPriceInr, setQuickPriceInr] = useState('');
 
+  // Multi-Variant Add State
+  const [addVariantProductId, setAddVariantProductId] = useState<string | null>(null);
+  const [varSku, setVarSku] = useState('');
+  const [varLabel, setVarLabel] = useState('');
+  const [varSphere, setVarSphere] = useState('');
+  const [varCyl, setVarCyl] = useState('');
+  const [varAxis, setVarAxis] = useState('');
+  const [varAdd, setVarAdd] = useState('');
+  const [varColour, setVarColour] = useState('');
+  const [varPriceInr, setVarPriceInr] = useState('999');
+  const [varStock, setVarStock] = useState('25');
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -834,6 +846,21 @@ export function StaffContactLensModule() {
                         Manage Stock
                       </button>
                     )}
+                    <button
+                      type="button"
+                      disabled={busyId === p.id}
+                      onClick={() => {
+                        setAddVariantProductId(addVariantProductId === p.id ? null : p.id);
+                        setVarSku(`SPX-CL-${Date.now().toString().slice(-6)}`);
+                        setVarLabel('');
+                        setVarPriceInr(String(Math.round(p.sellingPricePaise / 100)));
+                        setVarStock('25');
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold inline-flex items-center gap-1"
+                    >
+                      <Plus className="w-3 h-3" />
+                      Add Variant
+                    </button>
                   </div>
                 </div>
 
@@ -941,6 +968,162 @@ export function StaffContactLensModule() {
                       className="px-3 py-1.5 rounded-lg bg-[#3448F5] text-white text-xs font-bold"
                     >
                       Apply Adjustment
+                    </button>
+                  </div>
+                )}
+
+                {p.variants.length > 1 && (
+                  <div className="pt-2 border-t border-[#E4E0D5] space-y-1.5" data-testid={`staff-variants-${p.slug}`}>
+                    <p className="text-[11px] font-bold text-[#52524E]">SKUs &amp; Variants ({p.variants.length})</p>
+                    {p.variants.map((variant) => (
+                      <div
+                        key={variant.id}
+                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#FAFAF6] border border-[#E4E0D5] text-xs"
+                      >
+                        <span className="text-[#151515]">
+                          <strong>{variant.label}</strong> · {variant.sku} · ₹{Math.round(variant.sellingPricePaise / 100)} · Avail: {variant.inventory.availableQuantity}
+                          {variant.active === false ? ' (INACTIVE)' : ''}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={busyId === p.id}
+                            onClick={async () => {
+                              setBusyId(p.id);
+                              setError(null);
+                              try {
+                                await contactLensApi.updateStaffVariant(variant.id, {
+                                  active: variant.active === false,
+                                });
+                                await load();
+                              } catch (err) {
+                                setError(err instanceof Error ? err.message : 'Failed to update variant.');
+                              } finally {
+                                setBusyId(null);
+                              }
+                            }}
+                            className="px-2 py-1 rounded border border-[#E4E0D5] bg-white text-[11px] font-semibold"
+                          >
+                            {variant.active === false ? 'Activate' : 'Deactivate'}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {addVariantProductId === p.id && (
+                  <div className="pt-2 border-t border-[#E4E0D5] grid grid-cols-1 sm:grid-cols-3 gap-2" data-testid={`add-variant-form-${p.slug}`}>
+                    <input
+                      type="text"
+                      placeholder="Variant SKU"
+                      value={varSku}
+                      onChange={(e) => setVarSku(e.target.value)}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Variant Label (e.g. -2.00 SPH)"
+                      value={varLabel}
+                      onChange={(e) => setVarLabel(e.target.value)}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs"
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      placeholder="Variant Price (INR)"
+                      value={varPriceInr}
+                      onChange={(e) => setVarPriceInr(e.target.value)}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs"
+                    />
+                    {p.productType === 'coloured' && (
+                      <input
+                        type="text"
+                        placeholder="Lens Colour"
+                        value={varColour}
+                        onChange={(e) => setVarColour(e.target.value)}
+                        className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs"
+                      />
+                    )}
+                    {p.productType !== 'solution' && p.productType !== 'accessory' && (
+                      <input
+                        type="text"
+                        placeholder="Sphere Power (e.g. -2.00)"
+                        value={varSphere}
+                        onChange={(e) => setVarSphere(e.target.value)}
+                        className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs"
+                      />
+                    )}
+                    {p.productType === 'toric' && (
+                      <>
+                        <input
+                          type="text"
+                          placeholder="Cylinder (e.g. -1.25)"
+                          value={varCyl}
+                          onChange={(e) => setVarCyl(e.target.value)}
+                          className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Axis (e.g. 180)"
+                          value={varAxis}
+                          onChange={(e) => setVarAxis(e.target.value)}
+                          className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs"
+                        />
+                      </>
+                    )}
+                    {p.productType === 'multifocal' && (
+                      <input
+                        type="text"
+                        placeholder="Add Power (e.g. +1.50)"
+                        value={varAdd}
+                        onChange={(e) => setVarAdd(e.target.value)}
+                        className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs"
+                      />
+                    )}
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="Initial Stock"
+                      value={varStock}
+                      onChange={(e) => setVarStock(e.target.value)}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs"
+                    />
+                    <button
+                      type="button"
+                      disabled={busyId === p.id}
+                      onClick={async () => {
+                        if (!varSku.trim() || !varLabel.trim()) {
+                          setError('Variant SKU and label are required.');
+                          return;
+                        }
+                        setBusyId(p.id);
+                        setError(null);
+                        try {
+                          await contactLensApi.addStaffVariant(p.id, {
+                            sku: varSku.trim(),
+                            label: varLabel.trim(),
+                            packSize: p.packSize,
+                            lensColour: varColour.trim() || undefined,
+                            spherePower: varSphere.trim() || undefined,
+                            cylinderPower: varCyl.trim() || undefined,
+                            axis: varAxis.trim() || undefined,
+                            addPower: varAdd.trim() || undefined,
+                            sellingPricePaise: Math.round(Number(varPriceInr) * 100),
+                            initialStock: Math.max(0, Math.round(Number(varStock) || 0)),
+                          });
+                          setAddVariantProductId(null);
+                          setSuccessMsg(`Added variant ${varSku.trim()}.`);
+                          await load();
+                        } catch (err) {
+                          setError(err instanceof Error ? err.message : 'Failed to add variant.');
+                        } finally {
+                          setBusyId(null);
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#151515] text-white text-xs font-bold"
+                    >
+                      Save Variant
                     </button>
                   </div>
                 )}
