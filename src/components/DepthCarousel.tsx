@@ -1,13 +1,9 @@
 import {
   KeyboardEvent,
-  MouseEvent as ReactMouseEvent,
-  PointerEvent,
-  TouchEvent as ReactTouchEvent,
-  WheelEvent,
+  PointerEvent as ReactPointerEvent,
   memo,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -20,15 +16,6 @@ import {
   Pause,
   Play,
 } from 'lucide-react';
-import {
-  AnimatePresence,
-  MotionValue,
-  animate,
-  motion,
-  useMotionValue,
-  useSpring,
-  useTransform,
-} from 'motion/react';
 import { DepthCarouselItem } from '../data/perspectiveRailData';
 import {
   useDocumentVisible,
@@ -48,23 +35,178 @@ interface DepthCarouselProps {
 
 type ViewportTier = 'mobile' | 'tablet' | 'desktop';
 
+interface CardTransform {
+  x: number;
+  y: number;
+  z: number;
+  rotateY: number;
+  scale: number;
+  opacity: number;
+}
+
+interface RailMetrics {
+  tier: ViewportTier;
+  spacingPx: number;
+  perspectivePx: number;
+  maxVisibleRadius: number;
+}
+
 function getViewportTier(width: number): ViewportTier {
   if (width < 640) return 'mobile';
   if (width < 1024) return 'tablet';
   return 'desktop';
 }
 
-/** Shortest signed distance on a circular infinite rail */
-function getCircularOffset(index: number, activeIndex: number, total: number): number {
-  let diff = index - activeIndex;
-  const half = total / 2;
-  if (diff > half) diff -= total;
-  if (diff <= -half) diff += total;
-  return diff;
+function computeRailMetrics(stageWidth: number): RailMetrics {
+  const width = stageWidth > 0 ? stageWidth : typeof window !== 'undefined' ? window.innerWidth : 1280;
+  const tier = getViewportTier(width);
+
+  if (tier === 'mobile') {
+    const cardW = Math.min(width * 0.82, 316);
+    const gap = Math.max(18, Math.min(28, width * 0.055));
+    return {
+      tier,
+      spacingPx: Math.round(cardW + gap),
+      perspectivePx: 960,
+      maxVisibleRadius: 1,
+    };
+  }
+
+  if (tier === 'tablet') {
+    const spacing = Math.min(350, Math.max(275, Math.round(width * 0.43)));
+    return {
+      tier,
+      spacingPx: spacing,
+      perspectivePx: 1180,
+      maxVisibleRadius: 1,
+    };
+  }
+
+  const spacing = Math.min(404, Math.max(336, Math.round(width * 0.30)));
+  return {
+    tier,
+    spacingPx: spacing,
+    perspectivePx: 1440,
+    maxVisibleRadius: 2,
+  };
 }
 
 function wrapIndex(index: number, total: number): number {
   return ((index % total) + total) % total;
+}
+
+/** Continuous signed distance on a circular track in [-total/2, total/2]. */
+function getContinuousCircularDistance(
+  cardIndex: number,
+  railPos: number,
+  total: number
+): number {
+  let d = (((cardIndex - railPos) % total) + total) % total;
+  if (d > total / 2) d -= total;
+  return d;
+}
+
+/** Smooth shortest integer delta from current active index to target index. */
+function getShortestIndexDelta(
+  targetIndex: number,
+  currentIndex: number,
+  total: number
+): number {
+  let diff = wrapIndex(targetIndex, total) - wrapIndex(currentIndex, total);
+  if (diff > total / 2) diff -= total;
+  if (diff < -total / 2) diff += total;
+  return diff;
+}
+
+function smoothStepFade(absD: number, startFade: number, endFade: number): number {
+  if (absD <= startFade) return 1;
+  if (absD >= endFade) return 0;
+  const t = (absD - startFade) / (endFade - startFade);
+  return 1 - t * t * (3 - 2 * t);
+}
+
+/**
+ * Continuous 3D perspective curve evaluated every animation frame from continuous `d`:
+ * - Centre (d = 0): scale 1, rotateY 0deg, opacity 1
+ * - First neighbours (|d| = 1): scale ~0.90, rotateY ~±8.5deg, opacity ~0.84
+ * - Second neighbours desktop (|d| = 2): scale ~0.80, rotateY ~±11.5deg, opacity ~0.58
+ */
+function evaluateCardTransform(
+  d: number,
+  metrics: RailMetrics,
+  isReduced: boolean
+): CardTransform {
+  const absD = Math.abs(d);
+  const sign = Math.sign(d);
+
+  if (isReduced) {
+    const fade = smoothStepFade(absD, metrics.maxVisibleRadius + 0.05, metrics.maxVisibleRadius + 0.55);
+    return {
+      x: d * (metrics.spacingPx + 24),
+      y: 0,
+      z: 0,
+      rotateY: 0,
+      scale: Math.max(0.88, 1 - absD * 0.08),
+      opacity: Math.max(0, (1 - absD * 0.25) * fade),
+    };
+  }
+
+  let visualX: number;
+  let visualY: number;
+  let z: number;
+  let rotateY: number;
+  let visualScale: number;
+  let opacity: number;
+
+  if (metrics.tier === 'desktop') {
+    const curvedDist =
+      absD <= 1
+        ? absD * metrics.spacingPx
+        : metrics.spacingPx + (absD - 1) * (metrics.spacingPx * 0.72);
+    visualX = sign * curvedDist;
+    visualY = Math.min(8, absD * 3);
+    // Keep Z strictly >= 0 inside the visible band so cards never dip behind Z=0 backdrops
+    z = Math.max(0, 140 - absD * 70);
+    rotateY =
+      absD <= 1
+        ? -sign * absD * 8.5
+        : -sign * Math.min(12, 8.5 + (absD - 1) * 3);
+    visualScale = Math.max(0.74, 1 - absD * 0.1);
+    const baseOpacity =
+      absD <= 1 ? 1 - absD * 0.16 : 0.84 - (absD - 1) * 0.26;
+    const fade = smoothStepFade(absD, 2.05, 2.65);
+    opacity = Math.max(0, Math.min(1, baseOpacity * fade));
+  } else if (metrics.tier === 'tablet') {
+    visualX = d * metrics.spacingPx;
+    visualY = Math.min(9, absD * 5);
+    z = Math.max(0, 96 - absD * 64);
+    rotateY = -sign * Math.min(10, absD * 8);
+    visualScale = Math.max(0.8, 1 - absD * 0.1);
+    const baseOpacity = Math.max(0.5, 1 - absD * 0.2);
+    const fade = smoothStepFade(absD, 1.15, 1.68);
+    opacity = Math.max(0, Math.min(1, baseOpacity * fade));
+  } else {
+    // Mobile: prominent active card + 10-15% of neighbour peeking at edges
+    visualX = d * metrics.spacingPx;
+    visualY = Math.min(10, absD * 7);
+    z = Math.max(0, 64 - absD * 44);
+    rotateY = -sign * Math.min(8, absD * 6);
+    visualScale = Math.max(0.84, 1 - absD * 0.11);
+    const baseOpacity = Math.max(0.62, 1 - absD * 0.22);
+    const fade = smoothStepFade(absD, 1.05, 1.52);
+    opacity = Math.max(0, Math.min(1, baseOpacity * fade));
+  }
+
+  // Compensate perspective magnification so screen-space width/spacing stay exact at positive Z
+  const pFactor = metrics.perspectivePx / Math.max(200, metrics.perspectivePx - z);
+  return {
+    x: visualX / pFactor,
+    y: visualY / pFactor,
+    z,
+    rotateY,
+    scale: visualScale / pFactor,
+    opacity,
+  };
 }
 
 function toWebp(src: string): string {
@@ -73,175 +215,55 @@ function toWebp(src: string): string {
     : src;
 }
 
-interface CardTransformParams {
-  x: number;
-  z: number;
-  rotateY: number;
-  scale: number;
-  opacity: number;
-}
-
-function computeCardTransform(
-  d: number,
-  viewportTier: ViewportTier,
-  isReduced: boolean,
-  maxVisibleRadius: number
-): CardTransformParams {
-  const absD = Math.abs(d);
-
-  if (isReduced) {
-    const spacing =
-      viewportTier === 'mobile' ? 275 : viewportTier === 'tablet' ? 355 : 420;
-    return {
-      x: d * spacing,
-      z: 0,
-      rotateY: 0,
-      scale: Math.max(0.86, 1 - absD * 0.1),
-      opacity: absD > maxVisibleRadius + 0.35 ? 0 : Math.max(0.35, 1 - absD * 0.45),
-    };
-  }
-
-  if (viewportTier === 'desktop') {
-    const sign = Math.sign(d);
-    const curvedX = absD <= 1 ? absD * 372 : 372 + (absD - 1) * 235;
-    return {
-      x: sign * curvedX,
-      z: -absD * 175,
-      rotateY: Math.max(-44, Math.min(44, -d * 24)),
-      scale: Math.max(0.7, 1 - absD * 0.13),
-      opacity: absD > 2.45 ? 0 : Math.max(0.32, 1 - absD * 0.28),
-    };
-  }
-
-  if (viewportTier === 'tablet') {
-    return {
-      x: d * 290,
-      z: -absD * 155,
-      rotateY: Math.max(-34, Math.min(34, -d * 22)),
-      scale: Math.max(0.76, 1 - absD * 0.15),
-      opacity: absD > 1.55 ? 0 : Math.max(0.38, 1 - absD * 0.38),
-    };
-  }
-
-  // Mobile touch-first: prominent active card + peeking adjacent cards
-  return {
-    x: d * 260,
-    z: -absD * 105,
-    rotateY: Math.max(-22, Math.min(22, -d * 15)),
-    scale: Math.max(0.82, 1 - absD * 0.12),
-    opacity: absD > 1.4 ? 0 : Math.max(0.45, 1 - absD * 0.38),
-  };
-}
-
-interface DepthCarouselCardProps {
+interface PerspectiveCardProps {
   item: DepthCarouselItem;
   idx: number;
   total: number;
-  baseOffset: number;
   isCenter: boolean;
-  viewportTier: ViewportTier;
-  dragStepPx: number;
-  maxVisibleRadius: number;
+  isAdjacent: boolean;
   cardWidthClass: string;
   isDragging: boolean;
   isReduced: boolean;
-  isFull: boolean;
-  dragOffsetMV: MotionValue<number>;
-  activeTiltRotateX: MotionValue<number>;
-  activeTiltRotateY: MotionValue<number>;
-  activeImgShiftX: MotionValue<number>;
-  activeImgShiftY: MotionValue<number>;
-  onPointerMoveActive: (e: PointerEvent<HTMLDivElement>) => void;
-  onPointerLeaveActive: () => void;
+  assignRef: (el: HTMLDivElement | null) => void;
   onCardAction: (idx: number, isCenter: boolean, route: string) => void;
 }
 
-const DepthCarouselCard = memo(function DepthCarouselCard({
+const PerspectiveCard = memo(function PerspectiveCard({
   item,
   idx,
   total,
-  baseOffset,
   isCenter,
-  viewportTier,
-  dragStepPx,
-  maxVisibleRadius,
+  isAdjacent,
   cardWidthClass,
   isDragging,
   isReduced,
-  isFull,
-  dragOffsetMV,
-  activeTiltRotateX,
-  activeTiltRotateY,
-  activeImgShiftX,
-  activeImgShiftY,
-  onPointerMoveActive,
-  onPointerLeaveActive,
+  assignRef,
   onCardAction,
-}: DepthCarouselCardProps) {
-  // Derive GPU-only 3D transforms directly from dragOffsetMV with ZERO React re-renders per frame
-  const x = useTransform(dragOffsetMV, (offsetPx) => {
-    const d = baseOffset + offsetPx / dragStepPx;
-    return computeCardTransform(d, viewportTier, isReduced, maxVisibleRadius).x;
-  });
-  const z = useTransform(dragOffsetMV, (offsetPx) => {
-    const d = baseOffset + offsetPx / dragStepPx;
-    return computeCardTransform(d, viewportTier, isReduced, maxVisibleRadius).z;
-  });
-  const rotateY = useTransform(dragOffsetMV, (offsetPx) => {
-    const d = baseOffset + offsetPx / dragStepPx;
-    return computeCardTransform(d, viewportTier, isReduced, maxVisibleRadius).rotateY;
-  });
-  const scale = useTransform(dragOffsetMV, (offsetPx) => {
-    const d = baseOffset + offsetPx / dragStepPx;
-    return computeCardTransform(d, viewportTier, isReduced, maxVisibleRadius).scale;
-  });
-  const opacity = useTransform(dragOffsetMV, (offsetPx) => {
-    const d = baseOffset + offsetPx / dragStepPx;
-    return computeCardTransform(d, viewportTier, isReduced, maxVisibleRadius).opacity;
-  });
-
-  const panelOpacity=useTransform(opacity,value=>value===0?0:Math.max(0.84,value));
-  const imageOpacity=useTransform(opacity,value=>value/Math.max(0.84,value));
-  const absBase = Math.abs(baseOffset);
-  const zIndex = Math.round(50 - absBase * 10);
-  const isInteractive = absBase <= maxVisibleRadius;
-
+}: PerspectiveCardProps) {
   return (
-    <motion.div
-      aria-hidden={!isInteractive}
+    <div
+      ref={assignRef}
+      aria-hidden={!isCenter && !isAdjacent}
       style={{
-        x,
-        z,
-        rotateY,
-        scale,
-        opacity:panelOpacity,
-        zIndex,
         transformStyle: 'preserve-3d',
-        pointerEvents: isInteractive ? 'auto' : 'none',
-        willChange: isInteractive ? 'transform, opacity' : 'auto',
+        backfaceVisibility: 'hidden',
+        willChange: isCenter || isAdjacent ? 'transform, opacity' : 'auto',
       }}
       className={`absolute top-2 sm:top-4 ${cardWidthClass}`}
     >
-      <motion.div
-        onPointerMove={isCenter && isFull ? onPointerMoveActive : undefined}
-        onPointerLeave={isCenter && isFull ? onPointerLeaveActive : undefined}
-        style={
-          isCenter && isFull
-            ? {
-                rotateX: activeTiltRotateX,
-                rotateY: activeTiltRotateY,
-                transformStyle: 'preserve-3d',
-              }
-            : undefined
-        }
+      <div
         onClick={() => onCardAction(idx, isCenter, item.route)}
         role="group"
         aria-roledescription="slide"
         aria-label={`${item.number} of ${String(total).padStart(2, '0')}: ${item.title}`}
-        className={`group relative rounded-2xl overflow-hidden bg-white border transition-shadow duration-300 ${
+        className={`group relative rounded-2xl overflow-hidden bg-white border transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          !isReduced && !isDragging
+            ? 'hover:-translate-y-[3px] hover:scale-[1.012]'
+            : ''
+        } ${
           isCenter
             ? 'border-[#151515]/18 shadow-[0_24px_48px_-16px_rgba(21,21,21,0.26)]'
-            : 'border-[#151515]/10 shadow-[0_12px_26px_-14px_rgba(21,21,21,0.14)] hover:border-[#151515]/25'
+            : 'border-[#151515]/10 shadow-[0_12px_26px_-14px_rgba(21,21,21,0.14)] hover:border-[#151515]/30 hover:shadow-[0_18px_36px_-14px_rgba(21,21,21,0.22)]'
         } ${isDragging ? 'cursor-grabbing' : 'cursor-pointer'}`}
       >
         {/* Top Campaign Accent Hairline */}
@@ -250,31 +272,24 @@ const DepthCarouselCard = memo(function DepthCarouselCard({
           className="h-1.5 w-full transition-opacity duration-300"
           style={{
             backgroundColor: item.accentHex,
-            opacity: isCenter ? 1 : 0.6,
+            opacity: isCenter ? 1 : 0.65,
           }}
         />
 
         {/* Card Visual Stage */}
         <div className="relative aspect-[16/10] bg-[#ECE9DF] overflow-hidden">
-          <motion.div
-            style={
-              isCenter && isFull
-                ? { x: activeImgShiftX, y: activeImgShiftY, opacity:imageOpacity }
-                : {opacity:imageOpacity}
-            }
-            className="w-full h-full"
-          >
-            <ResilientImage
-              src={item.image}
-              alt={item.imageAlt}
-              fallbackTitle={item.title}
-              accentHex={item.accentHex}
-              priority={isCenter}
-              width={640}
-              height={400}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-            />
-          </motion.div>
+          <ResilientImage
+            src={item.image}
+            alt={item.imageAlt}
+            fallbackTitle={item.title}
+            accentHex={item.accentHex}
+            priority={isCenter || isAdjacent}
+            width={640}
+            height={400}
+            className={`w-full h-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isReduced || isDragging ? '' : 'group-hover:scale-[1.025]'
+            }`}
+          />
 
           <div
             aria-hidden="true"
@@ -329,11 +344,21 @@ const DepthCarouselCard = memo(function DepthCarouselCard({
             </span>
           </div>
         </div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 });
 
+/**
+ * SPEXSY Perspective Rail (`DepthCarousel`)
+ *
+ * Single coordinated rAF + exponential damping motion system:
+ * - Zero raw delta-to-transform jumps or competing timelines
+ * - All cards remain mounted & continuously positioned from `currentPos`
+ *   to eliminate empty background flashes and unmounting flicker
+ * - Trackpad momentum suppression & normalized wheel accumulation
+ * - Responsive Pointer Events drag with direction-locked vertical scroll
+ */
 export function DepthCarousel({
   items,
   id = 'perspective-rail',
@@ -343,154 +368,561 @@ export function DepthCarousel({
   autoAdvanceMs = 5000,
 }: DepthCarouselProps) {
   const navigate = useNavigate();
-  const { isReduced, isFull } = useMotionQuality();
+  const { isReduced } = useMotionQuality();
   const total = items.length;
 
   const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLSpanElement>(null);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+
   const inView = useInViewport(sectionRef, '180px 0px', false);
   const docVisible = useDocumentVisible();
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [viewportTier, setViewportTier] = useState<ViewportTier>(() =>
-    typeof window !== 'undefined' ? getViewportTier(window.innerWidth) : 'desktop'
-  );
-
-  // Auto-advance & pause controls (starts paused if user prefers reduced motion)
+  const [metrics, setMetrics] = useState<RailMetrics>(() => computeRailMetrics(0));
   const [userPaused, setUserPaused] = useState<boolean>(() => isReduced);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [progressCycle, setProgressCycle] = useState(0);
 
-  // GPU MotionValue drives live dragging & spring snap with ZERO React re-renders per frame
-  const dragOffsetMV = useMotionValue(0);
-  const snapAnimRef = useRef<ReturnType<typeof animate> | null>(null);
+  // Unified mutable motion state (zero per-frame React re-renders)
+  const motionRef = useRef({
+    currentPos: 0,
+    targetPos: 0,
+    dragging: false,
+    dragStartPos: 0,
+    rafId: 0,
+    lastFrameMs: 0,
+    smoothingLambda: 9.5,
+  });
 
-  // Refs for rock-solid mouse drag, touch swipe, momentum inertia & wheel cooldown
-  const stageRef = useRef<HTMLDivElement>(null);
-  const mouseDraggingRef = useRef(false);
-  const touchTrackingRef = useRef(false);
-  const dragStartXRef = useRef(0);
-  const dragStartYRef = useRef(0);
-  const lastClientXRef = useRef(0);
-  const lastTimeRef = useRef(0);
-  const velocityXRef = useRef(0);
-  const dragDistanceRef = useRef(0);
-  const dragLockedAxisRef = useRef<'none' | 'x' | 'y'>('none');
+  const metricsRef = useRef(metrics);
+  metricsRef.current = metrics;
+  const isReducedRef = useRef(isReduced);
+  isReducedRef.current = isReduced;
+  const inViewRef = useRef(inView);
+  inViewRef.current = inView;
+  const docVisibleRef = useRef(docVisible);
+  docVisibleRef.current = docVisible;
+
+  // Pointer drag tracking ref
+  const pointerRef = useRef({
+    active: false,
+    pointerId: -1,
+    pointerType: 'mouse' as string,
+    captured: false,
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    lastTime: 0,
+    vx: 0,
+    maxDist: 0,
+    axis: 'none' as 'none' | 'x' | 'y',
+  });
+
+  // Wheel / touchpad gesture accumulation & momentum suppression state
+  const wheelRef = useRef({
+    accumPx: 0,
+    anchorPos: 0,
+    steppedInStream: false,
+    lockedSign: 0,
+    lockedAxis: 'none' as 'none' | 'x' | 'y',
+    lastAbsDelta: 0,
+    lastExternalWheelMs: 0,
+    lastStageWheelMs: 0,
+    boundaryHoldUntil: 0,
+    idleTimer: 0,
+  });
+
   const suppressClickRef = useRef(false);
-  const suppressTimerRef = useRef<number | undefined>(undefined);
-  const wheelLockUntilRef = useRef(0);
-  const activeIndexRef = useRef(activeIndex);
-  activeIndexRef.current = activeIndex;
+  const suppressTimerRef = useRef(0);
+  const autoInteractionPauseUntilRef = useRef(0);
 
-  // Subtle cursor-responsive depth for active center card (desktop mouse in 'full' mode only)
-  const cardTiltPointerX = useMotionValue(0);
-  const cardTiltPointerY = useMotionValue(0);
-  const tiltSpring = { stiffness: 170, damping: 24, mass: 0.5 };
-  const activeTiltRotateY = useSpring(
-    useTransform(cardTiltPointerX, [-0.5, 0.5], [-4.5, 4.5]),
-    tiltSpring
-  );
-  const activeTiltRotateX = useSpring(
-    useTransform(cardTiltPointerY, [-0.5, 0.5], [3.5, -3.5]),
-    tiltSpring
-  );
-  const activeImgShiftX = useSpring(
-    useTransform(cardTiltPointerX, [-0.5, 0.5], [-8, 8]),
-    tiltSpring
-  );
-  const activeImgShiftY = useSpring(
-    useTransform(cardTiltPointerY, [-0.5, 0.5], [-6, 6]),
-    tiltSpring
-  );
-
-  const dragStepPx =
-    viewportTier === 'mobile' ? 215 : viewportTier === 'tablet' ? 270 : 320;
-  const dragStepRef = useRef(dragStepPx);
-  dragStepRef.current = dragStepPx;
-
-  useEffect(() => {
-    let resizeTimer: number | undefined;
-    const onResize = () => {
-      window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(() => {
-        setViewportTier(getViewportTier(window.innerWidth));
-      }, 120);
-    };
-    window.addEventListener('resize', onResize, { passive: true });
-    return () => {
-      window.removeEventListener('resize', onResize);
-      window.clearTimeout(resizeTimer);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (isReduced) {
-      setUserPaused(true);
-    }
-  }, [isReduced]);
-
-  useEffect(() => {
-    return () => {
-      snapAnimRef.current?.stop();
-      window.clearTimeout(suppressTimerRef.current);
-    };
-  }, []);
-
-  // Preload adjacent card WebP images when carousel is in view
-  useEffect(() => {
-    if (!inView || total < 2) return;
-    const prevItem = items[wrapIndex(activeIndex - 1, total)];
-    const nextItem = items[wrapIndex(activeIndex + 1, total)];
-    if (prevItem) {
-      const img = new Image();
-      img.src = toWebp(prevItem.image);
-    }
-    if (nextItem) {
-      const img = new Image();
-      img.src = toWebp(nextItem.image);
-    }
-  }, [activeIndex, inView, items, total]);
-
-  const springOffsetToZero = useCallback(
-    (startPx: number) => {
-      snapAnimRef.current?.stop();
-      dragOffsetMV.set(startPx);
-      snapAnimRef.current = animate(
-        dragOffsetMV,
-        0,
-        isReduced
-          ? { duration: 0.2, ease: [0.16, 1, 0.3, 1] }
-          : { type: 'spring', stiffness: 255, damping: 30, mass: 0.85 }
-      );
+  const assignCardRef = useCallback(
+    (idx: number) => (el: HTMLDivElement | null) => {
+      cardRefs.current[idx] = el;
     },
-    [dragOffsetMV, isReduced]
+    []
+  );
+
+  // Paint all card DOM transforms directly from `currentPos`
+  const applyTransformsToDOM = useCallback(() => {
+    const pos = motionRef.current.currentPos;
+    const m = metricsRef.current;
+    const reduced = isReducedRef.current;
+    const fadeLimit = reduced
+      ? m.maxVisibleRadius + 0.55
+      : m.tier === 'desktop'
+        ? 2.65
+        : m.tier === 'tablet'
+          ? 1.68
+          : 1.52;
+
+    for (let i = 0; i < total; i++) {
+      const el = cardRefs.current[i];
+      if (!el) continue;
+      const d = getContinuousCircularDistance(i, pos, total);
+      const absD = Math.abs(d);
+      const tf = evaluateCardTransform(d, m, reduced);
+      const visible = tf.opacity > 0.004 && absD <= fadeLimit;
+
+      el.style.transform = `translate3d(${tf.x.toFixed(2)}px, ${tf.y.toFixed(2)}px, ${tf.z.toFixed(2)}px) rotateY(${tf.rotateY.toFixed(2)}deg) scale(${tf.scale.toFixed(4)})`;
+      el.style.opacity = visible ? tf.opacity.toFixed(3) : '0';
+      el.style.zIndex = String(Math.round(50 - absD * 10));
+      el.style.visibility = visible ? 'visible' : 'hidden';
+      el.style.pointerEvents = absD <= m.maxVisibleRadius + 0.25 ? 'auto' : 'none';
+    }
+  }, [total]);
+
+  const stopLoop = useCallback(() => {
+    if (motionRef.current.rafId) {
+      window.cancelAnimationFrame(motionRef.current.rafId);
+      motionRef.current.rafId = 0;
+    }
+    motionRef.current.lastFrameMs = 0;
+  }, []);
+
+  const tickLoop = useCallback(
+    function frame(now: number) {
+      const st = motionRef.current;
+      if (!inViewRef.current || !docVisibleRef.current) {
+        st.rafId = 0;
+        st.lastFrameMs = 0;
+        return;
+      }
+
+      const prevMs = st.lastFrameMs || now;
+      st.lastFrameMs = now;
+      // Frame-rate independent deltaTime in seconds, clamped against tab sleep spikes
+      const dt = Math.min(0.05, Math.max(0.001, (now - prevMs) / 1000));
+
+      const lambda = isReducedRef.current
+        ? 24
+        : st.dragging
+          ? 28
+          : st.smoothingLambda;
+      const alpha = 1 - Math.exp(-lambda * dt);
+      const diff = st.targetPos - st.currentPos;
+
+      st.currentPos += diff * alpha;
+      applyTransformsToDOM();
+
+      if (!st.dragging && Math.abs(st.targetPos - st.currentPos) < 0.0008) {
+        st.currentPos = st.targetPos;
+        // Re-centre floating offset modulo total cleanly while settled (zero visual jump)
+        if (Math.abs(st.currentPos) >= total) {
+          const shifts = Math.trunc(st.currentPos / total) * total;
+          st.currentPos -= shifts;
+          st.targetPos -= shifts;
+        }
+        applyTransformsToDOM();
+        st.rafId = 0;
+        st.lastFrameMs = 0;
+        return;
+      }
+
+      st.rafId = window.requestAnimationFrame(frame);
+    },
+    [applyTransformsToDOM, total]
+  );
+
+  const ensureLoopRunning = useCallback(() => {
+    if (!inViewRef.current || !docVisibleRef.current) {
+      motionRef.current.currentPos = motionRef.current.targetPos;
+      applyTransformsToDOM();
+      return;
+    }
+    if (!motionRef.current.rafId) {
+      motionRef.current.lastFrameMs = 0;
+      motionRef.current.rafId = window.requestAnimationFrame(tickLoop);
+    }
+  }, [applyTransformsToDOM, tickLoop]);
+
+  // Move to a continuous or integer target position & sync React destination index
+  const moveToTarget = useCallback(
+    (nextTargetPos: number, lambda = 9.5) => {
+      motionRef.current.smoothingLambda = lambda;
+      motionRef.current.targetPos = nextTargetPos;
+      const committed = wrapIndex(Math.round(nextTargetPos), total);
+      setActiveIndex((prev) => (prev === committed ? prev : committed));
+      ensureLoopRunning();
+    },
+    [ensureLoopRunning, total]
   );
 
   const stepBy = useCallback(
-    (delta: number) => {
-      if (delta === 0) return;
-      const clampedDelta = Math.max(-2, Math.min(2, delta));
-      const startPx = dragOffsetMV.get() + clampedDelta * dragStepRef.current;
-      setActiveIndex((prev) => wrapIndex(prev + delta, total));
-      springOffsetToZero(startPx);
+    (delta: number, lambda = 9.5) => {
+      if (delta === 0 || total === 0) return;
+      const base = Math.round(motionRef.current.targetPos);
+      autoInteractionPauseUntilRef.current = performance.now() + 900;
+      moveToTarget(base + delta, lambda);
+      setProgressCycle((c) => c + 1);
     },
-    [dragOffsetMV, springOffsetToZero, total]
+    [moveToTarget, total]
   );
 
-  const stepTo = useCallback(
-    (targetIndex: number) => {
-      const current = activeIndexRef.current;
-      const diff = getCircularOffset(wrapIndex(targetIndex, total), current, total);
+  const stepToIndex = useCallback(
+    (targetIdx: number) => {
+      const currentCommitted = Math.round(motionRef.current.targetPos);
+      const diff = getShortestIndexDelta(targetIdx, currentCommitted, total);
       if (diff === 0) return;
-      stepBy(diff);
+      stepBy(diff, 9.2);
     },
     [stepBy, total]
   );
 
-  const goNext = useCallback(() => stepBy(1), [stepBy]);
-  const goPrev = useCallback(() => stepBy(-1), [stepBy]);
+  const goNext = useCallback(() => stepBy(1, 9.5), [stepBy]);
+  const goPrev = useCallback(() => stepBy(-1, 9.5), [stepBy]);
 
-  // Pause auto-advance when scrolled off-screen, tab hidden, hovered, focused, dragging, or paused
+  // Initial mount transform paint + ResizeObserver (re-measures without resetting selection)
+  useEffect(() => {
+    const stage = stageRef.current;
+    const syncSize = () => {
+      const width = stage ? stage.clientWidth : window.innerWidth;
+      const next = computeRailMetrics(width);
+      metricsRef.current = next;
+      setMetrics(next);
+      applyTransformsToDOM();
+    };
+
+    syncSize();
+    let observer: ResizeObserver | null = null;
+    if (stage && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(syncSize);
+      observer.observe(stage);
+    }
+    window.addEventListener('resize', syncSize, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', syncSize);
+    };
+  }, [applyTransformsToDOM]);
+
+  // Sync reduced-motion changes
+  useEffect(() => {
+    if (isReduced) {
+      setUserPaused(true);
+    }
+    applyTransformsToDOM();
+  }, [isReduced, applyTransformsToDOM]);
+
+  // Pause/resume cleanly on visibility/inView changes & cleanup on unmount
+  useEffect(() => {
+    if (!inView || !docVisible) {
+      stopLoop();
+      return;
+    }
+    if (Math.abs(motionRef.current.targetPos - motionRef.current.currentPos) >= 0.0008) {
+      ensureLoopRunning();
+    } else {
+      applyTransformsToDOM();
+    }
+  }, [inView, docVisible, stopLoop, ensureLoopRunning, applyTransformsToDOM]);
+
+  useEffect(() => {
+    return () => {
+      stopLoop();
+      window.clearTimeout(suppressTimerRef.current);
+      window.clearTimeout(wheelRef.current.idleTimer);
+    };
+  }, [stopLoop]);
+
+  // Preload all 8 card images silently once carousel is near/in view so zero blank flashes occur
+  useEffect(() => {
+    if (!inView || total === 0) return;
+    const preloaded: HTMLImageElement[] = [];
+    for (const item of items) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = toWebp(item.image);
+      preloaded.push(img);
+    }
+    return () => {
+      for (const img of preloaded) img.src = '';
+    };
+  }, [inView, items, total]);
+
+  // ---------------- CONTROLLED MOUSE WHEEL & TRACKPAD INPUT ----------------
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const resetWheelGesture = () => {
+      const w = wheelRef.current;
+      window.clearTimeout(w.idleTimer);
+      w.accumPx = 0;
+      w.steppedInStream = false;
+      w.lockedSign = 0;
+      w.lockedAxis = 'none';
+      w.lastAbsDelta = 0;
+      // Gently snap back any subtle un-committed wheel preview
+      if (!motionRef.current.dragging) {
+        const rounded = Math.round(motionRef.current.targetPos);
+        if (Math.abs(rounded - motionRef.current.targetPos) > 0.002) {
+          moveToTarget(rounded, 10.5);
+        }
+      }
+    };
+
+    // Track scroll streams initiated outside the stage so fast page scrolling never snags mid-glide
+    const onWindowWheel = (e: globalThis.WheelEvent) => {
+      const target = e.target as Node | null;
+      if (target && stage.contains(target)) return;
+      wheelRef.current.lastExternalWheelMs = performance.now();
+    };
+
+    const onWheel = (e: globalThis.WheelEvent) => {
+      if (e.ctrlKey || total < 2) return; // Never break pinch-to-zoom
+
+      const now = performance.now();
+      const w = wheelRef.current;
+
+      // Normalize delta across DOM_DELTA_PIXEL (0), LINE (1), PAGE (2)
+      const factor = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 300 : 1;
+      const dx = Math.max(-95, Math.min(95, e.deltaX * factor));
+      const dy = Math.max(-95, Math.min(95, e.deltaY * factor));
+      const absX = Math.abs(dx);
+      const absY = Math.abs(dy);
+
+      const isHorizontalIntent = absX > absY * 1.15 && absX > 0.5;
+      const isShiftWheel = e.shiftKey && absY > 0.5 && absX <= absY;
+      const isVerticalIntent = !isHorizontalIntent && !isShiftWheel && absY > 0.5;
+
+      if (!isHorizontalIntent && !isShiftWheel && !isVerticalIntent) return;
+
+      // If vertical page scroll started outside the rail and cursor crosses over mid-stream, let page scroll flow
+      const streamFromOutside =
+        w.lockedAxis === 'none' &&
+        now - w.lastStageWheelMs > 160 &&
+        now - w.lastExternalWheelMs < 140;
+      if (isVerticalIntent && streamFromOutside) {
+        w.lastExternalWheelMs = now;
+        return;
+      }
+
+      const axis: 'x' | 'y' = isVerticalIntent ? 'y' : 'x';
+      const rawDelta = isHorizontalIntent ? dx : dy;
+      const absDelta = Math.abs(rawDelta);
+      const sign = Math.sign(rawDelta);
+      if (sign === 0) return;
+
+      const currentIdx = wrapIndex(Math.round(motionRef.current.targetPos), total);
+
+      // Vertical scroll boundary release: let page scroll continue smoothly at Slide 01 (up) and Slide 08 (down)
+      if (axis === 'y') {
+        const atTopBoundaryGoingUp = sign < 0 && currentIdx === 0;
+        const atBottomBoundaryGoingDown = sign > 0 && currentIdx === total - 1;
+        if (atTopBoundaryGoingUp || atBottomBoundaryGoingDown) {
+          if (now < w.boundaryHoldUntil) {
+            e.preventDefault(); // Swallow trailing momentum right after hitting the boundary
+          }
+          return;
+        }
+      }
+
+      e.preventDefault();
+      w.lastStageWheelMs = now;
+      window.clearTimeout(w.idleTimer);
+      w.idleTimer = window.setTimeout(resetWheelGesture, 160);
+
+      // Allow responsive deliberate direction reversal mid-stream
+      if (w.lockedSign !== 0 && sign !== w.lockedSign && absDelta > 8) {
+        w.steppedInStream = false;
+        w.accumPx = 0;
+        w.anchorPos = Math.round(motionRef.current.targetPos);
+      }
+
+      // Suppress trackpad/wheel inertia tail once this gesture already stepped 1 card
+      if (w.steppedInStream) {
+        const isFreshReacceleration = absDelta > w.lastAbsDelta * 2.1 + 16;
+        w.lastAbsDelta = absDelta;
+        if (!isFreshReacceleration) return;
+        w.steppedInStream = false;
+        w.accumPx = 0;
+        w.anchorPos = Math.round(motionRef.current.targetPos);
+      }
+
+      if (w.lockedSign === 0) {
+        w.anchorPos = Math.round(motionRef.current.targetPos);
+      }
+      w.lockedSign = sign;
+      w.lockedAxis = axis;
+      w.lastAbsDelta = absDelta;
+      w.accumPx += rawDelta;
+
+      const THRESHOLD_PX = 48;
+      if (Math.abs(w.accumPx) >= THRESHOLD_PX) {
+        w.steppedInStream = true;
+        w.accumPx = 0;
+        const nextIdx = axis === 'y'
+          ? Math.max(0, Math.min(total - 1, currentIdx + sign))
+          : currentIdx + sign;
+        const stepDelta = nextIdx - currentIdx;
+        if (axis === 'y' && (nextIdx === 0 || nextIdx === total - 1)) {
+          w.boundaryHoldUntil = now + 280;
+        }
+        autoInteractionPauseUntilRef.current = now + 900;
+        moveToTarget(Math.round(w.anchorPos) + stepDelta, 9.5);
+        setProgressCycle((c) => c + 1);
+      } else {
+        // Subtle tactile preview while wheel/touchpad gesture builds toward threshold
+        const previewOffset = Math.max(-0.24, Math.min(0.24, w.accumPx / 140));
+        motionRef.current.smoothingLambda = 14;
+        motionRef.current.targetPos = w.anchorPos + previewOffset;
+        ensureLoopRunning();
+      }
+    };
+
+    window.addEventListener('wheel', onWindowWheel, { passive: true });
+    stage.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      window.removeEventListener('wheel', onWindowWheel);
+      stage.removeEventListener('wheel', onWheel);
+      window.clearTimeout(wheelRef.current.idleTimer);
+    };
+  }, [ensureLoopRunning, moveToTarget, total]);
+
+  // ---------------- UNIFIED POINTER DRAG & MOBILE TOUCH SWIPE ----------------
+  const finishPointerDrag = useCallback(
+    (clientX: number, cancelled: boolean) => {
+      const p = pointerRef.current;
+      if (!p.active) return;
+
+      if (p.captured && stageRef.current) {
+        try {
+          if (stageRef.current.hasPointerCapture(p.pointerId)) {
+            stageRef.current.releasePointerCapture(p.pointerId);
+          }
+        } catch {
+          // Ignore release failures when element unmounted
+        }
+      }
+
+      const wasHorizontal = p.axis === 'x';
+      const maxDist = p.maxDist;
+      const vx = p.vx;
+      const startX = p.startX;
+
+      p.active = false;
+      p.captured = false;
+      p.axis = 'none';
+      motionRef.current.dragging = false;
+      setIsDragging(false);
+
+      if (!wasHorizontal) return;
+
+      if (maxDist > 7) {
+        suppressClickRef.current = true;
+        window.clearTimeout(suppressTimerRef.current);
+        suppressTimerRef.current = window.setTimeout(() => {
+          suppressClickRef.current = false;
+        }, 120);
+      }
+
+      if (cancelled) {
+        moveToTarget(Math.round(motionRef.current.dragStartPos), 10);
+        return;
+      }
+
+      const dx = clientX - startX;
+      const spacing = metricsRef.current.spacingPx;
+      const isMob = metricsRef.current.tier === 'mobile';
+      const distRatio = isMob ? 0.18 : 0.2;
+      const velMin = isMob ? 240 : 340;
+      const minPx = isMob ? 14 : 18;
+      const distanceTrigger = dx <= -spacing * distRatio ? 1 : dx >= spacing * distRatio ? -1 : 0;
+      const flickTrigger =
+        Math.abs(vx) > velMin && Math.abs(dx) > minPx ? (vx < 0 ? 1 : -1) : 0;
+      const stepDelta = distanceTrigger !== 0 ? distanceTrigger : flickTrigger;
+
+      // Cap short drag/flick strictly to +/-1 adjacent card
+      const finalBase = Math.round(motionRef.current.dragStartPos);
+      autoInteractionPauseUntilRef.current = performance.now() + 900;
+      moveToTarget(finalBase + stepDelta, 10.2);
+      if (stepDelta !== 0) {
+        setProgressCycle((c) => c + 1);
+      }
+    },
+    [moveToTarget]
+  );
+
+  const handleStagePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    const p = pointerRef.current;
+    p.active = true;
+    p.pointerId = e.pointerId;
+    p.pointerType = e.pointerType;
+    p.captured = false;
+    p.startX = e.clientX;
+    p.startY = e.clientY;
+    p.lastX = e.clientX;
+    p.lastTime = performance.now();
+    p.vx = 0;
+    p.maxDist = 0;
+    p.axis = 'none';
+  };
+
+  const handleStagePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const p = pointerRef.current;
+    if (!p.active || e.pointerId !== p.pointerId) return;
+
+    const dx = e.clientX - p.startX;
+    const dy = e.clientY - p.startY;
+    const dist = Math.hypot(dx, dy);
+
+    if (p.axis === 'none') {
+      if (dist < 7) return;
+      if (Math.abs(dy) > Math.abs(dx) * 1.1) {
+        p.axis = 'y';
+        p.active = false;
+        return; // Let native vertical page scroll take over
+      }
+      p.axis = 'x';
+      motionRef.current.dragging = true;
+      motionRef.current.dragStartPos = Math.round(motionRef.current.targetPos);
+      setIsDragging(true);
+      if (stageRef.current) {
+        try {
+          stageRef.current.setPointerCapture(e.pointerId);
+          p.captured = true;
+        } catch {
+          // Non-fatal if browser denies capture
+        }
+      }
+    }
+
+    if (p.axis !== 'x') return;
+
+    const now = performance.now();
+    const dt = Math.max(8, now - p.lastTime);
+    const instVx = ((e.clientX - p.lastX) / dt) * 1000;
+    p.vx = p.vx * 0.55 + instVx * 0.45;
+    p.lastX = e.clientX;
+    p.lastTime = now;
+    p.maxDist = Math.max(p.maxDist, Math.abs(dx));
+
+    const spacing = metricsRef.current.spacingPx;
+    const clampedDx = Math.max(-spacing * 1.15, Math.min(spacing * 1.15, dx));
+    motionRef.current.targetPos = motionRef.current.dragStartPos - clampedDx / spacing;
+    ensureLoopRunning();
+  };
+
+  const handleStagePointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerId === pointerRef.current.pointerId) {
+      finishPointerDrag(e.clientX, false);
+    }
+  };
+
+  const handleStagePointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerId === pointerRef.current.pointerId) {
+      finishPointerDrag(e.clientX, true);
+    }
+  };
+
+  // ---------------- AUTO-ADVANCE & KEYBOARD CONTROLS ----------------
   const autoAdvanceActive =
     !userPaused &&
     !isReduced &&
@@ -504,177 +936,39 @@ export function DepthCarousel({
   useEffect(() => {
     if (!autoAdvanceActive) return;
     const timer = window.setInterval(() => {
+      if (performance.now() < autoInteractionPauseUntilRef.current) return;
       goNext();
     }, autoAdvanceMs);
     return () => window.clearInterval(timer);
   }, [autoAdvanceActive, autoAdvanceMs, goNext, activeIndex]);
 
-  const commitDragGesture = useCallback(
-    (dx: number, vx: number) => {
-      const step = dragStepRef.current;
-      const projectedPx = dx + vx * 0.17;
-      let steps = Math.round(-projectedPx / step);
-
-      if (steps === 0 && (Math.abs(dx) > Math.max(36, step * 0.16) || Math.abs(vx) > 320)) {
-        const direction = Math.abs(vx) > 320 ? vx : dx;
-        steps = direction < 0 ? 1 : -1;
-      }
-
-      steps = Math.max(-2, Math.min(2, steps));
-
-      if (dragDistanceRef.current > 6) {
-        suppressClickRef.current = true;
-        window.clearTimeout(suppressTimerRef.current);
-        suppressTimerRef.current = window.setTimeout(() => {
-          suppressClickRef.current = false;
-        }, 80);
-      }
-
-      if (steps !== 0) {
-        setActiveIndex((prev) => wrapIndex(prev + steps, total));
-        springOffsetToZero(dx + steps * step);
-      } else {
-        springOffsetToZero(dx);
-      }
-
-      setIsDragging(false);
-      dragLockedAxisRef.current = 'none';
-      velocityXRef.current = 0;
-    },
-    [springOffsetToZero, total]
-  );
-
-  // ---------------- DESKTOP / LAPTOP MOUSE DRAG ----------------
-  const handleStageMouseDown = (e: ReactMouseEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    snapAnimRef.current?.stop();
-    mouseDraggingRef.current = true;
-    dragStartXRef.current = e.clientX;
-    dragStartYRef.current = e.clientY;
-    lastClientXRef.current = e.clientX;
-    lastTimeRef.current = performance.now();
-    velocityXRef.current = 0;
-    dragDistanceRef.current = 0;
-    dragLockedAxisRef.current = 'none';
-    suppressClickRef.current = false;
-
-    const onWindowMouseMove = (moveEvent: MouseEvent) => {
-      if (!mouseDraggingRef.current) return;
-      const dx = moveEvent.clientX - dragStartXRef.current;
-      if (Math.abs(dx) > 4 && dragLockedAxisRef.current === 'none') {
-        dragLockedAxisRef.current = 'x';
-        setIsDragging(true);
-      }
-      if (dragLockedAxisRef.current !== 'x') return;
-
-      moveEvent.preventDefault();
-      const now = performance.now();
-      const dt = Math.max(8, now - lastTimeRef.current);
-      const instVelocity = ((moveEvent.clientX - lastClientXRef.current) / dt) * 1000;
-      velocityXRef.current = velocityXRef.current * 0.5 + instVelocity * 0.5;
-      lastClientXRef.current = moveEvent.clientX;
-      lastTimeRef.current = now;
-      dragDistanceRef.current = Math.max(dragDistanceRef.current, Math.abs(dx));
-
-      const maxDrag = dragStepRef.current * 1.85;
-      dragOffsetMV.set(Math.max(-maxDrag, Math.min(maxDrag, dx)));
-    };
-
-    const onWindowMouseUp = () => {
-      window.removeEventListener('mousemove', onWindowMouseMove);
-      window.removeEventListener('mouseup', onWindowMouseUp);
-      if (!mouseDraggingRef.current) return;
-      mouseDraggingRef.current = false;
-      if (dragLockedAxisRef.current === 'x') {
-        commitDragGesture(dragOffsetMV.get(), velocityXRef.current);
-      } else {
-        setIsDragging(false);
-      }
-    };
-
-    window.addEventListener('mousemove', onWindowMouseMove);
-    window.addEventListener('mouseup', onWindowMouseUp);
-  };
-
-  // ---------------- LAPTOP TRACKPAD / MOUSE WHEEL HORIZONTAL SWIPE ----------------
-  const handleStageWheel = (e: WheelEvent<HTMLDivElement>) => {
-    const isHorizontalSwipe =
-      Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 14;
-    const isShiftWheel = e.shiftKey && Math.abs(e.deltaY) > 12;
-
-    if (!isHorizontalSwipe && !isShiftWheel) return;
-
-    const now = performance.now();
-    if (now < wheelLockUntilRef.current) return;
-    wheelLockUntilRef.current = now + 340;
-
-    const delta = isHorizontalSwipe ? e.deltaX : e.deltaY;
-    if (delta > 0) goNext();
-    else goPrev();
-  };
-
-  // ---------------- MOBILE & TABLET NATIVE TOUCH SWIPE ----------------
-  const handleStageTouchStart = (e: ReactTouchEvent<HTMLDivElement>) => {
-    if (e.touches.length !== 1) return;
-    snapAnimRef.current?.stop();
-    const touch = e.touches[0];
-    touchTrackingRef.current = true;
-    dragStartXRef.current = touch.clientX;
-    dragStartYRef.current = touch.clientY;
-    lastClientXRef.current = touch.clientX;
-    lastTimeRef.current = performance.now();
-    velocityXRef.current = 0;
-    dragDistanceRef.current = 0;
-    dragLockedAxisRef.current = 'none';
-    suppressClickRef.current = false;
-  };
-
-  const handleStageTouchMove = (e: ReactTouchEvent<HTMLDivElement>) => {
-    if (!touchTrackingRef.current || e.touches.length !== 1) return;
-    const touch = e.touches[0];
-    const dx = touch.clientX - dragStartXRef.current;
-    const dy = touch.clientY - dragStartYRef.current;
-
-    if (dragLockedAxisRef.current === 'none') {
-      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
-        if (Math.abs(dx) > Math.abs(dy) * 0.9) {
-          dragLockedAxisRef.current = 'x';
-          setIsDragging(true);
-        } else {
-          dragLockedAxisRef.current = 'y';
-          touchTrackingRef.current = false;
-          return;
-        }
-      } else {
-        return;
-      }
+  // Animate CSS scaleX progress bar cleanly when auto-advancing
+  useEffect(() => {
+    const bar = progressBarRef.current;
+    if (!bar) return;
+    bar.style.transition = 'none';
+    if (!autoAdvanceActive) {
+      bar.style.transform = 'scaleX(1)';
+      return;
     }
-
-    if (dragLockedAxisRef.current !== 'x') return;
-
-    const now = performance.now();
-    const dt = Math.max(8, now - lastTimeRef.current);
-    const instVelocity = ((touch.clientX - lastClientXRef.current) / dt) * 1000;
-    velocityXRef.current = velocityXRef.current * 0.5 + instVelocity * 0.5;
-    lastClientXRef.current = touch.clientX;
-    lastTimeRef.current = now;
-    dragDistanceRef.current = Math.max(dragDistanceRef.current, Math.abs(dx));
-
-    const maxDrag = dragStepRef.current * 1.65;
-    dragOffsetMV.set(Math.max(-maxDrag, Math.min(maxDrag, dx)));
-  };
-
-  const handleStageTouchEnd = () => {
-    if (!touchTrackingRef.current) return;
-    touchTrackingRef.current = false;
-    if (dragLockedAxisRef.current === 'x') {
-      commitDragGesture(dragOffsetMV.get(), velocityXRef.current);
-    } else {
-      setIsDragging(false);
-    }
-  };
+    bar.style.transform = 'scaleX(0)';
+    // Force reflow before starting linear CSS sweep
+    void bar.offsetWidth;
+    bar.style.transition = `transform ${autoAdvanceMs}ms linear`;
+    bar.style.transform = 'scaleX(1)';
+  }, [activeIndex, autoAdvanceActive, autoAdvanceMs, progressCycle]);
 
   const handleRegionKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    const target = e.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
     if (e.key === 'ArrowRight') {
       e.preventDefault();
       goNext();
@@ -684,58 +978,25 @@ export function DepthCarousel({
     }
   };
 
-  const handleActiveCardPointerMove = useCallback(
-    (e: PointerEvent<HTMLDivElement>) => {
-      if (!isFull || isDragging || e.pointerType !== 'mouse') return;
-      const rect = e.currentTarget.getBoundingClientRect();
-      cardTiltPointerX.set((e.clientX - rect.left) / rect.width - 0.5);
-      cardTiltPointerY.set((e.clientY - rect.top) / rect.height - 0.5);
-    },
-    [cardTiltPointerX, cardTiltPointerY, isDragging, isFull]
-  );
-
-  const handleActiveCardPointerLeave = useCallback(() => {
-    cardTiltPointerX.set(0);
-    cardTiltPointerY.set(0);
-  }, [cardTiltPointerX, cardTiltPointerY]);
-
   const handleCardAction = useCallback(
     (idx: number, isCenter: boolean, route: string) => {
       if (suppressClickRef.current) return;
       if (isCenter) {
         navigate(route);
       } else {
-        stepTo(idx);
+        stepToIndex(idx);
       }
     },
-    [navigate, stepTo]
+    [navigate, stepToIndex]
   );
 
-  const activeItem = items[activeIndex];
-  const maxVisibleRadius = viewportTier === 'desktop' ? 2 : 1;
-
-  // Virtualise mounted cards to active ± (maxVisibleRadius + 1) so distant off-rail cards don't consume GPU layers
-  const visibleCards = useMemo(() => {
-    const mountRadius = maxVisibleRadius + 1;
-    const list: { item: DepthCarouselItem; idx: number; baseOffset: number }[] = [];
-    for (let idx = 0; idx < total; idx++) {
-      const baseOffset = getCircularOffset(idx, activeIndex, total);
-      if (Math.abs(baseOffset) <= mountRadius) {
-        list.push({ item: items[idx], idx, baseOffset });
-      }
-    }
-    return list;
-  }, [items, activeIndex, total, maxVisibleRadius]);
-
+  const activeItem = items[activeIndex] || items[0];
   const cardWidthClass =
-    viewportTier === 'mobile'
-      ? 'w-[min(82vw,328px)]'
-      : viewportTier === 'tablet'
-        ? 'w-[370px]'
-        : 'w-[404px] xl:w-[432px]';
-
-  const perspectivePx =
-    viewportTier === 'mobile' ? 920 : viewportTier === 'tablet' ? 1150 : 1440;
+    metrics.tier === 'mobile'
+      ? 'w-[min(82vw,316px)]'
+      : metrics.tier === 'tablet'
+        ? 'w-[360px]'
+        : 'w-[404px] xl:w-[424px]';
 
   return (
     <section
@@ -747,10 +1008,7 @@ export function DepthCarousel({
       aria-label="SPEXSY Perspective Rail"
       onKeyDown={handleRegionKeyDown}
       onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => {
-        setIsHovered(false);
-        handleActiveCardPointerLeave();
-      }}
+      onMouseLeave={() => setIsHovered(false)}
       onFocus={() => setIsFocused(true)}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
@@ -758,7 +1016,7 @@ export function DepthCarousel({
         }
       }}
       style={{ backgroundColor: activeItem.sectionBgHex }}
-      className="relative py-16 sm:py-20 lg:py-24 border-b border-[#151515]/10 overflow-hidden transition-colors duration-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3448F5]"
+      className="relative pt-14 pb-12 sm:py-20 lg:py-24 border-b border-[#151515]/10 overflow-hidden transition-colors duration-[800ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3448F5]"
     >
       {/* Screen-reader live region */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
@@ -766,10 +1024,10 @@ export function DepthCarousel({
         {activeItem.description}
       </div>
 
-      {/* Lightweight Ambient Radial Glow Behind Active Card (zero GPU filter blur) */}
+      {/* Lightweight Ambient Radial Glow Behind Active Card */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[620px] sm:w-[860px] h-[420px] sm:h-[520px] rounded-full transition-opacity duration-700"
+        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[620px] sm:w-[860px] h-[420px] sm:h-[520px] rounded-full transition-opacity duration-[800ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{
           backgroundImage: `radial-gradient(ellipse at center, ${activeItem.haloHex} 0%, transparent 70%)`,
         }}
@@ -796,24 +1054,18 @@ export function DepthCarousel({
           <div className="flex items-center justify-between md:justify-end gap-5 shrink-0">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#52524E] select-none">
               <MoveHorizontal className="w-3.5 h-3.5 text-[#151515]/60" aria-hidden="true" />
-              <span className="sm:hidden">Swipe to explore</span>
-              <span className="hidden sm:inline">Drag to explore</span>
+              <span className="sm:hidden">Swipe or tap arrows</span>
+              <span className="hidden sm:inline">Scroll, drag or use arrows</span>
             </span>
 
             <div className="flex items-baseline gap-1 font-mono tabular-nums border-l border-[#151515]/15 pl-4">
               <div className="h-7 overflow-hidden flex items-center">
-                <AnimatePresence mode="wait">
-                  <motion.span
-                    key={activeItem.number}
-                    initial={isReduced ? false : { y: 16, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={isReduced ? undefined : { y: -16, opacity: 0 }}
-                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                    className="text-xl sm:text-2xl font-bold text-[#151515]"
-                  >
-                    {activeItem.number}
-                  </motion.span>
-                </AnimatePresence>
+                <span
+                  key={activeItem.number}
+                  className="spx-rail-counter text-xl sm:text-2xl font-bold text-[#151515]"
+                >
+                  {activeItem.number}
+                </span>
               </div>
               <span className="text-xs font-semibold text-[#52524E]">
                 / {String(total).padStart(2, '0')}
@@ -822,28 +1074,27 @@ export function DepthCarousel({
           </div>
         </div>
 
-        {/* 3D PERSPECTIVE STAGE (Mouse Drag + Trackpad Wheel + Mobile Touch Swipe) */}
+        {/* 3D PERSPECTIVE STAGE (Pointer Drag + Controlled Touchpad/Wheel + Touch) */}
         <div
           ref={stageRef}
-          onMouseDown={handleStageMouseDown}
-          onWheel={handleStageWheel}
-          onTouchStart={handleStageTouchStart}
-          onTouchMove={handleStageTouchMove}
-          onTouchEnd={handleStageTouchEnd}
-          onTouchCancel={handleStageTouchEnd}
+          onPointerDown={handleStagePointerDown}
+          onPointerMove={handleStagePointerMove}
+          onPointerUp={handleStagePointerUp}
+          onPointerCancel={handleStagePointerCancel}
+          onLostPointerCapture={handleStagePointerCancel}
           onDragStart={(e) => e.preventDefault()}
           style={{
-            perspective: `${perspectivePx}px`,
-            touchAction: 'pan-y',
+            perspective: `${metrics.perspectivePx}px`,
+            touchAction: 'pan-y pinch-zoom',
           }}
-          className={`relative h-[465px] sm:h-[505px] lg:h-[530px] w-full flex items-center justify-center select-none ${
+          className={`relative h-[422px] sm:h-[505px] lg:h-[530px] w-full flex items-center justify-center select-none ${
             isDragging ? 'cursor-grabbing' : 'cursor-grab'
           }`}
         >
-          {/* Minimal Architectural Curved Perspective Rail / Floor Beneath Cards */}
+          {/* Minimal Architectural Curved Perspective Rail / Floor Beneath Cards (isolated z-0) */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 flex flex-col items-center justify-end overflow-hidden"
+            className="pointer-events-none relative z-0 w-full h-full flex flex-col items-center justify-end overflow-hidden"
           >
             <div
               className={`w-[280px] sm:w-[360px] lg:w-[440px] h-8 rounded-full mb-3 transition-transform duration-300 ${
@@ -885,47 +1136,40 @@ export function DepthCarousel({
             </svg>
           </div>
 
-          {/* 3D Rail Plane (virtualised to visible window) */}
+          {/* 3D Rail Plane (z-10 isolated above rail floor; pointer-events-none on plane itself) */}
           <div
             style={{ transformStyle: 'preserve-3d' }}
-            className="relative w-full h-full flex items-center justify-center"
+            className="pointer-events-none absolute inset-0 z-10 w-full h-full flex items-center justify-center"
           >
-            {visibleCards.map(({ item, idx, baseOffset }) => (
-              <DepthCarouselCard
-                key={item.id}
-                item={item}
-                idx={idx}
-                total={total}
-                baseOffset={baseOffset}
-                isCenter={idx === activeIndex}
-                viewportTier={viewportTier}
-                dragStepPx={dragStepPx}
-                maxVisibleRadius={maxVisibleRadius}
-                cardWidthClass={cardWidthClass}
-                isDragging={isDragging}
-                isReduced={isReduced}
-                isFull={isFull}
-                dragOffsetMV={dragOffsetMV}
-                activeTiltRotateX={activeTiltRotateX}
-                activeTiltRotateY={activeTiltRotateY}
-                activeImgShiftX={activeImgShiftX}
-                activeImgShiftY={activeImgShiftY}
-                onPointerMoveActive={handleActiveCardPointerMove}
-                onPointerLeaveActive={handleActiveCardPointerLeave}
-                onCardAction={handleCardAction}
-              />
-            ))}
+            {items.map((item, idx) => {
+              const dist = Math.abs(getShortestIndexDelta(idx, activeIndex, total));
+              return (
+                <PerspectiveCard
+                  key={item.id}
+                  item={item}
+                  idx={idx}
+                  total={total}
+                  isCenter={idx === activeIndex}
+                  isAdjacent={dist <= metrics.maxVisibleRadius}
+                  cardWidthClass={cardWidthClass}
+                  isDragging={isDragging}
+                  isReduced={isReduced}
+                  assignRef={assignCardRef(idx)}
+                  onCardAction={handleCardAction}
+                />
+              );
+            })}
           </div>
         </div>
 
-        {/* BOTTOM NAVIGATION, ANIMATED PAGINATION & PAUSE/RESUME CONTROLS */}
-        <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
+        {/* BOTTOM NAVIGATION, PROGRESS INDICATOR & PAUSE/RESUME CONTROLS */}
+        <div className="mt-3 sm:mt-6 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-2">
             <button
               type="button"
               onClick={goPrev}
               aria-label="Previous perspective"
-              className="w-11 h-11 rounded-xl bg-white border border-[#151515]/14 hover:border-[#151515] text-[#151515] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5]"
+              className="w-12 h-11 sm:w-11 rounded-xl bg-white border border-[#151515]/14 hover:border-[#151515] active:scale-95 text-[#151515] flex items-center justify-center transition-[transform,colors,border-color] duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5]"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
@@ -933,7 +1177,7 @@ export function DepthCarousel({
               type="button"
               onClick={goNext}
               aria-label="Next perspective"
-              className="w-11 h-11 rounded-xl bg-white border border-[#151515]/14 hover:border-[#151515] text-[#151515] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5]"
+              className="w-12 h-11 sm:w-11 rounded-xl bg-white border border-[#151515]/14 hover:border-[#151515] active:scale-95 text-[#151515] flex items-center justify-center transition-[transform,colors,border-color] duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5]"
             >
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -947,7 +1191,7 @@ export function DepthCarousel({
                   ? 'Resume automatic slide rotation'
                   : 'Pause automatic slide rotation'
               }
-              className="h-11 px-4 rounded-xl bg-white border border-[#151515]/14 hover:border-[#151515] text-xs font-bold text-[#151515] inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5]"
+              className="min-h-[44px] px-4 rounded-xl bg-white border border-[#151515]/14 hover:border-[#151515] active:scale-95 text-xs font-bold text-[#151515] inline-flex items-center gap-2 transition-[transform,colors,border-color] duration-200 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5]"
             >
               {userPaused ? (
                 <>
@@ -966,7 +1210,7 @@ export function DepthCarousel({
           <div
             role="tablist"
             aria-label="Choose a SPEXSY perspective slide"
-            className="flex items-center gap-1.5 sm:gap-2"
+            className="flex items-center gap-0.5 sm:gap-1.5"
           >
             {items.map((item, idx) => {
               const active = idx === activeIndex;
@@ -977,8 +1221,8 @@ export function DepthCarousel({
                   role="tab"
                   aria-selected={active}
                   aria-label={`Go to ${item.number} ${item.title}`}
-                  onClick={() => stepTo(idx)}
-                  className="group relative h-8 min-w-6 flex items-center justify-center px-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] rounded"
+                  onClick={() => stepToIndex(idx)}
+                  className="group relative min-h-[44px] min-w-[28px] sm:min-w-6 flex items-center justify-center px-1 sm:px-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] rounded"
                 >
                   <span
                     className={`relative block h-2 rounded-full overflow-hidden transition-[width,background-color] duration-300 ${
@@ -988,21 +1232,14 @@ export function DepthCarousel({
                     }`}
                   >
                     {active && (
-                      <motion.span
-                        key={`progress-${activeIndex}-${autoAdvanceActive ? 'play' : 'hold'}`}
-                        initial={{ scaleX: autoAdvanceActive ? 0 : 1 }}
-                        animate={{ scaleX: 1 }}
-                        transition={
-                          autoAdvanceActive
-                            ? { duration: autoAdvanceMs / 1000, ease: 'linear' }
-                            : { duration: 0.2 }
-                        }
+                      <span
+                        ref={progressBarRef}
                         style={{
                           transformOrigin: 'left',
                           backgroundColor:
                             item.accentHex === '#D7F542' ? '#151515' : item.accentHex,
                         }}
-                        className="absolute inset-0 rounded-full"
+                        className="absolute inset-0 rounded-full block"
                       />
                     )}
                   </span>

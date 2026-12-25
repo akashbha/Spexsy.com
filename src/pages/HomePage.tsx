@@ -15,7 +15,7 @@ import {
   VISION_EDIT_ARTICLES,
 } from '../data/catalogData';
 import { useSpexsy } from '../context/SpexsyContext';
-import { CinematicHero } from '../components/CinematicHero';
+import { ProductHero } from '../components/hero/ProductHero';
 import { SPEXSY_PERSPECTIVE_ITEMS } from '../data/perspectiveRailData';
 import { BrandStatementMarquee } from '../components/BrandStatementMarquee';
 import { ProductCard } from '../components/ProductCard';
@@ -52,17 +52,17 @@ const EyeBreakTimer = lazy(() =>
   }))
 );
 
-function OnApproach({children,fallback,id}:{children:ReactNode;fallback:ReactNode;id?:string}){
+function OnApproach({children,fallback,id,rootMargin='220px'}:{children:ReactNode;fallback:ReactNode;id?:string;rootMargin?:string}){
  const ref=useRef<HTMLDivElement>(null)
  const [ready,setReady]=useState(false)
  useEffect(()=>{
   if(!ref.current||!window.IntersectionObserver){setReady(true);return}
   const observer=new IntersectionObserver(entries=>{
    if(entries.some(entry=>entry.isIntersecting)){setReady(true);observer.disconnect()}
-  },{rootMargin:'220px'})
+  },{rootMargin})
   observer.observe(ref.current)
   return ()=>observer.disconnect()
- },[])
+ },[rootMargin])
  return <div ref={ref} id={id}>{ready?<Suspense fallback={fallback}>{children}</Suspense>:fallback}</div>
 }
 
@@ -136,11 +136,11 @@ export function HomePage() {
 
   return (
     <div className="home-content w-full min-w-0">
-      {/* 1. CINEMATIC INTERACTIVE HERO */}
-      <CinematicHero />
+      {/* 1. FULL-BLEED PRODUCT HERO */}
+      <ProductHero />
 
       {/* 1B. SPEXSY PERSPECTIVE RAIL — INTERACTIVE 3D DEPTH CAROUSEL */}
-      <OnApproach id="perspective-rail" fallback={<div className="min-h-[760px] bg-[#EEF1FF]" />}>
+      <OnApproach id="perspective-rail" rootMargin="700px" fallback={<div className="min-h-[760px] bg-[#EEF1FD]" />}>
         <DepthCarousel id="studio-carousel" items={SPEXSY_PERSPECTIVE_ITEMS} />
       </OnApproach>
 
