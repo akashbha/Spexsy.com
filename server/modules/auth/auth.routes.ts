@@ -18,6 +18,8 @@ import {
   registerStartSchema,
 } from './auth.schemas.js';
 import { authService, getAuthProvider } from './auth.service.js';
+import { SupabaseAuthProvider } from '../../auth/SupabaseAuthProvider.js';
+import { ValidationError } from '../../errors/AppError.js';
 
 function assertMethod(method: string, allowed: string[]): void {
   if (!allowed.includes(method)) {
@@ -167,6 +169,60 @@ export async function handleAuthRoutes(params: {
       config.appEnv === 'production'
     );
     sendSuccess(res, 200, { loggedOut: true }, requestId);
+    return true;
+  }
+
+  if (pathname === '/api/v1/auth/google/url') {
+    assertMethod(method, ['GET']);
+    const host = req.headers.host || 'localhost:3000';
+    const proto = (req.headers['x-forwarded-proto'] as string) || 'http';
+    const defaultRedirect = `${proto}://${host}/auth/callback`;
+    const provider = new SupabaseAuthProvider();
+    const googleUrl = provider.getGoogleOAuthUrl(defaultRedirect);
+    sendSuccess(res, 200, { url: googleUrl }, requestId);
+    return true;
+  }
+
+  if (pathname === '/api/v1/auth/google/callback') {
+    assertMethod(method, ['POST']);
+    assertSameOriginCsrf(req, config);
+    const body = (await readJsonBody(req, config.bodyLimitBytes)) as {
+      accessToken?: string;
+      code?: string;
+    };
+    const accessToken = typeof body?.accessToken === 'string' ? body.accessToken.trim() : '';
+    if (!accessToken) {
+      throw new ValidationError('Google authentication accessToken is required.');
+    }
+    const provider = new SupabaseAuthProvider();
+    const verified = await provider.verifyAccessToken(accessToken);
+    if (!verified || !verified.email) {
+      throw new ValidationError('Invalid or expired Google authentication token.');
+    }
+
+    let customer = await repos.customers.findByEmail(verified.email.toLowerCase());
+    if (!customer) {
+      customer = await repos.customers.createVerifiedCustomer({
+        fullName: verified.email.split('@')[0] || 'SPEXSY Member',
+        normalizedEmail: verified.email.toLowerCase(),
+        normalizedMobile: '',
+        preferredStoreId: 'kengeri',
+      });
+    }
+
+    const session = await repos.sessions.createSession(
+      customer.customerId,
+      config.sessionTtlSeconds
+    );
+    setSessionCookie(
+      req,
+      res,
+      config.sessionCookieName,
+      session.token,
+      config.sessionTtlSeconds,
+      config.appEnv === 'production'
+    );
+    sendSuccess(res, 200, { customer: repos.customers.toPublicProfile(customer) }, requestId);
     return true;
   }
 
