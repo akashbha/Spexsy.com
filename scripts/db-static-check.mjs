@@ -23,6 +23,7 @@ const expected = [
   '015_identity_and_session_aal.sql',
   '016_auth_sessions_grants.sql',
   '017_atomic_business_rpcs.sql',
+  '018_coin_redemption_rpc_reconcile.sql',
 ];
 
 assert.deepEqual(files, expected, 'Migration files must match sequential 001..010 order');
