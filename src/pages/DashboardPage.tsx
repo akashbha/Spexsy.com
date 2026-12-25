@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { StaffAppointmentsModule } from '../components/StaffAppointmentsModule';
 import {
   Activity,
   BarChart3,
@@ -627,7 +628,16 @@ export function DashboardPage() {
 
             {/* MODULE 02: APPOINTMENTS MANAGEMENT */}
             {activeModule === 'appointments' && (
-              <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
+              <div className="space-y-6">
+                <StaffAppointmentsModule
+                  mode="appointments"
+                  allowedStoreIds={
+                    permittedStores.length
+                      ? permittedStores
+                      : ['spexsy-kengeri', 'spexsy-mallathalli']
+                  }
+                />
+                <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-display text-xl font-bold">
                     Appointment Management ({filteredAppointments.length})
@@ -709,11 +719,21 @@ export function DashboardPage() {
                   </table>
                 </div>
               </div>
+              </div>
             )}
 
             {/* MODULE 03: TIME SLOT CALENDAR */}
             {activeModule === 'slots' && (
-              <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
+              <div className="space-y-6">
+                <StaffAppointmentsModule
+                  mode="slots"
+                  allowedStoreIds={
+                    permittedStores.length
+                      ? permittedStores
+                      : ['spexsy-kengeri', 'spexsy-mallathalli']
+                  }
+                />
+                <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
                 <h2 className="font-display text-xl font-bold">
                   Branch Time-Slot Availability
                 </h2>
@@ -775,6 +795,7 @@ export function DashboardPage() {
                     );
                   })}
                 </div>
+              </div>
               </div>
             )}
 
