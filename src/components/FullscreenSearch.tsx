@@ -4,7 +4,7 @@ import { Search, X, ArrowUpRight } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
 import { useDebouncedValue } from '../hooks/useMotionQuality';
 import { topics } from '../seo/content';
-import { groups } from './navigation';
+import { SEARCHABLE_DESTINATIONS, STORE_MENU_BRANCHES } from './navigation';
 import { Panel, usePanel } from './Panel';
 import { ResilientImage } from './ResilientImage';
 import { EmptyState, SearchSuggestions } from './EmptyState';
@@ -16,10 +16,10 @@ const suggestions = [
   'Cat-Eye',
   'Lightweight Frames',
   'Computer Glasses',
-  ...groups.Studios.map(([name]) => name),
+  ...STORE_MENU_BRANCHES.map((b) => b.locality + ' Store'),
 ];
 const links = [
-  ...Object.values(groups).flat(),
+  ...SEARCHABLE_DESTINATIONS,
   ...Object.entries(topics).map(([path, item]) => [item.title, path]),
 ];
 const normalize = (s: string) =>
