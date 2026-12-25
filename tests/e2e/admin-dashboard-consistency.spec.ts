@@ -51,6 +51,10 @@ test.describe('Admin Dashboard & Two-Store Isolation E2E', () => {
     });
 
     await pageB.goto('/book');
+    const welcomeClose = pageB.locator('#welcome-offer-title').locator('..').getByRole('button', { name: /close|dismiss|later|×/i }).first();
+    if (await welcomeClose.isVisible({ timeout: 3500 }).catch(() => false)) {
+      await welcomeClose.click();
+    }
     await pageB.getByRole('button', { name: /Continue/i }).click(); // Step 1 -> 2
     await pageB.getByRole('button', { name: /Mallathalli/i }).first().click();
     await pageB.getByRole('button', { name: /Continue/i }).click(); // Step 2 -> 3
