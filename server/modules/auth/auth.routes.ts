@@ -8,7 +8,7 @@ import {
   setSessionCookie,
 } from '../../core/http.js';
 import { ForbiddenError, MethodNotAllowedError, NotFoundError } from '../../errors/AppError.js';
-import { requireAuth, type RequestAuthContext } from '../../middleware/auth.js';
+import { requireAuth, resolveStaffAuthContext, type RequestAuthContext } from '../../middleware/auth.js';
 import type { RepositoryRegistry } from '../../repositories/interfaces/index.js';
 import { parseWithZod } from '../../validation/schemas.js';
 import {
@@ -236,12 +236,15 @@ export async function handleAuthRoutes(params: {
     }
 
     const normalizedEmail = verified.user.email.toLowerCase();
-    let customer = await repos.customers.findByEmail(normalizedEmail);
+    let customer = await repos.customers.findByAuthUserId?.(verified.user.authUserId) ?? null;
     if (!customer) {
       customer = await repos.customers.createVerifiedCustomer({
+        authUserId: verified.user.authUserId,
         fullName: normalizedEmail.split('@')[0] || 'SPEXSY Member',
         normalizedEmail,
-        normalizedMobile: '',
+        normalizedMobile: verified.user.phone && verified.user.phoneConfirmed ? verified.user.phone : '',
+        mobileVerified: Boolean(verified.user.phone && verified.user.phoneConfirmed),
+        emailVerified: verified.user.emailConfirmed,
         preferredStoreId: 'kengeri',
       });
     }
@@ -263,7 +266,7 @@ export async function handleAuthRoutes(params: {
       200,
       {
         customer: repos.customers.toPublicProfile(customer),
-        mobileVerified: Boolean(customer.normalizedMobile),
+        mobileVerified: customer.mobileVerified,
       },
       requestId
     );
@@ -273,9 +276,14 @@ export async function handleAuthRoutes(params: {
   if (pathname === '/api/v1/staff/mfa/enroll') {
     assertMethod(method, ['POST']);
     assertSameOriginCsrf(req, config);
-    const identity = requireAuth(authCtx);
-    if (identity.kind !== 'staff') {
-      throw new ForbiddenError('Staff session required.');
+    const staffCtx = await resolveStaffAuthContext(req, config, repos);
+    const identity = requireAuth(staffCtx);
+    if (identity.kind !== 'staff' && identity.kind !== 'admin') {
+      throw new ForbiddenError('Staff or administrator session required.');
+    }
+    const staffRecord = await repos.staff.findById(identity.staffId);
+    if (!staffRecord || !staffRecord.isActive) {
+      throw new ForbiddenError('Active staff account required.');
     }
     const body = (await readJsonBody(req, config.bodyLimitBytes)) as { accessToken?: string };
     const accessToken = typeof body?.accessToken === 'string' ? body.accessToken.trim() : '';
@@ -283,6 +291,10 @@ export async function handleAuthRoutes(params: {
       throw new ValidationError('Supabase staff accessToken is required for TOTP enrollment.');
     }
     const provider = new SupabaseAuthProvider();
+    const tokenUser = await provider.verifyAccessToken(accessToken);
+    if (!tokenUser || tokenUser.email?.toLowerCase() !== staffRecord.email.toLowerCase()) {
+      throw new ForbiddenError('Access token does not match the authenticated staff identity.');
+    }
     const enrolled = await provider.enrollTotp(accessToken);
     sendSuccess(res, 200, enrolled, requestId);
     return true;
@@ -291,9 +303,14 @@ export async function handleAuthRoutes(params: {
   if (pathname === '/api/v1/staff/mfa/verify') {
     assertMethod(method, ['POST']);
     assertSameOriginCsrf(req, config);
-    const identity = requireAuth(authCtx);
-    if (identity.kind !== 'staff') {
-      throw new ForbiddenError('Staff session required.');
+    const staffCtx = await resolveStaffAuthContext(req, config, repos);
+    const identity = requireAuth(staffCtx);
+    if ((identity.kind !== 'staff' && identity.kind !== 'admin') || !staffCtx.sessionToken) {
+      throw new ForbiddenError('Staff or administrator session required.');
+    }
+    const staffRecord = await repos.staff.findById(identity.staffId);
+    if (!staffRecord || !staffRecord.isActive) {
+      throw new ForbiddenError('Active staff account required.');
     }
     const body = (await readJsonBody(req, config.bodyLimitBytes)) as {
       accessToken?: string;
@@ -307,8 +324,13 @@ export async function handleAuthRoutes(params: {
       throw new ValidationError('Valid accessToken, factorId, and 6-digit TOTP code are required.');
     }
     const provider = new SupabaseAuthProvider();
+    const tokenUser = await provider.verifyAccessToken(accessToken);
+    if (!tokenUser || tokenUser.email?.toLowerCase() !== staffRecord.email.toLowerCase()) {
+      throw new ForbiddenError('Access token does not match the authenticated staff identity.');
+    }
     const verified = await provider.verifyTotp(accessToken, factorId, code);
-    sendSuccess(res, 200, verified, requestId);
+    await repos.staff.upgradeSessionAal?.(staffCtx.sessionToken, verified.aal);
+    sendSuccess(res, 200, { aal: verified.aal, mfaVerified: true }, requestId);
     return true;
   }
 
@@ -382,12 +404,15 @@ export async function handleAuthRoutes(params: {
     }
 
     const normalizedEmail = verified.email.toLowerCase();
-    let customer = await repos.customers.findByEmail(normalizedEmail);
+    let customer = await repos.customers.findByAuthUserId?.(verified.authUserId) ?? null;
     if (!customer) {
       customer = await repos.customers.createVerifiedCustomer({
+        authUserId: verified.authUserId,
         fullName: verified.email.split('@')[0] || 'SPEXSY Member',
         normalizedEmail,
         normalizedMobile: verified.phone && verified.phoneConfirmed ? verified.phone : '',
+        mobileVerified: Boolean(verified.phone && verified.phoneConfirmed),
+        emailVerified: verified.emailConfirmed,
         preferredStoreId: 'kengeri',
       });
     }
@@ -409,7 +434,7 @@ export async function handleAuthRoutes(params: {
       200,
       {
         customer: repos.customers.toPublicProfile(customer),
-        mobileVerified: Boolean(customer.normalizedMobile),
+        mobileVerified: customer.mobileVerified,
       },
       requestId
     );

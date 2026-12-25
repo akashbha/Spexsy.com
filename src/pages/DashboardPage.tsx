@@ -234,6 +234,16 @@ export function DashboardPage() {
         challengeId,
         otp: otpCode.trim(),
       });
+      if (verified.mfaRequired || verified.aal === 'aal1') {
+        setChallengeId(null);
+        setOtpCode('');
+        setMfaSetup({
+          accessToken: '',
+          factorId: '',
+        });
+        setAuthNotice('Two-factor authentication (TOTP) is required before accessing the staff dashboard.');
+        return;
+      }
       setServerStaff(verified.staff);
       setStaffPermissions(verified.permissions);
       setPermittedStores(verified.permittedStores);

@@ -97,8 +97,8 @@ export const staffAuthApi = {
     accessToken: string,
     factorId: string,
     code: string
-  ): Promise<{ accessToken: string; refreshToken: string; aal: 'aal2' }> {
-    const res = await apiRequest<{ accessToken: string; refreshToken: string; aal: 'aal2' }>(
+  ): Promise<{ aal: 'aal2'; mfaVerified: boolean }> {
+    const res = await apiRequest<{ aal: 'aal2'; mfaVerified: boolean }>(
       '/api/v1/staff/mfa/verify',
       {
         method: 'POST',
