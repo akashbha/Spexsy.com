@@ -54,9 +54,10 @@ async function main() {
     console.log(`Seeded store_configurations: ${studio.id}`);
   }
 
-  // 2. Seed authorized dev admin into staff_users if .local-dev-admin.json exists
+  // 2. Seed authorized dev admin into staff_users ONLY in non-production spexsy-dev
+  const isDevProject = (process.env.SUPABASE_URL || '').includes('ggqfviueficjugfatora');
   const devAdminPath = path.resolve(process.cwd(), '.local-dev-admin.json');
-  if (fs.existsSync(devAdminPath)) {
+  if (process.env.APP_ENV !== 'production' && isDevProject && fs.existsSync(devAdminPath)) {
     const devAdmin = JSON.parse(fs.readFileSync(devAdminPath, 'utf8')) as {
       email?: string;
       authUserId?: string;
