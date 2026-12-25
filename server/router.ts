@@ -67,6 +67,8 @@ export async function handleApiRequest(
 
   try {
     const url = new URL(req.url || '/', 'http://localhost');
+    // Vercel catch-all functions (api/v1/[...route].ts) inject `...route` into query params.
+    url.searchParams.delete('...route');
     const pathname = url.pathname.replace(/\/+$/, '') || '/';
     enforceDevRateLimit(req, config, pathname, res);
 
