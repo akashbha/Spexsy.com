@@ -1444,135 +1444,13 @@ export function AccountPage() {
                 </div>
               </div>
             )}
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="font-display text-xl font-bold">
-                  Upcoming Studio Requests ({upcoming.length})
-                </h2>
-                <Link
-                  to="/book"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#D7F542] text-[#151515] rounded-lg"
-                >
+            {backendAppointments.length === 0 && (
+              <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+                <p className="text-sm text-[#52524E]">No studio appointments yet.</p>
+                <Link to="/book" className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#D7F542] text-[#151515] rounded-lg">
                   <Calendar className="w-3.5 h-3.5" />
                   New Booking
                 </Link>
-              </div>
-
-              {upcoming.length === 0 ? (
-                <p className="text-sm text-[#52524E] bg-white border border-[#E4E0D5] rounded-2xl p-6">
-                  No upcoming appointment requests.
-                </p>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  {upcoming.map((apt) => {
-                    const openResched = rescheduleId === apt.id;
-                    return (
-                      <div
-                        key={apt.id}
-                        className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4"
-                      >
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="font-mono font-bold text-[#3448F5]">
-                            {apt.referenceCode}
-                          </span>
-                          <span className="font-semibold text-[#151515]">
-                            {apt.status}
-                          </span>
-                        </div>
-                        <div>
-                          <h3 className="font-display text-lg font-bold text-[#151515]">
-                            {apt.serviceName}
-                          </h3>
-                          <p className="text-xs text-[#52524E] mt-0.5">
-                            {apt.storeName}
-                          </p>
-                          <p className="font-mono text-xs font-semibold text-[#151515] mt-1 tabular-nums">
-                            {apt.dateLabel} · {apt.timeSlot}
-                          </p>
-                        </div>
-
-                        {openResched && (
-                          <div className="p-3 rounded-xl bg-[#F8F6EF] flex flex-wrap gap-1.5">
-                            {DEFAULT_TIME_SLOTS.map((slot) => {
-                              const avail =
-                                getSlotState(apt.storeId, apt.dateIso, slot) ===
-                                'available';
-                              return (
-                                <button
-                                  key={slot}
-                                  type="button"
-                                  disabled={!avail}
-                                  onClick={() => {
-                                    rescheduleAppointment(
-                                      apt.id,
-                                      apt.dateIso,
-                                      apt.dateLabel,
-                                      slot
-                                    );
-                                    setRescheduleId(null);
-                                  }}
-                                  className="px-2.5 py-1 text-[11px] font-mono rounded-md border bg-white disabled:opacity-35 cursor-pointer"
-                                >
-                                  {slot}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-
-                        <div className="pt-3 border-t border-[#F2EFE7] flex items-center gap-3">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setRescheduleId(openResched ? null : apt.id)
-                            }
-                            className="text-xs font-bold text-[#3448F5] hover:underline cursor-pointer"
-                          >
-                            {openResched ? 'Close Slots' : 'Reschedule'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateAppointmentStatus(apt.id, 'Cancelled')
-                            }
-                            className="text-xs font-semibold text-[#52524E] hover:text-[#DC2626] cursor-pointer"
-                          >
-                            Cancel Request
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {pastOrCancelled.length > 0 && (
-              <div>
-                <h2 className="font-display text-lg font-bold text-[#52524E] mb-3">
-                  Previous &amp; Cancelled Visits ({pastOrCancelled.length})
-                </h2>
-                <div className="space-y-2.5">
-                  {pastOrCancelled.map((apt) => (
-                    <div
-                      key={apt.id}
-                      className="bg-white border border-[#E4E0D5] rounded-xl p-4 flex flex-wrap items-center justify-between gap-2 text-xs"
-                    >
-                      <span className="font-mono font-semibold">
-                        {apt.referenceCode}
-                      </span>
-                      <span className="font-bold text-[#151515]">
-                        {apt.serviceName}
-                      </span>
-                      <span className="text-[#52524E]">
-                        {apt.storeName} · {apt.dateLabel}
-                      </span>
-                      <span className="font-semibold text-[#52524E]">
-                        {apt.status}
-                      </span>
-                    </div>
-                  ))}
-                </div>
               </div>
             )}
           </div>
