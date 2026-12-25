@@ -19,7 +19,7 @@ export class SupabaseCatalogManagementRepository implements CatalogManagementRep
   constructor(private readonly db: SupabaseRestClient) {}
 
   async listSpectacles(includeArchived = false): Promise<StaffSpectacleProduct[]> {
-    const q = includeArchived ? 'order=created_at.desc' : 'is_archived=eq.false&order=created_at.desc';
+    const q = includeArchived ? 'order=created_at.desc' : 'is_active=eq.true&order=created_at.desc';
     return this.db.select<StaffSpectacleProduct>('products', q);
   }
 

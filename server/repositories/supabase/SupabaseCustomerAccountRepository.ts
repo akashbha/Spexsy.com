@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import type { CustomerWishlistItem } from '../../../shared/contracts/customer.js';
 import type { CustomerAccountRepository } from '../interfaces/CustomerAccountRepository.js';
 import type { SupabaseRestClient } from './supabaseClient.js';
 
@@ -77,26 +78,28 @@ export class SupabaseCustomerAccountRepository implements CustomerAccountReposit
     return rows[0] as never;
   }
 
-  async listWishlist(customerId: string) {
-    return this.db.select(
-      'customer_saved_styles',
+  async listWishlist(customerId: string): Promise<CustomerWishlistItem[]> {
+    const rows = await this.db.select<Record<string, unknown>>(
+      'customer_wishlists',
       `customer_id=eq.${encodeURIComponent(customerId)}`
-    ) as never;
+    );
+    return rows.map((r) => ({
+      productId: String(r.product_id),
+      addedAt: String(r.created_at ?? new Date().toISOString()),
+    }));
   }
 
-  async addWishlistItem(customerId: string, productId: string, variantId?: string) {
-    const rows = await this.db.insert('customer_saved_styles', {
-      id: crypto.randomUUID(),
+  async addWishlistItem(customerId: string, productId: string): Promise<CustomerWishlistItem[]> {
+    await this.db.insert('customer_wishlists', {
       customer_id: customerId,
       product_id: productId,
-      variant_id: variantId ?? null,
     });
-    return rows[0] as never;
+    return this.listWishlist(customerId);
   }
 
-  async removeWishlistItem(customerId: string, productId: string) {
+  async removeWishlistItem(customerId: string, productId: string): Promise<CustomerWishlistItem[]> {
     await this.db.delete(
-      'customer_saved_styles',
+      'customer_wishlists',
       `customer_id=eq.${encodeURIComponent(customerId)}&product_id=eq.${encodeURIComponent(productId)}`
     );
     return this.listWishlist(customerId);
