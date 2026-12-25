@@ -143,6 +143,10 @@ export function AccountPage() {
     }
   }, [searchParams]);
 
+  const [backendAppointments, setBackendAppointments] = useState<PublicAppointment[]>([]);
+  const [aptActionBusyId, setAptActionBusyId] = useState<string | null>(null);
+  const [aptError, setAptError] = useState<string | null>(null);
+
   const savedProducts = products.filter((p) => wishlistIds.includes(p.id));
   const sections = [
     { id: 'rewards', label: 'Voucher, Coins & Membership' },
@@ -152,15 +156,11 @@ export function AccountPage() {
     },
     {
       id: 'appointments',
-      label: `Appointments (${appointments.length})`,
+      label: `Appointments (${backendAppointments.length})`,
     },
     { id: 'saved', label: `Saved Styles (${savedProducts.length})` },
     { id: 'profile', label: 'Profile & Settings' },
   ] as const;
-
-  const [backendAppointments, setBackendAppointments] = useState<PublicAppointment[]>([]);
-  const [aptActionBusyId, setAptActionBusyId] = useState<string | null>(null);
-  const [aptError, setAptError] = useState<string | null>(null);
 
   useEffect(() => {
     if (authStatus !== 'authenticated') {
