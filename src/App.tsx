@@ -1,5 +1,6 @@
 import { ContactLensDetailPage } from './pages/ContactLensDetailPage';
 import { CartPage } from './pages/CartPage';
+import { CheckoutPage } from './pages/CheckoutPage';
 import { useDetailSwipe } from './components/PageNavigation';
 import { Component, Suspense, lazy, useEffect, useLayoutEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { BrowserRouter, Link, StaticRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
@@ -424,6 +425,7 @@ function SpexsyShell() {
               {/* Contact Lenses & Delivery */}
               <Route path="/contact-lenses" element={<LazyRoute><ContactLensesPage /></LazyRoute>} />`n              <Route path="/contact-lenses/product/:slug" element={<ContactLensDetailPage />} />
               <Route path="/cart" element={<CartPage />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
 
               {/* Book */}
               <Route path="/book" element={<LazyRoute><BookAppointmentPage /></LazyRoute>} />

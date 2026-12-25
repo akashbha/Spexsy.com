@@ -369,9 +369,12 @@ export function CartPage() {
                   ).toLocaleString('en-IN')}
                 </p>
               </div>
-              <p className="text-xs text-[#52524E]">
-                Order placement &amp; payments (Razorpay / COD) will be enabled in Phase 3.13.
-              </p>
+              <Link
+                to="/checkout"
+                className="px-5 py-3 rounded-xl bg-[#151515] text-white text-xs font-bold"
+              >
+                Proceed to Checkout
+              </Link>
             </div>
           </div>
         )}

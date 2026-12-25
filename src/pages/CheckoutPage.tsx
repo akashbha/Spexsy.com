@@ -1,0 +1,156 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
+import type { CartSummary } from '../../shared/contracts/cart';
+import type { ContactLensOrder, PaymentMethod } from '../../shared/contracts/orders';
+import { cartApi } from '../services/cartApi';
+import { orderApi } from '../services/orderApi';
+
+export function CheckoutPage() {
+  const [cart, setCart] = useState<CartSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('PAY_AT_STORE');
+  const [storeId, setStoreId] = useState<'kengeri' | 'mallathalli'>('kengeri');
+  const [submitting, setSubmitting] = useState(false);
+  const [placedOrder, setPlacedOrder] = useState<ContactLensOrder | null>(null);
+
+  useEffect(() => {
+    cartApi
+      .getCart()
+      .then((res) => setCart(res.cart))
+      .catch((err) => setError(err instanceof Error ? err.message : 'Please sign in to checkout.'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#F8F6EF] flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-[#151515]" />
+      </div>
+    );
+  }
+
+  if (placedOrder) {
+    return (
+      <div className="min-h-screen bg-[#F8F6EF] py-12 px-5 sm:px-8">
+        <div className="max-w-[720px] mx-auto bg-white border border-[#E4E0D5] rounded-3xl p-8 space-y-4">
+          <CheckCircle2 className="w-10 h-10 text-[#065F46]" />
+          <h1 className="font-display text-2xl font-bold text-[#151515]">
+            Order Placed: {placedOrder.reference}
+          </h1>
+          <p className="text-xs text-[#52524E]">
+            Status: <strong>{placedOrder.orderStatus}</strong> · Payment:{' '}
+            <strong>{placedOrder.paymentStatus}</strong> · Total: ₹
+            {Math.round(placedOrder.totalPayablePaise / 100).toLocaleString('en-IN')}
+          </p>
+          <div className="flex flex-wrap gap-3 pt-2">
+            <Link
+              to="/account"
+              className="px-4 py-2 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold"
+            >
+              View in Account
+            </Link>
+            <Link
+              to="/contact-lenses"
+              className="px-4 py-2 rounded-xl border border-[#E4E0D5] text-xs font-semibold"
+            >
+              Continue Shopping
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F8F6EF] py-12 px-5 sm:px-8">
+      <div className="max-w-[820px] mx-auto space-y-6">
+        <Link to="/cart" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#3448F5]">
+          <ArrowLeft className="w-4 h-4" />
+          Back to Cart
+        </Link>
+        <h1 className="font-display text-3xl font-bold text-[#151515]">Contact Lens Checkout</h1>
+
+        {error && (
+          <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 text-xs text-[#991B1B]">
+            {error}
+          </div>
+        )}
+
+        {cart && (
+          <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-[#151515]">Pickup Studio</p>
+              <select
+                value={storeId}
+                onChange={(e) => setStoreId(e.target.value as 'kengeri' | 'mallathalli')}
+                className="w-full sm:w-64 px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs bg-white"
+              >
+                <option value="kengeri">SPEXSY Kengeri</option>
+                <option value="mallathalli">SPEXSY Mallathalli</option>
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-[#151515]">Payment Method</p>
+              <div className="flex flex-wrap gap-2">
+                {(['PAY_AT_STORE', 'COD', 'RAZORPAY'] as PaymentMethod[]).map((pm) => (
+                  <button
+                    key={pm}
+                    type="button"
+                    onClick={() => setPaymentMethod(pm)}
+                    className={`px-3.5 py-2 rounded-xl border text-xs font-bold ${
+                      paymentMethod === pm
+                        ? 'bg-[#D7F542] border-[#151515] text-[#151515]'
+                        : 'bg-[#F8F6EF] border-[#E4E0D5] text-[#151515]'
+                    }`}
+                  >
+                    {pm === 'PAY_AT_STORE'
+                      ? 'Pay at Store'
+                      : pm === 'COD'
+                        ? 'Cash on Delivery'
+                        : 'Razorpay Online'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="border-t border-[#E4E0D5] pt-4 flex items-center justify-between">
+              <div>
+                <p className="text-xs text-[#52524E]">Total Payable ({cart.totalQuantity} pack(s))</p>
+                <p className="font-display text-2xl font-bold text-[#151515]">
+                  ₹{Math.round(cart.subtotalPaise / 100).toLocaleString('en-IN')}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={submitting || cart.items.length === 0 || cart.hasUnavailableItems}
+                onClick={async () => {
+                  setSubmitting(true);
+                  setError(null);
+                  try {
+                    const res = await orderApi.placeOrder({
+                      fulfilmentMethod: 'STORE_PICKUP',
+                      assignedStoreId: storeId,
+                      paymentMethod,
+                      idempotencyKey: crypto.randomUUID(),
+                    });
+                    setPlacedOrder(res.order);
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : 'Order placement failed.');
+                  } finally {
+                    setSubmitting(false);
+                  }
+                }}
+                className="px-6 py-3 rounded-xl bg-[#151515] text-white text-xs font-bold disabled:opacity-50"
+              >
+                {submitting ? 'Placing Order...' : 'Place Order'}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
