@@ -9,6 +9,7 @@ import {
   sendSuccess,
 } from './core/http.js';
 import { MethodNotAllowedError, NotFoundError } from './errors/AppError.js';
+import { handleAppointmentRoutes } from './modules/appointments/appointment.routes.js';
 import { handleAuthRoutes } from './modules/auth/auth.routes.js';
 import { handleCatalogStaffRoutes } from './modules/catalog/catalog.routes.js';
 import { handleCustomerRoutes } from './modules/customer/customer.routes.js';
@@ -132,6 +133,17 @@ export async function handleApiRequest(
       requestId,
     });
     if (handledFrameRequest) return;
+
+    const handledAppointment = await handleAppointmentRoutes(
+      req,
+      res,
+      url,
+      method,
+      authCtx,
+      repos,
+      config
+    );
+    if (handledAppointment) return;
 
     const handledCustomer = await handleCustomerRoutes({
       req,
