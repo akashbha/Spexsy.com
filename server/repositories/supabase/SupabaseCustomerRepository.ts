@@ -1,0 +1,95 @@
+import crypto from 'node:crypto';
+import type { PublicCustomerProfile } from '../../../shared/contracts/auth.js';
+import type {
+  CreateCustomerParams,
+  CustomerRepository,
+  StoredCustomerRecord,
+} from '../interfaces/CustomerRepository.js';
+import type { SupabaseRestClient } from './supabaseClient.js';
+
+export class SupabaseCustomerRepository implements CustomerRepository {
+  constructor(private readonly db: SupabaseRestClient) {}
+
+  private map(row: Record<string, unknown>): StoredCustomerRecord {
+    return {
+      customerId: String(row.id),
+      fullName: String(row.full_name ?? ''),
+      normalizedMobile: String(row.mobile_normalized ?? ''),
+      normalizedEmail: String(row.email ?? ''),
+      mobileVerified: Boolean(row.mobile_verified ?? true),
+      emailVerified: Boolean(row.email_verified ?? false),
+      preferredStoreId: String(row.preferred_store_id ?? 'kengeri'),
+      birthMonth: row.birth_month ? String(row.birth_month) : undefined,
+      createdAtIso: String(row.created_at ?? new Date().toISOString()),
+    };
+  }
+
+  async findById(customerId: string): Promise<StoredCustomerRecord | null> {
+    const rows = await this.db.select<Record<string, unknown>>(
+      'customers',
+      `id=eq.${encodeURIComponent(customerId)}&limit=1`
+    );
+    return rows[0] ? this.map(rows[0]) : null;
+  }
+
+  async findByMobile(normalizedMobile: string): Promise<StoredCustomerRecord | null> {
+    const rows = await this.db.select<Record<string, unknown>>(
+      'customers',
+      `mobile_normalized=eq.${encodeURIComponent(normalizedMobile)}&limit=1`
+    );
+    return rows[0] ? this.map(rows[0]) : null;
+  }
+
+  async findByEmail(normalizedEmail: string): Promise<StoredCustomerRecord | null> {
+    const rows = await this.db.select<Record<string, unknown>>(
+      'customers',
+      `email=eq.${encodeURIComponent(normalizedEmail)}&limit=1`
+    );
+    return rows[0] ? this.map(rows[0]) : null;
+  }
+
+  async createVerifiedCustomer(params: CreateCustomerParams): Promise<StoredCustomerRecord> {
+    const id = crypto.randomUUID();
+    const rows = await this.db.insert<Record<string, unknown>>('customers', {
+      id,
+      full_name: params.fullName,
+      mobile_normalized: params.normalizedMobile,
+      email: params.normalizedEmail,
+      preferred_store_id: params.preferredStoreId,
+      birth_month: params.birthMonth ?? null,
+      mobile_verified: true,
+      email_verified: false,
+    });
+    return this.map(rows[0]);
+  }
+
+  async updateProfile(
+    customerId: string,
+    patch: { fullName?: string; preferredStoreId?: string; birthMonth?: string }
+  ): Promise<StoredCustomerRecord | null> {
+    const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (patch.fullName !== undefined) payload.full_name = patch.fullName;
+    if (patch.preferredStoreId !== undefined) payload.preferred_store_id = patch.preferredStoreId;
+    if (patch.birthMonth !== undefined) payload.birth_month = patch.birthMonth;
+    const rows = await this.db.update<Record<string, unknown>>(
+      'customers',
+      `id=eq.${encodeURIComponent(customerId)}`,
+      payload
+    );
+    return rows[0] ? this.map(rows[0]) : null;
+  }
+
+  toPublicProfile(record: StoredCustomerRecord): PublicCustomerProfile {
+    return {
+      customerId: record.customerId,
+      fullName: record.fullName,
+      mobileNumber: record.normalizedMobile,
+      email: record.normalizedEmail,
+      preferredStoreId: record.preferredStoreId,
+      birthMonth: record.birthMonth,
+      mobileVerified: record.mobileVerified,
+      emailVerified: record.emailVerified,
+      createdAt: record.createdAtIso,
+    } as unknown as PublicCustomerProfile;
+  }
+}
