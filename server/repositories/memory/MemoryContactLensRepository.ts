@@ -665,10 +665,17 @@ export class MemoryContactLensRepository implements ContactLensRepository {
       label: v.label,
       availability: v.inventory.availability,
     }));
-    const anyInStock = variants.some((v) => v.availability === 'IN_STOCK' || v.availability === 'LOW_STOCK');
+    const states = variants.map((v) => v.availability);
+    const availability: ContactLensAvailability = states.includes('IN_STOCK')
+      ? 'IN_STOCK'
+      : states.includes('LOW_STOCK')
+        ? 'LOW_STOCK'
+        : states.includes('OUT_OF_STOCK')
+          ? 'OUT_OF_STOCK'
+          : 'TEMPORARILY_UNAVAILABLE';
     return {
       productId: product.id,
-      availability: anyInStock ? variants[0].availability : 'OUT_OF_STOCK',
+      availability,
       variants,
     };
   }
