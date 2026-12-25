@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ROLE_PERMISSIONS } from '../../server/authorization/rolePermissions.js';
 import { MemoryContactLensRepository } from '../../server/repositories/memory/MemoryContactLensRepository.js';
 
 describe('SPEXSY Phase 3.10 Contact Lens Catalog & Centralized Inventory', () => {
@@ -93,5 +94,54 @@ describe('SPEXSY Phase 3.10 Contact Lens Catalog & Centralized Inventory', () =>
     // Archive hides from public
     await repo.updateProduct(draft.id, { status: 'ARCHIVED' });
     expect(await repo.findProductBySlug('demo-toric-test-pack', false)).toBeNull();
+  });
+
+  it('does not consume idempotencyKey when validation fails', async () => {
+    const repo = new MemoryContactLensRepository();
+    const daily = await repo.findProductBySlug('daily-clear-30-pack');
+    const sku = daily!.variants[0].sku;
+    const key = 'retry-after-fail-1';
+
+    await expect(
+      repo.adjustInventory(sku, 'admin-1', {
+        mode: 'add',
+        quantity: -5,
+        idempotencyKey: key,
+      })
+    ).rejects.toThrow(/negative/i);
+
+    const ok = await repo.adjustInventory(sku, 'admin-1', {
+      mode: 'add',
+      quantity: 5,
+      idempotencyKey: key,
+    });
+    expect(ok.stockOnHand).toBe(105);
+
+    await expect(
+      repo.adjustInventory(sku, 'admin-1', {
+        mode: 'add',
+        quantity: 5,
+        idempotencyKey: key,
+      })
+    ).rejects.toThrow(/Duplicate/i);
+  });
+
+  it('restricts contact lens management, pricing, and history permissions to admin', () => {
+    expect(ROLE_PERMISSIONS.admin).toEqual(
+      expect.arrayContaining([
+        'contact_lens_catalog:read',
+        'contact_lens_catalog:manage',
+        'contact_lens_pricing:manage',
+        'contact_lens_inventory:read',
+        'contact_lens_inventory:manage',
+        'contact_lens_history:read',
+      ])
+    );
+    expect(ROLE_PERMISSIONS.store_manager).toContain('contact_lens_catalog:read');
+    expect(ROLE_PERMISSIONS.store_manager).toContain('contact_lens_inventory:read');
+    expect(ROLE_PERMISSIONS.store_manager).not.toContain('contact_lens_catalog:manage');
+    expect(ROLE_PERMISSIONS.store_manager).not.toContain('contact_lens_pricing:manage');
+    expect(ROLE_PERMISSIONS.store_manager).not.toContain('contact_lens_inventory:manage');
+    expect(ROLE_PERMISSIONS.store_manager).not.toContain('contact_lens_history:read');
   });
 });
