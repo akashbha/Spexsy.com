@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { getSupabaseServerConfig } from '../repositories/supabase/supabaseClient.js';
 
 export interface VerifiedSupabaseUser {
@@ -52,12 +53,162 @@ export class SupabaseAuthProvider {
     };
   }
 
-  getGoogleOAuthUrl(redirectTo: string): string {
+  getGoogleOAuthUrl(
+    redirectTo: string,
+    options?: { codeChallenge?: string; state?: string }
+  ): string {
     const params = new URLSearchParams({
       provider: 'google',
       redirect_to: redirectTo,
     });
+    if (options?.codeChallenge) {
+      params.set('code_challenge', options.codeChallenge);
+      params.set('code_challenge_method', 's256');
+    }
+    if (options?.state) {
+      params.set('state', options.state);
+    }
     return `${this.authUrl}/authorize?${params.toString()}`;
+  }
+
+  static generatePkcePair(): { codeVerifier: string; codeChallenge: string; state: string } {
+    const codeVerifier = randomBytes(32).toString('base64url');
+    const codeChallenge = createHash('sha256').update(codeVerifier).digest('base64url');
+    const state = randomBytes(16).toString('hex');
+    return { codeVerifier, codeChallenge, state };
+  }
+
+  async exchangeCodeForSession(
+    authCode: string,
+    codeVerifier: string
+  ): Promise<{
+    accessToken: string;
+    refreshToken: string;
+    expiresIn: number;
+    user: VerifiedSupabaseUser;
+  }> {
+    const res = await fetch(`${this.authUrl}/token?grant_type=pkce`, {
+      method: 'POST',
+      headers: {
+        apikey: this.apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        auth_code: authCode,
+        code_verifier: codeVerifier,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) {
+      throw new Error(`Supabase PKCE code exchange failed (${res.status})`);
+    }
+    const data = (await res.json()) as {
+      access_token: string;
+      refresh_token: string;
+      expires_in: number;
+      user: {
+        id: string;
+        email?: string;
+        phone?: string;
+        phone_confirmed_at?: string | null;
+        email_confirmed_at?: string | null;
+        aal?: 'aal1' | 'aal2';
+      };
+    };
+    return {
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      expiresIn: data.expires_in,
+      user: {
+        authUserId: data.user.id,
+        email: data.user.email,
+        phone: data.user.phone,
+        phoneConfirmed: Boolean(data.user.phone_confirmed_at),
+        emailConfirmed: Boolean(data.user.email_confirmed_at),
+        aal: data.user.aal,
+      },
+    };
+  }
+
+  async enrollTotp(accessToken: string, friendlyName = 'SPEXSY Staff Authenticator'): Promise<{
+    factorId: string;
+    qrCode: string;
+    secret: string;
+    uri: string;
+  }> {
+    const res = await fetch(`${this.authUrl}/factors`, {
+      method: 'POST',
+      headers: {
+        apikey: this.apiKey,
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        factor_type: 'totp',
+        friendly_name: friendlyName,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) {
+      throw new Error(`Supabase TOTP enrollment failed (${res.status})`);
+    }
+    const data = (await res.json()) as {
+      id: string;
+      totp: { qr_code: string; secret: string; uri: string };
+    };
+    return {
+      factorId: data.id,
+      qrCode: data.totp.qr_code,
+      secret: data.totp.secret,
+      uri: data.totp.uri,
+    };
+  }
+
+  async verifyTotp(accessToken: string, factorId: string, code: string): Promise<{
+    accessToken: string;
+    refreshToken: string;
+    aal: 'aal2';
+  }> {
+    const challengeRes = await fetch(`${this.authUrl}/factors/${factorId}/challenge`, {
+      method: 'POST',
+      headers: {
+        apikey: this.apiKey,
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({}),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!challengeRes.ok) {
+      throw new Error(`Supabase TOTP challenge failed (${challengeRes.status})`);
+    }
+    const challengeData = (await challengeRes.json()) as { id: string };
+
+    const verifyRes = await fetch(`${this.authUrl}/factors/${factorId}/verify`, {
+      method: 'POST',
+      headers: {
+        apikey: this.apiKey,
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        challenge_id: challengeData.id,
+        code,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!verifyRes.ok) {
+      throw new Error(`Supabase TOTP verification failed (${verifyRes.status})`);
+    }
+    const verifyData = (await verifyRes.json()) as {
+      access_token: string;
+      refresh_token: string;
+    };
+    return {
+      accessToken: verifyData.access_token,
+      refreshToken: verifyData.refresh_token,
+      aal: 'aal2',
+    };
   }
 
   async refreshSession(refreshToken: string): Promise<{

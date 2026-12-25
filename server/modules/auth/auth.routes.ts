@@ -19,7 +19,18 @@ import {
 } from './auth.schemas.js';
 import { authService, getAuthProvider } from './auth.service.js';
 import { SupabaseAuthProvider } from '../../auth/SupabaseAuthProvider.js';
-import { ValidationError } from '../../errors/AppError.js';
+import { ConfigurationError, ValidationError } from '../../errors/AppError.js';
+
+const pkceStateStore = new Map<string, { codeVerifier: string; expiresAt: number }>();
+const PKCE_STATE_TTL_MS = 10 * 60 * 1000;
+
+function getTrustedGoogleCallbackUrl(config: ServerConfig): string {
+  const configured = process.env.GOOGLE_OAUTH_REDIRECT_URL?.trim();
+  if (configured) return configured;
+  return config.appEnv === 'production'
+    ? 'https://www.spexsy.in/auth/callback'
+    : 'http://localhost:3000/auth/callback';
+}
 
 function assertMethod(method: string, allowed: string[]): void {
   if (!allowed.includes(method)) {
@@ -174,38 +185,71 @@ export async function handleAuthRoutes(params: {
 
   if (pathname === '/api/v1/auth/google/url') {
     assertMethod(method, ['GET']);
-    const host = req.headers.host || 'localhost:3000';
-    const proto = (req.headers['x-forwarded-proto'] as string) || 'http';
-    const defaultRedirect = `${proto}://${host}/auth/callback`;
+    if (!config.supabaseConfigured) {
+      throw new ConfigurationError('Google OAuth is not configured on this server.');
+    }
+    const now = Date.now();
+    for (const [key, val] of pkceStateStore.entries()) {
+      if (val.expiresAt <= now) pkceStateStore.delete(key);
+    }
+    const { codeVerifier, codeChallenge, state } = SupabaseAuthProvider.generatePkcePair();
+    pkceStateStore.set(state, { codeVerifier, expiresAt: now + PKCE_STATE_TTL_MS });
+
     const provider = new SupabaseAuthProvider();
-    const googleUrl = provider.getGoogleOAuthUrl(defaultRedirect);
-    sendSuccess(res, 200, { url: googleUrl }, requestId);
+    const googleUrl = provider.getGoogleOAuthUrl(getTrustedGoogleCallbackUrl(config), {
+      codeChallenge,
+      state,
+    });
+    sendSuccess(res, 200, { url: googleUrl, state }, requestId);
     return true;
   }
 
   if (pathname === '/api/v1/auth/google/callback') {
     assertMethod(method, ['POST']);
     assertSameOriginCsrf(req, config);
+    if (!config.supabaseConfigured) {
+      throw new ConfigurationError('Google OAuth is not configured on this server.');
+    }
     const body = (await readJsonBody(req, config.bodyLimitBytes)) as {
       accessToken?: string;
       code?: string;
+      state?: string;
     };
+    const code = typeof body?.code === 'string' ? body.code.trim() : '';
+    const state = typeof body?.state === 'string' ? body.state.trim() : '';
     const accessToken = typeof body?.accessToken === 'string' ? body.accessToken.trim() : '';
-    if (!accessToken) {
-      throw new ValidationError('Google authentication accessToken is required.');
-    }
+
     const provider = new SupabaseAuthProvider();
-    const verified = await provider.verifyAccessToken(accessToken);
-    if (!verified || !verified.email) {
-      throw new ValidationError('Invalid or expired Google authentication token.');
+    let verified = null;
+
+    if (code) {
+      if (!state) {
+        throw new ValidationError('Missing OAuth state parameter.');
+      }
+      const pkceEntry = pkceStateStore.get(state);
+      pkceStateStore.delete(state);
+      if (!pkceEntry || pkceEntry.expiresAt <= Date.now()) {
+        throw new ValidationError('Invalid or expired OAuth state. Please try signing in again.');
+      }
+      const exchanged = await provider.exchangeCodeForSession(code, pkceEntry.codeVerifier);
+      verified = exchanged.user;
+    } else if (accessToken) {
+      verified = await provider.verifyAccessToken(accessToken);
+    } else {
+      throw new ValidationError('Google authentication code or accessToken is required.');
     }
 
-    let customer = await repos.customers.findByEmail(verified.email.toLowerCase());
+    if (!verified || !verified.email || !verified.emailConfirmed) {
+      throw new ValidationError('Google account must have a verified email address.');
+    }
+
+    const normalizedEmail = verified.email.toLowerCase();
+    let customer = await repos.customers.findByEmail(normalizedEmail);
     if (!customer) {
       customer = await repos.customers.createVerifiedCustomer({
         fullName: verified.email.split('@')[0] || 'SPEXSY Member',
-        normalizedEmail: verified.email.toLowerCase(),
-        normalizedMobile: '',
+        normalizedEmail,
+        normalizedMobile: verified.phone && verified.phoneConfirmed ? verified.phone : '',
         preferredStoreId: 'kengeri',
       });
     }
@@ -222,7 +266,15 @@ export async function handleAuthRoutes(params: {
       config.sessionTtlSeconds,
       config.appEnv === 'production'
     );
-    sendSuccess(res, 200, { customer: repos.customers.toPublicProfile(customer) }, requestId);
+    sendSuccess(
+      res,
+      200,
+      {
+        customer: repos.customers.toPublicProfile(customer),
+        mobileVerified: Boolean(customer.normalizedMobile),
+      },
+      requestId
+    );
     return true;
   }
 
