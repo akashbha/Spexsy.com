@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { StaffAppointmentsModule } from '../components/StaffAppointmentsModule';
+import { StaffContactLensModule } from '../components/StaffContactLensModule';
 import {
   Activity,
   BarChart3,
@@ -1366,7 +1367,10 @@ export function DashboardPage() {
 
             {/* NEW MODULE: CONTACT LENS REQUESTS & 3 KM DELIVERY */}
             {activeModule === 'contact_lenses' && (
-              <StaffContactLensRequestsModule storeFilter={storeFilter} />
+              <div className="space-y-6">
+                <StaffContactLensModule />
+                <StaffContactLensRequestsModule storeFilter={storeFilter} />
+              </div>
             )}
 
             {/* NEW MODULE: LOYALTY & STORE ANALYTICS */}
