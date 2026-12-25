@@ -7,6 +7,10 @@ import type {
 import type { StaffRecord, StaffRepository, StaffSessionRecord } from '../interfaces/StaffRepository.js';
 import type { SupabaseRestClient } from './supabaseClient.js';
 
+function hashToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
 export class SupabaseStaffRepository implements StaffRepository {
   constructor(private readonly db: SupabaseRestClient) {}
 
@@ -111,7 +115,7 @@ export class SupabaseStaffRepository implements StaffRepository {
       id: crypto.randomUUID(),
       subject_type: 'staff',
       subject_id: staffId,
-      token_hash: token,
+      token_hash: hashToken(token),
       expires_at: new Date(expiresAtMs).toISOString(),
       revoked: false,
     });
@@ -121,7 +125,7 @@ export class SupabaseStaffRepository implements StaffRepository {
   async findActiveSession(token: string): Promise<StaffSessionRecord | null> {
     const rows = await this.db.select<Record<string, unknown>>(
       'auth_sessions',
-      `token_hash=eq.${encodeURIComponent(token)}&subject_type=eq.staff&revoked=eq.false&limit=1`
+      `token_hash=eq.${encodeURIComponent(hashToken(token))}&subject_type=eq.staff&revoked=eq.false&limit=1`
     );
     const r = rows[0];
     if (!r) return null;
@@ -137,7 +141,7 @@ export class SupabaseStaffRepository implements StaffRepository {
   }
 
   async revokeSession(token: string): Promise<void> {
-    await this.db.update('auth_sessions', `token_hash=eq.${encodeURIComponent(token)}`, {
+    await this.db.update('auth_sessions', `token_hash=eq.${encodeURIComponent(hashToken(token))}`, {
       revoked: true,
     });
   }
