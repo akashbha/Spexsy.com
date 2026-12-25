@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { ConfigurationError } from '../errors/AppError.js';
 import { getSupabaseServerConfig } from '../repositories/supabase/supabaseClient.js';
 
 export interface VerifiedSupabaseUser {
@@ -20,8 +21,13 @@ export class SupabaseAuthProvider {
 
   constructor() {
     const cfg = getSupabaseServerConfig();
+    if (!cfg.publishableKey) {
+      throw new ConfigurationError(
+        'SUPABASE_PUBLISHABLE_KEY (or SUPABASE_ANON_KEY) is required for Supabase Auth.'
+      );
+    }
     this.authUrl = `${cfg.url.replace(/\/$/, '')}/auth/v1`;
-    this.apiKey = cfg.serviceRoleKey;
+    this.apiKey = cfg.publishableKey;
   }
 
   async sendEmailOtp(email: string, shouldCreateUser = true): Promise<void> {

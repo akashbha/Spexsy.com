@@ -5,6 +5,7 @@
 export interface SupabaseServerConfig {
   url: string;
   serviceRoleKey: string;
+  publishableKey: string;
 }
 
 export function getSupabaseServerConfig(): SupabaseServerConfig {
@@ -13,12 +14,16 @@ export function getSupabaseServerConfig(): SupabaseServerConfig {
     process.env.SUPABASE_SECRET_KEY?.trim() ||
     process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
     '';
+  const publishableKey =
+    process.env.SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    process.env.SUPABASE_ANON_KEY?.trim() ||
+    '';
   if (!url || !serviceRoleKey) {
     throw new Error(
       'SUPABASE_URL and SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) are required when DATA_PROVIDER="supabase".'
     );
   }
-  return { url, serviceRoleKey };
+  return { url, serviceRoleKey, publishableKey };
 }
 
 export class SupabaseRestClient {
