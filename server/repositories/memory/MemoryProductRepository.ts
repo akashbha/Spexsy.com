@@ -39,11 +39,13 @@ function toPublicProduct(product: Product): PublicProduct {
 }
 
 export class MemoryProductRepository implements ProductRepository {
-  private readonly products: PublicProduct[];
+  private readonly getDynamicProducts?: () => PublicProduct[];
+  private readonly fallbackProducts: PublicProduct[];
   private readonly collections: PublicCollection[];
 
-  constructor() {
-    this.products = INITIAL_SAMPLE_PRODUCTS.map(toPublicProduct);
+  constructor(getDynamicProducts?: () => PublicProduct[]) {
+    this.getDynamicProducts = getDynamicProducts;
+    this.fallbackProducts = INITIAL_SAMPLE_PRODUCTS.map(toPublicProduct);
     this.collections = COLLECTIONS.map((c) => ({
       slug: c.slug,
       title: c.title,
@@ -51,6 +53,10 @@ export class MemoryProductRepository implements ProductRepository {
       description: c.description,
       image: c.image,
     }));
+  }
+
+  private get products(): PublicProduct[] {
+    return this.getDynamicProducts ? this.getDynamicProducts() : this.fallbackProducts;
   }
 
   async queryProducts(options: ProductQueryOptions): Promise<PaginatedProductsResult> {

@@ -9,6 +9,7 @@ import type {
   StoreAvailabilityResult,
 } from '../../../shared/contracts/api.js';
 
+import type { CatalogManagementRepository } from './CatalogManagementRepository.js';
 import type { CustomerAccountRepository } from './CustomerAccountRepository.js';
 import type { CustomerRepository } from './CustomerRepository.js';
 import type { SessionRepository } from './SessionRepository.js';
@@ -61,6 +62,7 @@ export interface EnquiryRepository {
 export interface RepositoryRegistry {
   stores: StoreRepository;
   products: ProductRepository;
+  catalogManagement: CatalogManagementRepository;
   appointments: AppointmentRepository;
   enquiries: EnquiryRepository;
   customers: CustomerRepository;

@@ -2,6 +2,7 @@ import type { ServerConfig } from '../config/env.js';
 import { ConfigurationError } from '../errors/AppError.js';
 import type { RepositoryRegistry } from './interfaces/index.js';
 import { MemoryAppointmentRepository } from './memory/MemoryAppointmentRepository.js';
+import { MemoryCatalogManagementRepository } from './memory/MemoryCatalogManagementRepository.js';
 import { MemoryCustomerAccountRepository } from './memory/MemoryCustomerAccountRepository.js';
 import { MemoryCustomerRepository } from './memory/MemoryCustomerRepository.js';
 import { MemoryEnquiryRepository } from './memory/MemoryEnquiryRepository.js';
@@ -32,9 +33,11 @@ export function getRepositories(config: ServerConfig): RepositoryRegistry {
   }
 
   if (!cachedMemoryRegistry) {
+    const catalogManagement = new MemoryCatalogManagementRepository();
     cachedMemoryRegistry = {
       stores: new MemoryStoreRepository(),
-      products: new MemoryProductRepository(),
+      products: new MemoryProductRepository(() => catalogManagement.getPublicSpectacles()),
+      catalogManagement,
       appointments: new MemoryAppointmentRepository(),
       enquiries: new MemoryEnquiryRepository(),
       customers: new MemoryCustomerRepository(),

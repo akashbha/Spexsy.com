@@ -10,6 +10,7 @@ import {
 } from './core/http.js';
 import { MethodNotAllowedError, NotFoundError } from './errors/AppError.js';
 import { handleAuthRoutes } from './modules/auth/auth.routes.js';
+import { handleCatalogStaffRoutes } from './modules/catalog/catalog.routes.js';
 import { handleCustomerRoutes } from './modules/customer/customer.routes.js';
 import { handleStaffAuthRoutes } from './modules/staffAuth/staffAuth.routes.js';
 import { resolveAuthContext } from './middleware/auth.js';
@@ -140,6 +141,18 @@ export async function handleApiRequest(
       requestId
     );
     if (handledStaffAuth) return;
+
+    const handledCatalogStaff = await handleCatalogStaffRoutes(
+      req,
+      res,
+      pathname,
+      url,
+      method,
+      config,
+      repos,
+      requestId
+    );
+    if (handledCatalogStaff) return;
 
     // Stores
     if (pathname === '/api/v1/stores') {
