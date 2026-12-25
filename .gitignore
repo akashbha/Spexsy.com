@@ -15,6 +15,7 @@ coverage/
 .env.*
 !.env.example
 *.local
+.local-dev-admin.json
 *.pem
 *.key
 *.cert

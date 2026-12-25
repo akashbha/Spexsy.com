@@ -1,11 +1,13 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { PublicStaffProfile, StaffAuditEvent, StaffRoleId } from '../../../shared/contracts/staffAuth.js';
 import { ROLE_DISPLAY_NAMES } from '../../authorization/rolePermissions.js';
 import type { StaffRecord, StaffRepository, StaffSessionRecord } from '../interfaces/StaffRepository.js';
 
 function createSyntheticSeedStaff(): StaffRecord[] {
   const now = new Date().toISOString();
-  return [
+  const records: StaffRecord[] = [
     {
       id: 'staff-admin-01',
       staffCode: 'SPX-ADM-001',
@@ -68,6 +70,39 @@ function createSyntheticSeedStaff(): StaffRecord[] {
       deactivatedAt: now,
     },
   ];
+
+  if (process.env.APP_ENV !== 'production') {
+    try {
+      const devAdminPath = path.resolve(process.cwd(), '.local-dev-admin.json');
+      if (fs.existsSync(devAdminPath)) {
+        const parsed = JSON.parse(fs.readFileSync(devAdminPath, 'utf8')) as {
+          email?: string;
+          authUserId?: string;
+          fullName?: string;
+          assignedStoreIds?: string[];
+        };
+        if (parsed.email && parsed.authUserId) {
+          records.push({
+            id: 'staff-dev-provisioned-admin',
+            authUserId: parsed.authUserId,
+            staffCode: 'SPX-ADM-DEV',
+            fullName: parsed.fullName || 'SPEXSY Dev Administrator',
+            email: parsed.email.toLowerCase(),
+            roleId: 'admin',
+            assignedStoreIds: parsed.assignedStoreIds || ['spexsy-kengeri', 'spexsy-mallathalli'],
+            allStoresAccess: true,
+            isActive: true,
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+      }
+    } catch {
+      // Ignore malformed optional dev admin file
+    }
+  }
+
+  return records;
 }
 
 export class MemoryStaffRepository implements StaffRepository {
