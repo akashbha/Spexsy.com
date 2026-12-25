@@ -4,14 +4,16 @@
  * Private secrets and backend credentials must never be placed in client config.
  */
 
+const metaEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env;
+
 export const SITE_CONFIG = {
   brandName: 'SPEXSY',
   supportEmail: 'spexsy.support@gmail.com',
   tagline: 'Beyond Vision',
   fullTitle: 'SPEXSY — Beyond Vision',
-  appUrl: import.meta.env?.VITE_APP_URL || '',
-  apiBaseUrl: import.meta.env?.VITE_API_BASE_URL || '',
-  whatsappNumber: (import.meta.env?.VITE_WHATSAPP_NUMBER || '').trim() || null,
+  appUrl: metaEnv?.VITE_APP_URL || '',
+  apiBaseUrl: metaEnv?.VITE_API_BASE_URL || '',
+  whatsappNumber: (metaEnv?.VITE_WHATSAPP_NUMBER || '').trim() || null,
   city: 'Bengaluru',
   branches: ['Kengeri', 'Mallathalli'] as const,
   palette: {
