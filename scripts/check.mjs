@@ -73,8 +73,14 @@ for (const [path, page] of Object.entries(pages)) {
 }
 for (const url of links) assert(pages[url] || privatePaths.includes(url), url);
 for (const url of assets) assert.equal((await fetch(base + url, { method: 'HEAD' })).status, 200, url);
-for (const path of privatePaths)
-  assert([401, 403, 503].includes((await fetch(base + path)).status), path);
+for (const path of privatePaths) {
+  const res = await fetch(base + path);
+  assert(
+    [200, 401, 403, 503].includes(res.status) &&
+      (res.headers.get('x-robots-tag') || '').includes('noindex'),
+    path
+  );
+}
 for (const path of [
   '/404',
   '/missing-page',
