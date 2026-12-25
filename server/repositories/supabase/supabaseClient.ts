@@ -27,9 +27,10 @@ export class SupabaseRestClient {
 
   constructor(config = getSupabaseServerConfig()) {
     this.baseUrl = `${config.url.replace(/\/$/, '')}/rest/v1`;
+    const isJwt = config.serviceRoleKey.split('.').length === 3;
     this.headers = {
       apikey: config.serviceRoleKey,
-      Authorization: `Bearer ${config.serviceRoleKey}`,
+      ...(isJwt ? { Authorization: `Bearer ${config.serviceRoleKey}` } : {}),
       'Content-Type': 'application/json',
       Prefer: 'return=representation',
     };
@@ -39,9 +40,10 @@ export class SupabaseRestClient {
     const res = await fetch(`${this.baseUrl}/${table}${query ? `?${query}` : ''}`, {
       method: 'GET',
       headers: this.headers,
+      signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) {
-      throw new Error(`Supabase SELECT ${table} failed (${res.status}): ${await res.text()}`);
+      throw new Error(`Supabase SELECT ${table} failed (${res.status})`);
     }
     return (await res.json()) as T[];
   }
@@ -51,32 +53,41 @@ export class SupabaseRestClient {
       method: 'POST',
       headers: this.headers,
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) {
-      throw new Error(`Supabase INSERT ${table} failed (${res.status}): ${await res.text()}`);
+      throw new Error(`Supabase INSERT ${table} failed (${res.status})`);
     }
     return (await res.json()) as T[];
   }
 
   async update<T>(table: string, query: string, payload: unknown): Promise<T[]> {
+    if (!query.trim()) {
+      throw new Error(`Unfiltered UPDATE on ${table} is not permitted.`);
+    }
     const res = await fetch(`${this.baseUrl}/${table}?${query}`, {
       method: 'PATCH',
       headers: this.headers,
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) {
-      throw new Error(`Supabase UPDATE ${table} failed (${res.status}): ${await res.text()}`);
+      throw new Error(`Supabase UPDATE ${table} failed (${res.status})`);
     }
     return (await res.json()) as T[];
   }
 
   async delete(table: string, query: string): Promise<void> {
+    if (!query.trim()) {
+      throw new Error(`Unfiltered DELETE on ${table} is not permitted.`);
+    }
     const res = await fetch(`${this.baseUrl}/${table}?${query}`, {
       method: 'DELETE',
       headers: this.headers,
+      signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) {
-      throw new Error(`Supabase DELETE ${table} failed (${res.status}): ${await res.text()}`);
+      throw new Error(`Supabase DELETE ${table} failed (${res.status})`);
     }
   }
 
@@ -85,9 +96,10 @@ export class SupabaseRestClient {
       method: 'POST',
       headers: this.headers,
       body: JSON.stringify(params),
+      signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) {
-      throw new Error(`Supabase RPC ${fnName} failed (${res.status}): ${await res.text()}`);
+      throw new Error(`Supabase RPC ${fnName} failed (${res.status})`);
     }
     return (await res.json()) as T;
   }
