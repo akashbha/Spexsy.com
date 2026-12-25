@@ -33,6 +33,7 @@ export function WelcomeVoucherCard({
 
   const isRedeemed = voucher.status === 'Redeemed';
   const isExpired = voucher.status === 'Expired';
+  const isAvailable = voucher.status === 'Available';
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(voucher.voucherCode).catch(() => {});
@@ -53,7 +54,7 @@ export function WelcomeVoucherCard({
       }`}
     >
       {/* Subtle architectural cobalt & electric lime ambient accents */}
-      {!isRedeemed && !isExpired && (
+      {isAvailable && (
         <>
           <div
             aria-hidden="true"
@@ -197,7 +198,7 @@ export function WelcomeVoucherCard({
 
         {/* Expandable In-Store Redemption Instructions */}
         <AnimatePresence>
-          {showRedeemGuide && !isRedeemed && (
+          {showRedeemGuide && isAvailable && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
