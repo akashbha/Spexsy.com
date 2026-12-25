@@ -106,6 +106,19 @@ export function AccountPage() {
   const [rescheduleId, setRescheduleId] = useState<string | null>(null);
 
   // Registration, Login & Recovery Form State
+  const [emailOtpOpen, setEmailOtpOpen] = useState(false);
+  const [emailInput, setEmailInput] = useState('');
+  const [emailOtpSent, setEmailOtpSent] = useState(false);
+  const [emailOtpCode, setEmailOtpCode] = useState('');
+  const [emailOtpCooldown, setEmailOtpCooldown] = useState(0);
+  const [emailOtpBusy, setEmailOtpBusy] = useState(false);
+
+  useEffect(() => {
+    if (emailOtpCooldown <= 0) return;
+    const timer = window.setTimeout(() => setEmailOtpCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [emailOtpCooldown]);
+
   const [regName, setRegName] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [regEmail, setRegEmail] = useState('');
@@ -648,10 +661,9 @@ export function AccountPage() {
                   type="button"
                   onClick={async () => {
                     try {
-                      const response = await fetch('/api/v1/auth/google/url');
-                      const json = (await response.json()) as { data?: { url?: string } };
-                      if (json?.data?.url) {
-                        window.location.href = json.data.url;
+                      const data = await authApi.getGoogleAuthUrl();
+                      if (data?.url) {
+                        window.location.href = data.url;
                       }
                     } catch {
                       setAuthError('Unable to start Google Sign-In right now. Please try again.');
@@ -661,6 +673,140 @@ export function AccountPage() {
                 >
                   Continue with Google
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthError(null);
+                    setEmailOtpOpen((prev) => !prev);
+                  }}
+                  className="w-full py-2.5 px-4 bg-white border border-[#E4E0D5] hover:bg-[#F8F6EF] text-[#151515] font-semibold rounded-xl text-sm flex items-center justify-center gap-2 transition-colors"
+                >
+                  Continue with Email
+                </button>
+
+                {emailOtpOpen && (
+                  <div className="p-3.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-3">
+                    <div>
+                      <label htmlFor="acc-email-otp" className="block text-xs font-bold mb-1">
+                        Email Address *
+                      </label>
+                      <input
+                        id="acc-email-otp"
+                        type="email"
+                        disabled={emailOtpSent || emailOtpBusy}
+                        value={emailInput}
+                        onChange={(e) => setEmailInput(e.target.value)}
+                        placeholder="you@example.com"
+                        className="w-full px-3.5 py-2 text-sm bg-white border border-[#E4E0D5] rounded-xl disabled:opacity-70"
+                      />
+                    </div>
+
+                    {!emailOtpSent ? (
+                      <button
+                        type="button"
+                        disabled={emailOtpBusy}
+                        onClick={async () => {
+                          setAuthError(null);
+                          setEmailOtpBusy(true);
+                          try {
+                            const res = await authApi.startEmailOtp(emailInput);
+                            setEmailOtpSent(true);
+                            setEmailOtpCooldown(res.cooldownSeconds || 60);
+                          } catch (err) {
+                            setAuthError(
+                              err instanceof Error
+                                ? err.message
+                                : 'Unable to send email verification code.'
+                            );
+                          } finally {
+                            setEmailOtpBusy(false);
+                          }
+                        }}
+                        className="w-full py-2 px-4 bg-[#151515] text-white font-semibold rounded-xl text-xs disabled:opacity-60"
+                      >
+                        {emailOtpBusy ? 'Sending Code...' : 'Send 6-Digit Code'}
+                      </button>
+                    ) : (
+                      <div className="space-y-2.5">
+                        <div>
+                          <label htmlFor="acc-email-code" className="block text-xs font-bold mb-1">
+                            6-Digit Verification Code *
+                          </label>
+                          <input
+                            id="acc-email-code"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={emailOtpCode}
+                            onChange={(e) => setEmailOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            placeholder="123456"
+                            className="w-full px-3.5 py-2 text-sm bg-white border border-[#E4E0D5] rounded-xl tracking-widest font-mono"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          disabled={emailOtpBusy || emailOtpCode.length !== 6}
+                          onClick={async () => {
+                            setAuthError(null);
+                            setEmailOtpBusy(true);
+                            try {
+                              const res = await authApi.verifyEmailOtp(emailInput, emailOtpCode);
+                              applyAuthenticatedCustomer(res.customer);
+                            } catch (err) {
+                              setAuthError(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Invalid or expired verification code.'
+                              );
+                            } finally {
+                              setEmailOtpBusy(false);
+                            }
+                          }}
+                          className="w-full py-2 px-4 bg-[#3448F5] text-white font-semibold rounded-xl text-xs disabled:opacity-60"
+                        >
+                          {emailOtpBusy ? 'Verifying...' : 'Verify and Continue'}
+                        </button>
+                        <div className="flex items-center justify-between text-[11px] text-[#52524E]">
+                          <button
+                            type="button"
+                            disabled={emailOtpCooldown > 0 || emailOtpBusy}
+                            onClick={async () => {
+                              setAuthError(null);
+                              setEmailOtpBusy(true);
+                              try {
+                                const res = await authApi.startEmailOtp(emailInput);
+                                setEmailOtpCooldown(res.cooldownSeconds || 60);
+                              } catch (err) {
+                                setAuthError(
+                                  err instanceof Error ? err.message : 'Unable to resend code.'
+                                );
+                              } finally {
+                                setEmailOtpBusy(false);
+                              }
+                            }}
+                            className="font-semibold text-[#3448F5] disabled:text-[#6E6C64]"
+                          >
+                            {emailOtpCooldown > 0
+                              ? `Resend in ${emailOtpCooldown}s`
+                              : 'Resend code'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEmailOtpSent(false);
+                              setEmailOtpCode('');
+                              setAuthError(null);
+                            }}
+                            className="hover:underline"
+                          >
+                            Change email
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="relative flex items-center py-1">
                   <div className="flex-grow border-t border-[#E4E0D5]" />

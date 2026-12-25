@@ -10,18 +10,23 @@ export function AuthCallbackPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const oauthError = params.get('error_description') || params.get('error');
+    if (oauthError) {
+      setError(oauthError);
+      return;
+    }
+
     const code = params.get('code');
     const state = params.get('state');
-    const accessToken = hashParams.get('access_token');
 
-    if (!code && !accessToken) {
-      setError('Missing OAuth authorization code or token.');
+    if (!code) {
+      setError('Missing OAuth authorization code. Please try signing in again.');
       return;
     }
 
     apiRequest('/api/v1/auth/google/callback', {
       method: 'POST',
-      body: { code, state, accessToken },
+      body: { code, state },
     })
       .then(() => {
         navigate('/account', { replace: true });
@@ -35,7 +40,16 @@ export function AuthCallbackPage() {
     <div className="min-h-screen bg-[#F8F6EF] flex items-center justify-center px-5">
       <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 max-w-sm w-full text-center space-y-3">
         {error ? (
-          <p className="text-xs font-semibold text-[#991B1B]">{error}</p>
+          <>
+            <p className="text-xs font-semibold text-[#991B1B]">{error}</p>
+            <button
+              type="button"
+              onClick={() => navigate('/account', { replace: true })}
+              className="text-xs font-semibold text-[#3448F5] hover:underline"
+            >
+              Return to Account Sign-In
+            </button>
+          </>
         ) : (
           <>
             <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#151515]" />

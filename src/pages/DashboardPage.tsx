@@ -267,6 +267,40 @@ export function DashboardPage() {
     signOutDemoStaff();
   };
 
+  const [mfaSetup, setMfaSetup] = useState<{
+    accessToken: string;
+    factorId: string;
+    qrCode?: string;
+  } | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
+
+  const handleMfaVerify = async () => {
+    if (!mfaSetup || mfaCode.trim().length !== 6) {
+      setAuthError('Please enter the 6-digit authenticator code.');
+      return;
+    }
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      await staffAuthApi.verifyMfa(mfaSetup.accessToken, mfaSetup.factorId, mfaCode.trim());
+      setMfaSetup(null);
+      setMfaCode('');
+      setAuthNotice('TOTP MFA verified (aal2). Refreshing staff session...');
+      const session = await staffAuthApi.getSession();
+      if (session.authenticated && session.staff) {
+        setServerStaff(session.staff);
+        setStaffPermissions(session.permissions);
+        setPermittedStores(session.permittedStores);
+        setStaffAuthStatus('authenticated');
+        syncPlatformStaffContext(session.staff, session.permittedStores);
+      }
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'TOTP verification failed.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
   if (staffAuthStatus !== 'authenticated' || !serverStaff) {
     return (
       <div className="bg-[#F8F6EF] min-h-screen py-14 lg:py-20">
@@ -335,6 +369,36 @@ export function DashboardPage() {
                     className="text-[11px] text-[#52524E] underline cursor-pointer"
                   >
                     Use a different staff email
+                  </button>
+                </div>
+              )}
+
+              {mfaSetup && (
+                <div className="p-4 rounded-2xl bg-[#F8F6EF] border border-[#151515]/20 space-y-3">
+                  <p className="text-xs font-bold text-[#151515]">
+                    Staff Authenticator (TOTP MFA)
+                  </p>
+                  {mfaSetup.qrCode && (
+                    <div className="flex justify-center bg-white p-3 rounded-xl border border-[#E4E0D5]">
+                      <img src={mfaSetup.qrCode} alt="Scan with Authenticator App" className="w-36 h-36" />
+                    </div>
+                  )}
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={mfaCode}
+                    onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="Enter 6-digit authenticator code"
+                    className="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest bg-white border border-[#151515] rounded-xl"
+                  />
+                  <button
+                    type="button"
+                    disabled={authLoading || mfaCode.length !== 6}
+                    onClick={handleMfaVerify}
+                    className="w-full py-2.5 rounded-xl bg-[#3448F5] text-white text-xs font-bold disabled:opacity-60"
+                  >
+                    Verify Authenticator Code
                   </button>
                 </div>
               )}

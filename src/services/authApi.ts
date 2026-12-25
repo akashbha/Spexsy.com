@@ -116,4 +116,40 @@ export const authApi = {
     );
     return res.data.customer;
   },
+
+  async startEmailOtp(
+    email: string,
+    opts?: ApiRequestOptions
+  ): Promise<{ sent: boolean; cooldownSeconds: number }> {
+    const res = await apiRequest<{ sent: boolean; cooldownSeconds: number }>(
+      '/api/v1/auth/email/start',
+      {
+        ...opts,
+        method: 'POST',
+        body: { email },
+      }
+    );
+    return res.data;
+  },
+
+  async verifyEmailOtp(
+    email: string,
+    code: string,
+    opts?: ApiRequestOptions
+  ): Promise<{ customer: PublicCustomerProfile; mobileVerified: boolean }> {
+    const res = await apiRequest<{ customer: PublicCustomerProfile; mobileVerified: boolean }>(
+      '/api/v1/auth/email/verify',
+      {
+        ...opts,
+        method: 'POST',
+        body: { email, code },
+      }
+    );
+    return res.data;
+  },
+
+  async getGoogleAuthUrl(opts?: ApiRequestOptions): Promise<{ url: string }> {
+    const res = await apiRequest<{ url: string }>('/api/v1/auth/google/url', opts);
+    return res.data;
+  },
 };
