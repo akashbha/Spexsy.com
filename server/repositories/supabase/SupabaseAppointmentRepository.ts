@@ -24,19 +24,25 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
   async createAppointment(
     customer: { id: string; name: string; phone: string; email?: string },
     store: { id: string },
-    input: unknown
+    input: Parameters<AppointmentRepository['createAppointment']>[2]
   ) {
-    const id = `apt-${crypto.randomUUID().slice(0, 8)}`;
-    const reference = `SPX-APT-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
-    const rows = await this.db.insert('appointments', {
-      id,
-      reference,
-      customer_id: customer.id,
-      store_id: store.id,
-      status: 'PENDING',
-      ...(input as Record<string, unknown>),
+    const appointmentId = await this.db.rpc<string>('book_appointment_atomic', {
+      p_customer_id: customer.id,
+      p_service_id: input.serviceId,
+      p_store_id: store.id,
+      p_appointment_date: input.dateIst,
+      p_time_slot: input.timeSlot,
+      p_customer_name: customer.name,
+      p_mobile_number: customer.phone,
+      p_email: customer.email ?? null,
+      p_notes: (input as { customerNote?: string }).customerNote ?? null,
+      p_trial_frame_ids: (input as { trialFrameIds?: string[] }).trialFrameIds ?? [],
     });
-    return rows[0] as never;
+    const rows = await this.db.select<Record<string, unknown>>(
+      'appointments',
+      `id=eq.${encodeURIComponent(appointmentId)}&limit=1`
+    );
+    return (rows[0] ?? null) as never;
   }
 
   async listCustomerAppointments(customerId: string) {
