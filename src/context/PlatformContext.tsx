@@ -275,6 +275,22 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const [challengeTasks, setChallengeTasks] = useState<ChallengeTask[]>(() =>
     createInitialChallengeTasks()
   );
+
+  // Clear synthetic demo records whenever a real customer is signed in
+  useEffect(() => {
+    if (!customer.signedIn || !customer.customerId) return;
+    setPrescriptions([]);
+    setReferrals([]);
+    setReminders([]);
+    setTrackedRepairs([]);
+    setChallengeTasks([]);
+    setMembership((prev) => ({
+      ...prev,
+      memberId: customer.customerId,
+      verifiedVisits: 0,
+      isDemoRecord: false,
+    }));
+  }, [customer.signedIn, customer.customerId]);
   const [challengeStreakWeeks, setChallengeStreakWeeks] = useState(2);
   const [feedbackList, setFeedbackList] = useState<VisitFeedback[]>(() =>
     createInitialFeedback()
@@ -473,7 +489,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         'REWARD-CONFIG',
         'Kengeri & Mallathalli'
       );
-      showToast('Loyalty configuration updated (Demo preview)');
+      showToast('Loyalty configuration updated');
     },
     [appendAudit, showToast, staffSession.signedIn]
   );
@@ -695,7 +711,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
                   resolvedAt: ts,
                   verifiedByStaff: actor,
                   staffNote:
-                    staffNote?.trim() || 'Verified and applied in store (Demo).',
+                    staffNote?.trim() || 'Verified and applied in store.',
                 }
               : r
           ),

@@ -114,20 +114,49 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
   }
 
   async getReferrals(customerId: string): Promise<ReferralSummary> {
+    const rows = await this.db.select<Record<string, unknown>>(
+      'referrals',
+      `referrer_customer_id=eq.${encodeURIComponent(customerId)}&order=created_at.desc`
+    );
+    const statusMap: Record<string, ReferralSummary['referrals'][number]['status']> = {
+      pending: 'PENDING',
+      registered: 'REGISTERED',
+      qualified: 'QUALIFIED',
+      rewarded: 'REWARDED',
+      rejected: 'REJECTED',
+    };
     return {
       customerId,
       referralCode: `SPX-REF-${customerId.slice(-6).toUpperCase()}`,
-      referrals: [],
+      referrals: rows.map((r) => ({
+        id: String(r.id),
+        referredName: String(r.referred_name ?? 'Invited Friend'),
+        status: statusMap[String(r.status ?? 'pending').toLowerCase()] ?? 'PENDING',
+        createdAt: String(r.created_at ?? new Date().toISOString()),
+      })),
     };
   }
 
   async getBirthdayBenefit(customerId: string): Promise<BirthdayBenefit> {
+    const rows = await this.db.select<Record<string, unknown>>(
+      'customers',
+      `id=eq.${encodeURIComponent(customerId)}&select=birth_month&limit=1`
+    );
+    const birthMonth = rows[0]?.birth_month ? Number(rows[0].birth_month) : null;
+    const currentIstMonth = Number(
+      new Intl.DateTimeFormat('en-US', { month: 'numeric', timeZone: 'Asia/Kolkata' }).format(
+        new Date()
+      )
+    );
+    const eligible = Boolean(birthMonth && birthMonth === currentIstMonth);
     return {
       customerId,
-      eligible: true,
+      eligible,
       claimed: false,
       redeemed: false,
-      description: 'SPEXSY Birthday Studio Privilege (configurable)',
+      description: eligible
+        ? 'Your birth month studio privilege is active for in-store verification.'
+        : 'Add your birth month in your profile to unlock birthday studio privileges.',
     };
   }
 
