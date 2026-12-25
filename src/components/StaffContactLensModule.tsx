@@ -1,5 +1,18 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { History, Loader2, Package, Plus, RefreshCw } from 'lucide-react';
+import { ChangeEvent, FormEvent, useCallback, useEffect, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Edit3,
+  History,
+  Image as ImageIcon,
+  Loader2,
+  Package,
+  Plus,
+  RefreshCw,
+  Star,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import type {
   ContactLensCategory,
   ContactLensInventoryMovement,
@@ -10,33 +23,69 @@ import type {
 } from '../../shared/contracts/contactLenses';
 import { contactLensApi } from '../services/contactLensApi';
 
+const GENERIC_SVG_GALLERY = [
+  { url: '/images/contact-lenses/daily-clear.svg', label: 'Daily Clear' },
+  { url: '/images/contact-lenses/two-week-clear.svg', label: 'Two-Week Clear' },
+  { url: '/images/contact-lenses/monthly-clear.svg', label: 'Monthly Clear' },
+  { url: '/images/contact-lenses/colour-brown.svg', label: 'Natural Brown' },
+  { url: '/images/contact-lenses/colour-blue.svg', label: 'Ocean Blue' },
+  { url: '/images/contact-lenses/colour-grey.svg', label: 'Mist Grey' },
+  { url: '/images/contact-lenses/toric.svg', label: 'Toric' },
+  { url: '/images/contact-lenses/multifocal.svg', label: 'Multifocal' },
+  { url: '/images/contact-lenses/solution-120.svg', label: 'Solution 120ml' },
+  { url: '/images/contact-lenses/solution-360.svg', label: 'Solution 360ml' },
+  { url: '/images/contact-lenses/storage-case.svg', label: 'Storage Case' },
+];
+
+interface EditableImage {
+  id?: string;
+  url: string;
+  altText: string;
+  isPrimary: boolean;
+}
+
 export function StaffContactLensModule() {
   const [products, setProducts] = useState<ContactLensProduct[]>([]);
   const [categories, setCategories] = useState<ContactLensCategory[]>([]);
   const [movements, setMovements] = useState<ContactLensInventoryMovement[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const [showCreate, setShowCreate] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newSlug, setNewSlug] = useState('');
-  const [newCategoryId, setNewCategoryId] = useState('cat-daily');
-  const [newProductType, setNewProductType] = useState<ContactLensType>('clear');
-  const [newSchedule, setNewSchedule] = useState<ReplacementSchedule>('daily');
-  const [newStatus, setNewStatus] = useState<ContactLensProductStatus>('PUBLISHED');
-  const [newPackSize, setNewPackSize] = useState('30 lenses');
-  const [newPriceInr, setNewPriceInr] = useState('999');
-  const [newStock, setNewStock] = useState('50');
-  const [creating, setCreating] = useState(false);
+  // Create / Edit Product Form State
+  const [showForm, setShowForm] = useState(false);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [formName, setFormName] = useState('');
+  const [formSlug, setFormSlug] = useState('');
+  const [formDescription, setFormDescription] = useState('');
+  const [formCategoryId, setFormCategoryId] = useState('cat-daily');
+  const [formProductType, setFormProductType] = useState<ContactLensType>('clear');
+  const [formSchedule, setFormSchedule] = useState<ReplacementSchedule>('daily');
+  const [formStatus, setFormStatus] = useState<ContactLensProductStatus>('PUBLISHED');
+  const [formPackSize, setFormPackSize] = useState('30 lenses');
+  const [formBrandId, setFormBrandId] = useState('');
+  const [formPriceInr, setFormPriceInr] = useState('999');
+  const [formMrpInr, setFormMrpInr] = useState('');
+  const [formFeatured, setFormFeatured] = useState(false);
+  const [formStock, setFormStock] = useState('50');
+  const [formLowStockThreshold, setFormLowStockThreshold] = useState('10');
+  const [formImages, setFormImages] = useState<EditableImage[]>([
+    { url: '/images/contact-lenses/daily-clear.svg', altText: 'Daily Clear Contact Lenses', isPrimary: true },
+  ]);
+  const [savingForm, setSavingForm] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
+  // Stock Adjustment State
   const [adjustSku, setAdjustSku] = useState<string | null>(null);
   const [adjustMode, setAdjustMode] = useState<'add' | 'reduce' | 'correct'>('add');
   const [adjustQty, setAdjustQty] = useState('25');
   const [adjustNote, setAdjustNote] = useState('Admin stock adjustment');
+  const [adjustIdempotencyKey, setAdjustIdempotencyKey] = useState<string>(() => crypto.randomUUID());
 
-  const [editProductId, setEditProductId] = useState<string | null>(null);
-  const [editPriceInr, setEditPriceInr] = useState('');
+  // Quick Price Edit State
+  const [quickPriceId, setQuickPriceId] = useState<string | null>(null);
+  const [quickPriceInr, setQuickPriceInr] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -61,32 +110,173 @@ export function StaffContactLensModule() {
     void load();
   }, [load]);
 
-  const handleCreate = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!newName.trim() || !newSlug.trim()) return;
-    setCreating(true);
+  const openCreateForm = () => {
+    setEditingProductId(null);
+    setFormName('');
+    setFormSlug('');
+    setFormDescription('');
+    setFormCategoryId(categories[0]?.id || 'cat-daily');
+    setFormProductType('clear');
+    setFormSchedule('daily');
+    setFormStatus('PUBLISHED');
+    setFormPackSize('30 lenses');
+    setFormBrandId('');
+    setFormPriceInr('999');
+    setFormMrpInr('');
+    setFormFeatured(false);
+    setFormStock('50');
+    setFormLowStockThreshold('10');
+    setFormImages([
+      { url: '/images/contact-lenses/daily-clear.svg', altText: 'Daily Clear Contact Lenses', isPrimary: true },
+    ]);
+    setError(null);
+    setSuccessMsg(null);
+    setShowForm(true);
+  };
+
+  const openEditForm = (p: ContactLensProduct) => {
+    setEditingProductId(p.id);
+    setFormName(p.name);
+    setFormSlug(p.slug);
+    setFormDescription(p.description);
+    setFormCategoryId(p.categoryId);
+    setFormProductType(p.productType);
+    setFormSchedule(p.replacementSchedule);
+    setFormStatus(p.status);
+    setFormPackSize(p.packSize);
+    setFormBrandId(p.brandId || '');
+    setFormPriceInr(String(Math.round(p.sellingPricePaise / 100)));
+    setFormMrpInr(p.mrpPaise ? String(Math.round(p.mrpPaise / 100)) : '');
+    setFormFeatured(p.featured);
+    setFormLowStockThreshold(String(p.variants[0]?.inventory.lowStockThreshold ?? 10));
+    setFormImages(
+      p.images.length > 0
+        ? p.images.map((img) => ({ id: img.id, url: img.url, altText: img.altText, isPrimary: img.isPrimary }))
+        : [{ url: '/images/contact-lenses/daily-clear.svg', altText: p.name, isPrimary: true }]
+    );
+    setError(null);
+    setSuccessMsg(null);
+    setShowForm(true);
+  };
+
+  const handleUploadFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setError('Only JPG, JPEG, PNG, and WebP images are supported.');
+      return;
+    }
+    setUploadingImage(true);
     setError(null);
     try {
-      await contactLensApi.createStaffProduct({
-        name: newName.trim(),
-        slug: newSlug.trim().toLowerCase(),
-        categoryId: newCategoryId,
-        description: `${newName.trim()} (${newPackSize.trim()})`,
-        productType: newProductType,
-        replacementSchedule: newSchedule,
-        packSize: newPackSize.trim(),
-        sellingPricePaise: Math.round(Number(newPriceInr) * 100),
-        status: newStatus,
-        initialStock: Math.round(Number(newStock)),
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error('Failed to read image file.'));
+        reader.readAsDataURL(file);
       });
-      setNewName('');
-      setNewSlug('');
-      setShowCreate(false);
+      const res = await contactLensApi.uploadImage(dataUrl, file.name);
+      setFormImages((prev) => [
+        ...prev,
+        {
+          url: res.image.url,
+          altText: formName.trim() || file.name.replace(/\.[^.]+$/, ''),
+          isPrimary: prev.length === 0,
+        },
+      ]);
+      setSuccessMsg('Custom product image uploaded.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Image upload failed.');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleSaveForm = async (e: FormEvent, overrideStatus?: ContactLensProductStatus) => {
+    e.preventDefault();
+    if (savingForm) return;
+    if (!formName.trim() || formName.trim().length < 2) {
+      setError('Product name must be at least 2 characters.');
+      return;
+    }
+    if (!editingProductId && (!formSlug.trim() || !/^[a-z0-9-]+$/.test(formSlug.trim()))) {
+      setError('Slug must contain only lowercase letters, numbers, and hyphens.');
+      return;
+    }
+    const priceNum = Number(formPriceInr);
+    if (!Number.isFinite(priceNum) || priceNum <= 0) {
+      setError('Selling price must be greater than zero.');
+      return;
+    }
+    const mrpNum = formMrpInr.trim() ? Number(formMrpInr) : undefined;
+    if (mrpNum !== undefined && (!Number.isFinite(mrpNum) || mrpNum <= 0)) {
+      setError('MRP must be a positive number.');
+      return;
+    }
+    const thresholdNum = Number(formLowStockThreshold);
+    if (!Number.isInteger(thresholdNum) || thresholdNum < 0) {
+      setError('Low-stock threshold must be a non-negative integer.');
+      return;
+    }
+
+    const finalStatus = overrideStatus ?? formStatus;
+    const normalizedImages = formImages.map((img, idx) => ({
+      ...img,
+      altText: img.altText.trim() || `${formName.trim()} image ${idx + 1}`,
+    }));
+    if (normalizedImages.length > 0 && !normalizedImages.some((i) => i.isPrimary)) {
+      normalizedImages[0].isPrimary = true;
+    }
+
+    setSavingForm(true);
+    setError(null);
+    setSuccessMsg(null);
+    try {
+      if (editingProductId) {
+        await contactLensApi.updateStaffProduct(editingProductId, {
+          name: formName.trim(),
+          description: formDescription.trim() || `${formName.trim()} (${formPackSize.trim()})`,
+          categoryId: formCategoryId,
+          brandId: formBrandId.trim() || undefined,
+          productType: formProductType,
+          replacementSchedule: formSchedule,
+          packSize: formPackSize.trim(),
+          sellingPricePaise: Math.round(priceNum * 100),
+          mrpPaise: mrpNum !== undefined ? Math.round(mrpNum * 100) : undefined,
+          featured: formFeatured,
+          status: finalStatus,
+          lowStockThreshold: thresholdNum,
+          images: normalizedImages,
+        });
+        setSuccessMsg(`Updated "${formName.trim()}" successfully.`);
+      } else {
+        await contactLensApi.createStaffProduct({
+          name: formName.trim(),
+          slug: formSlug.trim().toLowerCase(),
+          categoryId: formCategoryId,
+          brandId: formBrandId.trim() || undefined,
+          description: formDescription.trim() || `${formName.trim()} (${formPackSize.trim()})`,
+          productType: formProductType,
+          replacementSchedule: formSchedule,
+          packSize: formPackSize.trim(),
+          sellingPricePaise: Math.round(priceNum * 100),
+          mrpPaise: mrpNum !== undefined ? Math.round(mrpNum * 100) : undefined,
+          featured: formFeatured,
+          status: finalStatus,
+          initialStock: Math.max(0, Math.round(Number(formStock) || 0)),
+          lowStockThreshold: thresholdNum,
+          images: normalizedImages,
+        });
+        setSuccessMsg(`Created "${formName.trim()}" successfully.`);
+      }
+      setShowForm(false);
+      setEditingProductId(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create contact lens product.');
+      setError(err instanceof Error ? err.message : 'Failed to save contact lens product.');
     } finally {
-      setCreating(false);
+      setSavingForm(false);
     }
   };
 
@@ -104,7 +294,7 @@ export function StaffContactLensModule() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setShowCreate((s) => !s)}
+            onClick={openCreateForm}
             className="px-3 py-2 rounded-lg bg-[#D7F542] text-[#151515] text-xs font-bold inline-flex items-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -121,221 +311,555 @@ export function StaffContactLensModule() {
         </div>
       </div>
 
-      {showCreate && (
-        <form onSubmit={handleCreate} className="bg-white rounded-2xl border border-[#E4E0D5] p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <input
-            type="text"
-            required
-            placeholder="Product Name"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            className="px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs"
-          />
-          <input
-            type="text"
-            required
-            placeholder="slug-name"
-            value={newSlug}
-            onChange={(e) => setNewSlug(e.target.value)}
-            className="px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs"
-          />
-          <select
-            aria-label="Product category"
-            value={newCategoryId}
-            onChange={(e) => setNewCategoryId(e.target.value)}
-            className="px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs bg-white"
-          >
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Replacement schedule"
-            value={newSchedule}
-            onChange={(e) => setNewSchedule(e.target.value as ReplacementSchedule)}
-            className="px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs bg-white"
-          >
-            <option value="daily">Daily</option>
-            <option value="two-week">Two-Week</option>
-            <option value="monthly">Monthly</option>
-            <option value="solution-accessory">Solution / Accessory</option>
-          </select>
-          <select
-            aria-label="Product type"
-            value={newProductType}
-            onChange={(e) => setNewProductType(e.target.value as ContactLensType)}
-            className="px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs bg-white"
-          >
-            <option value="clear">Clear</option>
-            <option value="coloured">Coloured</option>
-            <option value="toric">Toric</option>
-            <option value="multifocal">Multifocal</option>
-            <option value="solution">Solution</option>
-            <option value="accessory">Accessory</option>
-          </select>
-          <select
-            aria-label="Publication status"
-            value={newStatus}
-            onChange={(e) => setNewStatus(e.target.value as ContactLensProductStatus)}
-            className="px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs bg-white"
-          >
-            <option value="PUBLISHED">PUBLISHED</option>
-            <option value="DRAFT">DRAFT</option>
-          </select>
-          <input
-            type="text"
-            required
-            placeholder="Pack Size"
-            value={newPackSize}
-            onChange={(e) => setNewPackSize(e.target.value)}
-            className="px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs"
-          />
-          <div className="flex gap-2">
-            <input
-              type="number"
-              min={1}
-              required
-              placeholder="Price (INR)"
-              value={newPriceInr}
-              onChange={(e) => setNewPriceInr(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs w-24"
+      {showForm && (
+        <form
+          onSubmit={(e) => void handleSaveForm(e)}
+          data-testid="contact-lens-product-form"
+          className="bg-white rounded-2xl border border-[#E4E0D5] p-5 space-y-4"
+        >
+          <div className="flex items-center justify-between">
+            <h4 className="font-display text-base font-bold text-[#151515]">
+              {editingProductId ? 'Edit Contact Lens Product' : 'Add Contact Lens Product'}
+            </h4>
+            <button
+              type="button"
+              onClick={() => {
+                setShowForm(false);
+                setEditingProductId(null);
+              }}
+              className="text-xs font-semibold text-[#52524E] hover:text-[#151515]"
+            >
+              Cancel
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <label className="block text-[11px] font-semibold text-[#52524E]">
+              Product Name
+              <input
+                type="text"
+                required
+                placeholder="Product Name"
+                value={formName}
+                onChange={(e) => setFormName(e.target.value)}
+                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs text-[#151515]"
+              />
+            </label>
+            <label className="block text-[11px] font-semibold text-[#52524E]">
+              Slug
+              <input
+                type="text"
+                required={!editingProductId}
+                disabled={Boolean(editingProductId)}
+                placeholder="slug-name"
+                value={formSlug}
+                onChange={(e) => setFormSlug(e.target.value)}
+                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs text-[#151515] disabled:bg-[#F5F4EE]"
+              />
+            </label>
+            <label className="block text-[11px] font-semibold text-[#52524E]">
+              Category
+              <select
+                value={formCategoryId}
+                onChange={(e) => setFormCategoryId(e.target.value)}
+                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs bg-white text-[#151515]"
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-[11px] font-semibold text-[#52524E]">
+              Product Type
+              <select
+                value={formProductType}
+                onChange={(e) => setFormProductType(e.target.value as ContactLensType)}
+                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs bg-white text-[#151515]"
+              >
+                <option value="clear">Clear</option>
+                <option value="coloured">Coloured</option>
+                <option value="toric">Toric</option>
+                <option value="multifocal">Multifocal</option>
+                <option value="solution">Solution</option>
+                <option value="accessory">Accessory</option>
+              </select>
+            </label>
+            <label className="block text-[11px] font-semibold text-[#52524E]">
+              Replacement Schedule
+              <select
+                value={formSchedule}
+                onChange={(e) => setFormSchedule(e.target.value as ReplacementSchedule)}
+                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs bg-white text-[#151515]"
+              >
+                <option value="daily">Daily</option>
+                <option value="two-week">Two-Week</option>
+                <option value="monthly">Monthly</option>
+                <option value="solution-accessory">Solution / Accessory</option>
+              </select>
+            </label>
+            <label className="block text-[11px] font-semibold text-[#52524E]">
+              Pack Size / Volume
+              <input
+                type="text"
+                required
+                placeholder="Pack Size (e.g. 30 lenses)"
+                value={formPackSize}
+                onChange={(e) => setFormPackSize(e.target.value)}
+                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs text-[#151515]"
+              />
+            </label>
+            <label className="block text-[11px] font-semibold text-[#52524E]">
+              Selling Price (₹)
+              <input
+                type="number"
+                required
+                min={1}
+                placeholder="Price (INR)"
+                value={formPriceInr}
+                onChange={(e) => setFormPriceInr(e.target.value)}
+                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs text-[#151515]"
+              />
+            </label>
+            <label className="block text-[11px] font-semibold text-[#52524E]">
+              Optional MRP (₹)
+              <input
+                type="number"
+                min={1}
+                placeholder="Optional MRP"
+                value={formMrpInr}
+                onChange={(e) => setFormMrpInr(e.target.value)}
+                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs text-[#151515]"
+              />
+            </label>
+            <label className="block text-[11px] font-semibold text-[#52524E]">
+              Optional Brand ID
+              <input
+                type="text"
+                placeholder="Unbranded if blank"
+                value={formBrandId}
+                onChange={(e) => setFormBrandId(e.target.value)}
+                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs text-[#151515]"
+              />
+            </label>
+            <label className="block text-[11px] font-semibold text-[#52524E]">
+              Publication Status
+              <select
+                value={formStatus}
+                onChange={(e) => setFormStatus(e.target.value as ContactLensProductStatus)}
+                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs bg-white text-[#151515]"
+              >
+                <option value="PUBLISHED">Published</option>
+                <option value="DRAFT">Draft</option>
+                <option value="ARCHIVED">Archived</option>
+              </select>
+            </label>
+            {!editingProductId && (
+              <label className="block text-[11px] font-semibold text-[#52524E]">
+                Initial Stock
+                <input
+                  type="number"
+                  min={0}
+                  placeholder="Initial Stock"
+                  value={formStock}
+                  onChange={(e) => setFormStock(e.target.value)}
+                  className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs text-[#151515]"
+                />
+              </label>
+            )}
+            <label className="block text-[11px] font-semibold text-[#52524E]">
+              Low-Stock Threshold
+              <input
+                type="number"
+                min={0}
+                value={formLowStockThreshold}
+                onChange={(e) => setFormLowStockThreshold(e.target.value)}
+                className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs text-[#151515]"
+              />
+            </label>
+          </div>
+
+          <label className="block text-[11px] font-semibold text-[#52524E]">
+            Product Description
+            <textarea
+              rows={2}
+              placeholder="Product description..."
+              value={formDescription}
+              onChange={(e) => setFormDescription(e.target.value)}
+              className="mt-1 w-full px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs text-[#151515]"
             />
+          </label>
+
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#151515]">
             <input
-              type="number"
-              min={0}
-              required
-              placeholder="Stock"
-              value={newStock}
-              onChange={(e) => setNewStock(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-[#E4E0D5] text-xs w-20"
+              type="checkbox"
+              checked={formFeatured}
+              onChange={(e) => setFormFeatured(e.target.checked)}
+              className="rounded border-[#E4E0D5]"
             />
+            Featured Product
+          </label>
+
+          {/* Image Management Section */}
+          <div className="border-t border-[#E4E0D5] pt-4 space-y-3" data-testid="product-image-manager">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-[#151515]" />
+                <span className="text-xs font-bold text-[#151515]">Product Images ({formImages.length})</span>
+              </div>
+              <label className="px-3 py-1.5 rounded-lg border border-[#E4E0D5] bg-[#F7F6F0] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#EEECE2]">
+                <Upload className="w-3.5 h-3.5" />
+                {uploadingImage ? 'Uploading...' : 'Upload Custom Image (JPG/PNG/WebP)'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => void handleUploadFile(e)}
+                  className="hidden"
+                />
+              </label>
+            </div>
+
+            <div>
+              <p className="text-[11px] font-semibold text-[#52524E] mb-2">
+                Generic Unbranded Illustrations (click to add):
+              </p>
+              <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-11 gap-2">
+                {GENERIC_SVG_GALLERY.map((item) => (
+                  <button
+                    key={item.url}
+                    type="button"
+                    onClick={() =>
+                      setFormImages((prev) => [
+                        ...prev,
+                        {
+                          url: item.url,
+                          altText: `${formName.trim() || item.label}`,
+                          isPrimary: prev.length === 0,
+                        },
+                      ])
+                    }
+                    className="p-1.5 rounded-lg border border-[#E4E0D5] bg-[#F7F6F0] hover:border-[#151515] text-center"
+                    title={`Add ${item.label}`}
+                  >
+                    <img src={item.url} alt={item.label} className="w-full h-10 object-contain mx-auto" />
+                    <span className="block text-[9px] text-[#52524E] truncate mt-1">{item.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {formImages.length > 0 && (
+              <div className="space-y-2">
+                {formImages.map((img, idx) => (
+                  <div
+                    key={`${img.url}-${idx}`}
+                    className="flex flex-wrap items-center gap-2 p-2 rounded-lg border border-[#E4E0D5] bg-[#FAFAF6]"
+                  >
+                    <img src={img.url} alt={img.altText} className="w-10 h-10 object-contain rounded bg-white border border-[#E4E0D5]" />
+                    <input
+                      type="text"
+                      value={img.altText}
+                      onChange={(e) =>
+                        setFormImages((prev) =>
+                          prev.map((pImg, pIdx) => (pIdx === idx ? { ...pImg, altText: e.target.value } : pImg))
+                        )
+                      }
+                      placeholder="Image alt text"
+                      className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded border border-[#E4E0D5] text-xs bg-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormImages((prev) =>
+                          prev.map((pImg, pIdx) => ({ ...pImg, isPrimary: pIdx === idx }))
+                        )
+                      }
+                      className={`px-2 py-1 rounded text-[11px] font-bold ${
+                        img.isPrimary ? 'bg-[#D7F542] text-[#151515]' : 'border border-[#E4E0D5] bg-white text-[#52524E]'
+                      }`}
+                    >
+                      {img.isPrimary ? 'Primary' : 'Set Primary'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() =>
+                        setFormImages((prev) => {
+                          if (idx === 0) return prev;
+                          const copy = [...prev];
+                          [copy[idx - 1], copy[idx]] = [copy[idx], copy[idx - 1]];
+                          return copy;
+                        })
+                      }
+                      className="p-1 rounded border border-[#E4E0D5] bg-white disabled:opacity-40"
+                      title="Move Up"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === formImages.length - 1}
+                      onClick={() =>
+                        setFormImages((prev) => {
+                          if (idx === prev.length - 1) return prev;
+                          const copy = [...prev];
+                          [copy[idx], copy[idx + 1]] = [copy[idx + 1], copy[idx]];
+                          return copy;
+                        })
+                      }
+                      className="p-1 rounded border border-[#E4E0D5] bg-white disabled:opacity-40"
+                      title="Move Down"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormImages((prev) => {
+                          const next = prev.filter((_, pIdx) => pIdx !== idx);
+                          if (next.length > 0 && !next.some((i) => i.isPrimary)) {
+                            next[0] = { ...next[0], isPrimary: true };
+                          }
+                          return next;
+                        })
+                      }
+                      className="p-1 rounded border border-[#E4E0D5] bg-white text-[#991B1B]"
+                      title="Remove Image"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-2">
             <button
               type="submit"
-              disabled={creating}
-              className="px-4 py-2 rounded-lg bg-[#151515] text-white text-xs font-bold flex-1"
+              disabled={savingForm}
+              className="px-4 py-2 rounded-lg bg-[#151515] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
             >
-              {creating ? 'Saving...' : 'Create'}
+              {savingForm && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {editingProductId ? 'Save Changes' : 'Create'}
+            </button>
+            <button
+              type="button"
+              disabled={savingForm}
+              onClick={(e) => void handleSaveForm(e as unknown as FormEvent, 'DRAFT')}
+              className="px-3 py-2 rounded-lg border border-[#E4E0D5] bg-white text-xs font-semibold text-[#151515]"
+            >
+              Save as Draft
+            </button>
+            <button
+              type="button"
+              disabled={savingForm}
+              onClick={() => {
+                setShowForm(false);
+                setEditingProductId(null);
+              }}
+              className="px-3 py-2 rounded-lg border border-[#E4E0D5] bg-white text-xs font-semibold text-[#52524E]"
+            >
+              Cancel
             </button>
           </div>
         </form>
       )}
 
       {error && (
-        <div className="p-3 rounded-xl bg-[#FF794A]/15 border border-[#FF794A]/40 text-xs text-[#151515]">
+        <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 text-xs text-[#991B1B]">
           {error}
+        </div>
+      )}
+      {successMsg && (
+        <div className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-4 py-3 text-xs text-[#065F46]">
+          {successMsg}
         </div>
       )}
 
       {loading ? (
-        <div className="p-6 bg-white rounded-2xl border border-[#E4E0D5] flex items-center gap-2 text-xs text-[#52524E]">
+        <div className="flex items-center gap-2 text-xs text-[#52524E]">
           <Loader2 className="w-4 h-4 animate-spin" />
-          Loading centralized contact lens inventory...
+          Loading contact lens inventory...
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3">
+        <div className="space-y-3">
           {products.map((p) => {
             const v = p.variants[0];
             const inv = v?.inventory;
-            const busy = busyId === p.id;
-            const isAdjusting = adjustSku === v?.sku;
-            const isEditing = editProductId === p.id;
+            const primaryImg = p.images.find((i) => i.isPrimary) ?? p.images[0];
             return (
               <div
                 key={p.id}
                 data-testid={`staff-cl-${p.slug}`}
-                className="bg-white rounded-2xl border border-[#E4E0D5] p-4 space-y-3"
+                className="bg-white rounded-2xl border border-[#E4E0D5] p-4 flex flex-col gap-3"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-mono font-bold text-[#3448F5] inline-flex items-center gap-1">
-                        <Package className="w-3.5 h-3.5" />
-                        {v?.sku}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-[#F8F6EF] border border-[#E4E0D5]">
-                        {p.status}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full font-mono text-[10px] font-bold bg-[#D7F542]/40">
-                        {inv?.availability}
-                      </span>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    {primaryImg && (
+                      <img
+                        src={primaryImg.url}
+                        alt={primaryImg.altText}
+                        className="w-12 h-12 rounded-lg border border-[#E4E0D5] bg-[#F7F6F0] object-contain p-1"
+                      />
+                    )}
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-display font-bold text-sm text-[#151515]">{p.name}</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F2F0E6] text-[#52524E]">
+                          {p.status}
+                        </span>
+                        {p.featured && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D7F542] text-[#151515]">
+                            FEATURED
+                          </span>
+                        )}
+                        {inv && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#151515] text-white">
+                            {inv.availability} ({inv.availableQuantity} avail)
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-[#52524E] mt-0.5">
+                        SKU: {v?.sku} · ₹{Math.round(p.sellingPricePaise / 100)} · {p.packSize} · Available: {inv?.availableQuantity ?? 0}
+                      </p>
                     </div>
-                    <p className="font-display font-bold text-sm text-[#151515]">
-                      {p.name} · {p.packSize} · ₹{Math.round(p.sellingPricePaise / 100).toLocaleString('en-IN')}
-                    </p>
-                    <p className="font-mono text-xs text-[#52524E]">
-                      Shared Stock: {inv?.stockOnHand ?? 0} | Reserved: {inv?.reservedQuantity ?? 0} | Available: {inv?.availableQuantity ?? 0}
-                    </p>
                   </div>
 
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      disabled={busy || !v}
-                      onClick={() => {
-                        setAdjustSku(isAdjusting ? null : v?.sku || null);
-                        setAdjustMode('add');
-                        setAdjustQty('25');
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-[#D7F542] text-[#151515] text-xs font-bold"
+                      disabled={busyId === p.id}
+                      onClick={() => openEditForm(p)}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold inline-flex items-center gap-1"
                     >
-                      Manage Stock
+                      <Edit3 className="w-3 h-3" />
+                      Edit Product
                     </button>
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busyId === p.id}
                       onClick={() => {
-                        setEditProductId(isEditing ? null : p.id);
-                        setEditPriceInr(String(Math.round(p.sellingPricePaise / 100)));
+                        setQuickPriceId(quickPriceId === p.id ? null : p.id);
+                        setQuickPriceInr(String(Math.round(p.sellingPricePaise / 100)));
                       }}
-                      className="px-3 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold"
+                      className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold"
                     >
                       Edit Price
                     </button>
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busyId === p.id}
                       onClick={async () => {
                         setBusyId(p.id);
+                        setError(null);
                         try {
-                          await contactLensApi.updateStaffProduct(p.id, {
-                            status: p.status === 'ARCHIVED' ? 'PUBLISHED' : 'ARCHIVED',
-                          });
+                          await contactLensApi.updateStaffProduct(p.id, { featured: !p.featured });
                           await load();
+                        } catch (err) {
+                          setError(err instanceof Error ? err.message : 'Failed to update featured status.');
                         } finally {
                           setBusyId(null);
                         }
                       }}
-                      className="px-3 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold"
+                      className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold inline-flex items-center gap-1"
                     >
-                      {p.status === 'ARCHIVED' ? 'Restore' : 'Archive'}
+                      <Star className="w-3 h-3" />
+                      {p.featured ? 'Remove Featured' : 'Mark Featured'}
                     </button>
+                    <button
+                      type="button"
+                      disabled={busyId === p.id}
+                      onClick={async () => {
+                        setBusyId(p.id);
+                        setError(null);
+                        try {
+                          const nextStatus: ContactLensProductStatus =
+                            p.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED';
+                          await contactLensApi.updateStaffProduct(p.id, { status: nextStatus });
+                          await load();
+                        } catch (err) {
+                          setError(err instanceof Error ? err.message : 'Failed to update status.');
+                        } finally {
+                          setBusyId(null);
+                        }
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold"
+                    >
+                      {p.status === 'PUBLISHED' ? 'Unpublish' : p.status === 'ARCHIVED' ? 'Restore' : 'Publish'}
+                    </button>
+                    {p.status !== 'ARCHIVED' && (
+                      <button
+                        type="button"
+                        disabled={busyId === p.id}
+                        onClick={async () => {
+                          setBusyId(p.id);
+                          setError(null);
+                          try {
+                            await contactLensApi.updateStaffProduct(p.id, { status: 'ARCHIVED' });
+                            await load();
+                          } catch (err) {
+                            setError(err instanceof Error ? err.message : 'Archive failed.');
+                          } finally {
+                            setBusyId(null);
+                          }
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold text-[#991B1B]"
+                      >
+                        Archive
+                      </button>
+                    )}
+                    {v && (
+                      <button
+                        type="button"
+                        disabled={busyId === p.id}
+                        onClick={() => {
+                          if (adjustSku === v.sku) {
+                            setAdjustSku(null);
+                          } else {
+                            setAdjustSku(v.sku);
+                            setAdjustIdempotencyKey(crypto.randomUUID());
+                          }
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-[#D7F542] text-[#151515] text-xs font-bold inline-flex items-center gap-1"
+                      >
+                        <Package className="w-3.5 h-3.5" />
+                        Manage Stock
+                      </button>
+                    )}
                   </div>
                 </div>
 
-                {isEditing && (
-                  <div className="p-3 rounded-xl bg-[#F8F6EF] flex flex-wrap items-center gap-2">
+                {quickPriceId === p.id && (
+                  <div className="pt-2 border-t border-[#E4E0D5] flex flex-wrap items-center gap-2">
                     <input
                       type="number"
                       min={1}
                       aria-label="New Price INR"
-                      value={editPriceInr}
-                      onChange={(e) => setEditPriceInr(e.target.value)}
-                      className="px-3 py-1.5 rounded-lg border border-[#E4E0D5] bg-white text-xs w-28"
+                      value={quickPriceInr}
+                      onChange={(e) => setQuickPriceInr(e.target.value)}
+                      className="w-28 px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs"
                     />
                     <button
                       type="button"
+                      disabled={busyId === p.id}
                       onClick={async () => {
+                        const parsed = Number(quickPriceInr);
+                        if (!Number.isFinite(parsed) || parsed <= 0) {
+                          setError('Price must be greater than zero.');
+                          return;
+                        }
                         setBusyId(p.id);
+                        setError(null);
                         try {
                           await contactLensApi.updateStaffProduct(p.id, {
-                            sellingPricePaise: Math.round(Number(editPriceInr) * 100),
+                            sellingPricePaise: Math.round(parsed * 100),
                           });
-                          setEditProductId(null);
+                          setQuickPriceId(null);
                           await load();
                         } catch (err) {
-                          setError(err instanceof Error ? err.message : 'Failed to update price.');
+                          setError(err instanceof Error ? err.message : 'Price update failed.');
                         } finally {
                           setBusyId(null);
                         }
@@ -347,17 +871,20 @@ export function StaffContactLensModule() {
                   </div>
                 )}
 
-                {isAdjusting && v && (
-                  <div className="p-3 rounded-xl bg-[#F8F6EF] flex flex-wrap items-center gap-2">
+                {adjustSku === v?.sku && (
+                  <div className="pt-2 border-t border-[#E4E0D5] flex flex-wrap items-center gap-2">
                     <select
                       aria-label="Adjustment mode"
                       value={adjustMode}
-                      onChange={(e) => setAdjustMode(e.target.value as typeof adjustMode)}
-                      className="px-3 py-1.5 rounded-lg border border-[#E4E0D5] bg-white text-xs"
+                      onChange={(e) => {
+                        setAdjustMode(e.target.value as 'add' | 'reduce' | 'correct');
+                        setAdjustIdempotencyKey(crypto.randomUUID());
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs bg-white"
                     >
                       <option value="add">Add Stock</option>
                       <option value="reduce">Reduce Stock</option>
-                      <option value="correct">Correct Stock</option>
+                      <option value="correct">Correct Total</option>
                     </select>
                     <input
                       type="number"
@@ -365,21 +892,26 @@ export function StaffContactLensModule() {
                       aria-label="Adjustment quantity"
                       value={adjustQty}
                       onChange={(e) => setAdjustQty(e.target.value)}
-                      className="px-3 py-1.5 rounded-lg border border-[#E4E0D5] bg-white text-xs w-24"
+                      className="w-24 px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs"
                     />
                     <input
                       type="text"
-                      aria-label="Adjustment reason"
                       value={adjustNote}
                       onChange={(e) => setAdjustNote(e.target.value)}
-                      className="px-3 py-1.5 rounded-lg border border-[#E4E0D5] bg-white text-xs flex-1 min-w-[160px]"
+                      placeholder="Reason / note"
+                      className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs"
                     />
                     <button
                       type="button"
+                      disabled={busyId === p.id}
                       onClick={async () => {
                         const parsed = Number(adjustQty);
                         if (!adjustQty.trim() || !Number.isInteger(parsed) || parsed < 0) {
                           setError('Adjustment quantity must be a valid non-negative integer.');
+                          return;
+                        }
+                        if (adjustMode === 'correct' && adjustNote.trim().length < 3) {
+                          setError('A meaningful reason (at least 3 characters) is required for stock corrections.');
                           return;
                         }
                         setBusyId(p.id);
@@ -389,9 +921,10 @@ export function StaffContactLensModule() {
                             mode: adjustMode,
                             quantity: parsed,
                             note: adjustNote.trim() || undefined,
-                            idempotencyKey: crypto.randomUUID(),
+                            idempotencyKey: adjustIdempotencyKey,
                           });
                           setAdjustSku(null);
+                          setAdjustIdempotencyKey(crypto.randomUUID());
                           await load();
                         } catch (err) {
                           setError(err instanceof Error ? err.message : 'Stock adjustment failed.');
@@ -412,18 +945,19 @@ export function StaffContactLensModule() {
       )}
 
       {movements.length > 0 && (
-        <div className="bg-white rounded-2xl border border-[#E4E0D5] p-5 space-y-3">
-          <h4 className="font-display font-bold text-sm text-[#151515] inline-flex items-center gap-1.5">
-            <History className="w-4 h-4 text-[#3448F5]" />
+        <div className="bg-white rounded-2xl border border-[#E4E0D5] p-4">
+          <h4 className="font-display text-sm font-bold text-[#151515] flex items-center gap-2 mb-3">
+            <History className="w-4 h-4" />
             Recent Shared Inventory Movements
           </h4>
-          <div className="space-y-1.5 text-xs font-mono text-[#52524E]">
+          <div className="space-y-1.5 text-xs">
             {movements.map((m) => (
-              <div key={m.id} className="flex flex-wrap justify-between gap-2 py-1 border-b border-[#F2EFE7] last:border-0">
+              <div key={m.id} className="flex items-center justify-between text-[#52524E]">
                 <span>
-                  {m.sku} · {m.reason} ({m.delta >= 0 ? `+${m.delta}` : m.delta}) {m.note ? `— ${m.note}` : ''}
+                  <strong className="text-[#151515]">{m.sku}</strong> · {m.reason} ({m.delta >= 0 ? `+${m.delta}` : m.delta})
+                  {m.note ? ` — ${m.note}` : ''}
                 </span>
-                <span>{m.actedByStaffId}</span>
+                <span>{new Date(m.createdAt).toLocaleDateString('en-IN')}</span>
               </div>
             ))}
           </div>

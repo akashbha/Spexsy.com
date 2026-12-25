@@ -412,6 +412,7 @@ export class MemoryContactLensRepository implements ContactLensRepository {
       slug: string;
       categoryId: string;
       categoryIds?: string[];
+      brandId?: string;
       description: string;
       productType: ContactLensType;
       replacementSchedule: ReplacementSchedule;
@@ -422,15 +423,21 @@ export class MemoryContactLensRepository implements ContactLensRepository {
       status?: ContactLensProductStatus;
       sku?: string;
       initialStock?: number;
+      lowStockThreshold?: number;
+      images?: Array<{ id?: string; url: string; altText: string; isPrimary: boolean }>;
     }
   ): Promise<ContactLensProduct> {
     if (input.sellingPricePaise <= 0) {
       throw new ValidationError('Selling price must be greater than zero.');
     }
+    if (!this.categories.some((c) => c.id === input.categoryId)) {
+      throw new ValidationError('Invalid contact lens category.');
+    }
     const now = new Date().toISOString();
     const id = `cl-${crypto.randomUUID().slice(0, 8)}`;
     const sku = input.sku || `SPX-CL-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
     const stockOnHand = Math.max(0, input.initialStock ?? 0);
+    const lowStockThreshold = Math.max(0, input.lowStockThreshold ?? 10);
     const status: ContactLensProductStatus = input.status ?? 'DRAFT';
 
     const inv: ContactLensInventory = {
@@ -438,14 +445,30 @@ export class MemoryContactLensRepository implements ContactLensRepository {
       stockOnHand,
       reservedQuantity: 0,
       availableQuantity: stockOnHand,
-      lowStockThreshold: 10,
+      lowStockThreshold,
       manualUnavailable: false,
       availability: computeAvailability(
-        { stockOnHand, reservedQuantity: 0, lowStockThreshold: 10, manualUnavailable: false },
+        { stockOnHand, reservedQuantity: 0, lowStockThreshold, manualUnavailable: false },
         status
       ),
       updatedAt: now,
     };
+
+    const images = input.images?.length
+      ? input.images.map((img, idx) => ({
+          id: img.id || `${id}-img-${idx + 1}`,
+          url: img.url,
+          altText: img.altText,
+          isPrimary: img.isPrimary,
+        }))
+      : [
+          {
+            id: `${id}-img-1`,
+            url: '/images/contact-lenses/daily-clear.svg',
+            altText: `${input.name} (${input.packSize})`,
+            isPrimary: true,
+          },
+        ];
 
     const product: ContactLensProduct = {
       id,
@@ -453,20 +476,14 @@ export class MemoryContactLensRepository implements ContactLensRepository {
       name: input.name,
       categoryId: input.categoryId,
       categoryIds: input.categoryIds?.length ? input.categoryIds : [input.categoryId],
+      brandId: input.brandId || undefined,
       description: input.description,
       productType: input.productType,
       replacementSchedule: input.replacementSchedule,
       packSize: input.packSize,
       sellingPricePaise: input.sellingPricePaise,
       mrpPaise: input.mrpPaise,
-      images: [
-        {
-          id: `${id}-img-1`,
-          url: '/images/contact-lens-placeholder.svg',
-          altText: `${input.name} (${input.packSize})`,
-          isPrimary: true,
-        },
-      ],
+      images,
       variants: [
         {
           id: `${id}-var-1`,
@@ -505,11 +522,18 @@ export class MemoryContactLensRepository implements ContactLensRepository {
     patch: {
       name?: string;
       description?: string;
+      categoryId?: string;
+      categoryIds?: string[];
+      brandId?: string | null;
+      productType?: ContactLensType;
+      replacementSchedule?: ReplacementSchedule;
       sellingPricePaise?: number;
-      mrpPaise?: number;
+      mrpPaise?: number | null;
       featured?: boolean;
       status?: ContactLensProductStatus;
       packSize?: string;
+      lowStockThreshold?: number;
+      images?: Array<{ id?: string; url: string; altText: string; isPrimary: boolean }>;
     }
   ): Promise<ContactLensProduct> {
     const product = this.products.get(productId);
@@ -519,15 +543,45 @@ export class MemoryContactLensRepository implements ContactLensRepository {
     if (typeof patch.sellingPricePaise === 'number' && patch.sellingPricePaise <= 0) {
       throw new ValidationError('Selling price must be greater than zero.');
     }
+    if (patch.categoryId !== undefined && !this.categories.some((c) => c.id === patch.categoryId)) {
+      throw new ValidationError('Invalid contact lens category.');
+    }
     if (patch.name !== undefined) product.name = patch.name;
     if (patch.description !== undefined) product.description = patch.description;
+    if (patch.categoryId !== undefined) {
+      product.categoryId = patch.categoryId;
+      product.categoryIds = patch.categoryIds?.length ? patch.categoryIds : [patch.categoryId];
+    } else if (patch.categoryIds !== undefined) {
+      product.categoryIds = patch.categoryIds;
+    }
+    if (patch.brandId !== undefined) product.brandId = patch.brandId || undefined;
+    if (patch.productType !== undefined) product.productType = patch.productType;
+    if (patch.replacementSchedule !== undefined) product.replacementSchedule = patch.replacementSchedule;
     if (patch.sellingPricePaise !== undefined) {
       product.sellingPricePaise = patch.sellingPricePaise;
       for (const v of product.variants) v.sellingPricePaise = patch.sellingPricePaise;
     }
-    if (patch.mrpPaise !== undefined) product.mrpPaise = patch.mrpPaise;
+    if (patch.mrpPaise !== undefined) product.mrpPaise = patch.mrpPaise ?? undefined;
     if (patch.featured !== undefined) product.featured = patch.featured;
     if (patch.packSize !== undefined) product.packSize = patch.packSize;
+    if (typeof patch.lowStockThreshold === 'number' && patch.lowStockThreshold >= 0) {
+      for (const v of product.variants) {
+        v.inventory.lowStockThreshold = patch.lowStockThreshold;
+        v.inventory.availability = computeAvailability(v.inventory, product.status);
+      }
+    }
+    if (patch.images !== undefined) {
+      const normalized = patch.images.map((img, idx) => ({
+        id: img.id || `${product.id}-img-${idx + 1}`,
+        url: img.url,
+        altText: img.altText,
+        isPrimary: img.isPrimary,
+      }));
+      if (normalized.length > 0 && !normalized.some((i) => i.isPrimary)) {
+        normalized[0].isPrimary = true;
+      }
+      product.images = normalized;
+    }
     if (patch.status !== undefined) {
       product.status = patch.status;
       for (const v of product.variants) {

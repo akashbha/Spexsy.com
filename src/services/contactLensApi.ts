@@ -52,13 +52,18 @@ export const contactLensApi = {
     name: string;
     slug: string;
     categoryId: string;
+    brandId?: string;
     description: string;
     productType: ContactLensType;
     replacementSchedule: ReplacementSchedule;
     packSize: string;
     sellingPricePaise: number;
+    mrpPaise?: number;
+    featured?: boolean;
     status?: ContactLensProductStatus;
     initialStock?: number;
+    lowStockThreshold?: number;
+    images?: Array<{ id?: string; url: string; altText: string; isPrimary: boolean }>;
   }): Promise<{ product: ContactLensProduct }> {
     return apiRequest<{ product: ContactLensProduct }>('/api/v1/staff/contact-lenses/products', {
       method: 'POST',
@@ -71,14 +76,30 @@ export const contactLensApi = {
     patch: {
       name?: string;
       description?: string;
+      categoryId?: string;
+      categoryIds?: string[];
+      brandId?: string | null;
+      productType?: ContactLensType;
+      replacementSchedule?: ReplacementSchedule;
+      packSize?: string;
       sellingPricePaise?: number;
+      mrpPaise?: number | null;
       status?: ContactLensProductStatus;
       featured?: boolean;
+      lowStockThreshold?: number;
+      images?: Array<{ id?: string; url: string; altText: string; isPrimary: boolean }>;
     }
   ): Promise<{ product: ContactLensProduct }> {
     return apiRequest<{ product: ContactLensProduct }>(
       `/api/v1/staff/contact-lenses/products/${encodeURIComponent(productId)}`,
       { method: 'PATCH', body: patch }
+    ).then((r) => r.data);
+  },
+
+  uploadImage(dataUrl: string, filename?: string): Promise<{ image: { url: string; filename: string; mimeType: string; sizeBytes: number; width: number; height: number } }> {
+    return apiRequest<{ image: { url: string; filename: string; mimeType: string; sizeBytes: number; width: number; height: number } }>(
+      '/api/v1/staff/contact-lenses/images/upload',
+      { method: 'POST', body: { dataUrl, filename } }
     ).then((r) => r.data);
   },
 
