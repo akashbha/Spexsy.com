@@ -160,7 +160,7 @@ export class SupabaseProductRepository implements ProductRepository {
   async listCollections(): Promise<PublicCollection[]> {
     const rows = await this.db.select<Record<string, unknown>>(
       'product_categories',
-      'order=display_order.asc'
+      'order=sort_order.asc'
     );
     return rows.map((r) => ({
       slug: String(r.slug ?? r.id),

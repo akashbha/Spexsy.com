@@ -47,14 +47,14 @@ async function main() {
   const existingCatIds = new Set(existingCategories.map((c) => String(c.id)));
 
   for (const spec of spectacles) {
-    const catId = spec.category || 'optical';
+    const catId = (spec.category || 'eyeglasses').toLowerCase();
     if (!existingCatIds.has(catId)) {
       await db.insert('product_categories', {
         id: catId,
         slug: catId.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
         name: catId,
         description: `${catId} eyewear collection`,
-        display_order: existingCatIds.size + 1,
+        sort_order: existingCatIds.size + 1,
       });
       existingCatIds.add(catId);
     }
@@ -70,7 +70,7 @@ async function main() {
       slug: spec.slug,
       name: spec.name,
       subtitle: spec.subtitle,
-      category_id: spec.category || 'optical',
+      category_id: (spec.category || 'eyeglasses').toLowerCase(),
       brand_id: 'spexsy',
       collections: spec.collections,
       shape: spec.shape,
