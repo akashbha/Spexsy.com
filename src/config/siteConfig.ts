@@ -6,6 +6,7 @@
 
 export const SITE_CONFIG = {
   brandName: 'SPEXSY',
+  supportEmail: 'spexsy.support@gmail.com',
   tagline: 'Beyond Vision',
   fullTitle: 'SPEXSY — Beyond Vision',
   appUrl: import.meta.env?.VITE_APP_URL || '',
@@ -23,3 +24,4 @@ export const SITE_CONFIG = {
     hairline: '#E4E0D5',
   },
 } as const;
+
