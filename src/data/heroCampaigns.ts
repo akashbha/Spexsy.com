@@ -1,176 +1,97 @@
-import { INITIAL_SAMPLE_PRODUCTS } from './catalogData';
-import { Product } from '../types/spexsy';
+export type HeroCampaignId = 'eyeglasses' | 'contact-lenses' | 'sunglasses';
 
-export interface HeroImageAsset {
-  avif: string;
-  webp: string;
-  width: number;
-  height: number;
+export interface HeroCampaignVideo {
+  desktopWebm?: string;
+  desktopMp4?: string;
+  mobileWebm?: string;
+  mobileMp4?: string;
 }
 
 export interface HeroCampaign {
-  id: string;
-  displayNumber: string;
-  campaignName: string;
-  productId: string;
-  productFamily: string;
-  productName: string;
-  specs: string;
-  route: string;
-  desktopImage: HeroImageAsset;
-  mobileImage: HeroImageAsset;
-  altText: string;
-  background: string;
-  ambientRadial: string;
-  primaryColor: string;
-  accentColor: string;
-  textColor: string;
-  shadowRgba: string;
-  swatchGradient: string;
+  id: HeroCampaignId;
+  category: string;
+  headlineLine1: string;
+  headlineLine2: string;
+  ctaLabel: string;
+  destination: string;
+  desktopPosterAvif: string;
+  desktopPosterWebp: string;
+  mobilePosterAvif: string;
+  mobilePosterWebp: string;
+  thumbnail: string;
+  backgroundFallbackColor: string;
+  scrimColorRgb: string;
+  focalPositionDesktop: string;
+  focalPositionMobile: string;
+  alt: string;
+  video?: HeroCampaignVideo;
 }
 
-function getProduct(id: string): Product {
-  return (
-    INITIAL_SAMPLE_PRODUCTS.find((p) => p.id === id) || INITIAL_SAMPLE_PRODUCTS[0]
-  );
-}
+export const HERO_CAMPAIGN_DURATION_MS = 8000;
 
-const prism = getProduct('spx-prism-01');
-const solaris = getProduct('spx-solaris-04');
-const pulse = getProduct('spx-pulse-screen');
-const aura = getProduct('spx-aura-mint');
-
+/**
+ * Central campaign configuration for the SPEXSY homepage cinematic showcase.
+ * Order matches reference bottom-left navigation:
+ * 01. Eyeglasses (default) · 02. Contact Lenses · 03. Sunglasses
+ *
+ * Note: Video URLs (`desktopWebm`/`desktopMp4`/`mobileWebm`/`mobileMp4`) are left
+ * unset until dedicated MP4/WebM loops are encoded and placed under `/public/campaigns/`.
+ * `CampaignMedia` renders optimised AVIF/WebP photography with subtle motion and
+ * automatically upgrades to streaming `<video>` once paths are configured.
+ */
 export const HERO_CAMPAIGNS: HeroCampaign[] = [
   {
-    id: 'electric-cobalt',
-    displayNumber: '01',
-    campaignName: 'Electric Cobalt',
-    productId: prism.id,
-    productFamily: 'PRISM',
-    productName: prism.name,
-    specs: `${prism.shape} ${prism.material.toLowerCase()} · ${prism.weightGrams} g`,
-    route: `/product/${prism.slug}`,
-    desktopImage: {
-      avif: '/eyewear/hero-prism-cobalt-820.avif',
-      webp: '/eyewear/hero-prism-cobalt-820.webp',
-      width: 820,
-      height: 300,
-    },
-    mobileImage: {
-      avif: '/eyewear/hero-prism-cobalt-640.avif',
-      webp: '/eyewear/hero-prism-cobalt-640.webp',
-      width: 640,
-      height: 234,
-    },
-    altText:
-      'SPEXSY Prism 01 Geometric eyewear in transparent Electric Cobalt bio-acetate shown at a dramatic three-quarter studio angle',
-    background: '#C9D5FF',
-    ambientRadial:
-      'radial-gradient(ellipse 58% 58% at 64% 46%, rgba(255, 255, 255, 0.45) 0%, rgba(52, 72, 245, 0.08) 55%, transparent 78%)',
-    primaryColor: '#3448F5',
-    accentColor: '#1734D8',
-    textColor: '#151515',
-    shadowRgba: 'rgba(23, 52, 216, 0.24)',
-    swatchGradient:
-      'radial-gradient(circle at 32% 28%, #8BA2FF 0%, #3448F5 54%, #1734D8 100%)',
+    id: 'eyeglasses',
+    category: 'Eyeglasses',
+    headlineLine1: 'See different.',
+    headlineLine2: 'Be different.',
+    ctaLabel: 'Explore eyeglasses',
+    destination: '/eyeglasses',
+    desktopPosterAvif: '/campaigns/eyeglasses/poster-desktop.avif',
+    desktopPosterWebp: '/campaigns/eyeglasses/poster-desktop.webp',
+    mobilePosterAvif: '/campaigns/eyeglasses/poster-mobile.avif',
+    mobilePosterWebp: '/campaigns/eyeglasses/poster-mobile.webp',
+    thumbnail: '/campaigns/eyeglasses/thumbnail.webp',
+    backgroundFallbackColor: '#071328',
+    scrimColorRgb: '7, 19, 40',
+    focalPositionDesktop: '68% 22%',
+    focalPositionMobile: '50% 18%',
+    alt: 'Model wearing contemporary cobalt blue SPEXSY prescription eyeglasses against a deep midnight navy backdrop',
   },
   {
-    id: 'tangerine-sun',
-    displayNumber: '02',
-    campaignName: 'Tangerine Sun',
-    productId: solaris.id,
-    productFamily: 'SOLARIS',
-    productName: solaris.name,
-    specs: `${solaris.shape} ${solaris.material.toLowerCase()} · ${solaris.weightGrams} g`,
-    route: `/product/${solaris.slug}`,
-    desktopImage: {
-      avif: '/eyewear/hero-solaris-amber-800.avif',
-      webp: '/eyewear/hero-solaris-amber-800.webp',
-      width: 800,
-      height: 340,
-    },
-    mobileImage: {
-      avif: '/eyewear/hero-solaris-amber-640.avif',
-      webp: '/eyewear/hero-solaris-amber-640.webp',
-      width: 640,
-      height: 272,
-    },
-    altText:
-      'SPEXSY Solaris 04 Amber sunglasses in warm tortoise bio-acetate with tinted sun lenses shown at a three-quarter studio angle',
-    background: '#FFE0CA',
-    ambientRadial:
-      'radial-gradient(ellipse 58% 58% at 64% 46%, rgba(255, 255, 255, 0.48) 0%, rgba(255, 121, 74, 0.12) 56%, transparent 78%)',
-    primaryColor: '#FF794A',
-    accentColor: '#B8360A',
-    textColor: '#151515',
-    shadowRgba: 'rgba(184, 54, 10, 0.22)',
-    swatchGradient:
-      'radial-gradient(circle at 32% 28%, #FFB496 0%, #FF794A 54%, #D84A18 100%)',
+    id: 'contact-lenses',
+    category: 'Contact Lenses',
+    headlineLine1: 'A world',
+    headlineLine2: 'without frames.',
+    ctaLabel: 'Explore contact lenses',
+    destination: '/contact-lenses',
+    desktopPosterAvif: '/campaigns/contact-lenses/poster-desktop.avif',
+    desktopPosterWebp: '/campaigns/contact-lenses/poster-desktop.webp',
+    mobilePosterAvif: '/campaigns/contact-lenses/poster-mobile.avif',
+    mobilePosterWebp: '/campaigns/contact-lenses/poster-mobile.webp',
+    thumbnail: '/campaigns/contact-lenses/thumbnail.webp',
+    backgroundFallbackColor: '#071E24',
+    scrimColorRgb: '7, 30, 36',
+    focalPositionDesktop: '72% 45%',
+    focalPositionMobile: '50% 24%',
+    alt: 'Macro view of a clear soft contact lens balanced on a fingertip beside a natural eye in deep teal studio light',
   },
   {
-    id: 'electric-lime',
-    displayNumber: '03',
-    campaignName: 'Electric Lime',
-    productId: pulse.id,
-    productFamily: 'PULSE',
-    productName: pulse.name,
-    specs: `${pulse.shape} ${pulse.material} · ${pulse.weightGrams} g`,
-    route: `/product/${pulse.slug}`,
-    desktopImage: {
-      avif: '/eyewear/hero-pulse-lime-843.avif',
-      webp: '/eyewear/hero-pulse-lime-843.webp',
-      width: 843,
-      height: 358,
-    },
-    mobileImage: {
-      avif: '/eyewear/hero-pulse-lime-640.avif',
-      webp: '/eyewear/hero-pulse-lime-640.webp',
-      width: 640,
-      height: 272,
-    },
-    altText:
-      'SPEXSY Pulse Flex Cobalt frame in faceted crystal acetate with vivid Electric Lime inner rim shown at a three-quarter angle',
-    background: '#EFF7C8',
-    ambientRadial:
-      'radial-gradient(ellipse 58% 58% at 64% 46%, rgba(255, 255, 255, 0.5) 0%, rgba(215, 245, 66, 0.16) 56%, transparent 78%)',
-    primaryColor: '#D7F542',
-    accentColor: '#485D00',
-    textColor: '#151515',
-    shadowRgba: 'rgba(65, 84, 0, 0.20)',
-    swatchGradient:
-      'radial-gradient(circle at 32% 28%, #EEFF8C 0%, #D7F542 56%, #8AA800 100%)',
-  },
-  {
-    id: 'soft-lavender',
-    displayNumber: '04',
-    campaignName: 'Soft Lavender',
-    productId: aura.id,
-    productFamily: 'AURA',
-    productName: aura.name,
-    specs: `${aura.shape} ${aura.material.toLowerCase()} · ${aura.weightGrams} g`,
-    route: `/product/${aura.slug}`,
-    desktopImage: {
-      avif: '/eyewear/hero-aura-mint-762.avif',
-      webp: '/eyewear/hero-aura-mint-762.webp',
-      width: 762,
-      height: 322,
-    },
-    mobileImage: {
-      avif: '/eyewear/hero-aura-mint-640.avif',
-      webp: '/eyewear/hero-aura-mint-640.webp',
-      width: 640,
-      height: 270,
-    },
-    altText:
-      'SPEXSY Aura Mint Crystal frame in translucent mint acetate and brushed beta-titanium temples shown at a three-quarter studio angle',
-    background: '#EAE2FA',
-    ambientRadial:
-      'radial-gradient(ellipse 58% 58% at 64% 46%, rgba(255, 255, 255, 0.52) 0%, rgba(180, 155, 239, 0.15) 56%, transparent 78%)',
-    primaryColor: '#B49BEF',
-    accentColor: '#5B38A6',
-    textColor: '#151515',
-    shadowRgba: 'rgba(91, 56, 166, 0.22)',
-    swatchGradient:
-      'radial-gradient(circle at 32% 28%, #E1D4FF 0%, #B49BEF 56%, #7350B9 100%)',
+    id: 'sunglasses',
+    category: 'Sunglasses',
+    headlineLine1: 'Made for',
+    headlineLine2: 'the sun.',
+    ctaLabel: 'Explore sunglasses',
+    destination: '/sunglasses',
+    desktopPosterAvif: '/campaigns/sunglasses/poster-desktop.avif',
+    desktopPosterWebp: '/campaigns/sunglasses/poster-desktop.webp',
+    mobilePosterAvif: '/campaigns/sunglasses/poster-mobile.avif',
+    mobilePosterWebp: '/campaigns/sunglasses/poster-mobile.webp',
+    thumbnail: '/campaigns/sunglasses/thumbnail.webp',
+    backgroundFallbackColor: '#1E150F',
+    scrimColorRgb: '26, 17, 12',
+    focalPositionDesktop: '68% 22%',
+    focalPositionMobile: '50% 18%',
+    alt: 'Model wearing dark tortoiseshell SPEXSY sunglasses in warm golden-hour sunlight and a sand-toned blazer',
   },
 ];

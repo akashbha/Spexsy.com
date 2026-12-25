@@ -15,7 +15,7 @@ import {
   VISION_EDIT_ARTICLES,
 } from '../data/catalogData';
 import { useSpexsy } from '../context/SpexsyContext';
-import { ProductHero } from '../components/hero/ProductHero';
+import { CinematicHero } from '../components/hero/CinematicHero';
 import { SPEXSY_PERSPECTIVE_ITEMS } from '../data/perspectiveRailData';
 import { BrandStatementMarquee } from '../components/BrandStatementMarquee';
 import { ProductCard } from '../components/ProductCard';
@@ -136,8 +136,8 @@ export function HomePage() {
 
   return (
     <div className="home-content w-full min-w-0">
-      {/* 1. FULL-BLEED PRODUCT HERO */}
-      <ProductHero />
+      {/* 1. FULL-BLEED CINEMATIC CAMPAIGN HERO */}
+      <CinematicHero />
 
       {/* 1B. SPEXSY PERSPECTIVE RAIL — INTERACTIVE 3D DEPTH CAROUSEL */}
       <OnApproach id="perspective-rail" rootMargin="700px" fallback={<div className="min-h-[760px] bg-[#EEF1FD]" />}>
