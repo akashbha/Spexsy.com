@@ -62,9 +62,8 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
           : 'development';
 
   const supabaseUrl = env.SUPABASE_URL?.trim() || null;
-  const supabaseConfigured = Boolean(
-    supabaseUrl && env.SUPABASE_SERVICE_ROLE_KEY?.trim()
-  );
+  const supabaseKey = env.SUPABASE_SECRET_KEY?.trim() || env.SUPABASE_SERVICE_ROLE_KEY?.trim() || '';
+  const supabaseConfigured = Boolean(supabaseUrl && supabaseKey);
   const authConfigured = Boolean(supabaseConfigured && env.JWT_SECRET?.trim());
 
   const allowedOrigins = (env.ALLOWED_ORIGINS || '')
