@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import { loginStaffInBrowser } from './helpers';
 
@@ -8,16 +9,46 @@ const CUST_DIR = path.join(BASE_DIR, 'customer');
 const ADMIN_DIR = path.join(BASE_DIR, 'admin');
 const MOBILE_DIR = path.join(BASE_DIR, 'mobile');
 
-function createValidPngBuffer(width = 128, height = 128): Buffer {
-  const buf = Buffer.alloc(64, 0);
-  buf.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
-  buf.writeUInt32BE(13, 8);
-  buf.write('IHDR', 12, 'ascii');
-  buf.writeUInt32BE(width, 16);
-  buf.writeUInt32BE(height, 20);
-  buf[24] = 8;
-  buf[25] = 2;
-  return buf;
+function crc32(buf: Buffer): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c ^= buf[i];
+    for (let k = 0; k < 8; k++) {
+      c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+    }
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type: string, data: Buffer): Buffer {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const typeBuf = Buffer.from(type, 'ascii');
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([len, typeBuf, data, crcBuf]);
+}
+
+function createValidPngBuffer(width = 64, height = 64): Buffer {
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // RGB
+  const rowSize = 1 + width * 3;
+  const raw = Buffer.alloc(rowSize * height, 0);
+  for (let y = 0; y < height; y++) {
+    const offset = y * rowSize;
+    raw[offset] = 0; // filter none
+    for (let x = 0; x < width; x++) {
+      raw[offset + 1 + x * 3] = 52;
+      raw[offset + 2 + x * 3] = 72;
+      raw[offset + 3 + x * 3] = 245;
+    }
+  }
+  const idat = zlib.deflateSync(raw);
+  return Buffer.concat([sig, pngChunk('IHDR', ihdr), pngChunk('IDAT', idat), pngChunk('IEND', Buffer.alloc(0))]);
 }
 
 async function waitForAllImagesLoaded(page: import('@playwright/test').Page) {
