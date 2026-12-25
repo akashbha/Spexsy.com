@@ -13,6 +13,8 @@ import {
 import {Panel} from './Panel'
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
+import { frameRequestApi } from '../services/frameRequestApi';
+import { ApiClientError } from '../services/apiClient';
 import { frameRequestAdapter } from '../services/spexsyPlatformAdapter';
 import { FrameRequest } from '../types/platform';
 import { ResilientImage } from './ResilientImage';
@@ -84,7 +86,8 @@ export function RequestFrameModal() {
     setMobileNumber(customer.mobileNumber || '');
     setEmail(customer.email || '');
     setPreferredStoreId(customer.preferredStoreId || studios[0]?.id || 'spexsy-kengeri');
-  }, [frameRequestModalPrefill, customer, studios, closeFrameRequestModal]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frameRequestModalPrefill]);
 
   const handleFileChange = (file?: File) => {
     setUploadError(null);
@@ -98,11 +101,33 @@ export function RequestFrameModal() {
     setUploadedPreviewUrl(URL.createObjectURL(file));
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setUploadError(null);
     const chosenStore =
       studios.find((s) => s.id === preferredStoreId) || studios[0];
     track("frame_trial_requested",true);
+
+    let serverRef: string | undefined;
+    if (customer.signedIn && frameRequestModalPrefill?.productId) {
+      try {
+        const res = await frameRequestApi.createRequest({
+          productId: frameRequestModalPrefill.productId,
+          variantId: frameRequestModalPrefill.variantId || 'default',
+          storeId: chosenStore.id,
+          customerNotes: notes.trim() || undefined,
+        });
+        serverRef = res.request.referenceCode;
+      } catch (err) {
+        setUploadError(
+          err instanceof ApiClientError
+            ? err.message
+            : 'Unable to submit frame request right now. Please try again.'
+        );
+        return;
+      }
+    }
+
     const rec = submitFrameRequest({
       customerName: customerName.trim() || 'SPEXSY Guest',
       mobileNumber: mobileNumber.trim() || 'Pending mobile',
@@ -118,6 +143,7 @@ export function RequestFrameModal() {
       uploadedReferenceUrl: uploadedPreviewUrl,
       preferredStoreId: chosenStore.id,
       preferredStoreName: chosenStore.name,
+      ...(serverRef ? { referenceCode: serverRef } : {}),
       notes: notes.trim() || undefined,
     });
     setSubmittedRecord(rec);

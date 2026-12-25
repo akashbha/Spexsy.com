@@ -6,6 +6,7 @@ import { MemoryCatalogManagementRepository } from './memory/MemoryCatalogManagem
 import { MemoryCustomerAccountRepository } from './memory/MemoryCustomerAccountRepository.js';
 import { MemoryCustomerRepository } from './memory/MemoryCustomerRepository.js';
 import { MemoryEnquiryRepository } from './memory/MemoryEnquiryRepository.js';
+import { MemoryFrameRequestRepository } from './memory/MemoryFrameRequestRepository.js';
 import { MemoryProductRepository } from './memory/MemoryProductRepository.js';
 import { MemorySessionRepository } from './memory/MemorySessionRepository.js';
 import { MemoryStaffRepository } from './memory/MemoryStaffRepository.js';
@@ -46,6 +47,7 @@ export function getRepositories(config: ServerConfig): RepositoryRegistry {
       sessions: new MemorySessionRepository(),
       staff: new MemoryStaffRepository(),
       vouchers: new MemoryVoucherRepository(),
+      frameRequests: new MemoryFrameRequestRepository(),
     };
   }
 

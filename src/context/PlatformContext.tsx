@@ -781,7 +781,9 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const submitFrameRequest = useCallback<PlatformContextValue['submitFrameRequest']>(
     (payload) => {
       const ts = nowLabel();
-      const refCode = `DEMO-FRM-${Math.floor(1000 + Math.random() * 9000)}`;
+      const refCode =
+        (payload as { referenceCode?: string }).referenceCode ||
+        `DEMO-FRM-${Math.floor(1000 + Math.random() * 9000)}`;
       const record: FrameRequest = {
         ...payload,
         id: `fr-${Date.now()}`,

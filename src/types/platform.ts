@@ -326,6 +326,7 @@ export interface FrameRequest {
 
 export interface RequestFramePrefill {
   productId?: string;
+  variantId?: string;
   frameName?: string;
   category?: 'Eyeglasses' | 'Sunglasses' | 'Computer' | 'Kids';
   preferredShape?: string;

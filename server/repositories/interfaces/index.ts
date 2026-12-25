@@ -12,6 +12,7 @@ import type {
 import type { CatalogManagementRepository } from './CatalogManagementRepository.js';
 import type { CustomerAccountRepository } from './CustomerAccountRepository.js';
 import type { CustomerRepository } from './CustomerRepository.js';
+import type { FrameRequestRepository } from './FrameRequestRepository.js';
 import type { SessionRepository } from './SessionRepository.js';
 import type { StaffRepository } from './StaffRepository.js';
 import type { VoucherRepository } from './VoucherRepository.js';
@@ -71,4 +72,5 @@ export interface RepositoryRegistry {
   sessions: SessionRepository;
   staff: StaffRepository;
   vouchers: VoucherRepository;
+  frameRequests: FrameRequestRepository;
 }

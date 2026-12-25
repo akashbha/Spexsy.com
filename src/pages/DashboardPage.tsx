@@ -40,6 +40,7 @@ import {
   StaffFrameRequestsModule,
   StaffVouchersAndCoinsModule,
 } from '../components/StaffLoyaltyAndRequestsPanels';
+import { StaffCatalogModule } from '../components/StaffCatalogModule';
 
 type StaffModuleId =
   | 'overview'
@@ -55,7 +56,8 @@ type StaffModuleId =
   | 'rewards'
   | 'referrals'
   | 'feedback'
-  | 'operations';
+  | 'operations'
+  | 'catalog';
 
 const STAFF_MODULES: {
   id: StaffModuleId;
@@ -77,6 +79,7 @@ const STAFF_MODULES: {
   { id: 'referrals', label: '12 Referrals', icon: Users, requiredPermission: 'referrals:manage' },
   { id: 'feedback', label: '13 Feedback & Callbacks', icon: MessageSquareHeart, requiredPermission: 'feedback:manage' },
   { id: 'operations', label: '14 Reminders, Stores & Audit', icon: Store, requiredPermission: 'audit:read' },
+  { id: 'catalog', label: '15 Catalog & Availability', icon: Glasses, requiredPermission: 'products:read' },
 ];
 
 export function DashboardPage() {
@@ -1348,6 +1351,11 @@ export function DashboardPage() {
             {/* NEW MODULE: LOYALTY & STORE ANALYTICS */}
             {activeModule === 'analytics' && (
               <StaffAnalyticsModule storeFilter={storeFilter} />
+            )}
+
+            {/* NEW MODULE: SPECTACLE CATALOG & AVAILABILITY */}
+            {activeModule === 'catalog' && (
+              <StaffCatalogModule canManage={staffPermissions.includes('products:manage')} />
             )}
           </section>
         </div>

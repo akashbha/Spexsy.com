@@ -1,6 +1,8 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import QRCode from 'qrcode';
+import jsQR from 'jsqr';
 import { loadServerConfig } from '../../server/config/env.js';
 import { resetDevRateLimits } from '../../server/core/http.js';
 import { MemoryVoucherRepository } from '../../server/repositories/memory/MemoryVoucherRepository.js';
@@ -249,5 +251,38 @@ describe('SPEXSY Phase 3.5 ₹500 Welcome Voucher & Redemption', () => {
     expect(summary.totalIssued).toBeGreaterThanOrEqual(2);
     expect(summary.redeemedCount).toBeGreaterThanOrEqual(1);
     expect(summary.expiredCount).toBeGreaterThanOrEqual(1);
+  });
+
+  it('generates a standards-compliant QR code that decodes to the exact opaque qrToken', () => {
+    const opaqueToken = 'spxv1_testtoken1234567890abcdef';
+    const qr = QRCode.create(opaqueToken, { errorCorrectionLevel: 'M' });
+    const dim = qr.modules.size;
+    const scale = 4;
+    const quiet = 4;
+    const side = (dim + quiet * 2) * scale;
+    const rgba = new Uint8ClampedArray(side * side * 4);
+    rgba.fill(255);
+
+    for (let r = 0; r < dim; r += 1) {
+      for (let c = 0; c < dim; c += 1) {
+        if (qr.modules.get(r, c)) {
+          for (let dy = 0; dy < scale; dy += 1) {
+            for (let dx = 0; dx < scale; dx += 1) {
+              const py = (r + quiet) * scale + dy;
+              const px = (c + quiet) * scale + dx;
+              const idx = (py * side + px) * 4;
+              rgba[idx] = 21;
+              rgba[idx + 1] = 21;
+              rgba[idx + 2] = 21;
+              rgba[idx + 3] = 255;
+            }
+          }
+        }
+      }
+    }
+
+    const decoded = jsQR(rgba, side, side);
+    expect(decoded).not.toBeNull();
+    expect(decoded?.data).toBe(opaqueToken);
   });
 });

@@ -668,7 +668,7 @@ export function createInitialAuditLog(): StaffAuditEntry[] {
 export function createInitialRewardConfig(): RewardConfig {
   return {
     welcomeVoucherAmountInr: 500,
-    welcomeVoucherValidityDays: 90,
+    welcomeVoucherValidityDays: 30,
     welcomeVoucherTerms:
       'Valid for eligible in-store redemption at SPEXSY Studio — Kengeri or Mallathalli. One-time welcome voucher per verified new customer; commercial conditions configurable by SPEXSY.',
     dailyCheckInCoins: 1,
@@ -690,7 +690,7 @@ export function createInitialWelcomeVoucher(): WelcomeVoucher {
     qrOpaqueToken: 'SPX-VCH-9K4M2P7X8Q3R',
     amountInr: 500,
     issuedAt: 'Demo Registration · Today',
-    expiresAt: '90 Days from Issue (Configurable)',
+    expiresAt: '30 Days from Issue (Configurable)',
     status: 'Available',
     termsSummary:
       'Valid for eligible in-store redemption at SPEXSY Studio — Kengeri or Mallathalli. Verified and redeemed solely by authorised store staff.',
