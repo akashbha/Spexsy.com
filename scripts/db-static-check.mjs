@@ -17,6 +17,7 @@ const expected = [
   '009_rls_and_permissions.sql',
   '010_indexes_and_integrity.sql',
   '011_phase3_reconciliation.sql',
+  '012_final_schema_reconciliation.sql',
 ];
 
 assert.deepEqual(files, expected, 'Migration files must match sequential 001..010 order');
