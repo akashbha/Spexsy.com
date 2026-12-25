@@ -9,10 +9,13 @@ export interface SupabaseServerConfig {
 
 export function getSupabaseServerConfig(): SupabaseServerConfig {
   const url = process.env.SUPABASE_URL?.trim() || '';
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || '';
+  const serviceRoleKey =
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    '';
   if (!url || !serviceRoleKey) {
     throw new Error(
-      'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required when DATA_PROVIDER="supabase".'
+      'SUPABASE_URL and SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) are required when DATA_PROVIDER="supabase".'
     );
   }
   return { url, serviceRoleKey };
