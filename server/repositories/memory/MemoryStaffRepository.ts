@@ -151,11 +151,17 @@ export class MemoryStaffRepository implements StaffRepository {
     return updated;
   }
 
-  async createSession(staffId: string, ttlSeconds: number): Promise<StaffSessionRecord> {
+  async createSession(
+    staffId: string,
+    ttlSeconds: number,
+    options?: { aal?: 'aal1' | 'aal2'; authUserId?: string }
+  ): Promise<StaffSessionRecord> {
     const now = Date.now();
     const session: StaffSessionRecord = {
       token: randomBytes(32).toString('hex'),
       staffId,
+      authUserId: options?.authUserId,
+      aal: options?.aal ?? 'aal1',
       createdAtMs: now,
       expiresAtMs: now + ttlSeconds * 1000,
       revoked: false,
@@ -172,6 +178,13 @@ export class MemoryStaffRepository implements StaffRepository {
       return null;
     }
     return session;
+  }
+
+  async upgradeSessionAal(token: string, aal: 'aal1' | 'aal2'): Promise<void> {
+    const session = this.sessions.get(token);
+    if (session && !session.revoked) {
+      session.aal = aal;
+    }
   }
 
   async revokeSession(token: string): Promise<void> {

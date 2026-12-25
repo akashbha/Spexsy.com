@@ -58,6 +58,8 @@ export interface StaffSessionData {
   permittedStores: string[];
   authProvider: 'development' | 'supabase';
   environment: 'development' | 'test' | 'production';
+  aal?: 'aal1' | 'aal2';
+  mfaRequired?: boolean;
 }
 
 export interface StaffLoginStartInput {
@@ -82,6 +84,8 @@ export interface StaffAuthSuccessData {
   permissions: StaffPermission[];
   permittedStores: string[];
   message: string;
+  aal?: 'aal1' | 'aal2';
+  mfaRequired?: boolean;
 }
 
 export interface CreateStaffUserInput {

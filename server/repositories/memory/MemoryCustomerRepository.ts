@@ -17,12 +17,19 @@ export class MemoryCustomerRepository implements CustomerRepository {
   private readonly byId = new Map<string, StoredCustomerRecord>();
   private readonly byMobile = new Map<string, string>();
   private readonly byEmail = new Map<string, string>();
+  private readonly byAuthUserId = new Map<string, string>();
 
   async findById(customerId: string): Promise<StoredCustomerRecord | null> {
     return this.byId.get(customerId) || null;
   }
 
+  async findByAuthUserId(authUserId: string): Promise<StoredCustomerRecord | null> {
+    const id = this.byAuthUserId.get(authUserId);
+    return id ? this.byId.get(id) || null : null;
+  }
+
   async findByMobile(normalizedMobile: string): Promise<StoredCustomerRecord | null> {
+    if (!normalizedMobile) return null;
     const id = this.byMobile.get(normalizedMobile);
     return id ? this.byId.get(id) || null : null;
   }
@@ -36,18 +43,24 @@ export class MemoryCustomerRepository implements CustomerRepository {
     const customerId = `cust_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
     const record: StoredCustomerRecord = {
       customerId,
+      authUserId: params.authUserId,
       fullName: params.fullName,
       normalizedMobile: params.normalizedMobile,
       normalizedEmail: params.normalizedEmail.toLowerCase(),
-      mobileVerified: true,
-      emailVerified: false,
+      mobileVerified: params.mobileVerified ?? Boolean(params.normalizedMobile),
+      emailVerified: params.emailVerified ?? false,
       preferredStoreId: params.preferredStoreId,
       birthMonth: params.birthMonth,
       createdAtIso: new Date().toISOString(),
     };
 
     this.byId.set(customerId, record);
-    this.byMobile.set(record.normalizedMobile, customerId);
+    if (record.authUserId) {
+      this.byAuthUserId.set(record.authUserId, customerId);
+    }
+    if (record.normalizedMobile) {
+      this.byMobile.set(record.normalizedMobile, customerId);
+    }
     if (record.normalizedEmail) {
       this.byEmail.set(record.normalizedEmail, customerId);
     }
