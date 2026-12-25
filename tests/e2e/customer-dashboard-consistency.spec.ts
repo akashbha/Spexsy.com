@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { registerCustomerInBrowser, selectAvailableAppointmentSlot } from './helpers';
+import { createIsolatedContext, registerCustomerInBrowser, selectAvailableAppointmentSlot } from './helpers';
 
 test.describe('Customer Dashboard Data Consistency & Isolation E2E', () => {
   test('verifies Customer A activity, Customer B isolation, and official support email', async ({
     browser,
-  }) => {
-    const ctxA = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  }, testInfo) => {
+    const ctxA = await createIsolatedContext(browser, testInfo, { viewport: { width: 1440, height: 900 } });
     const pageA = await ctxA.newPage();
 
     const mobileA = `98${Math.floor(10000000 + Math.random() * 89999999)}`;
@@ -28,7 +28,7 @@ test.describe('Customer Dashboard Data Consistency & Isolation E2E', () => {
     await pageA.goto('/book');
     await pageA.getByRole('button', { name: /Continue/i }).click();
     await pageA.getByRole('button', { name: /Continue/i }).click();
-    await selectAvailableAppointmentSlot(pageA);
+    await selectAvailableAppointmentSlot(pageA, testInfo.repeatEachIndex + 1);
     await pageA.getByRole('button', { name: /Continue/i }).click();
     await pageA.getByPlaceholder('Ananya Sharma').fill('Asha Consistency A');
     await pageA.getByPlaceholder('98765 43210').fill(mobileA);
@@ -47,7 +47,7 @@ test.describe('Customer Dashboard Data Consistency & Isolation E2E', () => {
     await expect(pageA.getByRole('button', { name: 'Appointments (1)' })).toBeVisible();
 
     // Customer B in isolated context
-    const ctxB = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const ctxB = await createIsolatedContext(browser, testInfo, { viewport: { width: 1440, height: 900 } });
     const pageB = await ctxB.newPage();
     const mobileB = `98${Math.floor(10000000 + Math.random() * 89999999)}`;
     await registerCustomerInBrowser(pageB, {

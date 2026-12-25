@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { DEV_STAFF_ACCOUNTS, loginStaffInBrowser, registerCustomerInBrowser, selectAvailableAppointmentSlot } from './helpers';
+import { DEV_STAFF_ACCOUNTS, createIsolatedContext, loginStaffInBrowser, registerCustomerInBrowser, selectAvailableAppointmentSlot } from './helpers';
 
 test.describe('Appointment Booking & Staff Approval', () => {
   test('public can explore /book, authenticated customer submits PENDING booking, staff approves and completes', async ({
     browser,
-  }) => {
-    const customerContext = await browser.newContext();
+  }, testInfo) => {
+    const customerContext = await createIsolatedContext(browser, testInfo);
     const customerPage = await customerContext.newPage();
 
     // 1. Public exploration of /book
@@ -25,7 +25,7 @@ test.describe('Appointment Booking & Staff Approval', () => {
     await customerPage.getByRole('button', { name: /Continue/i }).click(); // Step 1 -> 2
     await customerPage.getByRole('button', { name: /Continue/i }).click(); // Step 2 -> 3
     // Ensure a time slot is selected on Step 3 if none is preselected
-    await selectAvailableAppointmentSlot(customerPage);
+    await selectAvailableAppointmentSlot(customerPage, testInfo.repeatEachIndex);
     await customerPage.getByRole('button', { name: /Continue/i }).click(); // Step 3 -> 4
     await customerPage.getByPlaceholder('Ananya Sharma').fill('Asha Appointment E2E');
     await customerPage.getByPlaceholder('98765 43210').fill(mobile);
@@ -53,7 +53,7 @@ test.describe('Appointment Booking & Staff Approval', () => {
     await expect(card).toContainText('PENDING');
 
     // 5. Staff approves, checks in, and completes
-    const staffContext = await browser.newContext();
+    const staffContext = await createIsolatedContext(browser, testInfo);
     const staffPage = await staffContext.newPage();
     await loginStaffInBrowser(staffPage, DEV_STAFF_ACCOUNTS.kengeriManager);
     await staffPage.getByRole('button', { name: /Appointments/i }).first().click();
