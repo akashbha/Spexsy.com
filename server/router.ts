@@ -13,6 +13,7 @@ import { handleAuthRoutes } from './modules/auth/auth.routes.js';
 import { handleCatalogStaffRoutes } from './modules/catalog/catalog.routes.js';
 import { handleCustomerRoutes } from './modules/customer/customer.routes.js';
 import { handleStaffAuthRoutes } from './modules/staffAuth/staffAuth.routes.js';
+import { handleVoucherRoutes } from './modules/vouchers/voucher.routes.js';
 import { resolveAuthContext } from './middleware/auth.js';
 import { getRepositories } from './repositories/registry.js';
 import { appointmentService } from './services/appointmentService.js';
@@ -104,6 +105,19 @@ export async function handleApiRequest(
 
     const repos = getRepositories(config);
     const authCtx = await resolveAuthContext(req, config, repos);
+
+    const handledVoucher = await handleVoucherRoutes({
+      req,
+      res,
+      pathname,
+      url,
+      method,
+      config,
+      repos,
+      authCtx,
+      requestId,
+    });
+    if (handledVoucher) return;
 
     const handledCustomer = await handleCustomerRoutes({
       req,

@@ -22,6 +22,11 @@ const AssistanceWidget = lazy(() =>
     default: mod.AssistanceWidget,
   })),
 );
+const WelcomeOfferPopup = lazy(() =>
+  import('./components/WelcomeOfferPopup').then((mod) => ({
+    default: mod.WelcomeOfferPopup,
+  })),
+);
 const RequestFrameModal = lazy(() =>
   import('./components/RequestFrameModal').then((mod) => ({
     default: mod.RequestFrameModal,
@@ -368,6 +373,7 @@ function LazyGlobalOverlays() {
       </Suspense>
       <Suspense fallback={null}>
         <AssistanceWidget />
+      <WelcomeOfferPopup />
       </Suspense>
     </>
   );

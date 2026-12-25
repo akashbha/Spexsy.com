@@ -14,6 +14,7 @@ import type { CustomerAccountRepository } from './CustomerAccountRepository.js';
 import type { CustomerRepository } from './CustomerRepository.js';
 import type { SessionRepository } from './SessionRepository.js';
 import type { StaffRepository } from './StaffRepository.js';
+import type { VoucherRepository } from './VoucherRepository.js';
 
 export interface ProductQueryOptions {
   q?: string;
@@ -69,4 +70,5 @@ export interface RepositoryRegistry {
   customerAccount: CustomerAccountRepository;
   sessions: SessionRepository;
   staff: StaffRepository;
+  vouchers: VoucherRepository;
 }
