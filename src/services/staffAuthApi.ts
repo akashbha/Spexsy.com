@@ -75,7 +75,7 @@ export const staffAuthApi = {
     return res.data;
   },
 
-  async enrollMfa(accessToken: string): Promise<{
+  async enrollMfa(): Promise<{
     factorId: string;
     qrCode: string;
     secret: string;
@@ -88,13 +88,12 @@ export const staffAuthApi = {
       uri: string;
     }>('/api/v1/staff/mfa/enroll', {
       method: 'POST',
-      body: { accessToken },
+      body: {},
     });
     return res.data;
   },
 
   async verifyMfa(
-    accessToken: string,
     factorId: string,
     code: string
   ): Promise<{ aal: 'aal2'; mfaVerified: boolean }> {
@@ -102,7 +101,7 @@ export const staffAuthApi = {
       '/api/v1/staff/mfa/verify',
       {
         method: 'POST',
-        body: { accessToken, factorId, code },
+        body: { factorId, code },
       }
     );
     return res.data;

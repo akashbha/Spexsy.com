@@ -286,13 +286,22 @@ export async function handleAuthRoutes(params: {
       throw new ForbiddenError('Active staff account required.');
     }
     const body = (await readJsonBody(req, config.bodyLimitBytes)) as { accessToken?: string };
-    const accessToken = typeof body?.accessToken === 'string' ? body.accessToken.trim() : '';
+    const cookies = parseCookies(req.headers.cookie);
+    const accessToken =
+      (typeof body?.accessToken === 'string' && body.accessToken.trim()) ||
+      cookies.spexsy_staff_sb_token ||
+      '';
     if (!accessToken) {
-      throw new ValidationError('Supabase staff accessToken is required for TOTP enrollment.');
+      throw new ValidationError('Supabase staff session token is required for TOTP enrollment.');
     }
     const provider = new SupabaseAuthProvider();
     const tokenUser = await provider.verifyAccessToken(accessToken);
-    if (!tokenUser || tokenUser.email?.toLowerCase() !== staffRecord.email.toLowerCase()) {
+    if (
+      !tokenUser ||
+      (staffRecord.authUserId
+        ? tokenUser.authUserId !== staffRecord.authUserId
+        : tokenUser.email?.toLowerCase() !== staffRecord.email.toLowerCase())
+    ) {
       throw new ForbiddenError('Access token does not match the authenticated staff identity.');
     }
     const enrolled = await provider.enrollTotp(accessToken);
@@ -317,19 +326,28 @@ export async function handleAuthRoutes(params: {
       factorId?: string;
       code?: string;
     };
-    const accessToken = typeof body?.accessToken === 'string' ? body.accessToken.trim() : '';
+    const cookies = parseCookies(req.headers.cookie);
+    const accessToken =
+      (typeof body?.accessToken === 'string' && body.accessToken.trim()) ||
+      cookies.spexsy_staff_sb_token ||
+      '';
     const factorId = typeof body?.factorId === 'string' ? body.factorId.trim() : '';
     const code = typeof body?.code === 'string' ? body.code.trim() : '';
     if (!accessToken || !factorId || !/^\d{6}$/.test(code)) {
-      throw new ValidationError('Valid accessToken, factorId, and 6-digit TOTP code are required.');
+      throw new ValidationError('Valid session token, factorId, and 6-digit TOTP code are required.');
     }
     const provider = new SupabaseAuthProvider();
     const tokenUser = await provider.verifyAccessToken(accessToken);
-    if (!tokenUser || tokenUser.email?.toLowerCase() !== staffRecord.email.toLowerCase()) {
+    if (
+      !tokenUser ||
+      (staffRecord.authUserId
+        ? tokenUser.authUserId !== staffRecord.authUserId
+        : tokenUser.email?.toLowerCase() !== staffRecord.email.toLowerCase())
+    ) {
       throw new ForbiddenError('Access token does not match the authenticated staff identity.');
     }
     const verified = await provider.verifyTotp(accessToken, factorId, code);
-    await repos.staff.upgradeSessionAal?.(staffCtx.sessionToken, verified.aal);
+    await repos.staff.upgradeSessionAal(staffCtx.sessionToken, verified.aal);
     sendSuccess(res, 200, { aal: verified.aal, mfaVerified: true }, requestId);
     return true;
   }

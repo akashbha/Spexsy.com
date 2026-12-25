@@ -18,6 +18,7 @@ import {
   NotFoundError,
   UnauthorizedError,
 } from '../../errors/AppError.js';
+import { SupabaseAuthProvider } from '../../auth/SupabaseAuthProvider.js';
 import { DevelopmentAuthProvider } from '../../providers/auth/DevelopmentAuthProvider.js';
 import type { RepositoryRegistry } from '../../repositories/interfaces/index.js';
 
@@ -48,9 +49,35 @@ export async function startStaffLogin(
   repos: RepositoryRegistry,
   requestId: string
 ): Promise<StaffLoginChallengeData> {
-  const provider = getStaffAuthProvider(config);
   const normEmail = email.trim().toLowerCase();
   const staff = await repos.staff.findByEmail(normEmail);
+
+  if (config.authProvider === 'supabase') {
+    if (staff && !staff.isActive) {
+      await repos.staff.appendAuditEvent({
+        actorStaffId: staff.id,
+        actorEmail: staff.email,
+        action: 'staff.login.start',
+        targetEntity: 'staff_auth',
+        targetId: staff.id,
+        storeId: staff.assignedStoreIds[0] ?? null,
+        requestId,
+        outcome: 'denied',
+      });
+      throw new ForbiddenError('This staff account has been deactivated.');
+    }
+    if (staff) {
+      await new SupabaseAuthProvider().sendEmailOtp(normEmail, false);
+    }
+    return {
+      challengeId: normEmail,
+      maskedEmail: maskEmail(normEmail),
+      expiresInSeconds: 600,
+      resendCooldownSeconds: 60,
+    };
+  }
+
+  const provider = getStaffAuthProvider(config);
 
   if (!staff) {
     await repos.staff.appendAuditEvent({
@@ -110,7 +137,54 @@ export async function verifyStaffLogin(
   config: ServerConfig,
   repos: RepositoryRegistry,
   requestId: string
-): Promise<{ data: StaffAuthSuccessData; sessionToken: string }> {
+): Promise<{ data: StaffAuthSuccessData; sessionToken: string; supabaseAccessToken?: string }> {
+  if (config.authProvider === 'supabase') {
+    const verified = await new SupabaseAuthProvider().verifyEmailOtp(challengeId, otp);
+    let staff = await repos.staff.findByAuthUserId(verified.user.authUserId);
+    if (!staff && verified.user.email && verified.user.emailConfirmed) {
+      const byEmail = await repos.staff.findByEmail(verified.user.email);
+      if (byEmail && (!byEmail.authUserId || byEmail.authUserId === verified.user.authUserId)) {
+        staff = byEmail;
+      }
+    }
+    if (!staff) {
+      await repos.staff.appendAuditEvent({
+        actorStaffId: null,
+        actorEmail: verified.user.email ?? null,
+        action: 'staff.login.verify',
+        targetEntity: 'staff_auth',
+        targetId: null,
+        storeId: null,
+        requestId,
+        outcome: 'failure',
+      });
+      throw new UnauthorizedError('Invalid or unrecognized staff verification.');
+    }
+    if (!staff.isActive) {
+      throw new ForbiddenError('This staff account has been deactivated.');
+    }
+    const aal = verified.user.aal ?? 'aal1';
+    const session = await repos.staff.createSession(staff.id, config.staffSessionTtlSeconds, {
+      aal,
+      authUserId: verified.user.authUserId,
+    });
+    const publicProfile = repos.staff.toPublicProfile(staff);
+    const permissions = getPermissionsForRole(staff.roleId);
+    const permittedStores = resolvePermittedStores(publicProfile);
+    return {
+      data: {
+        staff: publicProfile,
+        permissions,
+        permittedStores,
+        message: `Signed in as ${publicProfile.fullName} (${publicProfile.roleDisplayName}).`,
+        aal,
+        mfaRequired: aal !== 'aal2',
+      },
+      sessionToken: session.token,
+      supabaseAccessToken: verified.accessToken,
+    };
+  }
+
   const provider = getStaffAuthProvider(config);
   const verified = await provider.verifyChallenge({
     challengeId,

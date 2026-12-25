@@ -237,11 +237,12 @@ export function DashboardPage() {
       if (verified.mfaRequired || verified.aal === 'aal1') {
         setChallengeId(null);
         setOtpCode('');
+        const enrolled = await staffAuthApi.enrollMfa();
         setMfaSetup({
-          accessToken: '',
-          factorId: '',
+          factorId: enrolled.factorId,
+          qrCode: enrolled.qrCode,
         });
-        setAuthNotice('Two-factor authentication (TOTP) is required before accessing the staff dashboard.');
+        setAuthNotice('Scan the QR code in your authenticator app and enter the 6-digit code.');
         return;
       }
       setServerStaff(verified.staff);
@@ -278,7 +279,6 @@ export function DashboardPage() {
   };
 
   const [mfaSetup, setMfaSetup] = useState<{
-    accessToken: string;
     factorId: string;
     qrCode?: string;
   } | null>(null);
@@ -292,7 +292,7 @@ export function DashboardPage() {
     setAuthLoading(true);
     setAuthError(null);
     try {
-      await staffAuthApi.verifyMfa(mfaSetup.accessToken, mfaSetup.factorId, mfaCode.trim());
+      await staffAuthApi.verifyMfa(mfaSetup.factorId, mfaCode.trim());
       setMfaSetup(null);
       setMfaCode('');
       setAuthNotice('TOTP MFA verified (aal2). Refreshing staff session...');
