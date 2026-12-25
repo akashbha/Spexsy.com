@@ -31,11 +31,14 @@ export class SupabaseVoucherRepository implements VoucherRepository {
     const minPurchasePaise = Number(row.min_bill_paise ?? 200000);
     return {
       id: String(row.id),
-      customerId: String(row.customer_id),
-      code: String(row.voucher_code ?? row.code ?? ''),
+      displayCode: String(row.voucher_code ?? row.code ?? ''),
       qrToken: String(row.qr_opaque_token ?? row.qr_token ?? ''),
-      discountAmountInr: Math.round(amountPaise / 100),
-      minPurchaseInr: Math.round(minPurchasePaise / 100),
+      customerId: String(row.customer_id),
+      voucherType: 'WELCOME_500',
+      discountAmountPaise: amountPaise,
+      minPurchasePaise,
+      eligibleStoreIds: ['kengeri', 'mallathalli'],
+      eligibleCategories: ['spectacles', 'sunglasses', 'computer-glasses', 'kids-eyewear'],
       status: mapVoucherStatus(row.status),
       issuedAt: String(row.issued_at ?? row.created_at ?? new Date().toISOString()),
       expiresAt: String(row.expires_at ?? new Date().toISOString()),
@@ -46,22 +49,29 @@ export class SupabaseVoucherRepository implements VoucherRepository {
         : row.redeemed_by_staff
           ? String(row.redeemed_by_staff)
           : undefined,
-    } as unknown as IssuedVoucher;
+    };
   }
 
-  private mapRedemption(row: Record<string, unknown>): VoucherRedemptionRecord {
+  private mapRedemption(
+    row: Record<string, unknown>,
+    displayCode = ''
+  ): VoucherRedemptionRecord {
+    const eligibleBillPaise = Number(row.bill_amount_paise ?? 0);
+    const discountAppliedPaise = Number(row.discount_applied_paise ?? 50000);
     return {
       id: String(row.id),
       voucherId: String(row.voucher_id),
+      displayCode,
       customerId: String(row.customer_id),
       storeId: String(row.store_id),
       staffId: String(row.verified_by_staff_id ?? row.verified_by_staff ?? ''),
-      staffName: String(row.verified_by_staff ?? ''),
+      purchaseCategory: 'spectacles',
+      eligibleBillPaise,
+      discountAppliedPaise,
+      finalPayablePaise: Math.max(0, eligibleBillPaise - discountAppliedPaise),
       invoiceReference: row.bill_reference ? String(row.bill_reference) : '',
-      billAmountPaise: Number(row.bill_amount_paise ?? 0),
-      discountAppliedPaise: Number(row.discount_applied_paise ?? 50000),
       redeemedAt: String(row.redeemed_at ?? new Date().toISOString()),
-    } as unknown as VoucherRedemptionRecord;
+    };
   }
 
   async getConfig(): Promise<WelcomeVoucherConfig> {
@@ -71,18 +81,39 @@ export class SupabaseVoucherRepository implements VoucherRepository {
     );
     const r = rows[0];
     return {
+      enabled: Boolean(r?.welcome_voucher_enabled ?? true),
       discountAmountPaise: Number(r?.welcome_voucher_amount_paise ?? 50000),
       minPurchasePaise: Number(r?.welcome_voucher_min_bill_paise ?? 200000),
       validityDays: Number(r?.welcome_voucher_validity_days ?? 30),
-      enabled: Boolean(r?.welcome_voucher_enabled ?? true),
-    } as unknown as WelcomeVoucherConfig;
+      eligibleStoreIds: ['kengeri', 'mallathalli'],
+      eligibleCategories: ['spectacles', 'sunglasses', 'computer-glasses', 'kids-eyewear'],
+      popupEnabled: true,
+      popupDismissalHours: 24,
+      updatedAt: String(r?.updated_at ?? new Date().toISOString()),
+      updatedByStaffId: r?.updated_by_staff_id ? String(r.updated_by_staff_id) : undefined,
+    };
   }
 
   async updateConfig(
     patch: UpdateWelcomeVoucherConfigInput,
-    _staffId: string
+    staffId: string
   ): Promise<WelcomeVoucherConfig> {
-    return { ...(await this.getConfig()), ...patch };
+    const payload: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+      updated_by_staff_id: staffId,
+    };
+    if (patch.enabled !== undefined) payload.welcome_voucher_enabled = patch.enabled;
+    if (patch.discountAmountPaise !== undefined) {
+      payload.welcome_voucher_amount_paise = patch.discountAmountPaise;
+    }
+    if (patch.minPurchasePaise !== undefined) {
+      payload.welcome_voucher_min_bill_paise = patch.minPurchasePaise;
+    }
+    if (patch.validityDays !== undefined) {
+      payload.welcome_voucher_validity_days = patch.validityDays;
+    }
+    await this.db.update('reward_configurations', 'id=eq.1', payload);
+    return this.getConfig();
   }
 
   async findById(id: string): Promise<IssuedVoucher | null> {
@@ -118,7 +149,15 @@ export class SupabaseVoucherRepository implements VoucherRepository {
   }
 
   async listAll(status?: string): Promise<IssuedVoucher[]> {
-    const q = status ? `status=eq.${encodeURIComponent(status.toLowerCase())}` : '';
+    const dbStatus =
+      status === 'ACTIVE'
+        ? 'available'
+        : status === 'REDEEMED'
+          ? 'redeemed'
+          : status === 'EXPIRED'
+            ? 'expired'
+            : status?.toLowerCase();
+    const q = dbStatus ? `status=eq.${encodeURIComponent(dbStatus)}` : '';
     const rows = await this.db.select<Record<string, unknown>>('welcome_vouchers', q);
     return rows.map((r) => this.mapVoucher(r));
   }
@@ -147,27 +186,35 @@ export class SupabaseVoucherRepository implements VoucherRepository {
       throw new NotFoundError('Welcome voucher not found.');
     }
     const redemptionId = await this.db.rpc<string>('redeem_welcome_voucher_atomic', {
-      p_voucher_code: (target as unknown as { code: string }).code,
+      p_voucher_code: target.displayCode,
       p_store_id: toDbStoreId(params.storeId),
       p_staff_id: params.staffId,
       p_bill_reference: params.invoiceReference,
       p_bill_amount_paise: params.eligibleBillPaise,
     });
-    const updatedVoucher = await this.findById(target.id);
+    const updatedVoucher = (await this.findById(target.id)) ?? target;
     const redemptionRows = await this.db.select<Record<string, unknown>>(
       'voucher_redemptions',
       `id=eq.${encodeURIComponent(redemptionId)}&limit=1`
     );
     return {
-      voucher: updatedVoucher ?? target,
+      voucher: updatedVoucher,
       redemption: redemptionRows[0]
-        ? this.mapRedemption(redemptionRows[0])
-        : ({
+        ? this.mapRedemption(redemptionRows[0], target.displayCode)
+        : {
             id: redemptionId,
-            invoiceReference: params.invoiceReference,
+            voucherId: target.id,
+            displayCode: target.displayCode,
+            customerId: target.customerId,
             storeId: params.storeId,
             staffId: params.staffId,
-          } as unknown as VoucherRedemptionRecord),
+            purchaseCategory: params.purchaseCategory,
+            eligibleBillPaise: params.eligibleBillPaise,
+            discountAppliedPaise: target.discountAmountPaise,
+            finalPayablePaise: Math.max(0, params.eligibleBillPaise - target.discountAmountPaise),
+            invoiceReference: params.invoiceReference,
+            redeemedAt: new Date().toISOString(),
+          },
     };
   }
 
@@ -186,11 +233,27 @@ export class SupabaseVoucherRepository implements VoucherRepository {
       this.listAll(),
       this.listRedemptions(storeIds),
     ]);
+    const totalIssued = all.length;
+    const activeCount = all.filter((v) => v.status === 'ACTIVE').length;
+    const redeemedCount = redemptions.length;
+    const expiredCount = all.filter((v) => v.status === 'EXPIRED').length;
+    const cancelledCount = all.filter((v) => v.status === 'CANCELLED').length;
+    const totalDiscountPaise = redemptions.reduce((sum, r) => sum + r.discountAppliedPaise, 0);
+    const byStore: Record<string, { redeemedCount: number; totalDiscountPaise: number }> = {};
+    for (const r of redemptions) {
+      if (!byStore[r.storeId]) byStore[r.storeId] = { redeemedCount: 0, totalDiscountPaise: 0 };
+      byStore[r.storeId].redeemedCount += 1;
+      byStore[r.storeId].totalDiscountPaise += r.discountAppliedPaise;
+    }
     return {
-      totalIssued: all.length,
-      activeCount: all.filter((v) => v.status === 'ACTIVE').length,
-      redeemedCount: redemptions.length,
-      expiredCount: all.filter((v) => v.status === 'EXPIRED').length,
-    } as unknown as VoucherAnalyticsSummary;
+      totalIssued,
+      activeCount,
+      redeemedCount,
+      expiredCount,
+      cancelledCount,
+      redemptionRatePercent: totalIssued > 0 ? Math.round((redeemedCount / totalIssued) * 100) : 0,
+      totalDiscountPaise,
+      byStore,
+    };
   }
 }
