@@ -62,4 +62,9 @@ writeFileSync(
     ';export const shell=' +
     JSON.stringify(shell('/account')),
 );
+for (const spaPath of ['/dashboard', '/auth/callback']) {
+  const spaFile = 'dist' + spaPath + '.html';
+  mkdirSync(dirname(spaFile), { recursive: true });
+  writeFileSync(spaFile, shell('/account'));
+}
 console.log(Object.keys(pages).length, 'pages,', urls.length, 'indexable');

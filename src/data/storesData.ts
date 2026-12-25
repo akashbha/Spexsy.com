@@ -1,8 +1,8 @@
-import { StudioBranch, StudioService } from '../types/spexsy';
-import { SITE_CONFIG } from '../config/siteConfig';
-import { ASSETS } from './catalogData';
+import { StudioBranch, StudioService } from '../types/spexsy.js';
+import { SITE_CONFIG } from '../config/siteConfig.js';
+import { ASSETS } from './catalogData.js';
 
-export { formatInr, getUpcomingDates } from '../utils/formatters';
+export { formatInr, getUpcomingDates } from '../utils/formatters.js';
 
 /**
  * Configurable verified WhatsApp contact.

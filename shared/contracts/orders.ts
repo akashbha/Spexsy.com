@@ -1,4 +1,4 @@
-import type { FulfilmentMethod } from './delivery';
+import type { FulfilmentMethod } from './delivery.js';
 
 export type PaymentMethod = 'RAZORPAY' | 'COD' | 'PAY_AT_STORE';
 
