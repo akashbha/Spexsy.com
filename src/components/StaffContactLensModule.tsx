@@ -110,6 +110,12 @@ export function StaffContactLensModule() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    if (!successMsg) return;
+    const timer = setTimeout(() => setSuccessMsg(null), 4000);
+    return () => clearTimeout(timer);
+  }, [successMsg]);
+
   const openCreateForm = () => {
     setEditingProductId(null);
     setFormName('');
