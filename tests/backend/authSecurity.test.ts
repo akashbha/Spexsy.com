@@ -2,7 +2,12 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { SupabaseAuthProvider } from '../../server/auth/SupabaseAuthProvider.js';
 import { loadServerConfig } from '../../server/config/env.js';
-import { enforceDevRateLimit, resetDevRateLimits } from '../../server/core/http.js';
+import {
+  clearSessionCookie,
+  enforceDevRateLimit,
+  resetDevRateLimits,
+  setSessionCookie,
+} from '../../server/core/http.js';
 import { requireStaffRole, type RequestAuthContext } from '../../server/middleware/auth.js';
 
 describe('Authentication Security & AAL2 Enforcement', () => {
@@ -104,5 +109,36 @@ describe('Authentication Security & AAL2 Enforcement', () => {
     ).toThrow(/too many requests|rate limit/i);
     expect(Number(headersSet['Retry-After'])).toBeGreaterThanOrEqual(1);
     resetDevRateLimits();
+  });
+
+  it('preserves multiple Set-Cookie headers when setting and clearing session cookies', () => {
+    const headers: Record<string, string | string[]> = {};
+    const fakeReq = { headers: {} } as unknown as import('node:http').IncomingMessage;
+    const fakeRes = {
+      getHeader(name: string) {
+        return headers[name];
+      },
+      setHeader(name: string, value: string | string[]) {
+        headers[name] = value;
+      },
+    } as unknown as import('node:http').ServerResponse;
+
+    setSessionCookie(fakeReq, fakeRes, 'spexsy_staff_session', 'sess-123', 3600, false);
+    setSessionCookie(fakeReq, fakeRes, 'spexsy_staff_sb_token', 'sb-456', 3600, false);
+
+    const setCookies = headers['Set-Cookie'];
+    expect(Array.isArray(setCookies)).toBe(true);
+    expect((setCookies as string[]).length).toBe(2);
+    expect((setCookies as string[])[0]).toContain('spexsy_staff_session=sess-123');
+    expect((setCookies as string[])[1]).toContain('spexsy_staff_sb_token=sb-456');
+
+    delete headers['Set-Cookie'];
+    clearSessionCookie(fakeReq, fakeRes, 'spexsy_staff_session', false);
+    clearSessionCookie(fakeReq, fakeRes, 'spexsy_staff_sb_token', false);
+    const clearedCookies = headers['Set-Cookie'] as string[];
+    expect(Array.isArray(clearedCookies)).toBe(true);
+    expect(clearedCookies.length).toBe(2);
+    expect(clearedCookies[0]).toContain('spexsy_staff_session=;');
+    expect(clearedCookies[1]).toContain('spexsy_staff_sb_token=;');
   });
 });

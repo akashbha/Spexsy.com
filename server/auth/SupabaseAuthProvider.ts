@@ -1,5 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { ConfigurationError } from '../errors/AppError.js';
+import {
+  ConfigurationError,
+  RateLimitError,
+  UnauthorizedError,
+  ValidationError,
+} from '../errors/AppError.js';
 import { getSupabaseServerConfig } from '../repositories/supabase/supabaseClient.js';
 
 export interface VerifiedSupabaseUser {
@@ -44,6 +49,12 @@ export class SupabaseAuthProvider {
       signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) {
+      if (res.status === 429) {
+        throw new RateLimitError();
+      }
+      if (res.status === 400 || res.status === 422) {
+        throw new ValidationError('Unable to send OTP to this email address.');
+      }
       throw new Error(`Supabase email OTP request failed (${res.status})`);
     }
   }
@@ -71,6 +82,12 @@ export class SupabaseAuthProvider {
       signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) {
+      if (res.status === 429) {
+        throw new RateLimitError();
+      }
+      if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 422) {
+        throw new UnauthorizedError('Invalid or expired verification code.');
+      }
       throw new Error(`Supabase email OTP verification failed (${res.status})`);
     }
     const data = (await res.json()) as {
@@ -205,6 +222,34 @@ export class SupabaseAuthProvider {
         aal: data.user.aal,
       },
     };
+  }
+
+  async listFactors(accessToken: string): Promise<
+    Array<{ id: string; factorType: string; status: string; friendlyName?: string }>
+  > {
+    const res = await fetch(`${this.authUrl}/user`, {
+      method: 'GET',
+      headers: {
+        apikey: this.apiKey,
+        Authorization: `Bearer ${accessToken}`,
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      factors?: Array<{
+        id: string;
+        factor_type: string;
+        status: string;
+        friendly_name?: string;
+      }>;
+    };
+    return (data.factors || []).map((f) => ({
+      id: f.id,
+      factorType: f.factor_type,
+      status: f.status,
+      friendlyName: f.friendly_name,
+    }));
   }
 
   async enrollTotp(accessToken: string, friendlyName = 'SPEXSY Staff Authenticator'): Promise<{

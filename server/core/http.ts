@@ -59,6 +59,17 @@ export function parseCookies(req: IncomingMessage): Record<string, string> {
   return out;
 }
 
+function appendSetCookieHeader(res: ServerResponse, cookieValue: string): void {
+  const existing = res.getHeader('Set-Cookie');
+  if (!existing) {
+    res.setHeader('Set-Cookie', cookieValue);
+  } else if (Array.isArray(existing)) {
+    res.setHeader('Set-Cookie', [...existing.map(String), cookieValue]);
+  } else {
+    res.setHeader('Set-Cookie', [String(existing), cookieValue]);
+  }
+}
+
 export function setSessionCookie(
   req: IncomingMessage,
   res: ServerResponse,
@@ -78,7 +89,7 @@ export function setSessionCookie(
     `Max-Age=${maxAgeSeconds}`,
   ];
   if (isHttps) parts.push('Secure');
-  res.setHeader('Set-Cookie', parts.join('; '));
+  appendSetCookieHeader(res, parts.join('; '));
 }
 
 export function clearSessionCookie(
@@ -98,7 +109,7 @@ export function clearSessionCookie(
     'Max-Age=0',
   ];
   if (isHttps) parts.push('Secure');
-  res.setHeader('Set-Cookie', parts.join('; '));
+  appendSetCookieHeader(res, parts.join('; '));
 }
 
 export function assertSameOriginCsrf(

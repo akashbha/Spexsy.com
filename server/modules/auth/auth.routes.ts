@@ -304,6 +304,19 @@ export async function handleAuthRoutes(params: {
     ) {
       throw new ForbiddenError('Access token does not match the authenticated staff identity.');
     }
+    const factors = await provider.listFactors(accessToken);
+    const verifiedTotp = factors.find(
+      (f) => f.factorType === 'totp' && f.status === 'verified'
+    );
+    if (verifiedTotp) {
+      sendSuccess(
+        res,
+        200,
+        { factorId: verifiedTotp.id, qrCode: '', secret: '', uri: '' },
+        requestId
+      );
+      return true;
+    }
     const enrolled = await provider.enrollTotp(accessToken);
     sendSuccess(res, 200, enrolled, requestId);
     return true;
@@ -347,8 +360,20 @@ export async function handleAuthRoutes(params: {
       throw new ForbiddenError('Access token does not match the authenticated staff identity.');
     }
     const verified = await provider.verifyTotp(accessToken, factorId, code);
-    await repos.staff.upgradeSessionAal(staffCtx.sessionToken, verified.aal);
-    sendSuccess(res, 200, { aal: verified.aal, mfaVerified: true }, requestId);
+    const verifiedUpgraded = await provider.verifyAccessToken(verified.accessToken);
+    if (!verifiedUpgraded || verifiedUpgraded.aal !== 'aal2') {
+      throw new ForbiddenError('TOTP verification did not produce a verified AAL2 session.');
+    }
+    setSessionCookie(
+      req,
+      res,
+      'spexsy_staff_sb_token',
+      verified.accessToken,
+      config.staffSessionTtlSeconds,
+      config.appEnv === 'production'
+    );
+    await repos.staff.upgradeSessionAal(staffCtx.sessionToken, 'aal2');
+    sendSuccess(res, 200, { aal: 'aal2', mfaVerified: true }, requestId);
     return true;
   }
 
