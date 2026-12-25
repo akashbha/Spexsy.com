@@ -128,25 +128,28 @@ async function main() {
       slug: cl.slug,
       name: cl.name,
       category_id: cl.categoryId,
+      brand_id: cl.brandId ?? null,
+      description: cl.description,
       product_type: cl.productType,
       replacement_schedule: cl.replacementSchedule,
-      description: cl.description,
+      pack_size: cl.packSize,
       selling_price_paise: cl.sellingPricePaise,
       mrp_paise: cl.mrpPaise ?? null,
-      primary_image_url: cl.images?.[0]?.url ?? null,
-      status: cl.status,
       featured: cl.featured,
+      status: cl.status,
     });
     for (const v of cl.variants) {
       await db.insert('contact_lens_variants', {
         id: v.id,
         product_id: cl.id,
         sku: v.sku,
+        label: v.label,
         pack_size: v.packSize,
         selling_price_paise: v.sellingPricePaise,
         mrp_paise: v.mrpPaise ?? null,
-        stock_quantity: 0,
         active: v.active,
+        stock_on_hand: 0,
+        reserved_quantity: 0,
       });
     }
     console.log(`Seeded contact lens demo product: ${cl.slug}`);

@@ -67,20 +67,9 @@ export class SupabaseOrderRepository implements OrderRepository {
       p_fulfilment_method: input.fulfilmentMethod,
       p_delivery_address: input.deliveryAddress ?? null,
       p_special_delivery_request_id: input.specialDeliveryRequestId ?? null,
-      p_subtotal_paise: cart.subtotalPaise,
-      p_delivery_charge_paise: input.deliveryChargePaise,
       p_payment_method: input.paymentMethod,
       p_payment_status: paymentStatus,
       p_order_status: orderStatus,
-      p_items: cart.items.map((item) => ({
-        productId: item.productId,
-        variantId: item.variantId,
-        sku: item.sku,
-        productName: item.productName,
-        quantity: item.quantity,
-        unitPricePaise: item.unitPricePaise,
-        lineSubtotalPaise: item.lineSubtotalPaise,
-      })),
     });
     return this.map(orderRow, cart.items);
   }
