@@ -37,17 +37,38 @@ async function main() {
   const contactLenses = new SupabaseContactLensRepository(db);
 
   const testSuffix = crypto.randomUUID().slice(0, 8);
-  const testCustomerId = `smoke-cust-${testSuffix}`;
+  const testCustomerId = crypto.randomUUID();
   const testVariantId = `smoke-var-${testSuffix}`;
   const testSku = `SMK-SKU-${testSuffix.toUpperCase()}`;
   const testOrderId1 = `smoke-ord1-${testSuffix}`;
   const testOrderId2 = `smoke-ord2-${testSuffix}`;
   const staffId = 'staff-smoke-01';
 
+  const clProds = await db.select<Record<string, unknown>>('contact_lens_products', 'select=id&limit=1');
+  const clProductId = String(clProds[0].id);
+
+  await db.insert('customers', {
+    id: testCustomerId,
+    member_code: `SPX-SMK-${testSuffix.toUpperCase()}`,
+    full_name: 'SMOKE_TEST_LOYALTY_USER',
+    email: `smoke_loyalty_${testSuffix}@example.com`,
+    preferred_store_id: 'spexsy-kengeri',
+    mobile_verified: false,
+    email_verified: true,
+  });
+
   try {
-    // 1. Loyalty RPCs: daily check-in -> create_coin_redemption -> cancel_coin_redemption -> process_coin_redemption
+    // 1. Loyalty RPCs: daily check-in + duplicate guard -> hold -> cancel -> approve
     const walletAfterCheckIn = await loyalty.checkIn(testCustomerId);
     assert(walletAfterCheckIn.balance === 1, 'checkIn should grant 1 coin');
+
+    let dupBlocked = false;
+    try {
+      await loyalty.checkIn(testCustomerId);
+    } catch {
+      dupBlocked = true;
+    }
+    assert(dupBlocked, 'duplicate IST daily check-in must be rejected');
 
     const { redemption: red1, wallet: wHeld } = await loyalty.createRedemption(
       testCustomerId,
@@ -60,18 +81,34 @@ async function main() {
     const { wallet: wCancel } = await loyalty.cancelRedemption(testCustomerId, red1.id);
     assert(wCancel.heldCoins === 0 && wCancel.balance === 1, 'cancelRedemption did not release hold');
 
+    let overHoldBlocked = false;
+    try {
+      await loyalty.createRedemption(testCustomerId, 5, 'kengeri');
+    } catch {
+      overHoldBlocked = true;
+    }
+    assert(overHoldBlocked, 'insufficient coin balance must be rejected');
+
     const { redemption: red2 } = await loyalty.createRedemption(testCustomerId, 1, 'kengeri');
     const approved = await loyalty.processRedemption(red2.id, staffId, 'APPROVED', 'INV-SMK-1');
     assert(approved.status === 'APPROVED', 'processRedemption APPROVED failed');
 
+    let dupProcessBlocked = false;
+    try {
+      await loyalty.processRedemption(red2.id, staffId, 'REJECTED');
+    } catch {
+      dupProcessBlocked = true;
+    }
+    assert(dupProcessBlocked, 'duplicate redemption processing must be rejected');
+
     const wFinal = await loyalty.getWallet(testCustomerId);
     assert(wFinal.balance === 0 && wFinal.heldCoins === 0 && wFinal.totalRedeemed === 1, 'final wallet mismatch');
-    console.log('PASS | Loyalty RPCs (checkIn, create_coin_redemption, cancel_coin_redemption, process_coin_redemption)');
+    console.log('PASS | Loyalty RPCs (checkIn, duplicate guard, hold, cancel, approve, duplicate process guard)');
 
     // 2. Inventory RPC: adjust_contact_lens_inventory_atomic
     await db.insert('contact_lens_variants', {
       id: testVariantId,
-      product_id: 'cl-daily-clear-30',
+      product_id: clProductId,
       sku: testSku,
       label: 'Smoke Test Variant',
       pack_size: '30 lenses',
@@ -101,7 +138,7 @@ async function main() {
     await db.insert('customer_cart_items', {
       id: `ci-1-${testSuffix}`,
       customer_id: testCustomerId,
-      product_id: 'cl-daily-clear-30',
+      product_id: clProductId,
       variant_id: testVariantId,
       eye_selection: 'both',
       quantity: 2,
@@ -143,7 +180,7 @@ async function main() {
     await db.insert('customer_cart_items', {
       id: `ci-2-${testSuffix}`,
       customer_id: testCustomerId,
-      product_id: 'cl-daily-clear-30',
+      product_id: clProductId,
       variant_id: testVariantId,
       eye_selection: 'both',
       quantity: 3,
@@ -184,6 +221,7 @@ async function main() {
     await db.delete('contact_lens_variants', `id=eq.${encodeURIComponent(testVariantId)}`).catch(() => {});
     await db.delete('coin_redemption_requests', `customer_id=eq.${encodeURIComponent(testCustomerId)}`).catch(() => {});
     await db.delete('loyalty_wallets', `customer_id=eq.${encodeURIComponent(testCustomerId)}`).catch(() => {});
+    await db.delete('customers', `id=eq.${encodeURIComponent(testCustomerId)}`).catch(() => {});
     console.log('CLEANUP | All smoke test records removed');
   }
 }

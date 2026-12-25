@@ -11,6 +11,41 @@ import type { SupabaseRestClient } from './supabaseClient.js';
 export class SupabaseLoyaltyRepository implements LoyaltyRepository {
   constructor(private readonly db: SupabaseRestClient) {}
 
+  private mapRedemption(row: Record<string, unknown>): CoinRedemptionRequest {
+    const rawStatus = String(row.status ?? 'pending_verification');
+    const statusMap: Record<string, CoinRedemptionRequest['status']> = {
+      pending_verification: 'PENDING',
+      PENDING: 'PENDING',
+      approved_redeemed: 'APPROVED',
+      APPROVED: 'APPROVED',
+      rejected: 'REJECTED',
+      REJECTED: 'REJECTED',
+      cancelled: 'CANCELLED',
+      CANCELLED: 'CANCELLED',
+    };
+    const rawStore = String(row.store_id ?? 'spexsy-kengeri');
+    return {
+      id: String(row.id),
+      reference: String(row.reference_code ?? row.reference ?? ''),
+      customerId: String(row.customer_id),
+      coins: Number(row.coins_requested ?? row.coins ?? 0),
+      storeId: rawStore.includes('mallathalli') ? 'mallathalli' : 'kengeri',
+      status: statusMap[rawStatus] ?? 'PENDING',
+      invoiceRef: row.staff_note
+        ? String(row.staff_note)
+        : row.invoice_ref
+          ? String(row.invoice_ref)
+          : undefined,
+      actedByStaffId: row.verified_by_staff
+        ? String(row.verified_by_staff)
+        : row.acted_by_staff_id
+          ? String(row.acted_by_staff_id)
+          : undefined,
+      createdAt: String(row.created_at ?? new Date().toISOString()),
+      updatedAt: String(row.resolved_at ?? row.updated_at ?? row.created_at ?? new Date().toISOString()),
+    };
+  }
+
   async getWallet(customerId: string): Promise<CoinWallet> {
     const rows = await this.db.select<Record<string, unknown>>(
       'loyalty_wallets',
@@ -40,26 +75,27 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
     const q = customerId
       ? `customer_id=eq.${encodeURIComponent(customerId)}&order=created_at.desc`
       : 'order=created_at.desc';
-    return this.db.select<CoinRedemptionRequest>('coin_redemption_requests', q);
+    const rows = await this.db.select<Record<string, unknown>>('coin_redemption_requests', q);
+    return rows.map((r) => this.mapRedemption(r));
   }
 
   async createRedemption(customerId: string, coins: number, storeId: 'kengeri' | 'mallathalli') {
-    const rec = await this.db.rpc<CoinRedemptionRequest>('create_coin_redemption', {
+    const raw = await this.db.rpc<Record<string, unknown>>('create_coin_redemption', {
       p_customer_id: customerId,
       p_coins: coins,
       p_store_id: storeId,
     });
     const wallet = await this.getWallet(customerId);
-    return { redemption: rec, wallet };
+    return { redemption: this.mapRedemption(raw), wallet };
   }
 
   async cancelRedemption(customerId: string, redemptionId: string) {
-    const rec = await this.db.rpc<CoinRedemptionRequest>('cancel_coin_redemption', {
+    const raw = await this.db.rpc<Record<string, unknown>>('cancel_coin_redemption', {
       p_customer_id: customerId,
       p_redemption_id: redemptionId,
     });
     const wallet = await this.getWallet(customerId);
-    return { redemption: rec, wallet };
+    return { redemption: this.mapRedemption(raw), wallet };
   }
 
   async processRedemption(
@@ -68,12 +104,13 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
     status: 'APPROVED' | 'REJECTED',
     invoiceRef?: string
   ): Promise<CoinRedemptionRequest> {
-    return this.db.rpc<CoinRedemptionRequest>('process_coin_redemption', {
+    const raw = await this.db.rpc<Record<string, unknown>>('process_coin_redemption', {
       p_redemption_id: redemptionId,
       p_staff_id: staffId,
       p_status: status,
       p_invoice_ref: invoiceRef ?? null,
     });
+    return this.mapRedemption(raw);
   }
 
   async getReferrals(customerId: string): Promise<ReferralSummary> {
