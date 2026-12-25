@@ -218,10 +218,15 @@ export function enforceDevRateLimit(
   config: ServerConfig
 ): void {
   const forwarded = req.headers['x-forwarded-for'];
-  const clientKey =
+  const baseKey =
     (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : null) ||
     req.socket?.remoteAddress ||
     'local';
+  const testId =
+    config.appEnv === 'test' && typeof req.headers['x-spexsy-test-id'] === 'string'
+      ? req.headers['x-spexsy-test-id'].trim()
+      : '';
+  const clientKey = testId ? `${baseKey}:${testId}` : baseKey;
   const now = Date.now();
   const bucket = rateBuckets.get(clientKey);
 
