@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { COLLECTIONS, INITIAL_SAMPLE_PRODUCTS } from '../../../src/data/catalogData.js';
-import type { PublicCollection, PublicProduct } from '../../../shared/contracts/api.js';
+import type { PublicCollection, PublicProduct, PublicProductVariant } from '../../../shared/contracts/api.js';
 import type {
   ContactLensInventoryRecord,
   ContactLensProduct,
   CreateContactLensInput,
   CreateSpectacleProductInput,
   SpectacleAvailabilityStatus,
+  SpectaclePublicationStatus,
   StaffSpectacleProduct,
   StockAdjustmentInput,
   StockMovementRecord,
@@ -39,6 +40,7 @@ function mapInitialSpectacles(): StaffSpectacleProduct[] {
     description: p.description,
     careNote: p.careNote,
     featured: Boolean(p.featured),
+    publicationStatus: 'published',
     isActive: true,
     isArchived: false,
     images: p.variants.map((v) => v.image),
@@ -124,6 +126,7 @@ export class MemoryCatalogManagementRepository implements CatalogManagementRepos
   private readonly inventory: ContactLensInventoryRecord[];
   private readonly movements: StockMovementRecord[] = [];
   private readonly usedIdempotencyKeys = new Set<string>();
+  private readonly categories: string[] = ['Eyeglasses', 'Sunglasses', 'Blue-Cut', 'Kids', 'Contact Lenses'];
   private readonly collections: PublicCollection[];
 
   constructor() {
@@ -181,7 +184,8 @@ export class MemoryCatalogManagementRepository implements CatalogManagementRepos
       description: input.description.trim(),
       careNote: input.careNote?.trim() || 'Wipe with microfiber cloth.',
       featured: Boolean(input.featured),
-      isActive: input.isActive ?? true,
+      publicationStatus: input.publicationStatus ?? (input.isActive === false ? 'draft' : 'published'),
+      isActive: input.publicationStatus ? input.publicationStatus === 'published' : (input.isActive ?? true),
       isArchived: false,
       images: input.images && input.images.length > 0 ? [...input.images] : input.variants.map((v) => v.image),
       variants: input.variants.map((v) => ({ ...v })),
@@ -221,17 +225,74 @@ export class MemoryCatalogManagementRepository implements CatalogManagementRepos
 
   async setSpectacleStatus(
     idOrSlug: string,
-    patch: { isActive?: boolean; isArchived?: boolean }
+    patch: { isActive?: boolean; isArchived?: boolean; publicationStatus?: SpectaclePublicationStatus }
   ): Promise<StaffSpectacleProduct | null> {
     const idx = this.spectacles.findIndex((s) => s.id === idOrSlug || s.slug === idOrSlug);
     if (idx === -1) return null;
     const existing = this.spectacles[idx];
+    const nextPub: SpectaclePublicationStatus =
+      patch.publicationStatus ??
+      (patch.isArchived ? 'archived' : patch.isActive === false ? 'inactive' : patch.isActive === true ? 'published' : existing.publicationStatus);
     const updated: StaffSpectacleProduct = {
       ...existing,
-      ...(patch.isActive !== undefined ? { isActive: patch.isActive } : {}),
-      ...(patch.isArchived !== undefined
-        ? { isArchived: patch.isArchived, isActive: patch.isArchived ? false : existing.isActive }
-        : {}),
+      publicationStatus: nextPub,
+      isArchived: nextPub === 'archived',
+      isActive: nextPub === 'published',
+      updatedAt: new Date().toISOString(),
+    };
+    this.spectacles[idx] = updated;
+    return updated;
+  }
+
+  async setSpectacleFeatured(idOrSlug: string, featured: boolean): Promise<StaffSpectacleProduct | null> {
+    const idx = this.spectacles.findIndex((s) => s.id === idOrSlug || s.slug === idOrSlug);
+    if (idx === -1) return null;
+    const updated: StaffSpectacleProduct = {
+      ...this.spectacles[idx],
+      featured,
+      updatedAt: new Date().toISOString(),
+    };
+    this.spectacles[idx] = updated;
+    return updated;
+  }
+
+  async addSpectacleVariant(
+    idOrSlug: string,
+    variant: PublicProductVariant
+  ): Promise<StaffSpectacleProduct | null> {
+    const idx = this.spectacles.findIndex((s) => s.id === idOrSlug || s.slug === idOrSlug);
+    if (idx === -1) return null;
+    const existing = this.spectacles[idx];
+    if (existing.variants.some((v) => v.id === variant.id)) {
+      throw new AppError(409, 'VALIDATION_ERROR', `Variant "${variant.id}" already exists.`);
+    }
+    const updated: StaffSpectacleProduct = {
+      ...existing,
+      variants: [...existing.variants, { ...variant }],
+      storeAvailability: {
+        'spexsy-kengeri': { ...(existing.storeAvailability['spexsy-kengeri'] ?? {}), [variant.id]: 'unknown' },
+        'spexsy-mallathalli': { ...(existing.storeAvailability['spexsy-mallathalli'] ?? {}), [variant.id]: 'unknown' },
+      },
+      updatedAt: new Date().toISOString(),
+    };
+    this.spectacles[idx] = updated;
+    return updated;
+  }
+
+  async updateSpectacleVariant(
+    idOrSlug: string,
+    variantId: string,
+    patch: Partial<PublicProductVariant>
+  ): Promise<StaffSpectacleProduct | null> {
+    const idx = this.spectacles.findIndex((s) => s.id === idOrSlug || s.slug === idOrSlug);
+    if (idx === -1) return null;
+    const existing = this.spectacles[idx];
+    const vIdx = existing.variants.findIndex((v) => v.id === variantId);
+    if (vIdx === -1) throw new NotFoundError(`Variant "${variantId}" not found.`);
+    const nextVariants = existing.variants.map((v, i) => (i === vIdx ? { ...v, ...patch } : v));
+    const updated: StaffSpectacleProduct = {
+      ...existing,
+      variants: nextVariants,
       updatedAt: new Date().toISOString(),
     };
     this.spectacles[idx] = updated;
@@ -293,10 +354,26 @@ export class MemoryCatalogManagementRepository implements CatalogManagementRepos
   }
 
   async listCategories(): Promise<string[]> {
-    return ['Eyeglasses', 'Sunglasses', 'Blue-Cut', 'Kids', 'Contact Lenses'];
+    return [...this.categories];
+  }
+
+  async createCategory(name: string): Promise<string[]> {
+    const clean = name.trim();
+    if (!this.categories.some((c) => c.toLowerCase() === clean.toLowerCase())) {
+      this.categories.push(clean);
+    }
+    return [...this.categories];
   }
 
   async listCollections(): Promise<PublicCollection[]> {
+    return [...this.collections];
+  }
+
+  async createCollection(input: PublicCollection): Promise<PublicCollection[]> {
+    if (this.collections.some((c) => c.slug === input.slug)) {
+      throw new AppError(409, 'VALIDATION_ERROR', `Collection "${input.slug}" already exists.`);
+    }
+    this.collections.push({ ...input });
     return [...this.collections];
   }
 

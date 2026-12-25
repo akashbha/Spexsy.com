@@ -1,10 +1,11 @@
-import type { PublicCollection, PublicProduct } from '../../../shared/contracts/api.js';
+import type { PublicCollection, PublicProduct, PublicProductVariant } from '../../../shared/contracts/api.js';
 import type {
   ContactLensInventoryRecord,
   ContactLensProduct,
   CreateContactLensInput,
   CreateSpectacleProductInput,
   SpectacleAvailabilityStatus,
+  SpectaclePublicationStatus,
   StaffSpectacleProduct,
   StockAdjustmentInput,
   StockMovementRecord,
@@ -23,7 +24,17 @@ export interface CatalogManagementRepository {
   ): Promise<StaffSpectacleProduct | null>;
   setSpectacleStatus(
     idOrSlug: string,
-    patch: { isActive?: boolean; isArchived?: boolean }
+    patch: { isActive?: boolean; isArchived?: boolean; publicationStatus?: SpectaclePublicationStatus }
+  ): Promise<StaffSpectacleProduct | null>;
+  setSpectacleFeatured(idOrSlug: string, featured: boolean): Promise<StaffSpectacleProduct | null>;
+  addSpectacleVariant(
+    idOrSlug: string,
+    variant: PublicProductVariant
+  ): Promise<StaffSpectacleProduct | null>;
+  updateSpectacleVariant(
+    idOrSlug: string,
+    variantId: string,
+    patch: Partial<PublicProductVariant>
   ): Promise<StaffSpectacleProduct | null>;
   setSpectacleAvailability(
     idOrSlug: string,
@@ -33,7 +44,9 @@ export interface CatalogManagementRepository {
   ): Promise<StaffSpectacleProduct | null>;
   getPublicSpectacles(): PublicProduct[];
   listCategories(): Promise<string[]>;
+  createCategory(name: string): Promise<string[]>;
   listCollections(): Promise<PublicCollection[]>;
+  createCollection(input: PublicCollection): Promise<PublicCollection[]>;
 
   // Contact Lenses (Model B)
   listContactLenses(includeArchived?: boolean): Promise<ContactLensProduct[]>;

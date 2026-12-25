@@ -7,13 +7,18 @@ import { MethodNotAllowedError, NotFoundError, ValidationError } from '../../err
 import { resolveStaffAuthContext } from '../../middleware/auth.js';
 import type { RepositoryRegistry } from '../../repositories/interfaces/index.js';
 import {
+  addVariantSchema,
+  createCategorySchema,
+  createCollectionSchema,
   createContactLensSchema,
   createSpectacleSchema,
   stockAdjustmentSchema,
   updateContactLensSchema,
   updateSpectacleAvailabilitySchema,
+  updateSpectacleFeaturedSchema,
   updateSpectacleSchema,
   updateSpectacleStatusSchema,
+  updateVariantSchema,
 } from './catalog.schemas.js';
 
 function assertMethod(method: string, allowed: string[]) {
@@ -78,18 +83,36 @@ export async function handleCatalogStaffRoutes(
   const staff = await getStaffProfileOrNull(req, config, repos);
 
   if (pathname === '/api/v1/staff/categories') {
-    assertMethod(method, ['GET']);
-    assertStaffPermission(staff, 'products:read');
-    const categories = await repos.catalogManagement.listCategories();
-    sendSuccess(res, 200, { categories }, requestId);
+    assertMethod(method, ['GET', 'POST']);
+    if (method === 'GET') {
+      assertStaffPermission(staff, 'products:read');
+      const categories = await repos.catalogManagement.listCategories();
+      sendSuccess(res, 200, { categories }, requestId);
+      return true;
+    }
+    assertStaffPermission(staff, 'products:manage');
+    assertSameOriginCsrf(req, config);
+    const raw = await readJsonBody(req, config.bodyLimitBytes);
+    const input = parseBody(createCategorySchema, raw);
+    const categories = await repos.catalogManagement.createCategory(input.name);
+    sendSuccess(res, 201, { categories }, requestId);
     return true;
   }
 
   if (pathname === '/api/v1/staff/collections') {
-    assertMethod(method, ['GET']);
-    assertStaffPermission(staff, 'products:read');
-    const collections = await repos.catalogManagement.listCollections();
-    sendSuccess(res, 200, { collections }, requestId);
+    assertMethod(method, ['GET', 'POST']);
+    if (method === 'GET') {
+      assertStaffPermission(staff, 'products:read');
+      const collections = await repos.catalogManagement.listCollections();
+      sendSuccess(res, 200, { collections }, requestId);
+      return true;
+    }
+    assertStaffPermission(staff, 'products:manage');
+    assertSameOriginCsrf(req, config);
+    const raw = await readJsonBody(req, config.bodyLimitBytes);
+    const input = parseBody(createCollectionSchema, raw);
+    const collections = await repos.catalogManagement.createCollection(input);
+    sendSuccess(res, 201, { collections }, requestId);
     return true;
   }
 
@@ -114,9 +137,15 @@ export async function handleCatalogStaffRoutes(
 
   const availMatch = pathname.match(/^\/api\/v1\/staff\/products\/([^/]+)\/availability$/);
   if (availMatch) {
-    assertMethod(method, ['PATCH']);
+    assertMethod(method, ['GET', 'PATCH', 'PUT']);
     const verifiedStaff = assertStaffPermission(staff, 'products:read');
-    // Store availability requires products:manage or inventory:manage (Admin & Store Manager)
+    const idOrSlug = decodeURIComponent(availMatch[1]);
+    if (method === 'GET') {
+      const product = await repos.catalogManagement.findSpectacleById(idOrSlug);
+      if (!product) throw new NotFoundError('Product not found.');
+      sendSuccess(res, 200, { storeAvailability: product.storeAvailability }, requestId);
+      return true;
+    }
     if (
       verifiedStaff.roleId !== 'admin' &&
       verifiedStaff.roleId !== 'store_manager'
@@ -128,10 +157,61 @@ export async function handleCatalogStaffRoutes(
     const input = parseBody(updateSpectacleAvailabilitySchema, raw);
     assertStaffStoreAccess(verifiedStaff, input.storeId);
     const product = await repos.catalogManagement.setSpectacleAvailability(
-      decodeURIComponent(availMatch[1]),
+      idOrSlug,
       input.storeId,
       input.variantId,
       input.status
+    );
+    if (!product) throw new NotFoundError('Product not found.');
+    sendSuccess(res, 200, { product }, requestId);
+    return true;
+  }
+
+  const featuredMatch = pathname.match(/^\/api\/v1\/staff\/products\/([^/]+)\/featured$/);
+  if (featuredMatch) {
+    assertMethod(method, ['PATCH']);
+    assertStaffPermission(staff, 'products:manage');
+    assertSameOriginCsrf(req, config);
+    const raw = await readJsonBody(req, config.bodyLimitBytes);
+    const input = parseBody(updateSpectacleFeaturedSchema, raw);
+    const product = await repos.catalogManagement.setSpectacleFeatured(
+      decodeURIComponent(featuredMatch[1]),
+      input.featured
+    );
+    if (!product) throw new NotFoundError('Product not found.');
+    sendSuccess(res, 200, { product }, requestId);
+    return true;
+  }
+
+  const variantsAddMatch = pathname.match(/^\/api\/v1\/staff\/products\/([^/]+)\/variants$/);
+  if (variantsAddMatch) {
+    assertMethod(method, ['POST']);
+    assertStaffPermission(staff, 'products:manage');
+    assertSameOriginCsrf(req, config);
+    const raw = await readJsonBody(req, config.bodyLimitBytes);
+    const input = parseBody(addVariantSchema, raw);
+    const product = await repos.catalogManagement.addSpectacleVariant(
+      decodeURIComponent(variantsAddMatch[1]),
+      input
+    );
+    if (!product) throw new NotFoundError('Product not found.');
+    sendSuccess(res, 201, { product }, requestId);
+    return true;
+  }
+
+  const variantEditMatch = pathname.match(
+    /^\/api\/v1\/staff\/products\/([^/]+)\/variants\/([^/]+)$/
+  );
+  if (variantEditMatch) {
+    assertMethod(method, ['PATCH']);
+    assertStaffPermission(staff, 'products:manage');
+    assertSameOriginCsrf(req, config);
+    const raw = await readJsonBody(req, config.bodyLimitBytes);
+    const input = parseBody(updateVariantSchema, raw);
+    const product = await repos.catalogManagement.updateSpectacleVariant(
+      decodeURIComponent(variantEditMatch[1]),
+      decodeURIComponent(variantEditMatch[2]),
+      input
     );
     if (!product) throw new NotFoundError('Product not found.');
     sendSuccess(res, 200, { product }, requestId);

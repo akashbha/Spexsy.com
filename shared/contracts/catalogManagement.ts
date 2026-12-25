@@ -2,9 +2,12 @@ import type { PublicProduct, PublicProductVariant } from './api.js';
 
 export type SpectacleAvailabilityStatus = 'available' | 'unavailable' | 'unknown';
 
+export type SpectaclePublicationStatus = 'draft' | 'published' | 'inactive' | 'archived';
+
 export interface StaffSpectacleProduct extends PublicProduct {
   sku: string;
   brand: string;
+  publicationStatus: SpectaclePublicationStatus;
   isActive: boolean;
   isArchived: boolean;
   images: string[];
@@ -38,6 +41,7 @@ export interface CreateSpectacleProductInput {
   description: string;
   careNote?: string;
   featured?: boolean;
+  publicationStatus?: SpectaclePublicationStatus;
   isActive?: boolean;
   images?: string[];
   variants: PublicProductVariant[];

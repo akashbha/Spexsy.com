@@ -22,6 +22,7 @@ export const createSpectacleSchema = z.object({
   weightGrams: z.number().positive().max(200).optional(),
   description: z.string().trim().min(5).max(1000),
   featured: z.boolean().optional(),
+  publicationStatus: z.enum(['draft', 'published', 'inactive', 'archived']).optional(),
   isActive: z.boolean().optional(),
   images: z.array(z.string().trim().min(1)).optional(),
   variants: z.array(productVariantSchema).min(1),
@@ -30,8 +31,28 @@ export const createSpectacleSchema = z.object({
 export const updateSpectacleSchema = createSpectacleSchema.partial();
 
 export const updateSpectacleStatusSchema = z.object({
+  publicationStatus: z.enum(['draft', 'published', 'inactive', 'archived']).optional(),
   isActive: z.boolean().optional(),
   isArchived: z.boolean().optional(),
+});
+
+export const updateSpectacleFeaturedSchema = z.object({
+  featured: z.boolean(),
+});
+
+export const addVariantSchema = productVariantSchema;
+export const updateVariantSchema = productVariantSchema.partial();
+
+export const createCategorySchema = z.object({
+  name: z.string().trim().min(2).max(60),
+});
+
+export const createCollectionSchema = z.object({
+  slug: z.string().trim().min(2).max(80).regex(/^[a-z0-9-]+$/),
+  title: z.string().trim().min(2).max(120),
+  kicker: z.string().trim().min(2).max(80),
+  description: z.string().trim().min(5).max(500),
+  image: z.string().trim().min(1),
 });
 
 export const updateSpectacleAvailabilitySchema = z.object({
