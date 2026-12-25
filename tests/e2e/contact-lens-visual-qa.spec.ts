@@ -3,21 +3,20 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { loginStaffInBrowser } from './helpers';
 
-const BASE_DIR = 'D:\\Spexsy-review\\phase-3-10-visual-final';
+const BASE_DIR = 'D:\\Spexsy-review\\phase-3-10-verified-final';
 const CUST_DIR = path.join(BASE_DIR, 'customer');
 const ADMIN_DIR = path.join(BASE_DIR, 'admin');
 const MOBILE_DIR = path.join(BASE_DIR, 'mobile');
 
 function createValidPngBuffer(width = 128, height = 128): Buffer {
-  // Minimal valid 128x128 PNG with IHDR + empty IDAT + IEND
   const buf = Buffer.alloc(64, 0);
   buf.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
   buf.writeUInt32BE(13, 8);
   buf.write('IHDR', 12, 'ascii');
   buf.writeUInt32BE(width, 16);
   buf.writeUInt32BE(height, 20);
-  buf[24] = 8; // bit depth
-  buf[25] = 2; // color type RGB
+  buf[24] = 8;
+  buf[25] = 2;
   return buf;
 }
 
@@ -39,7 +38,12 @@ async function waitForAllImagesLoaded(page: import('@playwright/test').Page) {
 }
 
 test.describe('Contact Lens Visual QA, 12-Product Images & Mobile Verification', () => {
-  test('verifies all 12 demo product images, custom upload, mobile viewports, and captures 25 screenshots', async ({
+  test('returns not-found state for invalid contact lens product slug', async ({ page }) => {
+    await page.goto('/contact-lenses/product/non-existent-slug-check');
+    await expect(page.getByText(/Page not found|not found/i).first()).toBeVisible({ timeout: 10000 });
+  });
+
+  test('verifies all 12 demo product detail pages, custom upload lifecycle, mobile viewports, and captures screenshots', async ({
     browser,
   }, testInfo) => {
     fs.mkdirSync(CUST_DIR, { recursive: true });
@@ -66,119 +70,132 @@ test.describe('Contact Lens Visual QA, 12-Product Images & Mobile Verification',
     });
 
     try {
-      // 01 Desktop customer grid + verify all 12 demo product images
+      // Fetch published products from API
+      const apiRes = await custPage.request.get('/api/v1/contact-lenses/products');
+      expect(apiRes.status()).toBe(200);
+      const apiJson = (await apiRes.json()) as {
+        data: { items: Array<{ slug: string; name: string; sellingPricePaise: number; packSize: string; images: Array<{ url: string; isPrimary: boolean }> }> };
+      };
+      const products = apiJson.data.items;
+      expect(products.length).toBeGreaterThanOrEqual(12);
+
+      // 01 Desktop customer grid
       await custPage.goto('/contact-lenses');
-      await expect(custPage.getByTestId('cl-card-daily-clear-30-pack')).toBeVisible({ timeout: 10000 });
+      await expect(custPage.getByTestId(`cl-card-${products[0].slug}`)).toBeVisible({ timeout: 10000 });
       await waitForAllImagesLoaded(custPage);
       expect(failedImageRequests).toEqual([]);
 
-      const imgStats = await custPage.evaluate(() => {
-        const cards = Array.from(document.querySelectorAll('[data-testid^="cl-card-"]'));
-        return cards.map((card) => {
-          const img = card.querySelector('img');
-          return {
-            slug: card.getAttribute('data-testid'),
-            complete: img?.complete ?? false,
-            naturalWidth: img?.naturalWidth ?? 0,
-            naturalHeight: img?.naturalHeight ?? 0,
-          };
-        });
-      });
-      expect(imgStats.length).toBeGreaterThanOrEqual(12);
-      for (const stat of imgStats) {
-        expect(stat.complete, `${stat.slug} complete`).toBe(true);
-        expect(stat.naturalWidth, `${stat.slug} naturalWidth`).toBeGreaterThan(0);
-      }
-
-      await custPage.getByTestId('cl-card-daily-clear-30-pack').scrollIntoViewIfNeeded();
+      await custPage.getByTestId(`cl-card-${products[0].slug}`).scrollIntoViewIfNeeded();
       await custPage.screenshot({ path: path.join(CUST_DIR, '01-desktop-product-grid.png'), fullPage: false });
 
-      // 02 Mobile customer grid (390px)
+      // 02 Mobile customer grid (390px) — scroll to actual product catalog
       await custPage.setViewportSize({ width: 390, height: 844 });
+      await custPage.getByTestId(`cl-card-${products[0].slug}`).scrollIntoViewIfNeeded();
       await waitForAllImagesLoaded(custPage);
       await custPage.screenshot({ path: path.join(CUST_DIR, '02-mobile-product-grid.png'), fullPage: false });
       await custPage.setViewportSize({ width: 1440, height: 900 });
 
-      // 03-11 Product detail pages
-      const detailTargets: Array<[string, string]> = [
-        ['daily-clear-30-pack', '03-daily-disposable-detail.png'],
-        ['monthly-clear-6-pack', '04-monthly-lens-detail.png'],
-        ['natural-brown-monthly-2-pack', '05-brown-coloured-detail.png'],
-        ['ocean-blue-monthly-2-pack', '06-blue-coloured-detail.png'],
-        ['mist-grey-monthly-2-pack', '07-grey-coloured-detail.png'],
-        ['toric-astigmatism-monthly-6-pack', '08-toric-detail.png'],
-        ['multifocal-monthly-6-pack', '09-multifocal-detail.png'],
-        ['contact-lens-solution-360ml', '10-cleaning-solution-detail.png'],
-        ['contact-lens-storage-case', '11-storage-case-detail.png'],
-      ];
-      for (const [slug, file] of detailTargets) {
-        await custPage.goto(`/contact-lenses/${slug}`);
+      // Click View Details from catalog for first product
+      await custPage.getByTestId(`cl-card-${products[0].slug}`).getByRole('link', { name: /View Details/i }).click();
+      await expect(custPage).toHaveURL(new RegExp(`/contact-lenses/product/${products[0].slug}$`));
+
+      // Verify all 12 published product detail pages + direct navigation + reload
+      for (let i = 0; i < products.length; i++) {
+        const p = products[i];
+        await custPage.goto(`/contact-lenses/product/${p.slug}`);
+        await expect(custPage.getByRole('heading', { name: p.name })).toBeVisible({ timeout: 10000 });
+        const formattedPrice = `₹${Math.round(p.sellingPricePaise / 100).toLocaleString('en-IN')}`;
+        await expect(custPage.getByText(formattedPrice).first()).toBeVisible();
+        await expect(custPage.getByText(p.packSize).first()).toBeVisible();
+        await expect(custPage.getByText(/Page not found/i)).toHaveCount(0);
+
         await waitForAllImagesLoaded(custPage);
-        await custPage.screenshot({ path: path.join(CUST_DIR, file), fullPage: false });
+        const primaryUrl = (p.images.find((img) => img.isPrimary) ?? p.images[0])?.url;
+        const detailImg = custPage.locator('main img, div img').first();
+        await expect(detailImg).toBeVisible();
+        const imgSrc = await detailImg.getAttribute('src');
+        expect(imgSrc).toBe(primaryUrl);
+        expect(imgSrc).not.toContain('neutral-placeholder.svg');
+
+        const padded = String(i + 3).padStart(2, '0');
+        await custPage.screenshot({
+          path: path.join(CUST_DIR, `${padded}-detail-${p.slug}.png`),
+          fullPage: false,
+        });
       }
 
-      // 12 Left and right eye power selectors on /contact-lenses enquiry form
+      // 15 Eye power selectors on /contact-lenses enquiry form
       await custPage.goto('/contact-lenses');
       const powerSection = custPage.getByText(/Left Eye|Right Eye/i).first();
       if (await powerSection.isVisible()) {
         await powerSection.scrollIntoViewIfNeeded();
       }
-      await custPage.screenshot({ path: path.join(CUST_DIR, '12-eye-power-selectors.png'), fullPage: false });
+      await custPage.screenshot({ path: path.join(CUST_DIR, '15-eye-power-selectors.png'), fullPage: false });
 
-      // Admin screenshots (13-22)
+      // Admin screenshots & Custom Upload Lifecycle
       await loginStaffInBrowser(adminPage, 'admin.dev@spexsy.local');
       await adminPage.getByRole('button', { name: '04 Contact Lenses' }).click();
       await expect(adminPage.getByRole('button', { name: /Add Contact Lens Product/i })).toBeVisible({ timeout: 10000 });
       await waitForAllImagesLoaded(adminPage);
-      await adminPage.screenshot({ path: path.join(ADMIN_DIR, '13-admin-product-list.png'), fullPage: false });
+      await adminPage.screenshot({ path: path.join(ADMIN_DIR, '16-admin-product-list.png'), fullPage: false });
 
-      // 14 Add Product form & 16 Category & 17 Gallery & 18 Preview & 19 Custom Upload
-      await adminPage.getByRole('button', { name: /Add Contact Lens Product/i }).click();
+      // Edit first product: upload custom PNG, set as primary, save, reload, verify on customer, then restore
+      const firstCard = adminPage.getByTestId(`staff-cl-${products[0].slug}`);
+      await firstCard.getByRole('button', { name: 'Edit Product' }).click();
       const form = adminPage.getByTestId('contact-lens-product-form');
       await expect(form).toBeVisible();
       await form.scrollIntoViewIfNeeded();
-      await adminPage.screenshot({ path: path.join(ADMIN_DIR, '14-add-product-form.png'), fullPage: false });
-      await adminPage.screenshot({ path: path.join(ADMIN_DIR, '16-category-selection.png'), fullPage: false });
+      await adminPage.screenshot({ path: path.join(ADMIN_DIR, '17-edit-product-form.png'), fullPage: false });
 
       const gallery = adminPage.getByTestId('product-image-manager');
       await gallery.scrollIntoViewIfNeeded();
-      await adminPage.screenshot({ path: path.join(ADMIN_DIR, '17-image-selection-gallery.png'), fullPage: false });
-      await adminPage.screenshot({ path: path.join(ADMIN_DIR, '18-selected-primary-preview.png'), fullPage: false });
+      await adminPage.screenshot({ path: path.join(ADMIN_DIR, '18-image-selection-gallery.png'), fullPage: false });
 
-      // Custom image upload via setInputFiles
       const tmpPng = path.join(BASE_DIR, 'tmp-upload.png');
       fs.writeFileSync(tmpPng, createValidPngBuffer(128, 128));
       await gallery.locator('input[type="file"]').setInputFiles(tmpPng);
       await expect(adminPage.getByText('Custom product image uploaded.')).toBeVisible({ timeout: 10000 });
-      await adminPage.screenshot({ path: path.join(ADMIN_DIR, '19-custom-uploaded-image.png'), fullPage: false });
       fs.rmSync(tmpPng, { force: true });
 
-      await form.getByRole('button', { name: 'Cancel' }).first().click();
+      // Set newly uploaded image (last) as Primary
+      await gallery.getByRole('button', { name: 'Set Primary' }).last().click();
+      await adminPage.screenshot({ path: path.join(ADMIN_DIR, '19-custom-uploaded-primary.png'), fullPage: false });
 
-      // 15 Edit Product form
-      const firstCard = adminPage.getByTestId('staff-cl-daily-clear-30-pack');
+      await form.getByRole('button', { name: 'Save Changes' }).click();
+      await expect(adminPage.getByText(/Updated .* successfully/i)).toBeVisible({ timeout: 10000 });
+      // Wait for transient notification to auto-dismiss
+      await expect(adminPage.getByText(/Updated .* successfully/i)).toHaveCount(0, { timeout: 6000 });
+
+      // Reload admin dashboard and verify custom uploaded image persists
+      await adminPage.reload();
+      await adminPage.getByRole('button', { name: '04 Contact Lenses' }).click();
+      await expect(firstCard.locator('img')).toHaveAttribute('src', /\/api\/v1\/contact-lenses\/uploads\/cl-img-.*\.png/);
+
+      // Verify customer catalog & detail page show the uploaded image
+      await custPage.goto(`/contact-lenses/product/${products[0].slug}`);
+      await expect(custPage.locator('img').first()).toHaveAttribute('src', /\/api\/v1\/contact-lenses\/uploads\/cl-img-.*\.png/);
+
+      // Restore original primary image & remove test image
       await firstCard.getByRole('button', { name: 'Edit Product' }).click();
-      await expect(form).toBeVisible();
-      await form.scrollIntoViewIfNeeded();
-      await adminPage.screenshot({ path: path.join(ADMIN_DIR, '15-edit-product-form.png'), fullPage: false });
-      await form.getByRole('button', { name: 'Cancel' }).first().click();
+      await gallery.getByRole('button', { name: 'Set Primary' }).first().click();
+      await gallery.getByTitle('Remove Image').last().click();
+      await form.getByRole('button', { name: 'Save Changes' }).click();
+      await expect(adminPage.getByText(/Updated .* successfully/i)).toHaveCount(0, { timeout: 6000 });
 
-      // 20 Pricing editing form
+      // Pricing & Stock adjustment & History screenshots
       await firstCard.getByRole('button', { name: 'Edit Price' }).click();
       await firstCard.scrollIntoViewIfNeeded();
       await adminPage.screenshot({ path: path.join(ADMIN_DIR, '20-pricing-editing-form.png'), fullPage: false });
 
-      // 21 Stock adjustment form
       await firstCard.getByRole('button', { name: 'Manage Stock' }).click();
       await firstCard.scrollIntoViewIfNeeded();
       await adminPage.screenshot({ path: path.join(ADMIN_DIR, '21-stock-adjustment-form.png'), fullPage: false });
 
-      // 22 Inventory movement history
       const historyHeading = adminPage.getByText('Recent Shared Inventory Movements');
       await historyHeading.scrollIntoViewIfNeeded();
       await adminPage.screenshot({ path: path.join(ADMIN_DIR, '22-inventory-movement-history.png'), fullPage: false });
 
-      // Mobile Admin Responsiveness (320px, 390px, 430px, 768px, 1024px, 1440px) & Screenshots 23-25
+      // Mobile Admin Responsiveness (320, 390, 430, 768, 1024, 1440) & Screenshots 23-25
       for (const width of [320, 390, 430, 768, 1024, 1440]) {
         await adminPage.setViewportSize({ width, height: 844 });
         const overflow = await adminPage.evaluate(
