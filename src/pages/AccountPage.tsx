@@ -644,6 +644,30 @@ export function AccountPage() {
                   </p>
                 </div>
 
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const response = await fetch('/api/v1/auth/google/url');
+                      const json = (await response.json()) as { data?: { url?: string } };
+                      if (json?.data?.url) {
+                        window.location.href = json.data.url;
+                      }
+                    } catch {
+                      setAuthError('Unable to start Google Sign-In right now. Please try again.');
+                    }
+                  }}
+                  className="w-full py-2.5 px-4 bg-white border border-[#E4E0D5] hover:bg-[#F8F6EF] text-[#151515] font-semibold rounded-xl text-sm flex items-center justify-center gap-2 transition-colors"
+                >
+                  Continue with Google
+                </button>
+
+                <div className="relative flex items-center py-1">
+                  <div className="flex-grow border-t border-[#E4E0D5]" />
+                  <span className="flex-shrink mx-3 text-[11px] font-mono uppercase text-[#6E6C64]">or</span>
+                  <div className="flex-grow border-t border-[#E4E0D5]" />
+                </div>
+
                 <div>
                   <label htmlFor="acc-phone" className="block text-xs font-bold mb-1">
                     Mobile Number *
