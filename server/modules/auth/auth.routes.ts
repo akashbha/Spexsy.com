@@ -245,7 +245,7 @@ export async function handleAuthRoutes(params: {
         normalizedMobile: verified.user.phone && verified.user.phoneConfirmed ? verified.user.phone : '',
         mobileVerified: Boolean(verified.user.phone && verified.user.phoneConfirmed),
         emailVerified: verified.user.emailConfirmed,
-        preferredStoreId: 'kengeri',
+        preferredStoreId: 'spexsy-kengeri',
       });
     }
 
@@ -456,7 +456,7 @@ export async function handleAuthRoutes(params: {
         normalizedMobile: verified.phone && verified.phoneConfirmed ? verified.phone : '',
         mobileVerified: Boolean(verified.phone && verified.phoneConfirmed),
         emailVerified: verified.emailConfirmed,
-        preferredStoreId: 'kengeri',
+        preferredStoreId: 'spexsy-kengeri',
       });
     }
 

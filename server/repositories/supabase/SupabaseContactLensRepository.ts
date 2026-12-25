@@ -20,8 +20,25 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
   constructor(private readonly db: SupabaseRestClient) {}
 
   async listCategories(includeInactive = false): Promise<ContactLensCategory[]> {
-    const q = includeInactive ? 'order=sort_order.asc' : 'active=eq.true&order=sort_order.asc';
-    return this.db.select<ContactLensCategory>('contact_lens_categories', q);
+    const rows = await this.db.select<Record<string, unknown>>(
+      'contact_lens_categories',
+      'order=id.asc'
+    );
+    return rows
+      .filter((r) => {
+        if (includeInactive) return true;
+        if (r.enabled === false || r.active === false || r.is_active === false) return false;
+        return true;
+      })
+      .map((r) => ({
+        id: String(r.id),
+        name: String(r.name ?? ''),
+        slug: String(r.slug ?? r.id),
+        description: String(r.description ?? r.summary ?? ''),
+        active: Boolean(r.enabled ?? r.active ?? r.is_active ?? true),
+        sortOrder: Number(r.sort_order ?? r.display_order ?? 0),
+      }))
+      .sort((a, b) => a.sortOrder - b.sortOrder);
   }
 
   async upsertCategory(input: Omit<ContactLensCategory, 'id'> & { id?: string }): Promise<ContactLensCategory> {
