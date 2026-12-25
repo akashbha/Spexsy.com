@@ -153,6 +153,9 @@ export async function handleContactLensRoutes(
     assertStaffPermission(staff, 'contact_lens_catalog:manage');
     assertSameOriginCsrf(req, config);
     const body = parseBody(updateContactLensProductSchema, await readJsonBody(req, 65536));
+    if (body.sellingPricePaise !== undefined || body.mrpPaise !== undefined) {
+      assertStaffPermission(staff, 'contact_lens_pricing:manage');
+    }
     const product = await repos.contactLenses.updateProduct(staffProdMatch[1], body);
     sendSuccess(res, 200, { product }, requestId);
     return true;
@@ -163,7 +166,7 @@ export async function handleContactLensRoutes(
   if (invMatch) {
     assertMethod(method, ['PATCH']);
     const staff = await requireStaffProfile(req, config, repos);
-    assertStaffPermission(staff, 'contact_lens_catalog:manage');
+    assertStaffPermission(staff, 'contact_lens_inventory:manage');
     assertSameOriginCsrf(req, config);
     const body = parseBody(adjustContactLensInventorySchema, await readJsonBody(req, 65536));
     const inventory = await repos.contactLenses.adjustInventory(invMatch[1], staff.staffId, body);
@@ -176,12 +179,12 @@ export async function handleContactLensRoutes(
     assertMethod(method, ['GET', 'POST']);
     const staff = await requireStaffProfile(req, config, repos);
     if (method === 'GET') {
-      assertStaffPermission(staff, 'contact_lens_catalog:read');
+      assertStaffPermission(staff, 'contact_lens_inventory:read');
       const batches = await repos.contactLenses.listBatches(url.searchParams.get('sku') || undefined);
       sendSuccess(res, 200, { batches }, requestId);
       return true;
     }
-    assertStaffPermission(staff, 'contact_lens_catalog:manage');
+    assertStaffPermission(staff, 'contact_lens_inventory:manage');
     assertSameOriginCsrf(req, config);
     const body = parseBody(addContactLensBatchSchema, await readJsonBody(req, 65536));
     const batch = await repos.contactLenses.addBatch(body);
@@ -192,7 +195,7 @@ export async function handleContactLensRoutes(
   if (path === '/api/v1/staff/contact-lenses/movements') {
     assertMethod(method, ['GET']);
     const staff = await requireStaffProfile(req, config, repos);
-    assertStaffPermission(staff, 'contact_lens_catalog:read');
+    assertStaffPermission(staff, 'contact_lens_history:read');
     const movements = await repos.contactLenses.listMovements(url.searchParams.get('sku') || undefined);
     sendSuccess(res, 200, { movements }, requestId);
     return true;
