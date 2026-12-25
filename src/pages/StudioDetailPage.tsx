@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Calendar, Check, Clock, MapPin, Phone } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
 import { ResilientImage } from '../components/ResilientImage';
+import { LiveStoreMap } from '../components/LiveStoreMap';
 import { StudioVideoPlayer } from '../components/StudioVideoPlayer';
 import { EmptyState } from '../components/EmptyState';
 
@@ -42,7 +43,7 @@ export function StudioDetailPage() {
         </Link>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          <div className="lg:col-span-7 space-y-4">
+          <div className="lg:col-span-7 space-y-6">
             <div className="aspect-[16/10] rounded-2xl overflow-hidden bg-[#ECE9DF] border border-[#E4E0D5]">
               {studio.tourVideoUrl ? (
                 <StudioVideoPlayer
@@ -60,21 +61,28 @@ export function StudioDetailPage() {
                 />
               )}
             </div>
-            <div className="grid grid-cols-3 gap-3">
-              {studio.galleryImages.map((img, i) => (
-                <div
-                  key={`${studio.id}-img-${i}`}
-                  className="aspect-[4/3] rounded-xl overflow-hidden bg-white border border-[#E4E0D5]"
-                >
-                  <ResilientImage
-                    src={img}
-                    alt={`${studio.name} visual ${i + 1}`}
-                    fallbackTitle={studio.locality}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              ))}
-            </div>
+            {studio.galleryImages.length > 0 && (
+              <div className="grid grid-cols-3 gap-3">
+                {studio.galleryImages.map((img, i) => (
+                  <div
+                    key={`${studio.id}-img-${i}`}
+                    className="aspect-[4/3] rounded-xl overflow-hidden bg-white border border-[#E4E0D5]"
+                  >
+                    <ResilientImage
+                      src={img}
+                      alt={`${studio.name} visual ${i + 1}`}
+                      fallbackTitle={studio.locality}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+            <LiveStoreMap
+              studios={[studio]}
+              activeStudio={studio}
+              heightClass="min-h-[300px] sm:min-h-[340px]"
+            />
           </div>
 
           <div className="lg:col-span-5 bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-8 space-y-6">

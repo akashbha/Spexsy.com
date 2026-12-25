@@ -31,6 +31,7 @@ import { ResilientImage } from '../components/ResilientImage';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 import { StudioVideoPlayer } from '../components/StudioVideoPlayer';
 import { FindYourShape } from '../components/FindYourShape';
+import { LiveStoreMap, buildGoogleDirectionsUrl } from '../components/LiveStoreMap';
 import { CONTACT_LENS_MEDIA } from '../data/contactLensData';
 import { useMotionQuality } from '../hooks/useMotionQuality';
 
@@ -86,6 +87,11 @@ export function HomePage() {
   const navigate = useNavigate();
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [showcaseTab, setShowcaseTab] = useState<ShowcaseTab>('featured');
+  const [activeMapStudioId, setActiveMapStudioId] = useState<string>(
+    () => studios[0]?.id || 'spexsy-kengeri'
+  );
+  const activeMapStudio =
+    studios.find((s) => s.id === activeMapStudioId) || studios[0];
 
   const featuredProducts = useMemo(() => products.filter((p) => p.featured), [products]);
   const sunglassesProducts = useMemo(
@@ -640,10 +646,29 @@ export function HomePage() {
                   >
                     Studio Details
                   </Link>
+                  <a
+                    href={studio.directionsNote || buildGoogleDirectionsUrl(studio)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2.5 text-xs font-semibold text-[#D7F542] border border-[#D7F542]/40 hover:border-[#D7F542] rounded-lg"
+                  >
+                    Google Maps ↗
+                  </a>
                 </div>
               </div>
             ))}
           </div>
+
+          {activeMapStudio && (
+            <div className="mt-8 rounded-2xl border border-white/12 overflow-hidden">
+              <LiveStoreMap
+                studios={studios}
+                activeStudio={activeMapStudio}
+                onSelectStudio={setActiveMapStudioId}
+                heightClass="min-h-[320px] sm:min-h-[380px]"
+              />
+            </div>
+          )}
         </div>
       </section>
 
