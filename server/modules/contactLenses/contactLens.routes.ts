@@ -11,6 +11,7 @@ import {
 } from '../../errors/AppError.js';
 import { resolveStaffAuthContext } from '../../middleware/auth.js';
 import type { RepositoryRegistry } from '../../repositories/interfaces/index.js';
+import { devImageStorage } from '../../storage/LocalDevImageStorage.js';
 import {
   addContactLensBatchSchema,
   adjustContactLensInventorySchema,
@@ -87,6 +88,43 @@ export async function handleContactLensRoutes(
     assertMethod(method, ['GET']);
     const brands = await repos.contactLenses.listBrands(false);
     sendSuccess(res, 200, { brands }, requestId);
+    return true;
+  }
+
+  // Public: Controlled serving of dev-uploaded product images
+  const uploadServeMatch = path.match(/^\/api\/v1\/contact-lenses\/uploads\/([^/]+)$/);
+  if (uploadServeMatch) {
+    assertMethod(method, ['GET']);
+    const file = await devImageStorage.readImage(uploadServeMatch[1]);
+    if (!file) throw new NotFoundError('Uploaded image not found.');
+    res.statusCode = 200;
+    res.setHeader('Content-Type', file.mimeType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.end(file.buffer);
+    return true;
+  }
+
+  // Staff Admin: Upload custom product image (dev-only local adapter)
+  if (path === '/api/v1/staff/contact-lenses/images/upload') {
+    assertMethod(method, ['POST']);
+    const staff = await requireStaffProfile(req, config, repos);
+    assertStaffPermission(staff, 'contact_lens_catalog:manage');
+    assertSameOriginCsrf(req, config);
+    const body = (await readJsonBody(req, 3 * 1024 * 1024)) as {
+      dataUrl?: string;
+      filename?: string;
+    };
+    if (!body?.dataUrl || typeof body.dataUrl !== 'string') {
+      throw new ValidationError('Image dataUrl is required.');
+    }
+    const match = body.dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+    if (!match) {
+      throw new ValidationError('Invalid base64 image payload.');
+    }
+    const buffer = Buffer.from(match[2], 'base64');
+    const stored = await devImageStorage.saveImage(buffer);
+    sendSuccess(res, 201, { image: stored }, requestId);
     return true;
   }
 

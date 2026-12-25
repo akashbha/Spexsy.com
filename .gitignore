@@ -51,3 +51,6 @@ supabase/migrations/
 test-results/
 playwright-report/
 blob-report/
+
+# Development-only local uploads
+.local-uploads/
