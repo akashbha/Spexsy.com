@@ -74,6 +74,12 @@ export async function handleOrderRoutes(
     assertSameOriginCsrf(req, config);
     const body = parseBody(createOrderSchema, await readJsonBody(req, 16384));
 
+    if (body.paymentMethod === 'RAZORPAY') {
+      throw new ValidationError(
+        'Online Razorpay payments are currently on hold. Please choose Cash on Delivery or Pay at Store.'
+      );
+    }
+
     let deliveryChargePaise = 0;
     let assignedStoreId = body.assignedStoreId;
 
@@ -111,16 +117,7 @@ export async function handleOrderRoutes(
       idempotencyKey: body.idempotencyKey,
     });
 
-    let providerPayload = null;
-    if (body.paymentMethod === 'RAZORPAY') {
-      providerPayload = await paymentProvider.createOrder({
-        orderReference: order.reference,
-        amountPaise: order.totalPayablePaise,
-      });
-      await repos.orders.setProviderOrderId(order.id, providerPayload.providerOrderId);
-    }
-
-    sendSuccess(res, 201, { order, providerPayload }, requestId);
+    sendSuccess(res, 201, { order, providerPayload: null }, requestId);
     return true;
   }
 

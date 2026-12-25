@@ -211,7 +211,11 @@ export class MemoryOrderRepository implements OrderRepository {
       throw new ValidationError('Staff cannot manually mark Razorpay orders as PAID.');
     }
 
-    if (patch.orderStatus === 'DELIVERED' || patch.orderStatus === 'COLLECTED') {
+    if (
+      (patch.orderStatus === 'DELIVERED' || patch.orderStatus === 'COLLECTED') &&
+      order.orderStatus !== 'DELIVERED' &&
+      order.orderStatus !== 'COLLECTED'
+    ) {
       const products = await this.contactLenses.listProducts({ includeUnpublished: true });
       for (const item of order.items) {
         const prod = products.find((p) => p.id === item.productId);
