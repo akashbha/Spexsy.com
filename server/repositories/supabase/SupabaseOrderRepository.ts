@@ -59,40 +59,30 @@ export class SupabaseOrderRepository implements OrderRepository {
     const reference = `SPX-ORD-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
     const orderStatus: OrderStatus = 'CONFIRMED';
     const paymentStatus: PaymentStatus = input.paymentMethod === 'COD' ? 'COD_PENDING' : 'PENDING';
-    const rows = await this.db.insert<Record<string, unknown>>('contact_lens_orders', {
-      id,
-      reference,
-      customer_id: customerId,
-      assigned_store_id: input.assignedStoreId,
-      fulfilment_method: input.fulfilmentMethod,
-      delivery_address: input.deliveryAddress ?? null,
-      special_delivery_request_id: input.specialDeliveryRequestId ?? null,
-      subtotal_paise: cart.subtotalPaise,
-      delivery_charge_paise: input.deliveryChargePaise,
-      total_payable_paise: cart.subtotalPaise + input.deliveryChargePaise,
-      payment_method: input.paymentMethod,
-      payment_status: paymentStatus,
-      order_status: orderStatus,
-    });
-    for (const item of cart.items) {
-      await this.db.insert('contact_lens_order_items', {
-        id: `oi-${crypto.randomUUID().slice(0, 8)}`,
-        order_id: id,
-        product_id: item.productId,
-        variant_id: item.variantId,
+    const orderRow = await this.db.rpc<Record<string, unknown>>('place_contact_lens_order_atomic', {
+      p_customer_id: customerId,
+      p_order_id: id,
+      p_reference: reference,
+      p_assigned_store_id: input.assignedStoreId,
+      p_fulfilment_method: input.fulfilmentMethod,
+      p_delivery_address: input.deliveryAddress ?? null,
+      p_special_delivery_request_id: input.specialDeliveryRequestId ?? null,
+      p_subtotal_paise: cart.subtotalPaise,
+      p_delivery_charge_paise: input.deliveryChargePaise,
+      p_payment_method: input.paymentMethod,
+      p_payment_status: paymentStatus,
+      p_order_status: orderStatus,
+      p_items: cart.items.map((item) => ({
+        productId: item.productId,
+        variantId: item.variantId,
         sku: item.sku,
-        product_name: item.productName,
-        variant_label: item.variantLabel,
-        pack_size: item.packSize,
-        eye_selection: item.eyeSelection,
-        prescription_summary: item.prescriptionSummary ?? null,
+        productName: item.productName,
         quantity: item.quantity,
-        unit_price_paise: item.unitPricePaise,
-        line_subtotal_paise: item.lineSubtotalPaise,
-      });
-    }
-    await this.cartRepo.clearCart(customerId);
-    return this.map(rows[0]);
+        unitPricePaise: item.unitPricePaise,
+        lineSubtotalPaise: item.lineSubtotalPaise,
+      })),
+    });
+    return this.map(orderRow, cart.items);
   }
 
   async listByCustomer(customerId: string): Promise<ContactLensOrder[]> {
