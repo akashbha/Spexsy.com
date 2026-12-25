@@ -464,7 +464,7 @@ export class MemoryContactLensRepository implements ContactLensRepository {
       : [
           {
             id: `${id}-img-1`,
-            url: '/images/contact-lenses/daily-clear.svg',
+            url: '/images/contact-lenses/neutral-placeholder.svg',
             altText: `${input.name} (${input.packSize})`,
             isPrimary: true,
           },

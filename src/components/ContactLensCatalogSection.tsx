@@ -184,7 +184,7 @@ export function ContactLensCatalogSection() {
                     <img
                       src={
                         (product.images.find((i) => i.isPrimary) ?? product.images[0])?.url ||
-                        '/images/contact-lenses/daily-clear.svg'
+                        '/images/contact-lenses/neutral-placeholder.svg'
                       }
                       alt={
                         (product.images.find((i) => i.isPrimary) ?? product.images[0])?.altText ||
