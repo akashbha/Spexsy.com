@@ -5,6 +5,7 @@ import { MemoryAppointmentRepository } from './memory/MemoryAppointmentRepositor
 import { MemoryCatalogManagementRepository } from './memory/MemoryCatalogManagementRepository.js';
 import { MemoryContactLensRepository } from './memory/MemoryContactLensRepository.js';
 import { MemoryCartRepository } from './memory/MemoryCartRepository.js';
+import { MemoryDeliveryRepository } from './memory/MemoryDeliveryRepository.js';
 import { MemoryCustomerAccountRepository } from './memory/MemoryCustomerAccountRepository.js';
 import { MemoryCustomerRepository } from './memory/MemoryCustomerRepository.js';
 import { MemoryEnquiryRepository } from './memory/MemoryEnquiryRepository.js';
@@ -53,6 +54,7 @@ export function getRepositories(config: ServerConfig): RepositoryRegistry {
       frameRequests: new MemoryFrameRequestRepository(),
       contactLenses,
       cart: new MemoryCartRepository(contactLenses),
+      delivery: new MemoryDeliveryRepository(),
     };
   }
 

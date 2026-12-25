@@ -12,6 +12,7 @@ import { MethodNotAllowedError, NotFoundError } from './errors/AppError.js';
 import { handleAppointmentRoutes } from './modules/appointments/appointment.routes.js';
 import { handleContactLensRoutes } from './modules/contactLenses/contactLens.routes.js';
 import { handleCartRoutes } from './modules/cart/cart.routes.js';
+import { handleDeliveryRoutes } from './modules/delivery/delivery.routes.js';
 import { handleAuthRoutes } from './modules/auth/auth.routes.js';
 import { handleCatalogStaffRoutes } from './modules/catalog/catalog.routes.js';
 import { handleCustomerRoutes } from './modules/customer/customer.routes.js';
@@ -160,6 +161,9 @@ export async function handleApiRequest(
 
     const handledCart = await handleCartRoutes(req, res, url, method, repos, config, requestId);
     if (handledCart) return;
+
+    const handledDelivery = await handleDeliveryRoutes(req, res, url, method, repos, config, requestId);
+    if (handledDelivery) return;
 
     const handledCustomer = await handleCustomerRoutes({
       req,

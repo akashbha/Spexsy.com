@@ -22,6 +22,7 @@ import type {
 import type { CatalogManagementRepository } from './CatalogManagementRepository.js';
 import type { ContactLensRepository } from './ContactLensRepository.js';
 import type { CartRepository } from './CartRepository.js';
+import type { DeliveryRepository } from './DeliveryRepository.js';
 import type { CustomerAccountRepository } from './CustomerAccountRepository.js';
 import type { CustomerRepository } from './CustomerRepository.js';
 import type { FrameRequestRepository } from './FrameRequestRepository.js';
@@ -154,4 +155,5 @@ export interface RepositoryRegistry {
   frameRequests: FrameRequestRepository;
   contactLenses: ContactLensRepository;
   cart: CartRepository;
+  delivery: DeliveryRepository;
 }
