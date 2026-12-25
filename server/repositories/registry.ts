@@ -18,11 +18,28 @@ import { MemorySessionRepository } from './memory/MemorySessionRepository.js';
 import { MemoryStaffRepository } from './memory/MemoryStaffRepository.js';
 import { MemoryStoreRepository } from './memory/MemoryStoreRepository.js';
 import { MemoryVoucherRepository } from './memory/MemoryVoucherRepository.js';
+import { SupabaseRestClient } from './supabase/supabaseClient.js';
+import { SupabaseStoreRepository } from './supabase/SupabaseStoreRepository.js';
+import { SupabaseProductRepository } from './supabase/SupabaseProductRepository.js';
+import { SupabaseCatalogManagementRepository } from './supabase/SupabaseCatalogManagementRepository.js';
+import { SupabaseContactLensRepository } from './supabase/SupabaseContactLensRepository.js';
+import { SupabaseDeliveryRepository } from './supabase/SupabaseDeliveryRepository.js';
+import { SupabaseCustomerRepository } from './supabase/SupabaseCustomerRepository.js';
+import { SupabaseCustomerAccountRepository } from './supabase/SupabaseCustomerAccountRepository.js';
+import { SupabaseSessionRepository } from './supabase/SupabaseSessionRepository.js';
+import { SupabaseStaffRepository } from './supabase/SupabaseStaffRepository.js';
+import { SupabaseAppointmentRepository } from './supabase/SupabaseAppointmentRepository.js';
+import { SupabaseEnquiryRepository } from './supabase/SupabaseEnquiryRepository.js';
+import { SupabaseFrameRequestRepository } from './supabase/SupabaseFrameRequestRepository.js';
+import { SupabaseVoucherRepository } from './supabase/SupabaseVoucherRepository.js';
+import { SupabaseCartRepository } from './supabase/SupabaseCartRepository.js';
+import { SupabaseOrderRepository } from './supabase/SupabaseOrderRepository.js';
+import { SupabaseLoyaltyRepository } from './supabase/SupabaseLoyaltyRepository.js';
+import { SupabaseCareRepository } from './supabase/SupabaseCareRepository.js';
 
 let cachedMemoryRegistry: RepositoryRegistry | null = null;
 
 export function getRepositories(config: ServerConfig): RepositoryRegistry {
-  // Production must never silently fall back to in-memory development data.
   if (config.appEnv === 'production' && config.dataProvider === 'memory') {
     throw new ConfigurationError(
       'In-memory data provider is disabled in production. Configure Supabase persistence.'
@@ -35,9 +52,28 @@ export function getRepositories(config: ServerConfig): RepositoryRegistry {
         'Supabase persistence is selected but database credentials are not configured.'
       );
     }
-    throw new ConfigurationError(
-      'Supabase repository adapter will be enabled in Phase 3.2.'
-    );
+    const db = new SupabaseRestClient();
+    const contactLenses = new SupabaseContactLensRepository(db);
+    const cart = new SupabaseCartRepository(db, contactLenses);
+    return {
+      stores: new SupabaseStoreRepository(db),
+      products: new SupabaseProductRepository(db),
+      catalogManagement: new SupabaseCatalogManagementRepository(db),
+      appointments: new SupabaseAppointmentRepository(db),
+      enquiries: new SupabaseEnquiryRepository(db),
+      customers: new SupabaseCustomerRepository(db),
+      customerAccount: new SupabaseCustomerAccountRepository(db),
+      sessions: new SupabaseSessionRepository(db),
+      staff: new SupabaseStaffRepository(db),
+      vouchers: new SupabaseVoucherRepository(db),
+      frameRequests: new SupabaseFrameRequestRepository(db),
+      contactLenses,
+      cart,
+      delivery: new SupabaseDeliveryRepository(db),
+      orders: new SupabaseOrderRepository(db, cart),
+      loyalty: new SupabaseLoyaltyRepository(db),
+      care: new SupabaseCareRepository(db),
+    };
   }
 
   if (!cachedMemoryRegistry) {
