@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ROLE_PERMISSIONS } from '../../server/authorization/rolePermissions.js';
+import { adjustContactLensInventorySchema } from '../../server/modules/contactLenses/contactLens.schemas.js';
 import { MemoryContactLensRepository } from '../../server/repositories/memory/MemoryContactLensRepository.js';
+import { LocalDevImageStorage } from '../../server/storage/LocalDevImageStorage.js';
+import os from 'node:os';
+import path from 'node:path';
 
 describe('SPEXSY Phase 3.10 Contact Lens Catalog & Centralized Inventory', () => {
   it('seeds 7 categories and 12 unbranded demo products with 100 shared stock each', async () => {
@@ -143,5 +147,95 @@ describe('SPEXSY Phase 3.10 Contact Lens Catalog & Centralized Inventory', () =>
     expect(ROLE_PERMISSIONS.store_manager).not.toContain('contact_lens_pricing:manage');
     expect(ROLE_PERMISSIONS.store_manager).not.toContain('contact_lens_inventory:manage');
     expect(ROLE_PERMISSIONS.store_manager).not.toContain('contact_lens_history:read');
+  });
+
+  it('supports full product editing, image management, and rejects invalid category or price', async () => {
+    const repo = new MemoryContactLensRepository();
+    const created = await repo.createProduct('admin-1', {
+      name: 'Generic Daily Lens',
+      slug: 'generic-daily-lens-edit-test',
+      categoryId: 'cat-daily',
+      description: 'Initial daily lens description.',
+      productType: 'clear',
+      replacementSchedule: 'daily',
+      packSize: '30 lenses',
+      sellingPricePaise: 99900,
+      status: 'DRAFT',
+      initialStock: 20,
+    });
+
+    const updated = await repo.updateProduct(created.id, {
+      name: 'Generic Daily Lens Pro',
+      description: 'Updated breathable daily lens description.',
+      categoryId: 'cat-monthly',
+      productType: 'toric',
+      replacementSchedule: 'monthly',
+      packSize: '6 lenses',
+      sellingPricePaise: 89900,
+      mrpPaise: 109900,
+      featured: true,
+      status: 'PUBLISHED',
+      lowStockThreshold: 5,
+      images: [
+        { url: '/images/contact-lenses/toric.svg', altText: 'Toric primary', isPrimary: true },
+        { url: '/images/contact-lenses/monthly-clear.svg', altText: 'Monthly secondary', isPrimary: false },
+      ],
+    });
+
+    expect(updated.name).toBe('Generic Daily Lens Pro');
+    expect(updated.categoryId).toBe('cat-monthly');
+    expect(updated.sellingPricePaise).toBe(89900);
+    expect(updated.featured).toBe(true);
+    expect(updated.images.length).toBe(2);
+    expect(updated.variants[0].inventory.lowStockThreshold).toBe(5);
+
+    await expect(
+      repo.updateProduct(created.id, { sellingPricePaise: 0 })
+    ).rejects.toThrow(/greater than zero/i);
+
+    await expect(
+      repo.updateProduct(created.id, { categoryId: 'non-existent-cat' })
+    ).rejects.toThrow(/Invalid contact lens category/i);
+  });
+
+  it('validates stock adjustment quantities and correction reasons in schema', () => {
+    const missingQty = adjustContactLensInventorySchema.safeParse({ mode: 'add' });
+    expect(missingQty.success).toBe(false);
+
+    const missingReason = adjustContactLensInventorySchema.safeParse({
+      mode: 'correct',
+      quantity: 10,
+      note: 'ab',
+    });
+    expect(missingReason.success).toBe(false);
+
+    const validCorrect = adjustContactLensInventorySchema.safeParse({
+      mode: 'correct',
+      quantity: 10,
+      note: 'Physical shelf recount',
+    });
+    expect(validCorrect.success).toBe(true);
+  });
+
+  it('validates uploaded image format and rejects SVG or executable payloads', async () => {
+    const tmpDir = path.join(os.tmpdir(), `spexsy-img-test-${Date.now()}`);
+    const storage = new LocalDevImageStorage(tmpDir);
+
+    // Reject SVG
+    await expect(
+      storage.saveImage(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>'))
+    ).rejects.toThrow(/Unsupported or invalid image format/i);
+
+    // Accept valid 64x64 PNG header
+    const png = Buffer.alloc(32, 0);
+    png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+    png.writeUInt32BE(64, 16);
+    png.writeUInt32BE(64, 20);
+    const saved = await storage.saveImage(png);
+    expect(saved.mimeType).toBe('image/png');
+    expect(saved.url).toMatch(/^\/api\/v1\/contact-lenses\/uploads\/cl-img-.*\.png$/);
+
+    const readBack = await storage.readImage(saved.filename);
+    expect(readBack?.mimeType).toBe('image/png');
   });
 });
