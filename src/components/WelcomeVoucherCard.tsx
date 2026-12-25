@@ -168,7 +168,7 @@ export function WelcomeVoucherCard({
               <strong>{voucher.verifiedByStaff}</strong>
             </p>
           </div>
-        ) : (
+        ) : isAvailable ? (
           <div className="mt-6 pt-5 border-t border-white/12 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2.5">
               <button
@@ -194,7 +194,7 @@ export function WelcomeVoucherCard({
               Staff-verified in store · Single use
             </span>
           </div>
-        )}
+        ) : null}
 
         {/* Expandable In-Store Redemption Instructions */}
         <AnimatePresence>
