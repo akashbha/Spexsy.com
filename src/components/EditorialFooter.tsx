@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
+import { SITE_CONFIG } from '../config/siteConfig';
 import { useSpexsy } from '../context/SpexsyContext';
 import { SpexsyLogo } from './SpexsyLogo';
 
@@ -26,6 +27,12 @@ export function EditorialFooter() {
             <p className="text-sm text-white/65 max-w-sm leading-relaxed">
               <Link to="/" className="underline underline-offset-4">www.spexsy.in</Link> is the official website of SPEXSY Bengaluru. Visit our optical stores in Kengeri and Mallathalli, Karnataka, India.
             </p>
+            <a
+              href={`mailto:${SITE_CONFIG.supportEmail}`}
+              className="inline-block mt-3 text-xs text-white/75 hover:text-[#D7F542] underline underline-offset-4"
+            >
+              {SITE_CONFIG.supportEmail}
+            </a>
           </div>
 
           <div className="lg:col-span-2 space-y-3">

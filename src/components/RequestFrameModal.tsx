@@ -13,6 +13,8 @@ import {
 import {Panel} from './Panel'
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
+import { frameRequestApi } from '../services/frameRequestApi';
+import { ApiClientError } from '../services/apiClient';
 import { frameRequestAdapter } from '../services/spexsyPlatformAdapter';
 import { FrameRequest } from '../types/platform';
 import { ResilientImage } from './ResilientImage';
@@ -84,7 +86,8 @@ export function RequestFrameModal() {
     setMobileNumber(customer.mobileNumber || '');
     setEmail(customer.email || '');
     setPreferredStoreId(customer.preferredStoreId || studios[0]?.id || 'spexsy-kengeri');
-  }, [frameRequestModalPrefill, customer, studios, closeFrameRequestModal]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frameRequestModalPrefill]);
 
   const handleFileChange = (file?: File) => {
     setUploadError(null);
@@ -98,11 +101,33 @@ export function RequestFrameModal() {
     setUploadedPreviewUrl(URL.createObjectURL(file));
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setUploadError(null);
     const chosenStore =
       studios.find((s) => s.id === preferredStoreId) || studios[0];
     track("frame_trial_requested",true);
+
+    let serverRef: string | undefined;
+    if (customer.signedIn && frameRequestModalPrefill?.productId) {
+      try {
+        const res = await frameRequestApi.createRequest({
+          productId: frameRequestModalPrefill.productId,
+          variantId: frameRequestModalPrefill.variantId || 'default',
+          storeId: chosenStore.id,
+          customerNotes: notes.trim() || undefined,
+        });
+        serverRef = res.request.referenceCode;
+      } catch (err) {
+        setUploadError(
+          err instanceof ApiClientError
+            ? err.message
+            : 'Unable to submit frame request right now. Please try again.'
+        );
+        return;
+      }
+    }
+
     const rec = submitFrameRequest({
       customerName: customerName.trim() || 'SPEXSY Guest',
       mobileNumber: mobileNumber.trim() || 'Pending mobile',
@@ -118,6 +143,7 @@ export function RequestFrameModal() {
       uploadedReferenceUrl: uploadedPreviewUrl,
       preferredStoreId: chosenStore.id,
       preferredStoreName: chosenStore.name,
+      ...(serverRef ? { referenceCode: serverRef } : {}),
       notes: notes.trim() || undefined,
     });
     setSubmittedRecord(rec);
@@ -135,19 +161,19 @@ export function RequestFrameModal() {
                   </div>
                   <div>
                     <p className="font-mono text-xs font-bold text-[#3448F5]">
-                      REFERENCE: {submittedRecord.referenceCode} · SAVED PREVIEW
+                      REFERENCE: {submittedRecord.referenceCode}
                     </p>
                     <h3 className="mt-1 font-display text-2xl font-bold">
-                      Frame enquiry preview
+                      Frame Request Submitted
                     </h3>
                     <p className="mt-2 text-sm text-[#52524E] leading-relaxed">
-                      Ask {submittedRecord.preferredStoreName} about {submittedRecord.frameName}. This preview stays in your browser.
+                      Your request for {submittedRecord.frameName} at {submittedRecord.preferredStoreName} has been recorded for in-store availability confirmation and purchase.
                     </p>
                   </div>
 
                   <div className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] text-xs text-[#52524E] space-y-1">
                     <p>
-                      <strong>Status:</strong> Preview only
+                      <strong>Status:</strong> {submittedRecord.status}
                     </p>
                     <p>
                       <strong>Important:</strong> Submitting a request checks store

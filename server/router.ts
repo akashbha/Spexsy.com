@@ -9,8 +9,19 @@ import {
   sendSuccess,
 } from './core/http.js';
 import { MethodNotAllowedError, NotFoundError } from './errors/AppError.js';
+import { handleAppointmentRoutes } from './modules/appointments/appointment.routes.js';
+import { handleContactLensRoutes } from './modules/contactLenses/contactLens.routes.js';
+import { handleCartRoutes } from './modules/cart/cart.routes.js';
+import { handleDeliveryRoutes } from './modules/delivery/delivery.routes.js';
+import { handleOrderRoutes } from './modules/orders/order.routes.js';
+import { handleLoyaltyRoutes } from './modules/loyalty/loyalty.routes.js';
+import { handleCareRoutes } from './modules/care/care.routes.js';
 import { handleAuthRoutes } from './modules/auth/auth.routes.js';
+import { handleCatalogStaffRoutes } from './modules/catalog/catalog.routes.js';
+import { handleCustomerRoutes } from './modules/customer/customer.routes.js';
+import { handleFrameRequestRoutes } from './modules/frameRequests/frameRequest.routes.js';
 import { handleStaffAuthRoutes } from './modules/staffAuth/staffAuth.routes.js';
+import { handleVoucherRoutes } from './modules/vouchers/voucher.routes.js';
 import { resolveAuthContext } from './middleware/auth.js';
 import { getRepositories } from './repositories/registry.js';
 import { appointmentService } from './services/appointmentService.js';
@@ -55,10 +66,9 @@ export async function handleApiRequest(
   }
 
   try {
-    enforceDevRateLimit(req, config);
-
     const url = new URL(req.url || '/', 'http://localhost');
     const pathname = url.pathname.replace(/\/+$/, '') || '/';
+    enforceDevRateLimit(req, config, pathname, res);
 
     // Health & Readiness
     if (pathname === '/api/health') {
@@ -103,6 +113,81 @@ export async function handleApiRequest(
     const repos = getRepositories(config);
     const authCtx = await resolveAuthContext(req, config, repos);
 
+    const handledVoucher = await handleVoucherRoutes({
+      req,
+      res,
+      pathname,
+      url,
+      method,
+      config,
+      repos,
+      authCtx,
+      requestId,
+    });
+    if (handledVoucher) return;
+
+    const handledFrameRequest = await handleFrameRequestRoutes({
+      req,
+      res,
+      pathname,
+      url,
+      method,
+      config,
+      repos,
+      authCtx,
+      requestId,
+    });
+    if (handledFrameRequest) return;
+
+    const handledAppointment = await handleAppointmentRoutes(
+      req,
+      res,
+      url,
+      method,
+      authCtx,
+      repos,
+      config
+    );
+    if (handledAppointment) return;
+
+    const handledContactLens = await handleContactLensRoutes(
+      req,
+      res,
+      url,
+      method,
+      repos,
+      config,
+      requestId
+    );
+    if (handledContactLens) return;
+
+    const handledCart = await handleCartRoutes(req, res, url, method, repos, config, requestId);
+    if (handledCart) return;
+
+    const handledDelivery = await handleDeliveryRoutes(req, res, url, method, repos, config, requestId);
+    if (handledDelivery) return;
+
+    const handledOrders = await handleOrderRoutes(req, res, url, method, repos, config, requestId);
+    if (handledOrders) return;
+
+    const handledLoyalty = await handleLoyaltyRoutes(req, res, url, method, repos, config, requestId);
+    if (handledLoyalty) return;
+
+    const handledCare = await handleCareRoutes(req, res, url, method, repos, config, requestId);
+    if (handledCare) return;
+
+    const handledCustomer = await handleCustomerRoutes({
+      req,
+      res,
+      pathname,
+      method,
+      config,
+      repos,
+      authCtx,
+      requestId,
+    });
+    if (handledCustomer) return;
+
     const handledAuth = await handleAuthRoutes({
       pathname,
       method,
@@ -127,6 +212,18 @@ export async function handleApiRequest(
       requestId
     );
     if (handledStaffAuth) return;
+
+    const handledCatalogStaff = await handleCatalogStaffRoutes(
+      req,
+      res,
+      pathname,
+      url,
+      method,
+      config,
+      repos,
+      requestId
+    );
+    if (handledCatalogStaff) return;
 
     // Stores
     if (pathname === '/api/v1/stores') {

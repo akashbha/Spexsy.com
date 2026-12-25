@@ -16,6 +16,16 @@ const expected = [
   '008_customer_engagement.sql',
   '009_rls_and_permissions.sql',
   '010_indexes_and_integrity.sql',
+  '011_phase3_reconciliation.sql',
+  '012_final_schema_reconciliation.sql',
+  '013_atomic_rpcs_and_reconciliation.sql',
+  '014_supabase_storage_buckets.sql',
+  '015_identity_and_session_aal.sql',
+  '016_auth_sessions_grants.sql',
+  '017_atomic_business_rpcs.sql',
+  '018_coin_redemption_rpc_reconcile.sql',
+  '019_welcome_voucher_atomic_rpcs.sql',
+  '020_production_service_role_grants.sql',
 ];
 
 assert.deepEqual(files, expected, 'Migration files must match sequential 001..010 order');

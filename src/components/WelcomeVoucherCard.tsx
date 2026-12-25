@@ -33,6 +33,7 @@ export function WelcomeVoucherCard({
 
   const isRedeemed = voucher.status === 'Redeemed';
   const isExpired = voucher.status === 'Expired';
+  const isAvailable = voucher.status === 'Available';
 
   const handleCopy = () => {
     navigator.clipboard?.writeText(voucher.voucherCode).catch(() => {});
@@ -53,7 +54,7 @@ export function WelcomeVoucherCard({
       }`}
     >
       {/* Subtle architectural cobalt & electric lime ambient accents */}
-      {!isRedeemed && !isExpired && (
+      {isAvailable && (
         <>
           <div
             aria-hidden="true"
@@ -114,23 +115,25 @@ export function WelcomeVoucherCard({
               <div className="px-4 py-2.5 rounded-xl bg-white/8 border border-white/15 font-mono text-sm sm:text-base font-bold tracking-[0.14em] text-[#D7F542] select-all">
                 {voucher.voucherCode}
               </div>
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-colors cursor-pointer"
-              >
-                {copied ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-[#D7F542]" />
-                    Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    Copy Code
-                  </>
-                )}
-              </button>
+              {isAvailable && (
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-colors cursor-pointer"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[#D7F542]" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      Copy Code
+                    </>
+                  )}
+                </button>
+              )}
             </div>
 
             {/* Metadata Dates */}
@@ -140,19 +143,18 @@ export function WelcomeVoucherCard({
             </div>
           </div>
 
-          {/* Right: Opaque Scannable QR Code */}
-          <div className="md:col-span-4 flex flex-col items-start md:items-end">
-            <div className="p-3 rounded-2xl bg-white shadow-lg border-2 border-[#D7F542]">
-              <SpexsyQrCode
-                opaqueValue={voucher.qrOpaqueToken}
-                size={112}
-                label={`Opaque QR verification token for voucher ${voucher.voucherCode}`}
-              />
+          {/* Right: Opaque Scannable QR Code (only when Available) */}
+          {voucher.status === 'Available' && (
+            <div className="md:col-span-4 flex flex-col items-start md:items-end">
+              <div data-testid="welcome-voucher-qr" className="p-3 rounded-2xl bg-white shadow-lg border-2 border-[#D7F542]">
+                <SpexsyQrCode
+                  opaqueValue={voucher.qrOpaqueToken}
+                  size={112}
+                  label={`QR verification code for voucher ${voucher.voucherCode}`}
+                />
+              </div>
             </div>
-            <p className="mt-2 font-mono text-[10px] text-[#F8F6EF]/55 md:text-right">
-              Opaque ID: {voucher.qrOpaqueToken}
-            </p>
-          </div>
+          )}
         </div>
 
         {/* Redeemed Verification Receipt OR Action Buttons */}
@@ -168,7 +170,7 @@ export function WelcomeVoucherCard({
               <strong>{voucher.verifiedByStaff}</strong>
             </p>
           </div>
-        ) : (
+        ) : isAvailable ? (
           <div className="mt-6 pt-5 border-t border-white/12 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2.5">
               <button
@@ -194,11 +196,11 @@ export function WelcomeVoucherCard({
               Staff-verified in store · Single use
             </span>
           </div>
-        )}
+        ) : null}
 
         {/* Expandable In-Store Redemption Instructions */}
         <AnimatePresence>
-          {showRedeemGuide && !isRedeemed && (
+          {showRedeemGuide && isAvailable && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}

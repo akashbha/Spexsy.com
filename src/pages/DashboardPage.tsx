@@ -1,4 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { StaffAppointmentsModule } from '../components/StaffAppointmentsModule';
+import { StaffContactLensModule } from '../components/StaffContactLensModule';
 import {
   Activity,
   BarChart3,
@@ -40,6 +42,7 @@ import {
   StaffFrameRequestsModule,
   StaffVouchersAndCoinsModule,
 } from '../components/StaffLoyaltyAndRequestsPanels';
+import { StaffCatalogModule } from '../components/StaffCatalogModule';
 
 type StaffModuleId =
   | 'overview'
@@ -55,7 +58,8 @@ type StaffModuleId =
   | 'rewards'
   | 'referrals'
   | 'feedback'
-  | 'operations';
+  | 'operations'
+  | 'catalog';
 
 const STAFF_MODULES: {
   id: StaffModuleId;
@@ -77,6 +81,7 @@ const STAFF_MODULES: {
   { id: 'referrals', label: '12 Referrals', icon: Users, requiredPermission: 'referrals:manage' },
   { id: 'feedback', label: '13 Feedback & Callbacks', icon: MessageSquareHeart, requiredPermission: 'feedback:manage' },
   { id: 'operations', label: '14 Reminders, Stores & Audit', icon: Store, requiredPermission: 'audit:read' },
+  { id: 'catalog', label: '15 Catalog & Availability', icon: Glasses, requiredPermission: 'products:read' },
 ];
 
 export function DashboardPage() {
@@ -624,7 +629,16 @@ export function DashboardPage() {
 
             {/* MODULE 02: APPOINTMENTS MANAGEMENT */}
             {activeModule === 'appointments' && (
-              <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
+              <div className="space-y-6">
+                <StaffAppointmentsModule
+                  mode="appointments"
+                  allowedStoreIds={
+                    permittedStores.length
+                      ? permittedStores
+                      : ['spexsy-kengeri', 'spexsy-mallathalli']
+                  }
+                />
+                <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-display text-xl font-bold">
                     Appointment Management ({filteredAppointments.length})
@@ -706,11 +720,21 @@ export function DashboardPage() {
                   </table>
                 </div>
               </div>
+              </div>
             )}
 
             {/* MODULE 03: TIME SLOT CALENDAR */}
             {activeModule === 'slots' && (
-              <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
+              <div className="space-y-6">
+                <StaffAppointmentsModule
+                  mode="slots"
+                  allowedStoreIds={
+                    permittedStores.length
+                      ? permittedStores
+                      : ['spexsy-kengeri', 'spexsy-mallathalli']
+                  }
+                />
+                <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
                 <h2 className="font-display text-xl font-bold">
                   Branch Time-Slot Availability
                 </h2>
@@ -772,6 +796,7 @@ export function DashboardPage() {
                     );
                   })}
                 </div>
+              </div>
               </div>
             )}
 
@@ -1342,12 +1367,20 @@ export function DashboardPage() {
 
             {/* NEW MODULE: CONTACT LENS REQUESTS & 3 KM DELIVERY */}
             {activeModule === 'contact_lenses' && (
-              <StaffContactLensRequestsModule storeFilter={storeFilter} />
+              <div className="space-y-6">
+                <StaffContactLensModule />
+                <StaffContactLensRequestsModule storeFilter={storeFilter} />
+              </div>
             )}
 
             {/* NEW MODULE: LOYALTY & STORE ANALYTICS */}
             {activeModule === 'analytics' && (
               <StaffAnalyticsModule storeFilter={storeFilter} />
+            )}
+
+            {/* NEW MODULE: SPECTACLE CATALOG & AVAILABILITY */}
+            {activeModule === 'catalog' && (
+              <StaffCatalogModule canManage={staffPermissions.includes('products:manage')} />
             )}
           </section>
         </div>

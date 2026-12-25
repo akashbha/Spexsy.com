@@ -59,6 +59,17 @@ export function parseCookies(req: IncomingMessage): Record<string, string> {
   return out;
 }
 
+function appendSetCookieHeader(res: ServerResponse, cookieValue: string): void {
+  const existing = res.getHeader('Set-Cookie');
+  if (!existing) {
+    res.setHeader('Set-Cookie', cookieValue);
+  } else if (Array.isArray(existing)) {
+    res.setHeader('Set-Cookie', [...existing.map(String), cookieValue]);
+  } else {
+    res.setHeader('Set-Cookie', [String(existing), cookieValue]);
+  }
+}
+
 export function setSessionCookie(
   req: IncomingMessage,
   res: ServerResponse,
@@ -78,7 +89,7 @@ export function setSessionCookie(
     `Max-Age=${maxAgeSeconds}`,
   ];
   if (isHttps) parts.push('Secure');
-  res.setHeader('Set-Cookie', parts.join('; '));
+  appendSetCookieHeader(res, parts.join('; '));
 }
 
 export function clearSessionCookie(
@@ -98,7 +109,7 @@ export function clearSessionCookie(
     'Max-Age=0',
   ];
   if (isHttps) parts.push('Secure');
-  res.setHeader('Set-Cookie', parts.join('; '));
+  appendSetCookieHeader(res, parts.join('; '));
 }
 
 export function assertSameOriginCsrf(
@@ -213,17 +224,86 @@ export async function readJsonBody(
  */
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 
+type RateLimitCategory =
+  | 'auth_otp'
+  | 'auth_verify'
+  | 'auth_session_logout'
+  | 'read_api'
+  | 'write_api';
+
+function classifyRateLimit(pathname: string, method: string): RateLimitCategory {
+  if (
+    pathname === '/api/v1/auth/email/start' ||
+    pathname === '/api/v1/auth/register/start' ||
+    pathname === '/api/v1/auth/login/start' ||
+    pathname === '/api/v1/auth/otp/resend' ||
+    pathname === '/api/v1/staff/auth/login/start' ||
+    pathname === '/api/v1/staff/mfa/enroll' ||
+    pathname === '/api/v1/staff/mfa/verify'
+  ) {
+    return 'auth_otp';
+  }
+  if (
+    pathname === '/api/v1/auth/email/verify' ||
+    pathname === '/api/v1/auth/google/callback' ||
+    pathname === '/api/v1/auth/register/verify' ||
+    pathname === '/api/v1/auth/login/verify' ||
+    pathname === '/api/v1/staff/auth/login/verify'
+  ) {
+    return 'auth_verify';
+  }
+  if (
+    pathname === '/api/v1/auth/session' ||
+    pathname === '/api/v1/auth/logout' ||
+    pathname === '/api/v1/staff/auth/session' ||
+    pathname === '/api/v1/staff/auth/logout'
+  ) {
+    return 'auth_session_logout';
+  }
+  if (method === 'GET' || method === 'HEAD') {
+    return 'read_api';
+  }
+  return 'write_api';
+}
+
+function getCategoryLimit(category: RateLimitCategory, config: ServerConfig): number {
+  if (config.appEnv === 'test') {
+    return config.rateLimitMaxRequests;
+  }
+  switch (category) {
+    case 'auth_otp':
+      return 15;
+    case 'auth_verify':
+      return 25;
+    case 'auth_session_logout':
+      return 180;
+    case 'read_api':
+      return Math.max(config.rateLimitMaxRequests, 240);
+    case 'write_api':
+      return config.rateLimitMaxRequests;
+  }
+}
+
 export function enforceDevRateLimit(
   req: IncomingMessage,
-  config: ServerConfig
+  config: ServerConfig,
+  pathname = '/',
+  res?: ServerResponse
 ): void {
   const forwarded = req.headers['x-forwarded-for'];
-  const clientKey =
+  const baseKey =
     (typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : null) ||
     req.socket?.remoteAddress ||
     'local';
+  const testId =
+    config.appEnv === 'test' && typeof req.headers['x-spexsy-test-id'] === 'string'
+      ? req.headers['x-spexsy-test-id'].trim()
+      : '';
+  const category = classifyRateLimit(pathname, (req.method || 'GET').toUpperCase());
+  const clientKey = testId ? `${baseKey}:${testId}:${category}` : `${baseKey}:${category}`;
   const now = Date.now();
   const bucket = rateBuckets.get(clientKey);
+  const limit = getCategoryLimit(category, config);
 
   if (!bucket || now > bucket.resetAt) {
     rateBuckets.set(clientKey, { count: 1, resetAt: now + config.rateLimitWindowMs });
@@ -231,7 +311,11 @@ export function enforceDevRateLimit(
   }
 
   bucket.count += 1;
-  if (bucket.count > config.rateLimitMaxRequests) {
+  if (bucket.count > limit) {
+    const retryAfterSeconds = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+    if (res && !res.headersSent) {
+      res.setHeader('Retry-After', String(retryAfterSeconds));
+    }
     throw new RateLimitError();
   }
 }

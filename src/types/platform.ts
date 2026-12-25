@@ -30,7 +30,7 @@ export interface TrackedRepair {
   staffNote: string;
   collectionInstructions?: string;
   timeline: RepairTimelineEntry[];
-  isDemoRecord: true;
+  isDemoRecord: boolean;
 }
 
 export type PrescriptionStatus = 'Submitted' | 'Reviewed';
@@ -52,7 +52,7 @@ export interface PrescriptionSubmission {
   reviewedAt?: string;
   reviewedBy?: string;
   staffReviewNote?: string;
-  isDemoRecord: true;
+  isDemoRecord: boolean;
 }
 
 export type RewardType = 'welcome' | 'birthday';
@@ -159,7 +159,7 @@ export interface VisitFeedback {
   callbackRequested: boolean;
   callbackResolved: boolean;
   submittedAt: string;
-  isDemoRecord: true;
+  isDemoRecord: boolean;
 }
 
 export interface StaffSession {
@@ -181,7 +181,7 @@ export interface StaffAuditEntry {
 // ---------------------------------------------------------------------------
 // ₹500 Welcome Voucher & Configurable Loyalty Policy
 // ---------------------------------------------------------------------------
-export type WelcomeVoucherStatus = 'Available' | 'Redeemed' | 'Expired';
+export type WelcomeVoucherStatus = 'Available' | 'Redeemed' | 'Expired' | 'Cancelled';
 
 export interface WelcomeVoucher {
   id: string;
@@ -197,7 +197,7 @@ export interface WelcomeVoucher {
   redeemedStoreId?: string;
   redeemedStoreName?: string;
   verifiedByStaff?: string;
-  isDemoRecord: true;
+  isDemoRecord: boolean;
 }
 
 export interface RewardConfig {
@@ -233,7 +233,7 @@ export interface CoinTransaction {
   timestamp: string;
   storeName?: string;
   actedByStaff?: string;
-  isDemoRecord: true;
+  isDemoRecord: boolean;
 }
 
 export interface DailyCheckInRecord {
@@ -263,7 +263,7 @@ export interface CoinRedemptionRequest {
   resolvedAt?: string;
   verifiedByStaff?: string;
   staffNote?: string;
-  isDemoRecord: true;
+  isDemoRecord: boolean;
 }
 
 export interface CoinWalletState {
@@ -321,11 +321,12 @@ export interface FrameRequest {
   staffNote?: string;
   createdAt: string;
   timeline: FrameRequestTimelineEntry[];
-  isDemoRecord: true;
+  isDemoRecord: boolean;
 }
 
 export interface RequestFramePrefill {
   productId?: string;
+  variantId?: string;
   frameName?: string;
   category?: 'Eyeglasses' | 'Sunglasses' | 'Computer' | 'Kids';
   preferredShape?: string;
@@ -412,6 +413,6 @@ export interface ContactLensRequest {
   staffNote?: string;
   createdAt: string;
   timeline: ContactLensTimelineEntry[];
-  isDemoRecord: true;
+  isDemoRecord: boolean;
 }
 

@@ -15,6 +15,7 @@ coverage/
 .env.*
 !.env.example
 *.local
+.local-dev-admin.json
 *.pem
 *.key
 *.cert
@@ -47,3 +48,10 @@ tmp/
 temp/
 *.tmp
 supabase/migrations/
+
+test-results/
+playwright-report/
+blob-report/
+
+# Development-only local uploads
+.local-uploads/

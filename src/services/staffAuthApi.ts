@@ -74,4 +74,36 @@ export const staffAuthApi = {
     const res = await apiRequest<{ events: StaffAuditEvent[] }>('/api/v1/staff/audit');
     return res.data;
   },
+
+  async enrollMfa(): Promise<{
+    factorId: string;
+    qrCode: string;
+    secret: string;
+    uri: string;
+  }> {
+    const res = await apiRequest<{
+      factorId: string;
+      qrCode: string;
+      secret: string;
+      uri: string;
+    }>('/api/v1/staff/mfa/enroll', {
+      method: 'POST',
+      body: {},
+    });
+    return res.data;
+  },
+
+  async verifyMfa(
+    factorId: string,
+    code: string
+  ): Promise<{ aal: 'aal2'; mfaVerified: boolean }> {
+    const res = await apiRequest<{ aal: 'aal2'; mfaVerified: boolean }>(
+      '/api/v1/staff/mfa/verify',
+      {
+        method: 'POST',
+        body: { factorId, code },
+      }
+    );
+    return res.data;
+  },
 };

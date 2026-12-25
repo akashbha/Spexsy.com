@@ -1,11 +1,13 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { PublicStaffProfile, StaffAuditEvent, StaffRoleId } from '../../../shared/contracts/staffAuth.js';
 import { ROLE_DISPLAY_NAMES } from '../../authorization/rolePermissions.js';
 import type { StaffRecord, StaffRepository, StaffSessionRecord } from '../interfaces/StaffRepository.js';
 
 function createSyntheticSeedStaff(): StaffRecord[] {
   const now = new Date().toISOString();
-  return [
+  const records: StaffRecord[] = [
     {
       id: 'staff-admin-01',
       staffCode: 'SPX-ADM-001',
@@ -68,6 +70,43 @@ function createSyntheticSeedStaff(): StaffRecord[] {
       deactivatedAt: now,
     },
   ];
+
+  if (
+    process.env.APP_ENV !== 'production' &&
+    process.env.APP_ENV !== 'test' &&
+    process.env.NODE_ENV !== 'test'
+  ) {
+    try {
+      const devAdminPath = path.resolve(process.cwd(), '.local-dev-admin.json');
+      if (fs.existsSync(devAdminPath)) {
+        const parsed = JSON.parse(fs.readFileSync(devAdminPath, 'utf8')) as {
+          email?: string;
+          authUserId?: string;
+          fullName?: string;
+          assignedStoreIds?: string[];
+        };
+        if (parsed.email && parsed.authUserId) {
+          records.push({
+            id: 'staff-dev-provisioned-admin',
+            authUserId: parsed.authUserId,
+            staffCode: 'SPX-ADM-DEV',
+            fullName: parsed.fullName || 'SPEXSY Dev Administrator',
+            email: parsed.email.toLowerCase(),
+            roleId: 'admin',
+            assignedStoreIds: parsed.assignedStoreIds || ['spexsy-kengeri', 'spexsy-mallathalli'],
+            allStoresAccess: true,
+            isActive: true,
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+      }
+    } catch {
+      // Ignore malformed optional dev admin file
+    }
+  }
+
+  return records;
 }
 
 export class MemoryStaffRepository implements StaffRepository {
@@ -84,6 +123,13 @@ export class MemoryStaffRepository implements StaffRepository {
 
   async findById(id: string): Promise<StaffRecord | null> {
     return this.records.get(id) ?? null;
+  }
+
+  async findByAuthUserId(authUserId: string): Promise<StaffRecord | null> {
+    for (const rec of this.records.values()) {
+      if (rec.authUserId === authUserId) return rec;
+    }
+    return null;
   }
 
   async findByEmail(email: string): Promise<StaffRecord | null> {
@@ -151,11 +197,17 @@ export class MemoryStaffRepository implements StaffRepository {
     return updated;
   }
 
-  async createSession(staffId: string, ttlSeconds: number): Promise<StaffSessionRecord> {
+  async createSession(
+    staffId: string,
+    ttlSeconds: number,
+    options?: { aal?: 'aal1' | 'aal2'; authUserId?: string }
+  ): Promise<StaffSessionRecord> {
     const now = Date.now();
     const session: StaffSessionRecord = {
       token: randomBytes(32).toString('hex'),
       staffId,
+      authUserId: options?.authUserId,
+      aal: options?.aal ?? 'aal1',
       createdAtMs: now,
       expiresAtMs: now + ttlSeconds * 1000,
       revoked: false,
@@ -172,6 +224,13 @@ export class MemoryStaffRepository implements StaffRepository {
       return null;
     }
     return session;
+  }
+
+  async upgradeSessionAal(token: string, aal: 'aal1' | 'aal2'): Promise<void> {
+    const session = this.sessions.get(token);
+    if (session && !session.revoked) {
+      session.aal = aal;
+    }
   }
 
   async revokeSession(token: string): Promise<void> {

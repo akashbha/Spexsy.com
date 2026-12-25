@@ -3,9 +3,14 @@ import {
   ReactNode,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from 'react';
+import { voucherApi } from '../services/voucherApi';
+import { loyaltyApi } from '../services/loyaltyApi';
+import { careApi } from '../services/careApi';
+import type { IssuedVoucher } from '../../shared/contracts/vouchers';
 import {
   CareActivityLog,
   CareTaskItem,
@@ -227,6 +232,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const [allIssuedVouchers, setAllIssuedVouchers] = useState<WelcomeVoucher[]>(() => [
     createInitialWelcomeVoucher(),
   ]);
+  const [serverWelcomeVoucher, setServerWelcomeVoucher] =
+    useState<WelcomeVoucher | null>(null);
   const [newlyIssuedVoucherModal, setNewlyIssuedVoucherModal] =
     useState<WelcomeVoucher | null>(null);
 
@@ -268,6 +275,22 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const [challengeTasks, setChallengeTasks] = useState<ChallengeTask[]>(() =>
     createInitialChallengeTasks()
   );
+
+  // Clear synthetic demo records whenever a real customer is signed in
+  useEffect(() => {
+    if (!customer.signedIn || !customer.customerId) return;
+    setPrescriptions([]);
+    setReferrals([]);
+    setReminders([]);
+    setTrackedRepairs([]);
+    setChallengeTasks([]);
+    setMembership((prev) => ({
+      ...prev,
+      memberId: customer.customerId,
+      verifiedVisits: 0,
+      isDemoRecord: false,
+    }));
+  }, [customer.signedIn, customer.customerId]);
   const [challengeStreakWeeks, setChallengeStreakWeeks] = useState(2);
   const [feedbackList, setFeedbackList] = useState<VisitFeedback[]>(() =>
     createInitialFeedback()
@@ -304,13 +327,64 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     [staffSession.role, staffSession.signedIn, staffSession.staffName]
   );
 
+  const mapIssuedToWelcomeVoucher = useCallback((v: IssuedVoucher): WelcomeVoucher => {
+    const statusMap: Record<string, WelcomeVoucher['status']> = {
+      ACTIVE: 'Available',
+      REDEEMED: 'Redeemed',
+      EXPIRED: 'Expired',
+      CANCELLED: 'Cancelled',
+    };
+    const amountInr = Math.round(v.discountAmountPaise / 100);
+    const minInr = Math.round(v.minPurchasePaise / 100);
+    return {
+      id: v.id,
+      customerId: v.customerId,
+      voucherCode: v.displayCode,
+      qrOpaqueToken: v.qrToken,
+      amountInr,
+      issuedAt: v.issuedAt,
+      expiresAt: v.expiresAt,
+      status: statusMap[v.status] ?? 'Expired',
+      termsSummary: `₹${amountInr} off on ₹${minInr.toLocaleString('en-IN')}+ in-store spectacle purchases.`,
+      redeemedAt: v.redeemedAt,
+      redeemedStoreId: v.redeemedStoreId,
+      redeemedStoreName: v.redeemedStoreId,
+      isDemoRecord: false,
+    };
+  }, []);
+
+  const refreshWelcomeVoucher = useCallback(async () => {
+    if (!customer.signedIn || !customer.customerId) {
+      setServerWelcomeVoucher(null);
+      return;
+    }
+    try {
+      const res = (await voucherApi.getWelcomeEligibility()) as {
+        existingVoucher?: IssuedVoucher;
+      };
+      if (res.existingVoucher) {
+        setServerWelcomeVoucher(mapIssuedToWelcomeVoucher(res.existingVoucher));
+      } else {
+        setServerWelcomeVoucher(null);
+      }
+    } catch {
+      // Keep existing state on transient error
+    }
+  }, [customer.signedIn, customer.customerId, mapIssuedToWelcomeVoucher]);
+
+  useEffect(() => {
+    void refreshWelcomeVoucher();
+  }, [refreshWelcomeVoucher]);
+
   // Active customer's welcome voucher (never fall back to another customer's record when signed out)
   const welcomeVoucher = useMemo(
     () =>
       customer.signedIn && customer.customerId
-        ? allIssuedVouchers.find((v) => v.customerId === customer.customerId) ?? null
+        ? serverWelcomeVoucher ??
+          allIssuedVouchers.find((v) => v.customerId === customer.customerId) ??
+          null
         : null,
-    [allIssuedVouchers, customer.customerId, customer.signedIn]
+    [allIssuedVouchers, customer.customerId, customer.signedIn, serverWelcomeVoucher]
   );
 
   const dismissWelcomeVoucherModal = useCallback(() => {
@@ -415,7 +489,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         'REWARD-CONFIG',
         'Kengeri & Mallathalli'
       );
-      showToast('Loyalty configuration updated (Demo preview)');
+      showToast('Loyalty configuration updated');
     },
     [appendAudit, showToast, staffSession.signedIn]
   );
@@ -467,6 +541,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     const timestamp = nowLabel();
 
     setCoinWallet((prev) => {
+      void loyaltyApi.checkIn().catch(() => {});
       // Double-check inside atomic updater to prevent rapid double-clicks
       if (
         prev.lastCheckInDateIst === todayKey ||
@@ -614,6 +689,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       let approvedRef: { ref: string; coins: number; store: string } | null = null;
 
       setCoinWallet((prev) => {
+      void loyaltyApi.checkIn().catch(() => {});
         const req = prev.redemptionRequests.find((r) => r.id === requestId);
         if (!req || req.status !== 'Pending Store Verification') return prev;
         if (req.coinsRequested > prev.balance) return prev;
@@ -635,7 +711,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
                   resolvedAt: ts,
                   verifiedByStaff: actor,
                   staffNote:
-                    staffNote?.trim() || 'Verified and applied in store (Demo).',
+                    staffNote?.trim() || 'Verified and applied in store.',
                 }
               : r
           ),
@@ -731,6 +807,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       const refCode = `ADJ-${Math.floor(1000 + Math.random() * 9000)}`;
 
       setCoinWallet((prev) => {
+      void loyaltyApi.checkIn().catch(() => {});
         const nextBalance = Math.max(0, prev.balance + cleanDelta);
         const actualDelta = nextBalance - prev.balance;
         if (actualDelta === 0) return prev;
@@ -781,7 +858,9 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const submitFrameRequest = useCallback<PlatformContextValue['submitFrameRequest']>(
     (payload) => {
       const ts = nowLabel();
-      const refCode = `DEMO-FRM-${Math.floor(1000 + Math.random() * 9000)}`;
+      const refCode =
+        (payload as { referenceCode?: string }).referenceCode ||
+        `DEMO-FRM-${Math.floor(1000 + Math.random() * 9000)}`;
       const record: FrameRequest = {
         ...payload,
         id: `fr-${Date.now()}`,

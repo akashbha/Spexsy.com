@@ -1,5 +1,6 @@
 import {useSearchParams} from 'react-router-dom'
 import {SwipeTabs} from '../components/PageNavigation'
+import { ContactLensCatalogSection } from '../components/ContactLensCatalogSection'
 import { points } from '../seo/nearby';
 import { StoreLinks } from '../seo/Locator';
 import { track } from '../seo/analytics';
@@ -797,6 +798,8 @@ export function ContactLensesPage() {
             </Link>
           </div>
         </section>
+
+        <ContactLensCatalogSection />
       </div>
     </div>
   );

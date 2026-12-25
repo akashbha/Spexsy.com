@@ -1,0 +1,130 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { assertStaffPermission } from '../../authorization/authorize.js';
+import type { ServerConfig } from '../../config/env.js';
+import { assertSameOriginCsrf, readJsonBody, sendSuccess } from '../../core/http.js';
+import { MethodNotAllowedError, UnauthorizedError } from '../../errors/AppError.js';
+import { resolveAuthContext, resolveStaffAuthContext } from '../../middleware/auth.js';
+import type { RepositoryRegistry } from '../../repositories/interfaces/index.js';
+
+export async function handleLoyaltyRoutes(
+  req: IncomingMessage,
+  res: ServerResponse,
+  url: URL,
+  method: string,
+  repos: RepositoryRegistry,
+  config: ServerConfig,
+  requestId = 'req'
+): Promise<boolean> {
+  const path = url.pathname;
+
+  if (path === '/api/v1/customers/me/loyalty/wallet') {
+    if (method !== 'GET') throw new MethodNotAllowedError(['GET']);
+    const ctx = await resolveAuthContext(req, config, repos);
+    if (ctx.identity.kind !== 'customer') throw new UnauthorizedError('Customer auth required.');
+    const wallet = await repos.loyalty.getWallet(ctx.identity.customerId);
+    sendSuccess(res, 200, { wallet }, requestId);
+    return true;
+  }
+
+  if (path === '/api/v1/customers/me/loyalty/check-in') {
+    if (method !== 'POST') throw new MethodNotAllowedError(['POST']);
+    const ctx = await resolveAuthContext(req, config, repos);
+    if (ctx.identity.kind !== 'customer') throw new UnauthorizedError('Customer auth required.');
+    assertSameOriginCsrf(req, config);
+    const wallet = await repos.loyalty.checkIn(ctx.identity.customerId);
+    sendSuccess(res, 200, { wallet }, requestId);
+    return true;
+  }
+
+  if (path === '/api/v1/customers/me/loyalty/redemptions') {
+    if (method !== 'GET' && method !== 'POST') throw new MethodNotAllowedError(['GET', 'POST']);
+    const ctx = await resolveAuthContext(req, config, repos);
+    if (ctx.identity.kind !== 'customer') throw new UnauthorizedError('Customer auth required.');
+    if (method === 'GET') {
+      const items = await repos.loyalty.listRedemptions(ctx.identity.customerId);
+      sendSuccess(res, 200, { redemptions: items }, requestId);
+      return true;
+    }
+    assertSameOriginCsrf(req, config);
+    const body = (await readJsonBody(req, 4096)) as {
+      coins?: number;
+      storeId?: 'kengeri' | 'mallathalli';
+    };
+    const result = await repos.loyalty.createRedemption(
+      ctx.identity.customerId,
+      Number(body.coins),
+      body.storeId === 'mallathalli' ? 'mallathalli' : 'kengeri'
+    );
+    sendSuccess(res, 201, result, requestId);
+    return true;
+  }
+
+  const cancelRedeemMatch = path.match(/^\/api\/v1\/customers\/me\/loyalty\/redemptions\/([^/]+)\/cancel$/);
+  if (cancelRedeemMatch) {
+    if (method !== 'POST') throw new MethodNotAllowedError(['POST']);
+    const ctx = await resolveAuthContext(req, config, repos);
+    if (ctx.identity.kind !== 'customer') throw new UnauthorizedError('Customer auth required.');
+    assertSameOriginCsrf(req, config);
+    const result = await repos.loyalty.cancelRedemption(
+      ctx.identity.customerId,
+      cancelRedeemMatch[1]
+    );
+    sendSuccess(res, 200, result, requestId);
+    return true;
+  }
+
+  const staffRedeemMatch = path.match(/^\/api\/v1\/staff\/loyalty\/redemptions\/([^/]+)$/);
+  if (staffRedeemMatch) {
+    if (method !== 'PATCH') throw new MethodNotAllowedError(['PATCH']);
+    const ctx = await resolveStaffAuthContext(req, config, repos);
+    if (ctx.identity.kind !== 'staff' && ctx.identity.kind !== 'admin') {
+      throw new UnauthorizedError('Staff authentication required.');
+    }
+    const staffRec = await repos.staff.findById(ctx.identity.staffId);
+    if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
+    assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'coins:approve');
+    assertSameOriginCsrf(req, config);
+
+    const body = (await readJsonBody(req, 4096)) as {
+      status?: 'APPROVED' | 'REJECTED';
+      invoiceRef?: string;
+    };
+    const redemption = await repos.loyalty.processRedemption(
+      staffRedeemMatch[1],
+      staffRec.id,
+      body.status === 'APPROVED' ? 'APPROVED' : 'REJECTED',
+      body.invoiceRef
+    );
+    sendSuccess(res, 200, { redemption }, requestId);
+    return true;
+  }
+
+  if (path === '/api/v1/customers/me/referrals') {
+    if (method !== 'GET') throw new MethodNotAllowedError(['GET']);
+    const ctx = await resolveAuthContext(req, config, repos);
+    if (ctx.identity.kind !== 'customer') throw new UnauthorizedError('Customer auth required.');
+    const referral = await repos.loyalty.getReferrals(ctx.identity.customerId);
+    sendSuccess(res, 200, { referral }, requestId);
+    return true;
+  }
+
+  if (path === '/api/v1/customers/me/birthday-benefit') {
+    if (method !== 'GET') throw new MethodNotAllowedError(['GET']);
+    const ctx = await resolveAuthContext(req, config, repos);
+    if (ctx.identity.kind !== 'customer') throw new UnauthorizedError('Customer auth required.');
+    const birthdayBenefit = await repos.loyalty.getBirthdayBenefit(ctx.identity.customerId);
+    sendSuccess(res, 200, { birthdayBenefit }, requestId);
+    return true;
+  }
+
+  if (path === '/api/v1/customers/me/challenges') {
+    if (method !== 'GET') throw new MethodNotAllowedError(['GET']);
+    const ctx = await resolveAuthContext(req, config, repos);
+    if (ctx.identity.kind !== 'customer') throw new UnauthorizedError('Customer auth required.');
+    const challenges = await repos.loyalty.getChallenges(ctx.identity.customerId);
+    sendSuccess(res, 200, { challenges }, requestId);
+    return true;
+  }
+
+  return false;
+}

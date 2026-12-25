@@ -2,16 +2,32 @@ type EventName =
   | 'page_view'
   | 'store_locator_open'
   | 'store_selected'
+  | 'store_view'
   | 'get_directions_click'
   | 'phone_call_click'
+  | 'call_store_click'
   | 'whatsapp_click'
   | 'eye_checkup_started'
   | 'eye_checkup_requested'
+  | 'appointment_started'
+  | 'appointment_requested'
   | 'frame_trial_requested'
+  | 'frame_request_started'
+  | 'frame_request_submitted'
   | 'contact_lens_enquiry'
+  | 'contact_lens_view'
   | 'product_view'
+  | 'product_search'
+  | 'collection_view'
   | 'wishlist_add'
-  | 'delivery_area_check';
+  | 'delivery_area_check'
+  | 'delivery_eligibility_checked'
+  | 'welcome_offer_viewed'
+  | 'welcome_offer_dismissed'
+  | 'voucher_claim_started'
+  | 'registration_completed'
+  | 'voucher_claim_completed'
+  | 'voucher_redeemed';
 declare global {
   interface Window {
     dataLayer?: unknown[];

@@ -6,6 +6,7 @@ import type {
 
 export interface StaffRecord {
   id: string;
+  authUserId?: string;
   staffCode: string;
   fullName: string;
   email: string;
@@ -21,6 +22,8 @@ export interface StaffRecord {
 export interface StaffSessionRecord {
   token: string;
   staffId: string;
+  authUserId?: string;
+  aal?: 'aal1' | 'aal2';
   createdAtMs: number;
   expiresAtMs: number;
   revoked: boolean;
@@ -28,6 +31,7 @@ export interface StaffSessionRecord {
 
 export interface StaffRepository {
   findById(id: string): Promise<StaffRecord | null>;
+  findByAuthUserId(authUserId: string): Promise<StaffRecord | null>;
   findByEmail(email: string): Promise<StaffRecord | null>;
   listAll(): Promise<StaffRecord[]>;
   countActiveAdmins(): Promise<number>;
@@ -49,8 +53,13 @@ export interface StaffRepository {
   ): Promise<StaffRecord | null>;
 
   // Staff sessions (separate from customer sessions)
-  createSession(staffId: string, ttlSeconds: number): Promise<StaffSessionRecord>;
+  createSession(
+    staffId: string,
+    ttlSeconds: number,
+    options?: { aal?: 'aal1' | 'aal2'; authUserId?: string }
+  ): Promise<StaffSessionRecord>;
   findActiveSession(token: string): Promise<StaffSessionRecord | null>;
+  upgradeSessionAal(token: string, aal: 'aal1' | 'aal2'): Promise<void>;
   revokeSession(token: string): Promise<void>;
   revokeAllSessionsForStaff(staffId: string): Promise<void>;
 

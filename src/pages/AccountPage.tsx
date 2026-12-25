@@ -27,8 +27,13 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { DEFAULT_TIME_SLOTS } from '../data/storesData';
+import { CustomerProfilePanel } from '../components/CustomerProfilePanel';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
+import { appointmentApi } from '../services/appointmentApi';
+import { orderApi } from '../services/orderApi';
+import type { ContactLensOrder } from '../../shared/contracts/orders';
+import type { PublicAppointment } from '../../shared/contracts/appointments';
 import { authApi } from '../services/authApi';
 import { ApiClientError } from '../services/apiClient';
 import { useMotionQuality } from '../hooks/useMotionQuality';
@@ -103,6 +108,19 @@ export function AccountPage() {
   const [rescheduleId, setRescheduleId] = useState<string | null>(null);
 
   // Registration, Login & Recovery Form State
+  const [emailOtpOpen, setEmailOtpOpen] = useState(false);
+  const [emailInput, setEmailInput] = useState('');
+  const [emailOtpSent, setEmailOtpSent] = useState(false);
+  const [emailOtpCode, setEmailOtpCode] = useState('');
+  const [emailOtpCooldown, setEmailOtpCooldown] = useState(0);
+  const [emailOtpBusy, setEmailOtpBusy] = useState(false);
+
+  useEffect(() => {
+    if (emailOtpCooldown <= 0) return;
+    const timer = window.setTimeout(() => setEmailOtpCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [emailOtpCooldown]);
+
   const [regName, setRegName] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [regEmail, setRegEmail] = useState('');
@@ -142,6 +160,11 @@ export function AccountPage() {
     }
   }, [searchParams]);
 
+  const [backendAppointments, setBackendAppointments] = useState<PublicAppointment[]>([]);
+  const [backendOrders, setBackendOrders] = useState<ContactLensOrder[]>([]);
+  const [aptActionBusyId, setAptActionBusyId] = useState<string | null>(null);
+  const [aptError, setAptError] = useState<string | null>(null);
+
   const savedProducts = products.filter((p) => wishlistIds.includes(p.id));
   const sections = [
     { id: 'rewards', label: 'Voucher, Coins & Membership' },
@@ -151,11 +174,39 @@ export function AccountPage() {
     },
     {
       id: 'appointments',
-      label: `Appointments (${appointments.length})`,
+      label: `Appointments (${backendAppointments.length})`,
     },
     { id: 'saved', label: `Saved Styles (${savedProducts.length})` },
     { id: 'profile', label: 'Profile & Settings' },
   ] as const;
+
+  useEffect(() => {
+    if (authStatus !== 'authenticated') {
+      setBackendAppointments([]);
+      setBackendOrders([]);
+      return;
+    }
+    let active = true;
+    appointmentApi
+      .listMyAppointments()
+      .then((res) => {
+        if (active) setBackendAppointments(res.items);
+      })
+      .catch(() => {
+        // Keep existing state on transient error
+      });
+    orderApi
+      .listCustomerOrders()
+      .then((res) => {
+        if (active) setBackendOrders(res.orders);
+      })
+      .catch(() => {
+        // Keep existing state on transient error
+      });
+    return () => {
+      active = false;
+    };
+  }, [authStatus]);
 
   const upcoming = appointments.filter(
     (a) => a.status === 'Pending' || a.status === 'Confirmed'
@@ -606,6 +657,163 @@ export function AccountPage() {
                   <p className="mt-1 text-xs text-[#52524E]">
                     Sign in with your registered mobile number to access your vouchers, coin wallet, and studio requests.
                   </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const data = await authApi.getGoogleAuthUrl();
+                      if (data?.url) {
+                        window.location.href = data.url;
+                      }
+                    } catch {
+                      setAuthError('Unable to start Google Sign-In right now. Please try again.');
+                    }
+                  }}
+                  className="w-full py-2.5 px-4 bg-white border border-[#E4E0D5] hover:bg-[#F8F6EF] text-[#151515] font-semibold rounded-xl text-sm flex items-center justify-center gap-2 transition-colors"
+                >
+                  Continue with Google
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthError(null);
+                    setEmailOtpOpen((prev) => !prev);
+                  }}
+                  className="w-full py-2.5 px-4 bg-white border border-[#E4E0D5] hover:bg-[#F8F6EF] text-[#151515] font-semibold rounded-xl text-sm flex items-center justify-center gap-2 transition-colors"
+                >
+                  Continue with Email
+                </button>
+
+                {emailOtpOpen && (
+                  <div className="p-3.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-3">
+                    <div>
+                      <label htmlFor="acc-email-otp" className="block text-xs font-bold mb-1">
+                        Email Address *
+                      </label>
+                      <input
+                        id="acc-email-otp"
+                        type="email"
+                        disabled={emailOtpSent || emailOtpBusy}
+                        value={emailInput}
+                        onChange={(e) => setEmailInput(e.target.value)}
+                        placeholder="you@example.com"
+                        className="w-full px-3.5 py-2 text-sm bg-white border border-[#E4E0D5] rounded-xl disabled:opacity-70"
+                      />
+                    </div>
+
+                    {!emailOtpSent ? (
+                      <button
+                        type="button"
+                        disabled={emailOtpBusy}
+                        onClick={async () => {
+                          setAuthError(null);
+                          setEmailOtpBusy(true);
+                          try {
+                            const res = await authApi.startEmailOtp(emailInput);
+                            setEmailOtpSent(true);
+                            setEmailOtpCooldown(res.cooldownSeconds || 60);
+                          } catch (err) {
+                            setAuthError(
+                              err instanceof Error
+                                ? err.message
+                                : 'Unable to send email verification code.'
+                            );
+                          } finally {
+                            setEmailOtpBusy(false);
+                          }
+                        }}
+                        className="w-full py-2 px-4 bg-[#151515] text-white font-semibold rounded-xl text-xs disabled:opacity-60"
+                      >
+                        {emailOtpBusy ? 'Sending Code...' : 'Send 6-Digit Code'}
+                      </button>
+                    ) : (
+                      <div className="space-y-2.5">
+                        <div>
+                          <label htmlFor="acc-email-code" className="block text-xs font-bold mb-1">
+                            6-Digit Verification Code *
+                          </label>
+                          <input
+                            id="acc-email-code"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={emailOtpCode}
+                            onChange={(e) => setEmailOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            placeholder="123456"
+                            className="w-full px-3.5 py-2 text-sm bg-white border border-[#E4E0D5] rounded-xl tracking-widest font-mono"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          disabled={emailOtpBusy || emailOtpCode.length !== 6}
+                          onClick={async () => {
+                            setAuthError(null);
+                            setEmailOtpBusy(true);
+                            try {
+                              const res = await authApi.verifyEmailOtp(emailInput, emailOtpCode);
+                              applyAuthenticatedCustomer(res.customer);
+                            } catch (err) {
+                              setAuthError(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Invalid or expired verification code.'
+                              );
+                            } finally {
+                              setEmailOtpBusy(false);
+                            }
+                          }}
+                          className="w-full py-2 px-4 bg-[#3448F5] text-white font-semibold rounded-xl text-xs disabled:opacity-60"
+                        >
+                          {emailOtpBusy ? 'Verifying...' : 'Verify and Continue'}
+                        </button>
+                        <div className="flex items-center justify-between text-[11px] text-[#52524E]">
+                          <button
+                            type="button"
+                            disabled={emailOtpCooldown > 0 || emailOtpBusy}
+                            onClick={async () => {
+                              setAuthError(null);
+                              setEmailOtpBusy(true);
+                              try {
+                                const res = await authApi.startEmailOtp(emailInput);
+                                setEmailOtpCooldown(res.cooldownSeconds || 60);
+                              } catch (err) {
+                                setAuthError(
+                                  err instanceof Error ? err.message : 'Unable to resend code.'
+                                );
+                              } finally {
+                                setEmailOtpBusy(false);
+                              }
+                            }}
+                            className="font-semibold text-[#3448F5] disabled:text-[#6E6C64]"
+                          >
+                            {emailOtpCooldown > 0
+                              ? `Resend in ${emailOtpCooldown}s`
+                              : 'Resend code'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEmailOtpSent(false);
+                              setEmailOtpCode('');
+                              setAuthError(null);
+                            }}
+                            className="hover:underline"
+                          >
+                            Change email
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="relative flex items-center py-1">
+                  <div className="flex-grow border-t border-[#E4E0D5]" />
+                  <span className="flex-shrink mx-3 text-[11px] font-mono uppercase text-[#6E6C64]">or</span>
+                  <div className="flex-grow border-t border-[#E4E0D5]" />
                 </div>
 
                 <div>
@@ -1335,140 +1543,173 @@ export function AccountPage() {
         {/* TAB 3: APPOINTMENTS */}
         {tab === 'appointments' && (
           <div className="space-y-8">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="font-display text-xl font-bold">
-                  Upcoming Studio Requests ({upcoming.length})
-                </h2>
-                <Link
-                  to="/book"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#D7F542] text-[#151515] rounded-lg"
-                >
-                  <Calendar className="w-3.5 h-3.5" />
-                  New Booking
-                </Link>
+            {aptError && (
+              <div className="p-3 rounded-xl bg-[#FF794A]/15 border border-[#FF794A]/40 text-xs text-[#151515]">
+                {aptError}
               </div>
+            )}
+            {backendOrders.length > 0 && (
+              <div className="space-y-3 mb-6" data-testid="customer-contact-lens-orders">
+                <h4 className="font-display text-base font-bold text-[#151515]">
+                  Contact Lens Orders ({backendOrders.length})
+                </h4>
+                {backendOrders.map((ord) => (
+                  <div
+                    key={ord.id}
+                    className="bg-white rounded-2xl border border-[#E4E0D5] p-4 space-y-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-display font-bold text-sm text-[#151515]">
+                        {ord.reference}
+                      </span>
+                      <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#D7F542] text-[#151515]">
+                        {ord.orderStatus} · {ord.paymentStatus}
+                      </span>
+                    </div>
+                    <div className="text-xs text-[#52524E]">
+                      {ord.items.map((item) => (
+                        <p key={item.id}>
+                          {item.productName} ({item.sku}) × {item.quantity}
+                        </p>
+                      ))}
+                      <p className="mt-1 font-semibold text-[#151515]">
+                        Total: ₹{Math.round(ord.totalPayablePaise / 100).toLocaleString('en-IN')} ·{' '}
+                        {ord.fulfilmentMethod.replace(/_/g, ' ')} ({ord.assignedStoreId.toUpperCase()})
+                      </p>
+                    </div>
+                    {ord.orderStatus !== 'DELIVERED' &&
+                      ord.orderStatus !== 'COLLECTED' &&
+                      ord.orderStatus !== 'CANCELLED' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await orderApi.cancelCustomerOrder(ord.id);
+                            setBackendOrders((prev) =>
+                              prev.map((o) => (o.id === ord.id ? res.order : o))
+                            );
+                          }}
+                          className="px-3 py-1 rounded-lg border border-[#E4E0D5] text-xs font-semibold text-[#991B1B]"
+                        >
+                          Cancel Order
+                        </button>
+                      )}
+                  </div>
+                ))}
+              </div>
+            )}
 
-              {upcoming.length === 0 ? (
-                <EmptyState
-                  variant="appointments"
-                  eyebrow="STUDIO APPOINTMENTS"
-                  title="Ready for clearer vision?"
-                  description="Arrange an eye checkup at your nearest SPEXSY store."
-                  primaryAction={{ label: 'Book Eye Checkup', to: '/book' }}
-                  secondaryAction={{ label: 'Find a Store', to: '/stores' }}
-                />
-              ) : (
+            {backendAppointments.length === 0 ? (
+              <EmptyState
+                variant="appointments"
+                eyebrow="STUDIO APPOINTMENTS"
+                title="Ready for clearer vision?"
+                description="Arrange an eye checkup at your nearest SPEXSY store."
+                primaryAction={{ label: 'Book Eye Checkup', to: '/book' }}
+                secondaryAction={{ label: 'Find a Store', to: '/stores' }}
+              />
+            ) : (
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="font-display text-xl font-bold">
+                    Studio Appointments ({backendAppointments.length})
+                  </h2>
+                  <Link
+                    to="/book"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#D7F542] text-[#151515] rounded-lg"
+                  >
+                    <Calendar className="w-3.5 h-3.5" />
+                    New Booking
+                  </Link>
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  {upcoming.map((apt) => {
-                    const openResched = rescheduleId === apt.id;
+                  {backendAppointments.map((apt) => {
+                    const canModify = ['PENDING', 'CONFIRMED', 'RESCHEDULE_PROPOSED'].includes(apt.status);
+                    const busy = aptActionBusyId === apt.id;
                     return (
                       <div
                         key={apt.id}
+                        data-testid={`customer-appointment-${apt.reference}`}
                         className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4"
                       >
                         <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="font-mono font-bold text-[#3448F5]">
-                            {apt.referenceCode}
-                          </span>
-                          <span className="font-semibold text-[#151515]">
+                          <span className="font-mono font-bold text-[#3448F5]">{apt.reference}</span>
+                          <span className="px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold bg-[#F8F6EF] text-[#151515] border border-[#E4E0D5]">
                             {apt.status}
                           </span>
                         </div>
                         <div>
-                          <h3 className="font-display text-lg font-bold text-[#151515]">
-                            {apt.serviceName}
-                          </h3>
-                          <p className="text-xs text-[#52524E] mt-0.5">
-                            {apt.storeName}
-                          </p>
+                          <h3 className="font-display text-lg font-bold text-[#151515]">{apt.serviceName}</h3>
+                          <p className="text-xs text-[#52524E] mt-0.5">{apt.storeName}</p>
                           <p className="font-mono text-xs font-semibold text-[#151515] mt-1 tabular-nums">
-                            {apt.dateLabel} · {apt.timeSlot}
+                            {apt.dateIst} · {apt.timeSlot}
                           </p>
                         </div>
-
-                        {openResched && (
-                          <div className="p-3 rounded-xl bg-[#F8F6EF] flex flex-wrap gap-1.5">
-                            {DEFAULT_TIME_SLOTS.map((slot) => {
-                              const avail =
-                                getSlotState(apt.storeId, apt.dateIso, slot) ===
-                                'available';
-                              return (
-                                <button
-                                  key={slot}
-                                  type="button"
-                                  disabled={!avail}
-                                  onClick={() => {
-                                    rescheduleAppointment(
-                                      apt.id,
-                                      apt.dateIso,
-                                      apt.dateLabel,
-                                      slot
-                                    );
-                                    setRescheduleId(null);
-                                  }}
-                                  className="px-2.5 py-1 text-[11px] font-mono rounded-md border bg-white disabled:opacity-35 cursor-pointer"
-                                >
-                                  {slot}
-                                </button>
-                              );
-                            })}
+                        {apt.status === 'RESCHEDULE_PROPOSED' && apt.proposedDateIst && apt.proposedTimeSlot && (
+                          <div className="p-3 rounded-xl bg-[#DCD2FF]/35 border border-[#3448F5]/25 text-xs space-y-2">
+                            <p className="font-semibold text-[#151515]">
+                              Studio proposed new slot: {apt.proposedDateIst} · {apt.proposedTimeSlot}
+                            </p>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={async () => {
+                                setAptActionBusyId(apt.id);
+                                setAptError(null);
+                                try {
+                                  const res = await appointmentApi.acceptProposedReschedule(apt.id);
+                                  setBackendAppointments((prev) =>
+                                    prev.map((item) => (item.id === apt.id ? res.appointment : item))
+                                  );
+                                } catch (err) {
+                                  setAptError(err instanceof Error ? err.message : 'Unable to accept reschedule.');
+                                } finally {
+                                  setAptActionBusyId(null);
+                                }
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-[#3448F5] text-white font-semibold"
+                            >
+                              Accept Proposed Slot
+                            </button>
                           </div>
                         )}
-
-                        <div className="pt-3 border-t border-[#F2EFE7] flex items-center gap-3">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setRescheduleId(openResched ? null : apt.id)
-                            }
-                            className="text-xs font-bold text-[#3448F5] hover:underline cursor-pointer"
-                          >
-                            {openResched ? 'Close Slots' : 'Reschedule'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateAppointmentStatus(apt.id, 'Cancelled')
-                            }
-                            className="text-xs font-semibold text-[#52524E] hover:text-[#DC2626] cursor-pointer"
-                          >
-                            Cancel Request
-                          </button>
-                        </div>
+                        {canModify && (
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={async () => {
+                                setAptActionBusyId(apt.id);
+                                setAptError(null);
+                                try {
+                                  const res = await appointmentApi.cancelMyAppointment(apt.id, 'Cancelled by customer.');
+                                  setBackendAppointments((prev) =>
+                                    prev.map((item) => (item.id === apt.id ? res.appointment : item))
+                                  );
+                                } catch (err) {
+                                  setAptError(err instanceof Error ? err.message : 'Unable to cancel appointment.');
+                                } finally {
+                                  setAptActionBusyId(null);
+                                }
+                              }}
+                              className="px-3 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold text-[#151515] hover:bg-[#F8F6EF]"
+                            >
+                              Cancel Appointment
+                            </button>
+                          </div>
+                        )}
                       </div>
                     );
                   })}
                 </div>
-              )}
-            </div>
-
-            {pastOrCancelled.length > 0 && (
-              <div>
-                <h2 className="font-display text-lg font-bold text-[#52524E] mb-3">
-                  Previous &amp; Cancelled Visits ({pastOrCancelled.length})
-                </h2>
-                <div className="space-y-2.5">
-                  {pastOrCancelled.map((apt) => (
-                    <div
-                      key={apt.id}
-                      className="bg-white border border-[#E4E0D5] rounded-xl p-4 flex flex-wrap items-center justify-between gap-2 text-xs"
-                    >
-                      <span className="font-mono font-semibold">
-                        {apt.referenceCode}
-                      </span>
-                      <span className="font-bold text-[#151515]">
-                        {apt.serviceName}
-                      </span>
-                      <span className="text-[#52524E]">
-                        {apt.storeName} · {apt.dateLabel}
-                      </span>
-                      <span className="font-semibold text-[#52524E]">
-                        {apt.status}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+              </div>
+            )}
+            {backendAppointments.length === 0 && (
+              <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+                <p className="text-sm text-[#52524E]">No studio appointments yet.</p>
+                <Link to="/book" className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#D7F542] text-[#151515] rounded-lg">
+                  <Calendar className="w-3.5 h-3.5" />
+                  New Booking
+                </Link>
               </div>
             )}
           </div>
@@ -1488,91 +1729,7 @@ export function AccountPage() {
         )}
 
         {/* TAB 5: PROFILE & SETTINGS */}
-        {tab === 'profile' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-6 bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
-              <h2 className="font-display text-xl font-bold">
-                Profile &amp; Communication Preferences
-              </h2>
-              <div>
-                <label
-                  htmlFor="prof-store"
-                  className="block text-xs font-bold mb-1"
-                >
-                  Home Bengaluru Studio
-                </label>
-                <select
-                  id="prof-store"
-                  value={customer.preferredStoreId}
-                  onChange={(e) =>
-                    updateCustomerProfile({ preferredStoreId: e.target.value })
-                  }
-                  className="w-full px-3 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
-                >
-                  {studios.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <label className="flex items-center justify-between py-2 text-sm cursor-pointer">
-                <span>Appointment &amp; Request SMS Updates</span>
-                <input
-                  type="checkbox"
-                  checked={customer.smsUpdates}
-                  onChange={(e) =>
-                    updateCustomerProfile({ smsUpdates: e.target.checked })
-                  }
-                  className="accent-[#3448F5] w-4 h-4"
-                />
-              </label>
-
-              <label className="flex items-center justify-between py-2 text-sm cursor-pointer">
-                <span>Studio Care &amp; Lookbook Emails</span>
-                <input
-                  type="checkbox"
-                  checked={customer.emailUpdates}
-                  onChange={(e) =>
-                    updateCustomerProfile({ emailUpdates: e.target.checked })
-                  }
-                  className="accent-[#3448F5] w-4 h-4"
-                />
-              </label>
-            </div>
-
-            <div className="lg:col-span-6 bg-[#151515] text-[#F8F6EF] rounded-2xl p-6 space-y-4">
-              <div className="flex items-center gap-2 text-[#D7F542]">
-                <Lock className="w-5 h-5" />
-                <p className="font-mono text-xs font-semibold">
-                  PRIVACY &amp; LOYALTY LEDGER BOUNDARY
-                </p>
-              </div>
-              <h2 className="font-display text-xl font-bold">
-                Zero Sensitive Data Stored in Browser Local Storage
-              </h2>
-              <p className="text-xs text-white/75 leading-relaxed">
-                Prescriptions, ₹500 welcome vouchers, SPEXSY Coin balances,
-                delivery addresses, and staff verifications stay strictly in
-                memory during preview mode and map to server-verified PostgreSQL
-                APIs in production.
-              </p>
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link
-                  to="/prescriptions"
-                  className="px-4 py-2.5 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold"
-                >
-                  Open Prescription Portal
-                </Link>
-                <span className="inline-flex items-center gap-1.5 text-xs text-white/75">
-                  <ShieldCheck className="w-4 h-4 text-[#D7F542]" />
-                  Verified boundary active
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
+        {tab === 'profile' && <CustomerProfilePanel />}
       </div>
     </div>
   );

@@ -22,6 +22,7 @@ export interface ServerConfig {
   sessionCookieName: string;
   staffSessionTtlSeconds: number;
   staffSessionCookieName: string;
+  staffMfaRequired: boolean;
   isVercelDeployment: boolean;
 }
 
@@ -62,9 +63,8 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
           : 'development';
 
   const supabaseUrl = env.SUPABASE_URL?.trim() || null;
-  const supabaseConfigured = Boolean(
-    supabaseUrl && env.SUPABASE_SERVICE_ROLE_KEY?.trim()
-  );
+  const supabaseKey = env.SUPABASE_SECRET_KEY?.trim() || env.SUPABASE_SERVICE_ROLE_KEY?.trim() || '';
+  const supabaseConfigured = Boolean(supabaseUrl && supabaseKey);
   const authConfigured = Boolean(supabaseConfigured && env.JWT_SECRET?.trim());
 
   const allowedOrigins = (env.ALLOWED_ORIGINS || '')
@@ -92,6 +92,7 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
     sessionCookieName: env.SESSION_COOKIE_NAME?.trim() || 'spexsy_session',
     staffSessionTtlSeconds: parsePositiveInt(env.STAFF_SESSION_TTL_SECONDS, 28800),
     staffSessionCookieName: env.STAFF_SESSION_COOKIE_NAME?.trim() || 'spexsy_staff_session',
+    staffMfaRequired: env.STAFF_MFA_REQUIRED?.trim().toLowerCase() === 'true',
     isVercelDeployment: Boolean(env.VERCEL || env.VERCEL_ENV),
   };
 }

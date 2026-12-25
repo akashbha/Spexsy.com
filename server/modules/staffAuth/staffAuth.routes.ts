@@ -149,6 +149,16 @@ export async function handleStaffAuthRoutes(
       config.staffSessionTtlSeconds,
       config.appEnv === 'production'
     );
+    if (result.supabaseAccessToken) {
+      setSessionCookie(
+        req,
+        res,
+        'spexsy_staff_sb_token',
+        result.supabaseAccessToken,
+        config.staffSessionTtlSeconds,
+        config.appEnv === 'production'
+      );
+    }
     sendSuccess(res, 200, result.data, requestId);
     return true;
   }
@@ -167,6 +177,7 @@ export async function handleStaffAuthRoutes(
     const { profile, sessionToken } = await resolveCurrentStaffProfile(req, config, repos);
     await logoutStaffSession(sessionToken, profile?.staffId ?? null, repos, requestId);
     clearSessionCookie(req, res, config.staffSessionCookieName, config.appEnv === 'production');
+    clearSessionCookie(req, res, 'spexsy_staff_sb_token', config.appEnv === 'production');
     sendSuccess(res, 200, { signedOut: true }, requestId);
     return true;
   }

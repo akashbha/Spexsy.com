@@ -6,6 +6,12 @@ export type StaffRoleId =
   | 'workshop_specialist';
 
 export type StaffPermission =
+  | 'contact_lens_catalog:read'
+  | 'contact_lens_catalog:manage'
+  | 'contact_lens_pricing:manage'
+  | 'contact_lens_inventory:read'
+  | 'contact_lens_inventory:manage'
+  | 'contact_lens_history:read'
   | 'dashboard:access'
   | 'stores:read'
   | 'stores:manage'
@@ -52,6 +58,8 @@ export interface StaffSessionData {
   permittedStores: string[];
   authProvider: 'development' | 'supabase';
   environment: 'development' | 'test' | 'production';
+  aal?: 'aal1' | 'aal2';
+  mfaRequired?: boolean;
 }
 
 export interface StaffLoginStartInput {
@@ -76,6 +84,8 @@ export interface StaffAuthSuccessData {
   permissions: StaffPermission[];
   permittedStores: string[];
   message: string;
+  aal?: 'aal1' | 'aal2';
+  mfaRequired?: boolean;
 }
 
 export interface CreateStaffUserInput {
@@ -103,3 +113,4 @@ export interface StaffAuditEvent {
   requestId: string;
   outcome: 'success' | 'denied' | 'failure';
 }
+

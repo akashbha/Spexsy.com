@@ -26,6 +26,12 @@ export const ROLE_PERMISSIONS: Record<StaffRoleId, readonly StaffPermission[]> =
     'slots:manage',
     'products:read',
     'products:manage',
+    'contact_lens_catalog:read',
+    'contact_lens_catalog:manage',
+    'contact_lens_pricing:manage',
+    'contact_lens_inventory:read',
+    'contact_lens_inventory:manage',
+    'contact_lens_history:read',
     'inventory:manage',
     'frame_requests:manage',
     'contact_lenses:manage',
@@ -51,6 +57,8 @@ export const ROLE_PERMISSIONS: Record<StaffRoleId, readonly StaffPermission[]> =
     'slots:manage',
     'products:read',
     'products:manage',
+    'contact_lens_catalog:read',
+    'contact_lens_inventory:read',
     'inventory:manage',
     'frame_requests:manage',
     'contact_lenses:manage',
@@ -98,3 +106,4 @@ export const ROLE_PERMISSIONS: Record<StaffRoleId, readonly StaffPermission[]> =
 export function getPermissionsForRole(roleId: StaffRoleId): StaffPermission[] {
   return [...(ROLE_PERMISSIONS[roleId] ?? [])];
 }
+
