@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Loader2, ShoppingBag } from 'lucide-react';
 import type { ContactLensProduct } from '../../shared/contracts/contactLenses';
+import { cartApi } from '../services/cartApi';
 import { contactLensApi } from '../services/contactLensApi';
 
 export function ContactLensDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
   const [product, setProduct] = useState<ContactLensProduct | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -13,6 +15,8 @@ export function ContactLensDetailPage() {
   const [rightPower, setRightPower] = useState('');
   const [selectedVariantId, setSelectedVariantId] = useState<string>('');
   const [selectedEye, setSelectedEye] = useState<'both' | 'left' | 'right'>('both');
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [cartFeedback, setCartFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     if (!slug) return;
@@ -183,6 +187,43 @@ export function ContactLensDetailPage() {
             )}
 
             <div className="pt-4 flex flex-wrap gap-3">
+              <button
+                type="button"
+                disabled={addingToCart}
+                onClick={async () => {
+                  const activeVariant =
+                    product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0];
+                  if (!activeVariant) return;
+                  setAddingToCart(true);
+                  setCartFeedback(null);
+                  try {
+                    const isLens = product.productType !== 'solution' && product.productType !== 'accessory';
+                    await cartApi.addItem({
+                      productId: product.id,
+                      variantId: activeVariant.id,
+                      eyeSelection: isLens ? selectedEye : 'none',
+                      prescriptionSummary:
+                        isLens && leftPower ? `OS ${leftPower} / OD ${rightPower}` : undefined,
+                      quantity: 1,
+                      idempotencyKey: crypto.randomUUID(),
+                    });
+                    setCartFeedback('Added to contact lens cart.');
+                  } catch (err) {
+                    const msg = err instanceof Error ? err.message : '';
+                    if (/auth|sign in|unauthorized/i.test(msg)) {
+                      navigate('/account');
+                    } else {
+                      setCartFeedback(msg || 'Could not add to cart.');
+                    }
+                  } finally {
+                    setAddingToCart(false);
+                  }
+                }}
+                className="px-5 py-3 rounded-xl bg-[#151515] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
+              >
+                <ShoppingBag className="w-3.5 h-3.5" />
+                {addingToCart ? 'Adding...' : 'Add to Cart'}
+              </button>
               <Link
                 to={`/contact-lenses?product=${encodeURIComponent(product.slug)}&sku=${encodeURIComponent(
                   (product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0])?.sku || ''
@@ -198,6 +239,14 @@ export function ContactLensDetailPage() {
                 Book Fitting / Assistance
               </Link>
             </div>
+            {cartFeedback && (
+              <p className="text-xs font-semibold text-[#065F46]">
+                {cartFeedback}{' '}
+                <Link to="/cart" className="underline text-[#3448F5]">
+                  View Cart
+                </Link>
+              </p>
+            )}
           </div>
         </div>
       </div>
