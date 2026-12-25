@@ -21,6 +21,7 @@ import { DEFAULT_TIME_SLOTS, getUpcomingDates } from '../data/storesData';
 import { FRAME_SHAPES, SUNGLASSES_SHAPES } from '../data/frameShapesData';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
+import { appointmentApi } from '../services/appointmentApi';
 import { repairAdapter } from '../services/spexsyPlatformAdapter';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 
@@ -300,30 +301,46 @@ export function BookAppointmentPage() {
     }
 
     setSubmitting(true);
-    await new Promise((r) => window.setTimeout(r, 380));
 
-    if(serviceId==="eye-checkup")track("eye_checkup_requested",true);
-    if(serviceId==="frame-trial")track("frame_trial_requested",true);
-    const created = submitAppointmentRequest({
-      serviceId: selectedService.id,
-      serviceName: selectedService.name,
-      storeId: selectedStudio.id,
-      storeName: selectedStudio.name,
-      dateIso: selectedDate.iso,
-      dateLabel: selectedDate.label,
-      timeSlot,
-      customerName: customerName.trim(),
-      mobileNumber: mobileNumber.trim(),
-      email: email.trim() || undefined,
-      notes: [
-        preferredShape ? `Preferred Frame Shape: ${preferredShape}` : '',
-        notes.trim(),
-        repairPhotoFile ? `Repair photo attached (in-memory): ${repairPhotoFile.name}` : '',
-      ]
-        .filter(Boolean)
-        .join(' · ') || undefined,
-      trialFrameIds,
-    });
+    try {
+      const { appointment } = await appointmentApi.createAppointment({
+        storeId: selectedStudio.id,
+        serviceId: selectedService.id,
+        dateIst: selectedDate.iso,
+        timeSlot,
+        customerNotes: [
+          preferredShape ? `Preferred Frame Shape: ${preferredShape}` : '',
+          notes.trim(),
+          repairPhotoFile ? `Repair photo attached (in-memory): ${repairPhotoFile.name}` : '',
+        ]
+          .filter(Boolean)
+          .join(' · ') || undefined,
+      });
+
+      if(serviceId==="eye-checkup")track("eye_checkup_requested",true);
+      if(serviceId==="frame-trial")track("frame_trial_requested",true);
+      const created = submitAppointmentRequest({
+        serviceId: selectedService.id,
+        serviceName: selectedService.name,
+        storeId: selectedStudio.id,
+        storeName: selectedStudio.name,
+        dateIso: selectedDate.iso,
+        dateLabel: selectedDate.label,
+        timeSlot,
+        customerName: customerName.trim(),
+        mobileNumber: mobileNumber.trim(),
+        email: email.trim() || undefined,
+        notes: [
+          preferredShape ? `Preferred Frame Shape: ${preferredShape}` : '',
+          notes.trim(),
+          repairPhotoFile ? `Repair photo attached (in-memory): ${repairPhotoFile.name}` : '',
+        ]
+          .filter(Boolean)
+          .join(' · ') || undefined,
+        trialFrameIds,
+      });
+      created.referenceCode = appointment.reference;
+      created.status = 'Pending';
 
     if (isRepairService) {
       const tracked = createTrackedRepair({
@@ -340,8 +357,12 @@ export function BookAppointmentPage() {
       setCreatedRepairRef(null);
     }
 
-    setSubmitting(false);
-    setSubmittedRecord(created);
+      setSubmitting(false);
+      setSubmittedRecord(created);
+    } catch (err) {
+      setSubmitting(false);
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to submit appointment request.');
+    }
   };
 
   return (

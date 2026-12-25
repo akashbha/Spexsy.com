@@ -30,6 +30,8 @@ import { DEFAULT_TIME_SLOTS } from '../data/storesData';
 import { CustomerProfilePanel } from '../components/CustomerProfilePanel';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
+import { appointmentApi } from '../services/appointmentApi';
+import type { PublicAppointment } from '../../shared/contracts/appointments';
 import { authApi } from '../services/authApi';
 import { ApiClientError } from '../services/apiClient';
 import { useMotionQuality } from '../hooks/useMotionQuality';
@@ -155,6 +157,29 @@ export function AccountPage() {
     { id: 'saved', label: `Saved Styles (${savedProducts.length})` },
     { id: 'profile', label: 'Profile & Settings' },
   ] as const;
+
+  const [backendAppointments, setBackendAppointments] = useState<PublicAppointment[]>([]);
+  const [aptActionBusyId, setAptActionBusyId] = useState<string | null>(null);
+  const [aptError, setAptError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (authStatus !== 'authenticated') {
+      setBackendAppointments([]);
+      return;
+    }
+    let active = true;
+    appointmentApi
+      .listMyAppointments()
+      .then((res) => {
+        if (active) setBackendAppointments(res.items);
+      })
+      .catch(() => {
+        // Keep existing state on transient error
+      });
+    return () => {
+      active = false;
+    };
+  }, [authStatus]);
 
   const upcoming = appointments.filter(
     (a) => a.status === 'Pending' || a.status === 'Confirmed'
@@ -1318,6 +1343,107 @@ export function AccountPage() {
         {/* TAB 3: APPOINTMENTS */}
         {tab === 'appointments' && (
           <div className="space-y-8">
+            {aptError && (
+              <div className="p-3 rounded-xl bg-[#FF794A]/15 border border-[#FF794A]/40 text-xs text-[#151515]">
+                {aptError}
+              </div>
+            )}
+            {backendAppointments.length > 0 && (
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="font-display text-xl font-bold">
+                    Studio Appointments ({backendAppointments.length})
+                  </h2>
+                  <Link
+                    to="/book"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#D7F542] text-[#151515] rounded-lg"
+                  >
+                    <Calendar className="w-3.5 h-3.5" />
+                    New Booking
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {backendAppointments.map((apt) => {
+                    const canModify = ['PENDING', 'CONFIRMED', 'RESCHEDULE_PROPOSED'].includes(apt.status);
+                    const busy = aptActionBusyId === apt.id;
+                    return (
+                      <div
+                        key={apt.id}
+                        data-testid={`customer-appointment-${apt.reference}`}
+                        className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-mono font-bold text-[#3448F5]">{apt.reference}</span>
+                          <span className="px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold bg-[#F8F6EF] text-[#151515] border border-[#E4E0D5]">
+                            {apt.status}
+                          </span>
+                        </div>
+                        <div>
+                          <h3 className="font-display text-lg font-bold text-[#151515]">{apt.serviceName}</h3>
+                          <p className="text-xs text-[#52524E] mt-0.5">{apt.storeName}</p>
+                          <p className="font-mono text-xs font-semibold text-[#151515] mt-1 tabular-nums">
+                            {apt.dateIst} · {apt.timeSlot}
+                          </p>
+                        </div>
+                        {apt.status === 'RESCHEDULE_PROPOSED' && apt.proposedDateIst && apt.proposedTimeSlot && (
+                          <div className="p-3 rounded-xl bg-[#DCD2FF]/35 border border-[#3448F5]/25 text-xs space-y-2">
+                            <p className="font-semibold text-[#151515]">
+                              Studio proposed new slot: {apt.proposedDateIst} · {apt.proposedTimeSlot}
+                            </p>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={async () => {
+                                setAptActionBusyId(apt.id);
+                                setAptError(null);
+                                try {
+                                  const res = await appointmentApi.acceptProposedReschedule(apt.id);
+                                  setBackendAppointments((prev) =>
+                                    prev.map((item) => (item.id === apt.id ? res.appointment : item))
+                                  );
+                                } catch (err) {
+                                  setAptError(err instanceof Error ? err.message : 'Unable to accept reschedule.');
+                                } finally {
+                                  setAptActionBusyId(null);
+                                }
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-[#3448F5] text-white font-semibold"
+                            >
+                              Accept Proposed Slot
+                            </button>
+                          </div>
+                        )}
+                        {canModify && (
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={async () => {
+                                setAptActionBusyId(apt.id);
+                                setAptError(null);
+                                try {
+                                  const res = await appointmentApi.cancelMyAppointment(apt.id, 'Cancelled by customer.');
+                                  setBackendAppointments((prev) =>
+                                    prev.map((item) => (item.id === apt.id ? res.appointment : item))
+                                  );
+                                } catch (err) {
+                                  setAptError(err instanceof Error ? err.message : 'Unable to cancel appointment.');
+                                } finally {
+                                  setAptActionBusyId(null);
+                                }
+                              }}
+                              className="px-3 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold text-[#151515] hover:bg-[#F8F6EF]"
+                            >
+                              Cancel Appointment
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <div>
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-display text-xl font-bold">
