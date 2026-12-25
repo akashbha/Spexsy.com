@@ -140,19 +140,18 @@ export function WelcomeVoucherCard({
             </div>
           </div>
 
-          {/* Right: Opaque Scannable QR Code */}
-          <div className="md:col-span-4 flex flex-col items-start md:items-end">
-            <div data-testid="welcome-voucher-qr" className="p-3 rounded-2xl bg-white shadow-lg border-2 border-[#D7F542]">
-              <SpexsyQrCode
-                opaqueValue={voucher.qrOpaqueToken}
-                size={112}
-                label={`Opaque QR verification token for voucher ${voucher.voucherCode}`}
-              />
+          {/* Right: Opaque Scannable QR Code (only when Available) */}
+          {voucher.status === 'Available' && (
+            <div className="md:col-span-4 flex flex-col items-start md:items-end">
+              <div data-testid="welcome-voucher-qr" className="p-3 rounded-2xl bg-white shadow-lg border-2 border-[#D7F542]">
+                <SpexsyQrCode
+                  opaqueValue={voucher.qrOpaqueToken}
+                  size={112}
+                  label={`QR verification code for voucher ${voucher.voucherCode}`}
+                />
+              </div>
             </div>
-            <p className="mt-2 font-mono text-[10px] text-[#F8F6EF]/55 md:text-right">
-              Opaque ID: {voucher.qrOpaqueToken}
-            </p>
-          </div>
+          )}
         </div>
 
         {/* Redeemed Verification Receipt OR Action Buttons */}
