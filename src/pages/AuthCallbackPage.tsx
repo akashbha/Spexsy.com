@@ -11,6 +11,7 @@ export function AuthCallbackPage() {
     const params = new URLSearchParams(window.location.search);
     const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
     const code = params.get('code');
+    const state = params.get('state');
     const accessToken = hashParams.get('access_token');
 
     if (!code && !accessToken) {
@@ -20,7 +21,7 @@ export function AuthCallbackPage() {
 
     apiRequest('/api/v1/auth/google/callback', {
       method: 'POST',
-      body: { code, accessToken },
+      body: { code, state, accessToken },
     })
       .then(() => {
         navigate('/account', { replace: true });
