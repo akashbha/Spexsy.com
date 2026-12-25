@@ -2,16 +2,38 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
 import type { CartSummary } from '../../shared/contracts/cart';
+import type { FulfilmentMethod } from '../../shared/contracts/delivery';
 import type { ContactLensOrder, PaymentMethod } from '../../shared/contracts/orders';
 import { cartApi } from '../services/cartApi';
 import { orderApi } from '../services/orderApi';
+
+interface SavedFulfilment {
+  fulfilmentMethod: FulfilmentMethod;
+  assignedStoreId: 'kengeri' | 'mallathalli';
+  deliveryAddress?: string;
+  latitude?: number;
+  longitude?: number;
+  deliveryChargePaise?: number;
+  specialDeliveryRequestId?: string;
+}
 
 export function CheckoutPage() {
   const [cart, setCart] = useState<CartSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('PAY_AT_STORE');
-  const [storeId, setStoreId] = useState<'kengeri' | 'mallathalli'>('kengeri');
+  const [savedFulfilment] = useState<SavedFulfilment>(() => {
+    try {
+      const raw = sessionStorage.getItem('spexsy_checkout_fulfilment');
+      if (raw) return JSON.parse(raw) as SavedFulfilment;
+    } catch {
+      // ignore
+    }
+    return { fulfilmentMethod: 'STORE_PICKUP', assignedStoreId: 'kengeri', deliveryChargePaise: 0 };
+  });
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
+    savedFulfilment.fulfilmentMethod === 'STORE_PICKUP' ? 'PAY_AT_STORE' : 'COD'
+  );
+  const [storeId, setStoreId] = useState<'kengeri' | 'mallathalli'>(savedFulfilment.assignedStoreId);
   const [submitting, setSubmitting] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<ContactLensOrder | null>(null);
 
@@ -63,6 +85,9 @@ export function CheckoutPage() {
     );
   }
 
+  const deliveryChargePaise = savedFulfilment.deliveryChargePaise ?? 0;
+  const totalPayablePaise = (cart?.subtotalPaise ?? 0) + deliveryChargePaise;
+
   return (
     <div className="min-h-screen bg-[#F8F6EF] py-12 px-5 sm:px-8">
       <div className="max-w-[820px] mx-auto space-y-6">
@@ -80,47 +105,60 @@ export function CheckoutPage() {
 
         {cart && (
           <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
-            <div className="space-y-2">
-              <p className="text-xs font-bold text-[#151515]">Pickup Studio</p>
-              <select
-                value={storeId}
-                onChange={(e) => setStoreId(e.target.value as 'kengeri' | 'mallathalli')}
-                className="w-full sm:w-64 px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs bg-white"
-              >
-                <option value="kengeri">SPEXSY Kengeri</option>
-                <option value="mallathalli">SPEXSY Mallathalli</option>
-              </select>
+            <div className="rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] p-4 text-xs space-y-1">
+              <p className="font-bold text-[#151515]">
+                Fulfilment: {savedFulfilment.fulfilmentMethod.replace(/_/g, ' ')}
+              </p>
+              {savedFulfilment.deliveryAddress && (
+                <p className="text-[#52524E]">Address: {savedFulfilment.deliveryAddress}</p>
+              )}
             </div>
+
+            {savedFulfilment.fulfilmentMethod === 'STORE_PICKUP' && (
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-[#151515]">Pickup Studio</p>
+                <select
+                  value={storeId}
+                  onChange={(e) => setStoreId(e.target.value as 'kengeri' | 'mallathalli')}
+                  className="w-full sm:w-64 px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs bg-white"
+                >
+                  <option value="kengeri">SPEXSY Kengeri</option>
+                  <option value="mallathalli">SPEXSY Mallathalli</option>
+                </select>
+              </div>
+            )}
 
             <div className="space-y-2">
               <p className="text-xs font-bold text-[#151515]">Payment Method</p>
               <div className="flex flex-wrap gap-2">
-                {(['PAY_AT_STORE', 'COD', 'RAZORPAY'] as PaymentMethod[]).map((pm) => (
+                {savedFulfilment.fulfilmentMethod === 'STORE_PICKUP' ? (
                   <button
-                    key={pm}
                     type="button"
-                    onClick={() => setPaymentMethod(pm)}
-                    className={`px-3.5 py-2 rounded-xl border text-xs font-bold ${
-                      paymentMethod === pm
-                        ? 'bg-[#D7F542] border-[#151515] text-[#151515]'
-                        : 'bg-[#F8F6EF] border-[#E4E0D5] text-[#151515]'
-                    }`}
+                    onClick={() => setPaymentMethod('PAY_AT_STORE')}
+                    className="px-3.5 py-2 rounded-xl border text-xs font-bold bg-[#D7F542] border-[#151515] text-[#151515]"
                   >
-                    {pm === 'PAY_AT_STORE'
-                      ? 'Pay at Store'
-                      : pm === 'COD'
-                        ? 'Cash on Delivery'
-                        : 'Razorpay Online'}
+                    Pay at Store
                   </button>
-                ))}
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('COD')}
+                    className="px-3.5 py-2 rounded-xl border text-xs font-bold bg-[#D7F542] border-[#151515] text-[#151515]"
+                  >
+                    Cash on Delivery
+                  </button>
+                )}
               </div>
             </div>
 
             <div className="border-t border-[#E4E0D5] pt-4 flex items-center justify-between">
               <div>
-                <p className="text-xs text-[#52524E]">Total Payable ({cart.totalQuantity} pack(s))</p>
+                <p className="text-xs text-[#52524E]">
+                  Subtotal: ₹{Math.round(cart.subtotalPaise / 100).toLocaleString('en-IN')} · Delivery: ₹
+                  {Math.round(deliveryChargePaise / 100).toLocaleString('en-IN')}
+                </p>
                 <p className="font-display text-2xl font-bold text-[#151515]">
-                  ₹{Math.round(cart.subtotalPaise / 100).toLocaleString('en-IN')}
+                  ₹{Math.round(totalPayablePaise / 100).toLocaleString('en-IN')}
                 </p>
               </div>
               <button
@@ -131,11 +169,16 @@ export function CheckoutPage() {
                   setError(null);
                   try {
                     const res = await orderApi.placeOrder({
-                      fulfilmentMethod: 'STORE_PICKUP',
+                      fulfilmentMethod: savedFulfilment.fulfilmentMethod,
                       assignedStoreId: storeId,
+                      deliveryAddress: savedFulfilment.deliveryAddress,
+                      latitude: savedFulfilment.latitude,
+                      longitude: savedFulfilment.longitude,
+                      specialDeliveryRequestId: savedFulfilment.specialDeliveryRequestId,
                       paymentMethod,
                       idempotencyKey: crypto.randomUUID(),
                     });
+                    sessionStorage.removeItem('spexsy_checkout_fulfilment');
                     setPlacedOrder(res.order);
                   } catch (err) {
                     setError(err instanceof Error ? err.message : 'Order placement failed.');

@@ -371,6 +371,28 @@ export function CartPage() {
               </div>
               <Link
                 to="/checkout"
+                onClick={() => {
+                  sessionStorage.setItem(
+                    'spexsy_checkout_fulfilment',
+                    JSON.stringify({
+                      fulfilmentMethod: specialReq
+                        ? 'SPECIAL_DELIVERY'
+                        : fulfilment,
+                      assignedStoreId:
+                        fulfilment === 'LOCAL_DELIVERY' && eligibility?.assignedStoreId
+                          ? eligibility.assignedStoreId
+                          : pickupStoreId,
+                      deliveryAddress: deliveryAddress.trim() || undefined,
+                      latitude: Number(latInput) || undefined,
+                      longitude: Number(lngInput) || undefined,
+                      deliveryChargePaise:
+                        fulfilment === 'LOCAL_DELIVERY' && eligibility?.eligibleForLocalDelivery
+                          ? eligibility.deliveryChargePaise
+                          : 0,
+                      specialDeliveryRequestId: specialReq?.id,
+                    })
+                  );
+                }}
                 className="px-5 py-3 rounded-xl bg-[#151515] text-white text-xs font-bold"
               >
                 Proceed to Checkout
