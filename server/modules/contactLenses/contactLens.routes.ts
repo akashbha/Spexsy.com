@@ -131,13 +131,13 @@ export async function handleContactLensRoutes(
     const staff = await requireStaffProfile(req, config, repos);
 
     if (method === 'GET') {
-      assertStaffPermission(staff, 'products:read');
+      assertStaffPermission(staff, 'contact_lens_catalog:read');
       const items = await repos.contactLenses.listProducts({ includeUnpublished: true });
       sendSuccess(res, 200, { items }, requestId);
       return true;
     }
 
-    assertStaffPermission(staff, 'products:manage');
+    assertStaffPermission(staff, 'contact_lens_catalog:manage');
     assertSameOriginCsrf(req, config);
     const body = parseBody(createContactLensProductSchema, await readJsonBody(req, 65536));
     const product = await repos.contactLenses.createProduct(staff.staffId, body);
@@ -150,7 +150,7 @@ export async function handleContactLensRoutes(
   if (staffProdMatch) {
     assertMethod(method, ['PATCH']);
     const staff = await requireStaffProfile(req, config, repos);
-    assertStaffPermission(staff, 'products:manage');
+    assertStaffPermission(staff, 'contact_lens_catalog:manage');
     assertSameOriginCsrf(req, config);
     const body = parseBody(updateContactLensProductSchema, await readJsonBody(req, 65536));
     const product = await repos.contactLenses.updateProduct(staffProdMatch[1], body);
@@ -163,7 +163,7 @@ export async function handleContactLensRoutes(
   if (invMatch) {
     assertMethod(method, ['PATCH']);
     const staff = await requireStaffProfile(req, config, repos);
-    assertStaffPermission(staff, 'products:manage');
+    assertStaffPermission(staff, 'contact_lens_catalog:manage');
     assertSameOriginCsrf(req, config);
     const body = parseBody(adjustContactLensInventorySchema, await readJsonBody(req, 65536));
     const inventory = await repos.contactLenses.adjustInventory(invMatch[1], staff.staffId, body);
@@ -176,12 +176,12 @@ export async function handleContactLensRoutes(
     assertMethod(method, ['GET', 'POST']);
     const staff = await requireStaffProfile(req, config, repos);
     if (method === 'GET') {
-      assertStaffPermission(staff, 'products:read');
+      assertStaffPermission(staff, 'contact_lens_catalog:read');
       const batches = await repos.contactLenses.listBatches(url.searchParams.get('sku') || undefined);
       sendSuccess(res, 200, { batches }, requestId);
       return true;
     }
-    assertStaffPermission(staff, 'products:manage');
+    assertStaffPermission(staff, 'contact_lens_catalog:manage');
     assertSameOriginCsrf(req, config);
     const body = parseBody(addContactLensBatchSchema, await readJsonBody(req, 65536));
     const batch = await repos.contactLenses.addBatch(body);
@@ -192,7 +192,7 @@ export async function handleContactLensRoutes(
   if (path === '/api/v1/staff/contact-lenses/movements') {
     assertMethod(method, ['GET']);
     const staff = await requireStaffProfile(req, config, repos);
-    assertStaffPermission(staff, 'products:read');
+    assertStaffPermission(staff, 'contact_lens_catalog:read');
     const movements = await repos.contactLenses.listMovements(url.searchParams.get('sku') || undefined);
     sendSuccess(res, 200, { movements }, requestId);
     return true;
@@ -202,12 +202,12 @@ export async function handleContactLensRoutes(
     assertMethod(method, ['GET', 'POST']);
     const staff = await requireStaffProfile(req, config, repos);
     if (method === 'GET') {
-      assertStaffPermission(staff, 'products:read');
+      assertStaffPermission(staff, 'contact_lens_catalog:read');
       const categories = await repos.contactLenses.listCategories(true);
       sendSuccess(res, 200, { categories }, requestId);
       return true;
     }
-    assertStaffPermission(staff, 'products:manage');
+    assertStaffPermission(staff, 'contact_lens_catalog:manage');
     assertSameOriginCsrf(req, config);
     const body = parseBody(upsertContactLensCategorySchema, await readJsonBody(req, 65536));
     const category = await repos.contactLenses.upsertCategory(body);
@@ -217,3 +217,4 @@ export async function handleContactLensRoutes(
 
   return false;
 }
+
