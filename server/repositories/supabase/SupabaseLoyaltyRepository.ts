@@ -1,0 +1,104 @@
+import type {
+  BirthdayBenefit,
+  ChallengeRecord,
+  CoinRedemptionRequest,
+  CoinWallet,
+  ReferralSummary,
+} from '../../../shared/contracts/loyalty.js';
+import type { LoyaltyRepository } from '../interfaces/LoyaltyRepository.js';
+import type { SupabaseRestClient } from './supabaseClient.js';
+
+export class SupabaseLoyaltyRepository implements LoyaltyRepository {
+  constructor(private readonly db: SupabaseRestClient) {}
+
+  async getWallet(customerId: string): Promise<CoinWallet> {
+    const rows = await this.db.select<Record<string, unknown>>(
+      'loyalty_wallets',
+      `customer_id=eq.${encodeURIComponent(customerId)}&limit=1`
+    );
+    const r = rows[0];
+    return {
+      customerId,
+      balance: Number(r?.balance ?? 0),
+      heldCoins: Number(r?.held_coins ?? 0),
+      availableBalance: Math.max(0, Number(r?.balance ?? 0) - Number(r?.held_coins ?? 0)),
+      totalEarned: Number(r?.total_earned ?? 0),
+      totalRedeemed: Number(r?.total_redeemed ?? 0),
+      currentStreak: Number(r?.current_streak ?? 0),
+      longestStreak: Number(r?.longest_streak ?? 0),
+      lastCheckInIstDate: r?.last_check_in_ist_date ? String(r.last_check_in_ist_date) : undefined,
+      transactions: [],
+    };
+  }
+
+  async checkIn(customerId: string): Promise<CoinWallet> {
+    await this.db.rpc('loyalty_daily_check_in', { p_customer_id: customerId });
+    return this.getWallet(customerId);
+  }
+
+  async listRedemptions(customerId?: string): Promise<CoinRedemptionRequest[]> {
+    const q = customerId
+      ? `customer_id=eq.${encodeURIComponent(customerId)}&order=created_at.desc`
+      : 'order=created_at.desc';
+    return this.db.select<CoinRedemptionRequest>('coin_redemption_requests', q);
+  }
+
+  async createRedemption(customerId: string, coins: number, storeId: 'kengeri' | 'mallathalli') {
+    const rec = await this.db.rpc<CoinRedemptionRequest>('create_coin_redemption', {
+      p_customer_id: customerId,
+      p_coins: coins,
+      p_store_id: storeId,
+    });
+    const wallet = await this.getWallet(customerId);
+    return { redemption: rec, wallet };
+  }
+
+  async cancelRedemption(customerId: string, redemptionId: string) {
+    const rec = await this.db.rpc<CoinRedemptionRequest>('cancel_coin_redemption', {
+      p_customer_id: customerId,
+      p_redemption_id: redemptionId,
+    });
+    const wallet = await this.getWallet(customerId);
+    return { redemption: rec, wallet };
+  }
+
+  async processRedemption(
+    redemptionId: string,
+    staffId: string,
+    status: 'APPROVED' | 'REJECTED',
+    invoiceRef?: string
+  ): Promise<CoinRedemptionRequest> {
+    return this.db.rpc<CoinRedemptionRequest>('process_coin_redemption', {
+      p_redemption_id: redemptionId,
+      p_staff_id: staffId,
+      p_status: status,
+      p_invoice_ref: invoiceRef ?? null,
+    });
+  }
+
+  async getReferrals(customerId: string): Promise<ReferralSummary> {
+    return {
+      customerId,
+      referralCode: `SPX-REF-${customerId.slice(-6).toUpperCase()}`,
+      referrals: [],
+    };
+  }
+
+  async getBirthdayBenefit(customerId: string): Promise<BirthdayBenefit> {
+    return {
+      customerId,
+      eligible: true,
+      claimed: false,
+      redeemed: false,
+      description: 'SPEXSY Birthday Studio Privilege (configurable)',
+    };
+  }
+
+  async getChallenges(_customerId: string): Promise<ChallengeRecord[]> {
+    return [];
+  }
+
+  async joinChallenge(customerId: string, _challengeId: string): Promise<ChallengeRecord[]> {
+    return this.getChallenges(customerId);
+  }
+}
