@@ -1,6 +1,8 @@
 import { memo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { ArrowRight, ChevronDown, Eye, Heart } from 'lucide-react';
+import { SPEXSY_TRANSITIONS } from '../config/motion';
 import { Product } from '../types/spexsy';
 import { useSpexsy } from '../context/SpexsyContext';
 import { ResilientImage } from './ResilientImage';
@@ -82,7 +84,15 @@ export const ProductCard = memo(function ProductCard({
                 : 'bg-[#F8F6EF]/95 hover:bg-white text-[#151515] border-[#E4E0D5]'
             }`}
           >
-            <Heart className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
+            <motion.span
+              key={isSaved ? 'saved' : 'unsaved'}
+              initial={false}
+              animate={isSaved ? { scale: [0.85, 1.22, 1] } : { scale: 1 }}
+              transition={SPEXSY_TRANSITIONS.button}
+              className="inline-flex items-center justify-center"
+            >
+              <Heart className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
+            </motion.span>
           </button>
         </div>
       </div>
@@ -207,7 +217,7 @@ export const ProductCard = memo(function ProductCard({
                 previewImageUrl: activeVariant.image,
               })
             }
-            className="flex-1 min-h-[44px] py-2.5 px-3 rounded-xl bg-[#3448F5] hover:bg-[#2334D6] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer group/btn"
+            className="flex-1 min-h-[44px] py-2.5 px-3 rounded-xl bg-[#3448F5] hover:bg-[#2334D6] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-[colors,transform] duration-150 active:scale-[0.98] cursor-pointer group/btn"
           >
             <span>Request Frame</span>
             <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform duration-200 group-hover/btn:translate-x-1" />
@@ -216,7 +226,7 @@ export const ProductCard = memo(function ProductCard({
             to={`/product/${product.slug}`}
             state={{ variantIndex: variantIdx }}
             aria-label={`Inspect ${product.name} details`}
-            className="min-h-[44px] px-3 py-2.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs font-bold inline-flex items-center justify-center transition-colors shrink-0"
+            className="min-h-[44px] px-3 py-2.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs font-bold inline-flex items-center justify-center transition-[colors,transform] duration-150 active:scale-[0.98] shrink-0"
           >
             Details
           </Link>

@@ -7,7 +7,10 @@ import {
   MapPin,
   Sparkles,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
+import {
+  SPEXSY_TRANSITIONS,
+} from '../config/motion';
 import {
   ASSETS,
   COLLECTIONS,
@@ -254,35 +257,52 @@ export function HomePage() {
             viewAllLabel={activeShowcase.viewAllLabel}
             density={activeShowcase.items.length <= 4 ? 'editorial' : 'standard'}
             headerAction={
-              <div
-                role="tablist"
-                aria-label="Filter lookbook carousel"
-                className="flex flex-wrap items-center gap-1 bg-white/85 border border-[#E4E0D5] rounded-2xl sm:rounded-full p-1"
-              >
-                {(
-                  [
-                    { id: 'featured', label: 'Trending' },
-                    { id: 'sunglasses', label: 'Sunglasses' },
-                    { id: 'computer', label: 'Computer' },
-                    { id: 'kids', label: "Kids'" },
-                  ] as const
-                ).map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={showcaseTab === t.id}
-                    onClick={() => setShowcaseTab(t.id)}
-                    className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                      showcaseTab === t.id
-                        ? 'bg-[#3448F5] text-white'
-                        : 'text-[#151515] hover:bg-[#F8F6EF]'
-                    }`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
+              <LayoutGroup id="lookbook-showcase-tabs">
+                <div
+                  role="tablist"
+                  aria-label="Filter lookbook carousel"
+                  className="flex flex-wrap items-center gap-1 bg-white/85 border border-[#E4E0D5] rounded-2xl sm:rounded-full p-1"
+                >
+                  {(
+                    [
+                      { id: 'featured', label: 'Trending' },
+                      { id: 'sunglasses', label: 'Sunglasses' },
+                      { id: 'computer', label: 'Computer' },
+                      { id: 'kids', label: "Kids'" },
+                    ] as const
+                  ).map((t) => {
+                    const isActiveTab = showcaseTab === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActiveTab}
+                        onClick={() => setShowcaseTab(t.id)}
+                        className={`relative min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] ${
+                          isActiveTab
+                            ? 'text-white'
+                            : 'text-[#151515] hover:bg-[#F8F6EF]'
+                        }`}
+                      >
+                        {isActiveTab && (
+                          <motion.span
+                            layoutId="lookbook-active-pill"
+                            aria-hidden="true"
+                            transition={
+                              !isFull
+                                ? SPEXSY_TRANSITIONS.reduced
+                                : SPEXSY_TRANSITIONS.tabPill
+                            }
+                            className="absolute inset-0 rounded-full bg-[#3448F5] shadow-xs"
+                          />
+                        )}
+                        <span className="relative z-10">{t.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </LayoutGroup>
             }
             renderItem={(product) => <ProductCard product={product} />}
           />
@@ -727,19 +747,24 @@ export function HomePage() {
           <div className="divide-y divide-[#E4E0D5] border-y border-[#E4E0D5]">
             {FAQ_ITEMS.map((item, idx) => {
               const isOpen = openFaqIdx === idx;
+              const triggerId = `faq-trigger-${idx}`;
+              const panelId = `faq-panel-${idx}`;
               return (
                 <div key={item.question} className="py-5">
                   <button
+                    id={triggerId}
                     type="button"
                     aria-expanded={isOpen}
+                    aria-controls={panelId}
                     onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                    className="w-full flex items-center justify-between gap-4 text-left cursor-pointer"
+                    className="w-full min-h-[44px] flex items-center justify-between gap-4 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5]"
                   >
                     <span className="font-display text-base sm:text-lg font-bold text-[#151515]">
                       {item.question}
                     </span>
                     <ChevronDown
-                      className={`w-5 h-5 shrink-0 text-[#52524E] transition-transform duration-200 ${
+                      aria-hidden="true"
+                      className={`w-5 h-5 shrink-0 text-[#52524E] transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         isOpen ? 'rotate-180 text-[#3448F5]' : ''
                       }`}
                     />
@@ -748,10 +773,17 @@ export function HomePage() {
                   <AnimatePresence initial={false}>
                     {isOpen && (
                       <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                        id={panelId}
+                        role="region"
+                        aria-labelledby={triggerId}
+                        initial={!isFull ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                        animate={!isFull ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
+                        exit={!isFull ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                        transition={
+                          !isFull
+                            ? SPEXSY_TRANSITIONS.reduced
+                            : SPEXSY_TRANSITIONS.accordion
+                        }
                         className="overflow-hidden"
                       >
                         <p className="pt-3 pr-8 text-sm text-[#52524E] leading-relaxed">

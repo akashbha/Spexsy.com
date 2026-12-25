@@ -126,6 +126,12 @@ html:has(dialog[open]) {
 .sx-desktop :is(button[aria-expanded='true'], button:hover, a:hover):after {
   transform: scaleX(1);
 }
+.sx-desktop > div > button svg {
+  transition: transform 0.22s var(--ease);
+}
+.sx-desktop button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
 .sx-desktop button[aria-expanded='true'] {
   color: var(--blue);
 }
@@ -165,12 +171,18 @@ html:has(dialog[open]) {
   padding: 0 21px;
   font-size: 13px;
   white-space: nowrap;
-  transition: background 0.2s;
+  transition:
+    background 0.2s var(--ease),
+    transform 0.16s var(--ease);
 }
 .sx-cta:hover,
 .sx-book:hover {
   background: #2131bf;
   color: white;
+}
+.sx-cta:active,
+.sx-book:active {
+  transform: scale(0.98);
 }
 .sx-tools .sx-cta {
   margin-left: 12px;
@@ -201,7 +213,7 @@ html:has(dialog[open]) {
   gap: 32px;
   max-height: calc(100dvh - var(--bar));
   overflow: auto;
-  animation: sx-enter 0.3s var(--ease);
+  animation: sx-enter 0.22s var(--ease);
 }
 .sx-mega section + section {
   border-left: 1px solid var(--line);

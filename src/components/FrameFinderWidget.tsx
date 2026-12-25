@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { directionalStepVariants, SPEXSY_TRANSITIONS } from '../config/motion';
 import { Product, StylePersonality, UsageType } from '../types/spexsy';
 import { useSpexsy } from '../context/SpexsyContext';
 import { journeyService, type FrameQuizProgressState } from '../services/journeyService';
@@ -36,6 +37,11 @@ export function FrameFinderWidget() {
   const navigate = useNavigate();
 
   const [step, setStep] = useState(0); // 0..4 questions, 5 = results
+  const [direction, setDirection] = useState(1);
+  const goToStep = (next: number) => {
+    setDirection(next >= step ? 1 : -1);
+    setStep(next);
+  };
   const [answers, setAnswers] = useState<QuizAnswers>({
     faceShape: 'Round',
     style: 'Bold Editorial',
@@ -139,7 +145,7 @@ export function FrameFinderWidget() {
             onClick={() => {
               journeyService.clearFrameQuiz();
               setSavedQuiz(null);
-              setStep(0);
+              goToStep(0);
             }}
             className="inline-flex items-center gap-1.5 min-h-[44px] px-3 text-xs font-semibold text-[#52524E] hover:text-[#151515] cursor-pointer"
           >
@@ -157,7 +163,7 @@ export function FrameFinderWidget() {
             totalCount={TOTAL_STEPS}
             onContinue={() => {
               setAnswers(savedQuiz.answers);
-              setStep(savedQuiz.step);
+              goToStep(savedQuiz.step);
               setSavedQuiz(null);
             }}
             onRestart={() => {
@@ -183,14 +189,16 @@ export function FrameFinderWidget() {
       </div>
 
       {/* Quiz Steps */}
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" custom={direction}>
         {step === 0 && (
           <motion.div
             key="q0"
-            initial={{ opacity: 0, x: 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -16 }}
-            transition={{ duration: 0.22 }}
+            custom={direction}
+            variants={directionalStepVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={SPEXSY_TRANSITIONS.panel}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
           >
             {(
@@ -208,7 +216,7 @@ export function FrameFinderWidget() {
                   type="button"
                   onClick={() => {
                     setAnswers((a) => ({ ...a, faceShape: opt.id }));
-                    setStep(1);
+                    goToStep(1);
                   }}
                   className={`p-4 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer flex sm:flex-col items-center sm:items-start gap-3.5 sm:gap-3 ${
                     selected
@@ -240,10 +248,12 @@ export function FrameFinderWidget() {
         {step === 1 && (
           <motion.div
             key="q1"
-            initial={{ opacity: 0, x: 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -16 }}
-            transition={{ duration: 0.22 }}
+            custom={direction}
+            variants={directionalStepVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={SPEXSY_TRANSITIONS.panel}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
           >
             {(
@@ -259,7 +269,7 @@ export function FrameFinderWidget() {
                 type="button"
                 onClick={() => {
                   setAnswers((a) => ({ ...a, style: opt.id }));
-                  setStep(2);
+                  goToStep(2);
                 }}
                 className={`p-5 rounded-2xl border text-left transition-all cursor-pointer ${
                   answers.style === opt.id
@@ -282,10 +292,12 @@ export function FrameFinderWidget() {
         {step === 2 && (
           <motion.div
             key="q2"
-            initial={{ opacity: 0, x: 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -16 }}
-            transition={{ duration: 0.22 }}
+            custom={direction}
+            variants={directionalStepVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={SPEXSY_TRANSITIONS.panel}
             className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4"
           >
             {(
@@ -302,7 +314,7 @@ export function FrameFinderWidget() {
                 type="button"
                 onClick={() => {
                   setAnswers((a) => ({ ...a, color: opt.id }));
-                  setStep(3);
+                  goToStep(3);
                 }}
                 className={`p-5 rounded-2xl border text-center transition-all cursor-pointer flex flex-col items-center gap-3 ${
                   answers.color === opt.id
@@ -325,10 +337,12 @@ export function FrameFinderWidget() {
         {step === 3 && (
           <motion.div
             key="q3"
-            initial={{ opacity: 0, x: 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -16 }}
-            transition={{ duration: 0.22 }}
+            custom={direction}
+            variants={directionalStepVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={SPEXSY_TRANSITIONS.panel}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
           >
             {(
@@ -344,7 +358,7 @@ export function FrameFinderWidget() {
                 type="button"
                 onClick={() => {
                   setAnswers((a) => ({ ...a, usage: opt.id }));
-                  setStep(4);
+                  goToStep(4);
                 }}
                 className={`p-5 rounded-2xl border text-left transition-all cursor-pointer ${
                   answers.usage === opt.id
@@ -362,10 +376,12 @@ export function FrameFinderWidget() {
         {step === 4 && (
           <motion.div
             key="q4"
-            initial={{ opacity: 0, x: 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -16 }}
-            transition={{ duration: 0.22 }}
+            custom={direction}
+            variants={directionalStepVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={SPEXSY_TRANSITIONS.panel}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
           >
             {(
@@ -397,7 +413,7 @@ export function FrameFinderWidget() {
                 type="button"
                 onClick={() => {
                   setAnswers((a) => ({ ...a, weightFeel: opt.id }));
-                  setStep(5);
+                  goToStep(5);
                 }}
                 className="p-5 rounded-2xl border border-[#E4E0D5] bg-[#F8F6EF] hover:border-[#151515] hover:bg-[#D7F542]/40 text-left transition-all cursor-pointer"
               >
@@ -519,8 +535,8 @@ export function FrameFinderWidget() {
           <button
             type="button"
             disabled={step === 0}
-            onClick={() => setStep((s) => Math.max(0, s - 1))}
-            className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#52524E] hover:text-[#151515] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed rounded-lg"
+            onClick={() => goToStep(Math.max(0, step - 1))}
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#52524E] hover:text-[#151515] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed rounded-lg active:scale-[0.98] transition-transform"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Previous Step
@@ -528,8 +544,8 @@ export function FrameFinderWidget() {
 
           <button
             type="button"
-            onClick={() => setStep((s) => Math.min(TOTAL_STEPS, s + 1))}
-            className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-lg transition-colors cursor-pointer"
+            onClick={() => goToStep(Math.min(TOTAL_STEPS, step + 1))}
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-lg transition-colors cursor-pointer active:scale-[0.98]"
           >
             {step === TOTAL_STEPS - 1 ? 'See My Recommendations' : 'Skip / Next'}
             <ArrowRight className="w-3.5 h-3.5" />

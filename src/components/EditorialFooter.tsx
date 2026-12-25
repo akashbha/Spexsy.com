@@ -29,35 +29,41 @@ export function EditorialFooter() {
           </div>
 
           <div className="lg:col-span-2 space-y-3">
-            <p className="text-xs font-semibold text-white/50">Discover &amp; Services</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-white/55">
+              Discover &amp; Services
+            </p>
             <ul className="space-y-2 text-sm text-white/85">
-              <li><Link to="/stores" className="hover:text-[#D7F542] transition-colors">Store Locator</Link></li>
-              <li><Link to="/learn" className="hover:text-[#D7F542] transition-colors">Lens Knowledge Centre</Link></li>
-              <li><Link to="/quiz" className="hover:text-[#D7F542] transition-colors">Vision Profile Quiz</Link></li>
-              <li><Link to="/lens-finder" className="hover:text-[#D7F542] transition-colors">What’s My Lens?</Link></li>
-              <li><Link to="/book" className="hover:text-[#D7F542] transition-colors">Book Eye Checkup</Link></li>
-              <li><Link to="/prescriptions" className="hover:text-[#D7F542] transition-colors">Submit Prescription</Link></li>
-              <li><Link to="/repairs" className="hover:text-[#D7F542] transition-colors">Track Repair</Link></li>
+              <li><Link to="/stores" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Store Locator</Link></li>
+              <li><Link to="/learn" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Lens Knowledge Centre</Link></li>
+              <li><Link to="/quiz" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Vision Profile Quiz</Link></li>
+              <li><Link to="/lens-finder" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">What’s My Lens?</Link></li>
+              <li><Link to="/book" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Book Eye Checkup</Link></li>
+              <li><Link to="/prescriptions" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Submit Prescription</Link></li>
+              <li><Link to="/repairs" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Track Repair</Link></li>
             </ul>
           </div>
 
           <div className="lg:col-span-3 space-y-3">
-            <p className="text-xs font-semibold text-white/50">Eye Care &amp; Membership</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-white/55">
+              Eye Care &amp; Membership
+            </p>
             <ul className="space-y-2 text-sm text-white/85">
-              <li><Link to="/care?tab=companion" className="hover:text-[#D7F542] transition-colors">Care Companion</Link></li>
-              <li><Link to="/care?tab=tracker" className="hover:text-[#D7F542] transition-colors">Frame Care Tracker</Link></li>
-              <li><Link to="/care?tab=timer" className="hover:text-[#D7F542] transition-colors">20-20-20 Timer</Link></li>
-              <li><Link to="/care?tab=simulators" className="hover:text-[#D7F542] transition-colors">SPEXSY Vision Lab</Link></li>
-              <li><Link to="/challenges" className="hover:text-[#D7F542] transition-colors">Weekly Challenges</Link></li>
-              <li><Link to="/reminders" className="hover:text-[#D7F542] transition-colors">Eye-Care Reminders</Link></li>
-              <li><Link to="/account" className="hover:text-[#D7F542] transition-colors">My Account &amp; Rewards</Link></li>
-              <li><Link to="/referrals" className="hover:text-[#D7F542] transition-colors">Refer a Friend</Link></li>
-              <li><Link to="/feedback" className="hover:text-[#D7F542] transition-colors">Post-Visit Feedback</Link></li>
+              <li><Link to="/care?tab=companion" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Care Companion</Link></li>
+              <li><Link to="/care?tab=tracker" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Frame Care Tracker</Link></li>
+              <li><Link to="/care?tab=timer" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">20-20-20 Timer</Link></li>
+              <li><Link to="/care?tab=simulators" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">SPEXSY Vision Lab</Link></li>
+              <li><Link to="/challenges" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Weekly Challenges</Link></li>
+              <li><Link to="/reminders" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Eye-Care Reminders</Link></li>
+              <li><Link to="/account" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">My Account &amp; Rewards</Link></li>
+              <li><Link to="/referrals" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Refer a Friend</Link></li>
+              <li><Link to="/feedback" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Post-Visit Feedback</Link></li>
             </ul>
           </div>
 
           <div className="sm:col-span-2 lg:col-span-3 space-y-3">
-            <p className="text-xs font-semibold text-white/50">Bengaluru Studios</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-white/55">
+              Bengaluru Studios
+            </p>
             <ul className="space-y-3 text-sm text-white/85">
               {studios.map((s) => (
                 <li key={s.id}>
