@@ -7,6 +7,8 @@ import { MemoryContactLensRepository } from './memory/MemoryContactLensRepositor
 import { MemoryCartRepository } from './memory/MemoryCartRepository.js';
 import { MemoryDeliveryRepository } from './memory/MemoryDeliveryRepository.js';
 import { MemoryOrderRepository } from './memory/MemoryOrderRepository.js';
+import { MemoryLoyaltyRepository } from './memory/MemoryLoyaltyRepository.js';
+import { MemoryCareRepository } from './memory/MemoryCareRepository.js';
 import { MemoryCustomerAccountRepository } from './memory/MemoryCustomerAccountRepository.js';
 import { MemoryCustomerRepository } from './memory/MemoryCustomerRepository.js';
 import { MemoryEnquiryRepository } from './memory/MemoryEnquiryRepository.js';
@@ -58,6 +60,8 @@ export function getRepositories(config: ServerConfig): RepositoryRegistry {
       cart,
       delivery: new MemoryDeliveryRepository(),
       orders: new MemoryOrderRepository(cart, contactLenses),
+      loyalty: new MemoryLoyaltyRepository(),
+      care: new MemoryCareRepository(),
     };
   }
 

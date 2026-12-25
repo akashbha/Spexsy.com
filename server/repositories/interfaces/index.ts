@@ -24,6 +24,8 @@ import type { ContactLensRepository } from './ContactLensRepository.js';
 import type { CartRepository } from './CartRepository.js';
 import type { DeliveryRepository } from './DeliveryRepository.js';
 import type { OrderRepository } from './OrderRepository.js';
+import type { LoyaltyRepository } from './LoyaltyRepository.js';
+import type { CareRepository } from './CareRepository.js';
 import type { CustomerAccountRepository } from './CustomerAccountRepository.js';
 import type { CustomerRepository } from './CustomerRepository.js';
 import type { FrameRequestRepository } from './FrameRequestRepository.js';
@@ -158,4 +160,6 @@ export interface RepositoryRegistry {
   cart: CartRepository;
   delivery: DeliveryRepository;
   orders: OrderRepository;
+  loyalty: LoyaltyRepository;
+  care: CareRepository;
 }
