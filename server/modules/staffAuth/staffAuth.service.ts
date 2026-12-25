@@ -178,7 +178,7 @@ export async function verifyStaffLogin(
         permittedStores,
         message: `Signed in as ${publicProfile.fullName} (${publicProfile.roleDisplayName}).`,
         aal,
-        mfaRequired: aal !== 'aal2',
+        mfaRequired: config.staffMfaRequired && aal !== 'aal2',
       },
       sessionToken: session.token,
       supabaseAccessToken: verified.accessToken,

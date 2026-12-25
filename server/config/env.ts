@@ -22,6 +22,7 @@ export interface ServerConfig {
   sessionCookieName: string;
   staffSessionTtlSeconds: number;
   staffSessionCookieName: string;
+  staffMfaRequired: boolean;
   isVercelDeployment: boolean;
 }
 
@@ -91,6 +92,7 @@ export function loadServerConfig(env: NodeJS.ProcessEnv = process.env): ServerCo
     sessionCookieName: env.SESSION_COOKIE_NAME?.trim() || 'spexsy_session',
     staffSessionTtlSeconds: parsePositiveInt(env.STAFF_SESSION_TTL_SECONDS, 28800),
     staffSessionCookieName: env.STAFF_SESSION_COOKIE_NAME?.trim() || 'spexsy_staff_session',
+    staffMfaRequired: env.STAFF_MFA_REQUIRED?.trim().toLowerCase() === 'true',
     isVercelDeployment: Boolean(env.VERCEL || env.VERCEL_ENV),
   };
 }

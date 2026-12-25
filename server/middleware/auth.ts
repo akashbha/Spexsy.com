@@ -30,6 +30,7 @@ export interface StaffIdentity {
   isActive: boolean;
   aal?: 'aal1' | 'aal2';
   authProvider?: 'development' | 'supabase';
+  staffMfaRequired?: boolean;
 }
 
 export interface AdminIdentity {
@@ -40,6 +41,7 @@ export interface AdminIdentity {
   isActive: boolean;
   aal?: 'aal1' | 'aal2';
   authProvider?: 'development' | 'supabase';
+  staffMfaRequired?: boolean;
 }
 
 export type RequestIdentity =
@@ -129,6 +131,7 @@ export async function resolveStaffAuthContext(
         isActive: staff.isActive,
         aal: (session as { aal?: 'aal1' | 'aal2' }).aal ?? 'aal1',
         authProvider: config.authProvider,
+        staffMfaRequired: config.staffMfaRequired,
       },
       sessionToken: token,
     };
@@ -144,6 +147,7 @@ export async function resolveStaffAuthContext(
       isActive: staff.isActive,
       aal: (session as { aal?: 'aal1' | 'aal2' }).aal ?? 'aal1',
       authProvider: config.authProvider,
+      staffMfaRequired: config.staffMfaRequired,
     },
     sessionToken: token,
   };
@@ -170,7 +174,11 @@ export function requireStaffRole(
   if (!identity.isActive) {
     throw new ForbiddenError('Inactive staff account.');
   }
-  if (identity.authProvider === 'supabase' && identity.aal !== 'aal2') {
+  if (
+    identity.authProvider === 'supabase' &&
+    identity.staffMfaRequired === true &&
+    identity.aal !== 'aal2'
+  ) {
     throw new ForbiddenError('Verified TOTP MFA (aal2) is required for staff access.');
   }
   if (identity.kind === 'staff') {

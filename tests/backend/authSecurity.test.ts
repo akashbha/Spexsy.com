@@ -19,7 +19,7 @@ describe('Authentication Security & AAL2 Enforcement', () => {
     expect(pair.state.length).toBe(32);
   });
 
-  it('rejects aal1 staff identity when authProvider is supabase', () => {
+  it('permits aal1 staff identity under email-OTP-only policy (staffMfaRequired=false)', () => {
     const ctx: RequestAuthContext = {
       identity: {
         kind: 'staff',
@@ -30,10 +30,42 @@ describe('Authentication Security & AAL2 Enforcement', () => {
         isActive: true,
         aal: 'aal1',
         authProvider: 'supabase',
+        staffMfaRequired: false,
+      },
+    };
+    const resolved = requireStaffRole(ctx, ['store_manager'], 'kengeri');
+    expect(resolved.staffId).toBe('staff-1');
+  });
+
+  it('rejects aal1 staff identity when optional staffMfaRequired=true', () => {
+    const ctx: RequestAuthContext = {
+      identity: {
+        kind: 'staff',
+        staffId: 'staff-1',
+        authUserId: 'auth-1',
+        roleId: 'store_manager',
+        assignedStoreIds: ['kengeri'],
+        isActive: true,
+        aal: 'aal1',
+        authProvider: 'supabase',
+        staffMfaRequired: true,
       },
     };
     expect(() => requireStaffRole(ctx, ['store_manager'], 'kengeri')).toThrow(
       /aal2/i
+    );
+  });
+
+  it('rejects customer identity from staff routes', () => {
+    const ctx: RequestAuthContext = {
+      identity: {
+        kind: 'customer',
+        customerId: 'cust-1',
+        authUserId: 'auth-cust-1',
+      },
+    };
+    expect(() => requireStaffRole(ctx, ['store_manager'], 'kengeri')).toThrow(
+      /Staff authorization required/i
     );
   });
 

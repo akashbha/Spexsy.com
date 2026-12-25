@@ -34,12 +34,13 @@ describe('Phase 4.4C.2 Auth Lifecycle & Identity Binding', () => {
     expect(await customers.findByMobile('')).toBeNull();
   });
 
-  it('upgrades staff session from aal1 to aal2 and enforces aal2 in supabase mode', async () => {
+  it('permits aal1 staff session under email-OTP-only policy and rejects when optional MFA is enabled', async () => {
     const baseConfig = loadServerConfig();
     const config = {
       ...baseConfig,
       dataProvider: 'memory' as const,
       authProvider: 'supabase' as const,
+      staffMfaRequired: false,
       appEnv: 'development' as const,
     };
     const repos = getRepositories(config);
@@ -58,10 +59,16 @@ describe('Phase 4.4C.2 Auth Lifecycle & Identity Binding', () => {
     const assignedStore = staff!.assignedStoreIds[0];
     const ctxAal1 = await resolveStaffAuthContext(fakeReq, config, repos);
     expect(ctxAal1.identity.kind).toBe('staff');
-    expect(() => requireStaffRole(ctxAal1, ['store_manager'], assignedStore)).toThrow(/aal2/i);
+    const allowedAal1 = requireStaffRole(ctxAal1, ['store_manager'], assignedStore);
+    expect(allowedAal1.staffId).toBe(staff!.id);
+
+    // When optional MFA is enabled, aal1 is rejected until upgraded to aal2
+    const mfaConfig = { ...config, staffMfaRequired: true };
+    const ctxMfaAal1 = await resolveStaffAuthContext(fakeReq, mfaConfig, repos);
+    expect(() => requireStaffRole(ctxMfaAal1, ['store_manager'], assignedStore)).toThrow(/aal2/i);
 
     await staffRepo.upgradeSessionAal(session.token, 'aal2');
-    const ctxAal2 = await resolveStaffAuthContext(fakeReq, config, repos);
+    const ctxAal2 = await resolveStaffAuthContext(fakeReq, mfaConfig, repos);
     const allowed = requireStaffRole(ctxAal2, ['store_manager'], assignedStore);
     expect(allowed.staffId).toBe(staff!.id);
 
