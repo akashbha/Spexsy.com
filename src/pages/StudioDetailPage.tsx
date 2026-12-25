@@ -4,10 +4,11 @@ import { ArrowLeft, Calendar, Check, Clock, MapPin, Phone } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
 import { ResilientImage } from '../components/ResilientImage';
 import { StudioVideoPlayer } from '../components/StudioVideoPlayer';
+import { EmptyState } from '../components/EmptyState';
 
 export function StudioDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { studios, services, setBookingPrefill, showToast } = useSpexsy();
+  const { studios, services, setBookingPrefill } = useSpexsy();
   const navigate = useNavigate();
 
   const studio = studios.find((s) => s.slug === slug);
@@ -15,11 +16,16 @@ export function StudioDetailPage() {
 
   if (!studio) {
     return (
-      <div className="max-w-3xl mx-auto px-5 py-24 text-center">
-        <h1 className="font-display text-3xl font-bold">Studio not found</h1>
-        <Link to="/stores" className="mt-5 inline-block text-sm font-bold text-[#3448F5]">
-          Return to Studio Locator
-        </Link>
+      <div className="max-w-2xl mx-auto px-5 py-20">
+        <EmptyState
+          variant="not-found"
+          headingAs="h1"
+          eyebrow="STUDIO UNAVAILABLE"
+          title="We couldn't find that studio."
+          description="Explore our verified Bengaluru locations in Kengeri and Mallathalli or return to the homepage."
+          primaryAction={{ label: 'Find a Bengaluru Store', to: '/stores' }}
+          secondaryAction={{ label: 'Back to Home', to: '/' }}
+        />
       </div>
     );
   }

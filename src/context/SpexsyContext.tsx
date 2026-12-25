@@ -34,6 +34,7 @@ import {
 } from '../services/spexsyServices';
 import { authApi } from '../services/authApi';
 import type { PublicCustomerProfile } from '../../shared/contracts/auth';
+import { journeyService } from '../services/journeyService';
 
 interface BookingPrefill {
   serviceId?: ServiceId;
@@ -469,6 +470,7 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
       welcomeVoucherIssued: false,
     }));
     setAuthStatus('signed_out');
+    journeyService.clearSessionOnLogout();
     showToast('Signed out of your SPEXSY session');
   }, [showToast]);
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useSpexsy } from '../context/SpexsyContext';
+import { journeyService, type VisionQuizProgressState } from '../services/journeyService';
+import { QuizResumeCard } from '../components/ContinueJourney';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 
 interface QuizOption {
@@ -98,9 +100,27 @@ export function VisionQuizPage() {
   const [stepIdx, setStepIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [finished, setFinished] = useState(false);
+  const [savedQuiz, setSavedQuiz] = useState<VisionQuizProgressState | null>(null);
+
+  useEffect(() => {
+    const store = journeyService.load();
+    if (journeyService.isVisionQuizActive(store) && store.visionQuiz) {
+      setSavedQuiz(store.visionQuiz);
+    }
+  }, []);
 
   const { setBookingPrefill } = useSpexsy();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (finished) {
+      journeyService.clearVisionQuiz();
+      setSavedQuiz(null);
+    } else if (Object.keys(answers).length > 0) {
+      journeyService.saveVisionQuiz({ stepIdx, answers });
+      setSavedQuiz(null);
+    }
+  }, [stepIdx, answers, finished]);
 
   const currentStep = QUIZ_STEPS[stepIdx];
   const progressPct = finished
@@ -184,6 +204,28 @@ export function VisionQuizPage() {
         </div>
 
         <div className="bg-[#F8F6EF] border border-[#151515]/15 rounded-2xl p-6 sm:p-9 shadow-sm">
+          {!finished && Object.keys(answers).length === 0 && savedQuiz && (
+            <div className="mb-6">
+              <QuizResumeCard
+                title="Continue your vision profile"
+                completedCount={Object.keys(savedQuiz.answers).length}
+                totalCount={QUIZ_STEPS.length}
+                onContinue={() => {
+                  setAnswers(savedQuiz.answers);
+                  setStepIdx(Math.min(QUIZ_STEPS.length - 1, savedQuiz.stepIdx));
+                  setSavedQuiz(null);
+                }}
+                onRestart={() => {
+                  journeyService.clearVisionQuiz();
+                  setSavedQuiz(null);
+                }}
+                onDismiss={() => {
+                  journeyService.dismissVisionQuiz();
+                  setSavedQuiz(null);
+                }}
+              />
+            </div>
+          )}
           {/* Progress Header */}
           <div className="flex items-center justify-between gap-4 mb-3 text-xs font-mono font-bold text-[#151515]">
             <span>
@@ -334,6 +376,7 @@ export function VisionQuizPage() {
                   <button
                     type="button"
                     onClick={() => {
+                      journeyService.clearVisionQuiz();
                       setAnswers({});
                       setStepIdx(0);
                       setFinished(false);

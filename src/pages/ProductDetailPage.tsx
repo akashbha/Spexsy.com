@@ -12,6 +12,9 @@ import {
 import { useSpexsy } from '../context/SpexsyContext';
 import { ResilientImage } from '../components/ResilientImage';
 import { ProductCard } from '../components/ProductCard';
+import { EmptyState } from '../components/EmptyState';
+import { ProductCarousel } from '../components/ProductCarousel';
+import { ContextualCTA } from '../components/EditorialOffer';
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -30,6 +33,7 @@ export function ProductDetailPage() {
     toggleWishlist,
     compareIds,
     toggleCompare,
+    recentlyViewedIds,
     markViewed,
     setBookingPrefill,
     openFrameRequestModal,
@@ -50,17 +54,16 @@ export function ProductDetailPage() {
 
   if (!product) {
     return (
-      <div className="max-w-3xl mx-auto px-5 py-24 text-center">
-        <h1 className="font-display text-3xl font-bold">Frame not found</h1>
-        <p className="mt-2 text-sm text-[#52524E]">
-          This studio eyewear silhouette may have moved or been updated.
-        </p>
-        <Link
-          to="/shop"
-          className="mt-6 inline-flex items-center gap-2 px-5 py-3 text-xs font-bold bg-[#151515] text-[#F8F6EF] rounded-xl"
-        >
-          Back to Eyewear Lookbook
-        </Link>
+      <div className="max-w-2xl mx-auto px-5 py-20">
+        <EmptyState
+          variant="not-found"
+          headingAs="h1"
+          eyebrow="FRAME UNAVAILABLE"
+          title="We couldn't find that frame."
+          description="This studio eyewear silhouette may have moved or been updated. Explore all SPEXSY styles or find a nearby store."
+          primaryAction={{ label: 'Explore Eyewear', to: '/shop' }}
+          secondaryAction={{ label: 'Find a Store', to: '/stores' }}
+        />
       </div>
     );
   }
@@ -68,9 +71,13 @@ export function ProductDetailPage() {
   const activeVariant = product.variants[variantIdx] || product.variants[0];
   const isSaved = wishlistIds.includes(product.id);
   const isCompared = compareIds.includes(product.id);
-  const related = products
-    .filter((p) => p.id !== product.id && p.category === product.category)
-    .slice(0, 3);
+  const sameCategory = products.filter((p) => p.id !== product.id && p.category === product.category);
+  const otherCategory = products.filter((p) => p.id !== product.id && p.category !== product.category);
+  const related = [...sameCategory, ...otherCategory].slice(0, 6);
+  const recentlyViewed = recentlyViewedIds
+    .filter((id) => id !== product.id)
+    .map((id) => products.find((p) => p.id === id))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p));
 
   return (
     <div className="bg-[#F8F6EF] py-10 lg:py-16">
@@ -225,7 +232,7 @@ export function ProductDetailPage() {
                     previewImageUrl: activeVariant.image,
                   })
                 }
-                className="sx-product-request w-full py-3.5 px-5 text-sm font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="sx-product-request w-full min-h-[46px] py-3.5 px-5 text-sm font-bold text-white bg-[#3448F5] hover:bg-[#2334D6] rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 Request This Frame <span className="hidden md:inline">(Check With Store)</span>
               </button>
@@ -241,9 +248,9 @@ export function ProductDetailPage() {
                   });
                   navigate('/book');
                 }}
-                className="w-full py-3 px-5 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full min-h-[44px] py-3 px-5 text-xs font-bold text-[#151515] bg-[#F8F6EF] border border-[#151515]/20 hover:border-[#151515] hover:bg-white rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <Calendar className="w-4 h-4 text-[#D7F542]" />
+                <Calendar className="w-4 h-4 text-[#3448F5]" />
                 Try In-Store (Book Studio Visit)
               </button>
 
@@ -277,17 +284,46 @@ export function ProductDetailPage() {
           </div>
         </div>
 
-        {/* Related Sample Frames */}
+        {/* Contextual In-Store Frame Trial Prompt */}
+        <div className="mt-16">
+          <ContextualCTA
+            context="product"
+            productId={product.id}
+            productName={product.name}
+            productShape={product.shape}
+          />
+        </div>
+
+        {/* Related Sample Frames Carousel (Law of Closure) */}
         {related.length > 0 && (
-          <div className="mt-20 pt-12 border-t border-[#E4E0D5]">
-            <h2 className="font-display text-2xl font-bold text-[#151515] mb-6">
-              More in {product.category}
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {related.map((item) => (
-                <ProductCard key={item.id} product={item} />
-              ))}
-            </div>
+          <div className="mt-16 pt-12 border-t border-[#E4E0D5]">
+            <ProductCarousel
+              items={related}
+              getKey={(item) => item.id}
+              ariaLabel={`Related frames in ${product.category}`}
+              eyebrow="RELATED SILHOUETTES"
+              title={`More in ${product.category} & matching shapes`}
+              viewAllTo={`/shop?category=${encodeURIComponent(product.category)}`}
+              viewAllLabel={`View All ${product.category}`}
+              renderItem={(item) => <ProductCard product={item} />}
+            />
+          </div>
+        )}
+
+        {/* Recently Viewed Frames Carousel */}
+        {recentlyViewed.length > 0 && (
+          <div className="mt-16 pt-12 border-t border-[#E4E0D5]">
+            <ProductCarousel
+              items={recentlyViewed}
+              getKey={(item) => item.id}
+              ariaLabel="Recently viewed frames"
+              eyebrow="RECENTLY VIEWED"
+              title="Frames you explored recently"
+              density={recentlyViewed.length <= 4 ? 'editorial' : 'standard'}
+              viewAllTo="/wishlist"
+              viewAllLabel="View Saved Frames"
+              renderItem={(item) => <ProductCard product={item} compact />}
+            />
           </div>
         )}
       </div>

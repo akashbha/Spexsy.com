@@ -1,7 +1,7 @@
 import { useDetailSwipe } from './components/PageNavigation';
 import { Component, Suspense, lazy, useEffect, useLayoutEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { BrowserRouter, Link, StaticRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
-import { ArrowRight, Calendar, Check, Home, MapPin, RefreshCw, ShoppingBag } from 'lucide-react';
+import { Check, Home, MapPin, RefreshCw, ShoppingBag } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { SpexsyProvider, useSpexsy } from './context/SpexsyContext';
 import { PlatformProvider } from './context/PlatformContext';
@@ -9,6 +9,7 @@ import { NavigationBar } from './components/NavigationBar';
 import { EditorialFooter } from './components/EditorialFooter';
 import { CompareBar } from './components/CompareBar';
 import { SpexsyLogo } from './components/SpexsyLogo';
+import { EmptyState } from './components/EmptyState';
 import { HomePage } from './pages/HomePage';
 
 // Lazy-load non-initial modals & floating widgets to keep initial JS lightweight
@@ -224,34 +225,28 @@ class RouteErrorBoundary extends Component<
     if (this.state.hasError) {
       return (
         <div className="bg-[#F8F6EF] min-h-[65vh] py-16 px-5 flex items-center justify-center">
-          <div className="max-w-lg w-full bg-white border border-[#E4E0D5] rounded-3xl p-8 space-y-5 text-center shadow-sm">
-            <SpexsyLogo variant="stacked" theme="light" size="sm" className="mx-auto items-center" />
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#151515]">
-              Unable to load this page
-            </h1>
-            <p className="text-sm text-[#52524E] leading-relaxed">
-              A temporary network or browser issue interrupted loading. Try again or continue exploring our Bengaluru eyewear collections and studios.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={() => {
+          <div className="max-w-xl w-full">
+            <EmptyState
+              variant="error"
+              headingAs="h1"
+              eyebrow="Connection Interrupted"
+              title="Something interrupted your connection."
+              description="We couldn't finish loading this view, though your saved frames and non-sensitive progress remain intact. Try reloading or return to the homepage."
+              statusRole="alert"
+              primaryAction={{
+                label: 'Try Again',
+                icon: <RefreshCw className="w-4 h-4" />,
+                onClick: () => {
                   this.setState({ hasError: false });
                   window.location.reload();
-                }}
-                className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] text-[#151515] text-xs font-bold cursor-pointer"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Retry Page
-              </button>
-              <Link
-                to="/"
-                className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#F8F6EF] text-xs font-bold transition-colors"
-              >
-                <Home className="w-3.5 h-3.5" />
-                Return Home
-              </Link>
-            </div>
+                },
+              }}
+              secondaryAction={{
+                label: 'Return to Home',
+                icon: <Home className="w-4 h-4" />,
+                to: '/',
+              }}
+            />
           </div>
         </div>
       );
@@ -263,61 +258,29 @@ class RouteErrorBoundary extends Component<
 function NotFoundPage() {
   return (
     <div className="bg-[#F8F6EF] min-h-[70vh] py-16 lg:py-24 px-5 flex items-center justify-center">
-      <div className="max-w-2xl w-full bg-white border border-[#E4E0D5] rounded-3xl p-8 sm:p-12 space-y-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <SpexsyLogo variant="icon" theme="cobalt" size="sm" />
-          <p className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#3448F5]">
-            404 · Route Unavailable
-          </p>
-        </div>
-        <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#151515]">
-          Page not found
-        </h1>
-        <p className="text-sm sm:text-base text-[#52524E] leading-relaxed">
-          The page you looked for may have moved or the web address has a typo. Jump straight back to our eyewear collections, Bengaluru studios, or eye checkup booking.
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-between min-h-[48px] px-5 py-3 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#F8F6EF] text-xs font-bold transition-colors"
-          >
-            <span className="inline-flex items-center gap-2">
-              <Home className="w-4 h-4 text-[#D7F542]" />
-              Back to Homepage
-            </span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link
-            to="/shop"
-            className="inline-flex items-center justify-between min-h-[48px] px-5 py-3 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] text-[#151515] text-xs font-bold transition-colors"
-          >
-            <span className="inline-flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4" />
-              Explore Eyewear
-            </span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link
-            to="/book"
-            className="inline-flex items-center justify-between min-h-[48px] px-5 py-3 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs font-bold transition-colors"
-          >
-            <span className="inline-flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-[#3448F5]" />
-              Book Eye Checkup
-            </span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link
-            to="/stores"
-            className="inline-flex items-center justify-between min-h-[48px] px-5 py-3 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs font-bold transition-colors"
-          >
-            <span className="inline-flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-[#FF794A]" />
-              Find a Bengaluru Store
-            </span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
+      <div className="max-w-2xl w-full">
+        <EmptyState
+          variant="not-found"
+          headingAs="h1"
+          eyebrow="404 · Page Not Found"
+          title="Looks like we lost focus."
+          description="Let's help you find what you're looking for — explore our eyewear collections, locate a Bengaluru studio, or jump back home."
+          primaryAction={{
+            label: 'Back to Home',
+            icon: <Home className="w-4 h-4" />,
+            to: '/',
+          }}
+          secondaryAction={{
+            label: 'Explore Eyewear',
+            icon: <ShoppingBag className="w-4 h-4" />,
+            to: '/shop',
+          }}
+          tertiaryAction={{
+            label: 'Find a Store',
+            icon: <MapPin className="w-4 h-4" />,
+            to: '/stores',
+          }}
+        />
       </div>
     </div>
   );

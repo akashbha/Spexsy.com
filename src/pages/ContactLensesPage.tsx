@@ -177,29 +177,29 @@ export function ContactLensesPage() {
               SPEXSY CONTACT LENSES · LOCAL DELIVERY &amp; STORE PICKUP
             </p>
             <h1 className="font-display text-[clamp(2.3rem,4.5vw,4rem)] font-bold tracking-tight leading-[1.02]">
-              Contact lenses in Bengaluru
+              Your lenses, closer to home.
             </h1>
             <p className="text-sm sm:text-base text-[#F8F6EF]/78 max-w-xl leading-relaxed">
               Explore daily disposable, bi-weekly, monthly, coloured, spherical, toric, and multifocal
-              lenses plus hygiene solutions. Call a branch to confirm your lens type, stock and delivery
+              lenses plus hygiene solutions for local Bengaluru delivery or convenient store pickup. Call a branch to confirm your lens type, stock and delivery
               options.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => scrollToSection('request-lenses')}
-                className="px-6 py-3.5 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] text-[#111111] text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
+                className="min-h-[44px] px-6 py-3 rounded-xl bg-[#3448F5] hover:bg-[#2334D6] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <Package className="w-4 h-4" />
-                Request Contact Lenses
+                Explore Contact Lenses
               </button>
               <button
                 type="button"
                 onClick={() => scrollToSection('delivery-check')}
-                className="px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
+                className="min-h-[44px] px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <MapPin className="w-4 h-4 text-[#D7F542]" />
-                Check delivery area
+                Check Delivery Area
               </button>
               <button
                 type="button"

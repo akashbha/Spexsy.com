@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -12,6 +12,8 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { Product, StylePersonality, UsageType } from '../types/spexsy';
 import { useSpexsy } from '../context/SpexsyContext';
+import { journeyService, type FrameQuizProgressState } from '../services/journeyService';
+import { QuizResumeCard } from './ContinueJourney';
 import { ResilientImage } from './ResilientImage';
 
 type FaceOrShapeChoice = 'Round' | 'Oval' | 'Square' | 'Heart';
@@ -41,6 +43,23 @@ export function FrameFinderWidget() {
     usage: 'Daily Optical',
     weightFeel: 'any',
   });
+  const [savedQuiz, setSavedQuiz] = useState<FrameQuizProgressState | null>(null);
+
+  useEffect(() => {
+    const store = journeyService.load();
+    if (journeyService.isFrameQuizActive(store) && store.frameQuiz) {
+      setSavedQuiz(store.frameQuiz);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (step >= 1 && step < TOTAL_STEPS) {
+      journeyService.saveFrameQuiz({ step, answers });
+      setSavedQuiz(null);
+    } else if (step >= TOTAL_STEPS) {
+      journeyService.clearFrameQuiz();
+    }
+  }, [step, answers]);
 
   // Deterministic matching engine across all 5 dimensions
   const recommendations = useMemo(() => {
@@ -117,14 +136,41 @@ export function FrameFinderWidget() {
         {step > 0 && (
           <button
             type="button"
-            onClick={() => setStep(0)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#52524E] hover:text-[#151515] cursor-pointer"
+            onClick={() => {
+              journeyService.clearFrameQuiz();
+              setSavedQuiz(null);
+              setStep(0);
+            }}
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3 text-xs font-semibold text-[#52524E] hover:text-[#151515] cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Restart Quiz
           </button>
         )}
       </div>
+
+      {step === 0 && savedQuiz && (
+        <div className="mt-5">
+          <QuizResumeCard
+            title="Find your perfect frame"
+            completedCount={savedQuiz.step}
+            totalCount={TOTAL_STEPS}
+            onContinue={() => {
+              setAnswers(savedQuiz.answers);
+              setStep(savedQuiz.step);
+              setSavedQuiz(null);
+            }}
+            onRestart={() => {
+              journeyService.clearFrameQuiz();
+              setSavedQuiz(null);
+            }}
+            onDismiss={() => {
+              journeyService.dismissFrameQuiz();
+              setSavedQuiz(null);
+            }}
+          />
+        </div>
+      )}
 
       {/* Animated Progress Bar */}
       <div className="h-1.5 bg-[#ECE9DF] rounded-full overflow-hidden mt-5 mb-8">

@@ -5,6 +5,7 @@ import { ASSETS } from '../data/catalogData';
 import { ResilientImage } from '../components/ResilientImage';
 import { published } from './pages';
 import { StoreLinks } from './Locator';
+import { ContextualCTA } from '../components/EditorialOffer';
 
 export function GuideLinks() {
   return (
@@ -55,6 +56,22 @@ export default function Editorial() {
           </a>
         )}
         {!t.article && pathname !== '/about' && <StoreLinks />}
+        {(pathname === '/computer-glasses' ||
+          pathname === '/kids-eyewear' ||
+          pathname === '/sunglasses' ||
+          pathname === '/eyeglasses') && (
+          <ContextualCTA
+            context={
+              pathname === '/computer-glasses'
+                ? 'computer'
+                : pathname === '/kids-eyewear'
+                  ? 'kids'
+                  : pathname === '/sunglasses'
+                    ? 'sunglasses'
+                    : 'eyeglasses'
+            }
+          />
+        )}
         <div className="flex gap-4 flex-wrap items-center text-sm font-bold">
           <Link className="bg-[#D7F542] px-5 py-3 rounded-xl" to={t.link}>
             {t.action} ↗

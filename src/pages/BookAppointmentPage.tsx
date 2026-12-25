@@ -22,7 +22,9 @@ import { FRAME_SHAPES, SUNGLASSES_SHAPES } from '../data/frameShapesData';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
 import { repairAdapter } from '../services/spexsyPlatformAdapter';
+import { journeyService, type BookingProgressState } from '../services/journeyService';
 import { SpexsyLogo } from '../components/SpexsyLogo';
+import { BookingResumeCard } from '../components/ContinueJourney';
 
 const STEP_LABELS = ['Service', 'Studio', 'Date & Time', 'Details', 'Review'];
 
@@ -104,6 +106,80 @@ export function BookAppointmentPage() {
   const [submittedRecord, setSubmittedRecord] = useState<AppointmentRequest | null>(null);
   const [createdRepairRef, setCreatedRepairRef] = useState<string | null>(null);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
+
+  const [savedBooking, setSavedBooking] = useState<BookingProgressState | null>(null);
+  const [resumeSlotWarning, setResumeSlotWarning] = useState(false);
+
+  const restoreSavedBooking = () => {
+    const saved = journeyService.load().booking;
+    if (!saved) return;
+    const validService = activeServices.some((s) => s.id === saved.serviceId)
+      ? saved.serviceId
+      : activeServices[0]?.id || 'eye-checkup';
+    const validStudios = studios.filter((st) => st.availableServiceIds.includes(validService));
+    const validStore = validStudios.some((st) => st.id === saved.storeId)
+      ? saved.storeId
+      : validStudios[0]?.id || studios[0]?.id || 'spexsy-kengeri';
+    const validDate = upcomingDates.some((d) => d.iso === saved.dateIso)
+      ? saved.dateIso
+      : upcomingDates[0]?.iso || '';
+    const savedSlotAvailable =
+      Boolean(saved.timeSlot) && getSlotState(validStore, validDate, saved.timeSlot) === 'available';
+
+    setServiceId(validService);
+    setStoreId(validStore);
+    setDateIso(validDate);
+    if (savedSlotAvailable) {
+      setTimeSlot(saved.timeSlot);
+      setResumeSlotWarning(false);
+    } else {
+      const firstAvail = DEFAULT_TIME_SLOTS.find(
+        (slot) => getSlotState(validStore, validDate, slot) === 'available'
+      );
+      setTimeSlot(firstAvail || '');
+      if (saved.step >= 3) setResumeSlotWarning(true);
+    }
+    setTrialFrameIds(
+      saved.trialFrameIds.filter((id) => products.some((p) => p.id === id))
+    );
+    if (saved.preferredShape) setPreferredShape(saved.preferredShape);
+    // If previous slot became unavailable and user had passed step 2, bring them to step 2 to pick a valid slot
+    const nextStep =
+      !savedSlotAvailable && saved.step >= 3 ? 2 : Math.min(3, Math.max(1, saved.step));
+    setStep(nextStep);
+    setSavedBooking(null);
+  };
+
+  useEffect(() => {
+    const store = journeyService.load();
+    if (store.booking && step === 0 && !submittedRecord) {
+      if (searchParams.get('resume') === '1') {
+        restoreSavedBooking();
+      } else {
+        setSavedBooking(store.booking);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Persist ONLY non-sensitive booking progress (never PII/notes/photos)
+  useEffect(() => {
+    if (submittedRecord) {
+      journeyService.clearBooking();
+      return;
+    }
+    if (step >= 1 && step <= 4) {
+      journeyService.saveBooking({
+        step,
+        serviceId,
+        storeId,
+        dateIso,
+        timeSlot,
+        trialFrameIds,
+        preferredShape,
+      });
+    }
+  }, [step, serviceId, storeId, dateIso, timeSlot, trialFrameIds, preferredShape, submittedRecord]);
 
   // Sync URL query param or prefill
   useEffect(() => {
@@ -341,6 +417,8 @@ export function BookAppointmentPage() {
     }
 
     setSubmitting(false);
+    journeyService.clearBooking();
+    setSavedBooking(null);
     setSubmittedRecord(created);
   };
 
@@ -363,6 +441,34 @@ export function BookAppointmentPage() {
         </div>
 
         <StoreLinks id={step>0?storeId:bookingPrefill.storeId||searchParams.get("store")||undefined} />
+        {!submittedRecord && step === 0 && savedBooking && (
+          <div className="my-6">
+            <BookingResumeCard
+              step={savedBooking.step}
+              serviceLabel={activeServices.find((s) => s.id === savedBooking.serviceId)?.name}
+              studioLabel={studios.find((s) => s.id === savedBooking.storeId)?.locality}
+              slotInvalid={
+                Boolean(savedBooking.timeSlot) &&
+                getSlotState(savedBooking.storeId, savedBooking.dateIso, savedBooking.timeSlot) !== 'available'
+              }
+              onContinue={restoreSavedBooking}
+              onStartAgain={() => {
+                journeyService.clearBooking();
+                setSavedBooking(null);
+                setStep(0);
+              }}
+              onDismiss={() => {
+                journeyService.dismissBooking();
+                setSavedBooking(null);
+              }}
+            />
+          </div>
+        )}
+        {resumeSlotWarning && !submittedRecord && (
+          <div role="status" className="my-4 rounded-xl bg-[#FFF0E8] border border-[#FF794A]/40 px-4 py-3 text-xs text-[#151515]">
+            Your previously selected time slot is no longer available. Please confirm an available time below before proceeding.
+          </div>
+        )}
         {/* Submitted Confirmation Receipt (Honest Demo Pending State) */}
         {submittedRecord ? (
           <motion.div

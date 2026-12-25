@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  BookOpen,
   ChevronDown,
   Layers,
   Play,
@@ -15,6 +14,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { LEARN_MODULES, LearnModule } from '../data/platformData';
 import { useDebouncedValue } from '../hooks/useMotionQuality';
 import { ResilientImage } from '../components/ResilientImage';
+import { EmptyState } from '../components/EmptyState';
 
 const CATEGORIES = [
   'All',
@@ -204,22 +204,20 @@ export function LearnPage() {
 
         {/* Visual Editorial Module Grid */}
         {filteredModules.length === 0 ? (
-          <div className="bg-white border border-[#E4E0D5] rounded-2xl p-10 text-center space-y-3">
-            <BookOpen className="w-8 h-8 text-[#52524E] mx-auto" />
-            <p className="font-display text-lg font-bold">
-              No guides matched “{query}”
-            </p>
-            <button
-              type="button"
-              onClick={() => {
+          <EmptyState
+            variant="search"
+            eyebrow="LENS KNOWLEDGE CENTRE"
+            title="We couldn't find a matching guide."
+            description={`No optical guides matched "${query || activeCategory}". Reset your filters or browse all eyewear frames.`}
+            primaryAction={{
+              label: 'Clear Filters',
+              onClick: () => {
                 setQuery('');
                 setActiveCategory('All');
-              }}
-              className="px-4 py-2 text-xs font-bold bg-[#D7F542] rounded-lg cursor-pointer"
-            >
-              Reset Filters
-            </button>
-          </div>
+              },
+            }}
+            secondaryAction={{ label: 'Explore Eyewear', to: '/shop' }}
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {filteredModules.map((mod) => {
