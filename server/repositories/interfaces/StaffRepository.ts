@@ -6,6 +6,7 @@ import type {
 
 export interface StaffRecord {
   id: string;
+  authUserId?: string;
   staffCode: string;
   fullName: string;
   email: string;
@@ -30,6 +31,7 @@ export interface StaffSessionRecord {
 
 export interface StaffRepository {
   findById(id: string): Promise<StaffRecord | null>;
+  findByAuthUserId(authUserId: string): Promise<StaffRecord | null>;
   findByEmail(email: string): Promise<StaffRecord | null>;
   listAll(): Promise<StaffRecord[]>;
   countActiveAdmins(): Promise<number>;
@@ -57,7 +59,7 @@ export interface StaffRepository {
     options?: { aal?: 'aal1' | 'aal2'; authUserId?: string }
   ): Promise<StaffSessionRecord>;
   findActiveSession(token: string): Promise<StaffSessionRecord | null>;
-  upgradeSessionAal?(token: string, aal: 'aal1' | 'aal2'): Promise<void>;
+  upgradeSessionAal(token: string, aal: 'aal1' | 'aal2'): Promise<void>;
   revokeSession(token: string): Promise<void>;
   revokeAllSessionsForStaff(staffId: string): Promise<void>;
 

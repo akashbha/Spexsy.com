@@ -13,10 +13,11 @@ export class SupabaseCustomerRepository implements CustomerRepository {
   private map(row: Record<string, unknown>): StoredCustomerRecord {
     return {
       customerId: String(row.id),
+      authUserId: row.auth_user_id ? String(row.auth_user_id) : undefined,
       fullName: String(row.full_name ?? ''),
       normalizedMobile: String(row.mobile_normalized ?? ''),
       normalizedEmail: String(row.email ?? ''),
-      mobileVerified: Boolean(row.mobile_verified ?? true),
+      mobileVerified: Boolean(row.mobile_verified ?? false),
       emailVerified: Boolean(row.email_verified ?? false),
       preferredStoreId: String(row.preferred_store_id ?? 'kengeri'),
       birthMonth: row.birth_month ? String(row.birth_month) : undefined,
@@ -32,7 +33,16 @@ export class SupabaseCustomerRepository implements CustomerRepository {
     return rows[0] ? this.map(rows[0]) : null;
   }
 
+  async findByAuthUserId(authUserId: string): Promise<StoredCustomerRecord | null> {
+    const rows = await this.db.select<Record<string, unknown>>(
+      'customers',
+      `auth_user_id=eq.${encodeURIComponent(authUserId)}&limit=1`
+    );
+    return rows[0] ? this.map(rows[0]) : null;
+  }
+
   async findByMobile(normalizedMobile: string): Promise<StoredCustomerRecord | null> {
+    if (!normalizedMobile) return null;
     const rows = await this.db.select<Record<string, unknown>>(
       'customers',
       `mobile_normalized=eq.${encodeURIComponent(normalizedMobile)}&limit=1`
@@ -52,13 +62,14 @@ export class SupabaseCustomerRepository implements CustomerRepository {
     const id = crypto.randomUUID();
     const rows = await this.db.insert<Record<string, unknown>>('customers', {
       id,
+      auth_user_id: params.authUserId ?? null,
       full_name: params.fullName,
-      mobile_normalized: params.normalizedMobile,
-      email: params.normalizedEmail,
+      mobile_normalized: params.normalizedMobile || null,
+      email: params.normalizedEmail || null,
       preferred_store_id: params.preferredStoreId,
       birth_month: params.birthMonth ?? null,
-      mobile_verified: true,
-      email_verified: false,
+      mobile_verified: params.mobileVerified ?? Boolean(params.normalizedMobile),
+      email_verified: params.emailVerified ?? false,
     });
     return this.map(rows[0]);
   }

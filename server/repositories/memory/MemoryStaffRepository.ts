@@ -86,6 +86,13 @@ export class MemoryStaffRepository implements StaffRepository {
     return this.records.get(id) ?? null;
   }
 
+  async findByAuthUserId(authUserId: string): Promise<StaffRecord | null> {
+    for (const rec of this.records.values()) {
+      if (rec.authUserId === authUserId) return rec;
+    }
+    return null;
+  }
+
   async findByEmail(email: string): Promise<StaffRecord | null> {
     const norm = email.trim().toLowerCase();
     for (const rec of this.records.values()) {

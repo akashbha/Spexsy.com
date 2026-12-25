@@ -26,7 +26,7 @@ export interface CreateCustomerParams {
 
 export interface CustomerRepository {
   findById(customerId: string): Promise<StoredCustomerRecord | null>;
-  findByAuthUserId?(authUserId: string): Promise<StoredCustomerRecord | null>;
+  findByAuthUserId(authUserId: string): Promise<StoredCustomerRecord | null>;
   findByMobile(normalizedMobile: string): Promise<StoredCustomerRecord | null>;
   findByEmail(normalizedEmail: string): Promise<StoredCustomerRecord | null>;
   createVerifiedCustomer(params: CreateCustomerParams): Promise<StoredCustomerRecord>;

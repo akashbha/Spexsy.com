@@ -17,6 +17,7 @@ export class SupabaseStaffRepository implements StaffRepository {
   private map(row: Record<string, unknown>): StaffRecord {
     return {
       id: String(row.id),
+      authUserId: row.auth_user_id ? String(row.auth_user_id) : undefined,
       staffCode: String(row.staff_code ?? ''),
       fullName: String(row.full_name ?? ''),
       email: String(row.email ?? ''),
@@ -36,6 +37,14 @@ export class SupabaseStaffRepository implements StaffRepository {
     const rows = await this.db.select<Record<string, unknown>>(
       'staff_accounts',
       `id=eq.${encodeURIComponent(id)}&limit=1`
+    );
+    return rows[0] ? this.map(rows[0]) : null;
+  }
+
+  async findByAuthUserId(authUserId: string): Promise<StaffRecord | null> {
+    const rows = await this.db.select<Record<string, unknown>>(
+      'staff_accounts',
+      `auth_user_id=eq.${encodeURIComponent(authUserId)}&limit=1`
     );
     return rows[0] ? this.map(rows[0]) : null;
   }
@@ -107,19 +116,34 @@ export class SupabaseStaffRepository implements StaffRepository {
     return rows[0] ? this.map(rows[0]) : null;
   }
 
-  async createSession(staffId: string, ttlSeconds: number): Promise<StaffSessionRecord> {
+  async createSession(
+    staffId: string,
+    ttlSeconds: number,
+    options?: { aal?: 'aal1' | 'aal2'; authUserId?: string }
+  ): Promise<StaffSessionRecord> {
     const token = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
     const nowMs = Date.now();
     const expiresAtMs = nowMs + ttlSeconds * 1000;
+    const aal = options?.aal ?? 'aal1';
     await this.db.insert('auth_sessions', {
       id: crypto.randomUUID(),
       subject_type: 'staff',
       subject_id: staffId,
+      auth_user_id: options?.authUserId ?? null,
+      aal,
       token_hash: hashToken(token),
       expires_at: new Date(expiresAtMs).toISOString(),
       revoked: false,
     });
-    return { token, staffId, createdAtMs: nowMs, expiresAtMs, revoked: false };
+    return {
+      token,
+      staffId,
+      authUserId: options?.authUserId,
+      aal,
+      createdAtMs: nowMs,
+      expiresAtMs,
+      revoked: false,
+    };
   }
 
   async findActiveSession(token: string): Promise<StaffSessionRecord | null> {
@@ -134,10 +158,20 @@ export class SupabaseStaffRepository implements StaffRepository {
     return {
       token: String(r.token_hash),
       staffId: String(r.subject_id),
+      authUserId: r.auth_user_id ? String(r.auth_user_id) : undefined,
+      aal: r.aal === 'aal2' ? 'aal2' : 'aal1',
       createdAtMs: new Date(String(r.created_at ?? Date.now())).getTime(),
       expiresAtMs,
       revoked: false,
     };
+  }
+
+  async upgradeSessionAal(token: string, aal: 'aal1' | 'aal2'): Promise<void> {
+    await this.db.update(
+      'auth_sessions',
+      `token_hash=eq.${encodeURIComponent(hashToken(token))}&subject_type=eq.staff&revoked=eq.false`,
+      { aal }
+    );
   }
 
   async revokeSession(token: string): Promise<void> {
