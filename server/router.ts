@@ -10,6 +10,7 @@ import {
 } from './core/http.js';
 import { MethodNotAllowedError, NotFoundError } from './errors/AppError.js';
 import { handleAppointmentRoutes } from './modules/appointments/appointment.routes.js';
+import { handleContactLensRoutes } from './modules/contactLenses/contactLens.routes.js';
 import { handleAuthRoutes } from './modules/auth/auth.routes.js';
 import { handleCatalogStaffRoutes } from './modules/catalog/catalog.routes.js';
 import { handleCustomerRoutes } from './modules/customer/customer.routes.js';
@@ -144,6 +145,17 @@ export async function handleApiRequest(
       config
     );
     if (handledAppointment) return;
+
+    const handledContactLens = await handleContactLensRoutes(
+      req,
+      res,
+      url,
+      method,
+      repos,
+      config,
+      requestId
+    );
+    if (handledContactLens) return;
 
     const handledCustomer = await handleCustomerRoutes({
       req,
