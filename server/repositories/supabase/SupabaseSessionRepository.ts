@@ -27,7 +27,7 @@ export class SupabaseSessionRepository implements SessionRepository {
   async findValidSession(token: string, nowMs = Date.now()): Promise<StoredSession | null> {
     const rows = await this.db.select<Record<string, unknown>>(
       'auth_sessions',
-      `token_hash=eq.${encodeURIComponent(hashToken(token))}&revoked=eq.false&limit=1`
+      `token_hash=eq.${encodeURIComponent(hashToken(token))}&subject_type=eq.customer&revoked=eq.false&limit=1`
     );
     const r = rows[0];
     if (!r) return null;
@@ -47,8 +47,10 @@ export class SupabaseSessionRepository implements SessionRepository {
   }
 
   async deleteSession(token: string): Promise<void> {
-    await this.db.update('auth_sessions', `token_hash=eq.${encodeURIComponent(hashToken(token))}`, {
-      revoked: true,
-    });
+    await this.db.update(
+      'auth_sessions',
+      `token_hash=eq.${encodeURIComponent(hashToken(token))}&subject_type=eq.customer`,
+      { revoked: true }
+    );
   }
 }

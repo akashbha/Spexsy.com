@@ -15,8 +15,8 @@ export class SupabaseCustomerRepository implements CustomerRepository {
       customerId: String(row.id),
       authUserId: row.auth_user_id ? String(row.auth_user_id) : undefined,
       fullName: String(row.full_name ?? ''),
-      normalizedMobile: String(row.mobile_normalized ?? ''),
-      normalizedEmail: String(row.email ?? ''),
+      normalizedMobile: row.mobile_number ? String(row.mobile_number) : '',
+      normalizedEmail: row.email ? String(row.email) : '',
       mobileVerified: Boolean(row.mobile_verified ?? false),
       emailVerified: Boolean(row.email_verified ?? false),
       preferredStoreId: String(row.preferred_store_id ?? 'kengeri'),
@@ -45,7 +45,7 @@ export class SupabaseCustomerRepository implements CustomerRepository {
     if (!normalizedMobile) return null;
     const rows = await this.db.select<Record<string, unknown>>(
       'customers',
-      `mobile_normalized=eq.${encodeURIComponent(normalizedMobile)}&limit=1`
+      `mobile_number=eq.${encodeURIComponent(normalizedMobile)}&limit=1`
     );
     return rows[0] ? this.map(rows[0]) : null;
   }
@@ -60,11 +60,13 @@ export class SupabaseCustomerRepository implements CustomerRepository {
 
   async createVerifiedCustomer(params: CreateCustomerParams): Promise<StoredCustomerRecord> {
     const id = crypto.randomUUID();
+    const memberCode = `SPX-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     const rows = await this.db.insert<Record<string, unknown>>('customers', {
       id,
       auth_user_id: params.authUserId ?? null,
+      member_code: memberCode,
       full_name: params.fullName,
-      mobile_normalized: params.normalizedMobile || null,
+      mobile_number: params.normalizedMobile || null,
       email: params.normalizedEmail || null,
       preferred_store_id: params.preferredStoreId,
       birth_month: params.birthMonth ?? null,

@@ -35,7 +35,7 @@ export class SupabaseStaffRepository implements StaffRepository {
 
   async findById(id: string): Promise<StaffRecord | null> {
     const rows = await this.db.select<Record<string, unknown>>(
-      'staff_accounts',
+      'staff_users',
       `id=eq.${encodeURIComponent(id)}&limit=1`
     );
     return rows[0] ? this.map(rows[0]) : null;
@@ -43,7 +43,7 @@ export class SupabaseStaffRepository implements StaffRepository {
 
   async findByAuthUserId(authUserId: string): Promise<StaffRecord | null> {
     const rows = await this.db.select<Record<string, unknown>>(
-      'staff_accounts',
+      'staff_users',
       `auth_user_id=eq.${encodeURIComponent(authUserId)}&limit=1`
     );
     return rows[0] ? this.map(rows[0]) : null;
@@ -51,20 +51,20 @@ export class SupabaseStaffRepository implements StaffRepository {
 
   async findByEmail(email: string): Promise<StaffRecord | null> {
     const rows = await this.db.select<Record<string, unknown>>(
-      'staff_accounts',
+      'staff_users',
       `email=eq.${encodeURIComponent(email.toLowerCase())}&limit=1`
     );
     return rows[0] ? this.map(rows[0]) : null;
   }
 
   async listAll(): Promise<StaffRecord[]> {
-    const rows = await this.db.select<Record<string, unknown>>('staff_accounts', 'order=created_at.asc');
+    const rows = await this.db.select<Record<string, unknown>>('staff_users', 'order=created_at.asc');
     return rows.map((r) => this.map(r));
   }
 
   async countActiveAdmins(): Promise<number> {
     const rows = await this.db.select<Record<string, unknown>>(
-      'staff_accounts',
+      'staff_users',
       'role_id=eq.admin&is_active=eq.true'
     );
     return rows.length;
@@ -79,7 +79,7 @@ export class SupabaseStaffRepository implements StaffRepository {
   }): Promise<StaffRecord> {
     const id = crypto.randomUUID();
     const staffCode = `SPX-STF-${crypto.randomUUID().slice(0, 5).toUpperCase()}`;
-    const rows = await this.db.insert<Record<string, unknown>>('staff_accounts', {
+    const rows = await this.db.insert<Record<string, unknown>>('staff_users', {
       id,
       staff_code: staffCode,
       full_name: input.fullName,
@@ -109,7 +109,7 @@ export class SupabaseStaffRepository implements StaffRepository {
     if (patch.isActive !== undefined) payload.is_active = patch.isActive;
     if (patch.deactivatedAt !== undefined) payload.deactivated_at = patch.deactivatedAt;
     const rows = await this.db.update<Record<string, unknown>>(
-      'staff_accounts',
+      'staff_users',
       `id=eq.${encodeURIComponent(id)}`,
       payload
     );
