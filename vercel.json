@@ -33,11 +33,24 @@
   ],
   "rewrites": [
     {
-      "source": "/dashboard",
-      "destination": "/api/access?route=/dashboard"
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/(dashboard|auth/callback)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
     {
       "source": "/(account|rewards/wallet|prescriptions|reminders|referrals|repairs|challenges|feedback|wishlist|care)",
       "headers": [
