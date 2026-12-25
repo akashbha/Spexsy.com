@@ -4,6 +4,7 @@ import type { RepositoryRegistry } from './interfaces/index.js';
 import { MemoryAppointmentRepository } from './memory/MemoryAppointmentRepository.js';
 import { MemoryCatalogManagementRepository } from './memory/MemoryCatalogManagementRepository.js';
 import { MemoryContactLensRepository } from './memory/MemoryContactLensRepository.js';
+import { MemoryCartRepository } from './memory/MemoryCartRepository.js';
 import { MemoryCustomerAccountRepository } from './memory/MemoryCustomerAccountRepository.js';
 import { MemoryCustomerRepository } from './memory/MemoryCustomerRepository.js';
 import { MemoryEnquiryRepository } from './memory/MemoryEnquiryRepository.js';
@@ -37,6 +38,7 @@ export function getRepositories(config: ServerConfig): RepositoryRegistry {
 
   if (!cachedMemoryRegistry) {
     const catalogManagement = new MemoryCatalogManagementRepository();
+    const contactLenses = new MemoryContactLensRepository();
     cachedMemoryRegistry = {
       stores: new MemoryStoreRepository(),
       products: new MemoryProductRepository(() => catalogManagement.getPublicSpectacles()),
@@ -49,7 +51,8 @@ export function getRepositories(config: ServerConfig): RepositoryRegistry {
       staff: new MemoryStaffRepository(),
       vouchers: new MemoryVoucherRepository(),
       frameRequests: new MemoryFrameRequestRepository(),
-      contactLenses: new MemoryContactLensRepository(),
+      contactLenses,
+      cart: new MemoryCartRepository(contactLenses),
     };
   }
 
