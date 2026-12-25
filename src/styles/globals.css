@@ -1,11 +1,15 @@
 @import "tailwindcss";
 
+@font-face{font-family:"Bebas Neue";src:url("/fonts/bebas-neue.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url("/fonts/instrument-serif-italic.woff2") format("woff2");font-weight:400;font-style:italic;font-display:swap}
 @font-face{font-family:"Manrope";src:url("/fonts/manrope.woff2") format("woff2");font-weight:200 800;font-display:swap}
 @font-face{font-family:"Syne";src:url("/fonts/syne.woff2") format("woff2");font-weight:400 800;font-display:swap}
 @font-face{font-family:"JetBrains Mono";src:url("/fonts/jetbrains-mono.woff2") format("woff2");font-weight:100 800;font-display:swap}
 /* Removed home-section content-visibility:auto containment so dynamic backgrounds and target geometry never overlap across sections during fast scroll */
 
 @theme {
+  --font-condensed: "Bebas Neue", "Syne", ui-sans-serif, system-ui, sans-serif;
+  --font-serif-italic: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-display: "Syne", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
@@ -397,8 +401,225 @@
   }
 }
 
-@media (prefers-reduced-motion:no-preference){.hero-word{animation:headline-reveal 520ms cubic-bezier(.16,1,.3,1) backwards}}
-@keyframes headline-reveal{from{opacity:0;transform:translateY(105%)}}
+/* ============================================================================
+ * SPEXSY Law of Closure — Responsive Peek Carousels & Motion Tokens
+ * ============================================================================ */
+:root {
+  --spx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --spx-space-1: 4px;
+  --spx-space-2: 8px;
+  --spx-space-3: 12px;
+  --spx-space-4: 16px;
+  --spx-space-6: 24px;
+  --spx-space-8: 32px;
+  --spx-space-12: 48px;
+  --spx-space-16: 64px;
+  --spx-space-24: 96px;
+  --spx-space-32: 128px;
+}
 
-@media(prefers-reduced-motion:no-preference){.campaign-copy{animation:campaign-copy-in 260ms cubic-bezier(.16,1,.3,1)}}
-@keyframes campaign-copy-in{from{transform:translateY(10px);opacity:.1}}
+.sx-peek-track {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 12px;
+}
+
+.sx-peek-card {
+  flex: 0 0 calc((100% - 16px) / 1.2);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.sx-peek-card-editorial {
+  flex: 0 0 calc((100% - 16px) / 1.18);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+@media (min-width: 480px) {
+  .sx-peek-card {
+    flex: 0 0 calc((100% - 16px) / 1.45);
+  }
+  .sx-peek-card-editorial {
+    flex: 0 0 calc((100% - 16px) / 1.38);
+  }
+}
+
+@media (min-width: 768px) {
+  .sx-peek-track {
+    gap: 20px;
+  }
+  .sx-peek-card {
+    flex: 0 0 calc((100% - 40px) / 2.45);
+  }
+  .sx-peek-card-editorial {
+    flex: 0 0 calc((100% - 20px) / 2.25);
+  }
+}
+
+@media (min-width: 1024px) {
+  .sx-peek-track {
+    gap: 24px;
+  }
+  .sx-peek-card {
+    flex: 0 0 calc((100% - 72px) / 3.35);
+  }
+  .sx-peek-card-editorial {
+    flex: 0 0 calc((100% - 48px) / 2.45);
+  }
+}
+
+@media (min-width: 1280px) {
+  .sx-peek-card {
+    flex: 0 0 calc((100% - 96px) / 4.35);
+  }
+  .sx-peek-card-editorial {
+    flex: 0 0 calc((100% - 72px) / 3.25);
+  }
+}
+
+.sx-peek-track.is-dragging {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+  cursor: grabbing;
+  user-select: none;
+}
+
+@keyframes spexsy-empty-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.spexsy-empty-illustration {
+  animation: spexsy-empty-reveal 460ms var(--spx-ease) both;
+}
+
+/* ============================================================================
+ * SPEXSY Cinematic Campaign Hero — Poster-first Ken Burns, Masked Type & Crossfade
+ * ============================================================================ */
+.font-serif-italic {
+  font-family: var(--font-serif-italic);
+  font-style: italic;
+}
+
+@keyframes spx-cine-kenburns {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.025) translate3d(-0.4%, 0, 0);
+  }
+}
+
+@keyframes spx-cine-mask-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes spx-cine-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes spx-cine-media-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spx-cine-kenburns {
+    animation: spx-cine-kenburns 7s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  .spx-hero-paused .spx-cine-kenburns {
+    animation-play-state: paused;
+  }
+  .spx-cine-intro-line1 {
+    animation: spx-cine-mask-up 600ms var(--spx-ease) 40ms backwards;
+  }
+  .spx-cine-intro-line2 {
+    animation: spx-cine-mask-up 640ms var(--spx-ease) 120ms backwards;
+  }
+  .spx-cine-intro-cta {
+    animation: spx-cine-fade-up 420ms var(--spx-ease) 250ms backwards;
+  }
+  .spx-cine-intro-thumbs {
+    animation: spx-cine-fade-up 400ms var(--spx-ease) 350ms backwards;
+  }
+  .spx-cine-intro-controls {
+    animation: spx-cine-fade-up 360ms var(--spx-ease) 440ms backwards;
+  }
+  .spx-cine-media-in {
+    animation: spx-cine-media-in 650ms var(--spx-ease) both;
+  }
+  .spx-cine-swap-line1 {
+    animation: spx-cine-mask-up 420ms var(--spx-ease) both;
+  }
+  .spx-cine-swap-line2 {
+    animation: spx-cine-mask-up 460ms var(--spx-ease) 70ms both;
+  }
+  .spx-cine-swap-cta {
+    animation: spx-cine-fade-up 320ms var(--spx-ease) 80ms both;
+  }
+}
+
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  .spx-cine-intro-line1 {
+    animation-duration: 440ms;
+    animation-delay: 0ms;
+  }
+  .spx-cine-intro-line2 {
+    animation-duration: 460ms;
+    animation-delay: 70ms;
+  }
+  .spx-cine-intro-cta,
+  .spx-cine-intro-thumbs,
+  .spx-cine-intro-controls {
+    animation-duration: 320ms;
+    animation-delay: 140ms;
+  }
+}
+
+@keyframes spx-rail-num-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spx-rail-counter {
+    animation: spx-rail-num-in 260ms var(--spx-ease) both;
+  }
+}

@@ -689,6 +689,51 @@ export function StaffAnalyticsModule({ storeFilter }: { storeFilter: string }) {
           </div>
         ))}
       </div>
+
+      {/* Bklit UI-inspired responsive operational breakdown bar chart (live operational figures only) */}
+      {(() => {
+        const series = [
+          { label: 'Registrations', value: registeredCustomersCount, color: '#151515' },
+          { label: 'Vouchers Issued', value: allIssuedVouchers.length, color: '#3448F5' },
+          { label: 'Appointments', value: scopedAppointments.length, color: '#22c55e' },
+          { label: 'Frame Requests', value: scopedFrames.length, color: '#FF794A' },
+          { label: 'Lens Requests', value: scopedCl.length, color: '#7350B9' },
+        ];
+        const peak = Math.max(1, ...series.map((s) => s.value));
+        return (
+          <div
+            role="region"
+            aria-label="Operational activity breakdown chart"
+            className="pt-4 border-t border-[#E4E0D5] space-y-2.5"
+          >
+            <div className="flex items-center justify-between text-[11px] font-mono text-[#52524E]">
+              <span>OPERATIONAL DISTRIBUTION ({dateWindow.toUpperCase()})</span>
+              <span className="tabular-nums">PEAK COUNT: {peak === 1 && series.every((s) => s.value === 0) ? 0 : peak}</span>
+            </div>
+            <div className="space-y-2">
+              {series.map((row) => {
+                const pct = row.value > 0 ? Math.max(4, Math.round((row.value / peak) * 100)) : 0;
+                return (
+                  <div key={row.label} className="grid grid-cols-12 items-center gap-3 text-xs">
+                    <span className="col-span-5 sm:col-span-3 font-medium text-[#151515] truncate">
+                      {row.label}
+                    </span>
+                    <div className="col-span-5 sm:col-span-8 h-2.5 rounded-full bg-[#F8F6EF] border border-[#E4E0D5] overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                        style={{ width: `${pct}%`, backgroundColor: row.color }}
+                      />
+                    </div>
+                    <span className="col-span-2 sm:col-span-1 text-right font-mono font-bold text-[#151515] tabular-nums">
+                      {row.value}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

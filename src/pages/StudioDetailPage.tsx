@@ -3,11 +3,13 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Calendar, Check, Clock, MapPin, Phone } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
 import { ResilientImage } from '../components/ResilientImage';
+import { LiveStoreMap } from '../components/LiveStoreMap';
 import { StudioVideoPlayer } from '../components/StudioVideoPlayer';
+import { EmptyState } from '../components/EmptyState';
 
 export function StudioDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { studios, services, setBookingPrefill, showToast } = useSpexsy();
+  const { studios, services, setBookingPrefill } = useSpexsy();
   const navigate = useNavigate();
 
   const studio = studios.find((s) => s.slug === slug);
@@ -15,11 +17,16 @@ export function StudioDetailPage() {
 
   if (!studio) {
     return (
-      <div className="max-w-3xl mx-auto px-5 py-24 text-center">
-        <h1 className="font-display text-3xl font-bold">Studio not found</h1>
-        <Link to="/stores" className="mt-5 inline-block text-sm font-bold text-[#3448F5]">
-          Return to Studio Locator
-        </Link>
+      <div className="max-w-2xl mx-auto px-5 py-20">
+        <EmptyState
+          variant="not-found"
+          headingAs="h1"
+          eyebrow="STUDIO UNAVAILABLE"
+          title="We couldn't find that studio."
+          description="Explore our verified Bengaluru locations in Kengeri and Mallathalli or return to the homepage."
+          primaryAction={{ label: 'Find a Bengaluru Store', to: '/stores' }}
+          secondaryAction={{ label: 'Back to Home', to: '/' }}
+        />
       </div>
     );
   }
@@ -36,7 +43,7 @@ export function StudioDetailPage() {
         </Link>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          <div className="lg:col-span-7 space-y-4">
+          <div className="lg:col-span-7 space-y-6">
             <div className="aspect-[16/10] rounded-2xl overflow-hidden bg-[#ECE9DF] border border-[#E4E0D5]">
               {studio.tourVideoUrl ? (
                 <StudioVideoPlayer
@@ -54,21 +61,28 @@ export function StudioDetailPage() {
                 />
               )}
             </div>
-            <div className="grid grid-cols-3 gap-3">
-              {studio.galleryImages.map((img, i) => (
-                <div
-                  key={`${studio.id}-img-${i}`}
-                  className="aspect-[4/3] rounded-xl overflow-hidden bg-white border border-[#E4E0D5]"
-                >
-                  <ResilientImage
-                    src={img}
-                    alt={`${studio.name} visual ${i + 1}`}
-                    fallbackTitle={studio.locality}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              ))}
-            </div>
+            {studio.galleryImages.length > 0 && (
+              <div className="grid grid-cols-3 gap-3">
+                {studio.galleryImages.map((img, i) => (
+                  <div
+                    key={`${studio.id}-img-${i}`}
+                    className="aspect-[4/3] rounded-xl overflow-hidden bg-white border border-[#E4E0D5]"
+                  >
+                    <ResilientImage
+                      src={img}
+                      alt={`${studio.name} visual ${i + 1}`}
+                      fallbackTitle={studio.locality}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+            <LiveStoreMap
+              studios={[studio]}
+              activeStudio={studio}
+              heightClass="min-h-[300px] sm:min-h-[340px]"
+            />
           </div>
 
           <div className="lg:col-span-5 bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-8 space-y-6">

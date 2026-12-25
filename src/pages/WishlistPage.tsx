@@ -2,11 +2,12 @@ import {SwipeTabs} from '../components/PageNavigation'
 import {useLocation} from 'react-router-dom'
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Calendar, Heart, Scale, Trash2 } from 'lucide-react';
+import { Calendar, Scale, Trash2 } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
 import { ProductCard } from '../components/ProductCard';
 import { ResilientImage } from '../components/ResilientImage';
-import { SpexsyLogo } from '../components/SpexsyLogo';
+import { EmptyState, EmptyWishlist } from '../components/EmptyState';
+import { ProductCarousel } from '../components/ProductCarousel';
 
 export function WishlistPage() {
 
@@ -67,7 +68,7 @@ export function WishlistPage() {
               <button
                 type="button"
                 onClick={handleBookTrial}
-                className="inline-flex items-center gap-2 px-6 py-3.5 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl cursor-pointer sm:whitespace-nowrap"
+                className="inline-flex items-center gap-2 min-h-[44px] px-6 py-3 text-xs sm:text-sm font-bold text-white bg-[#3448F5] hover:bg-[#2334D6] rounded-xl cursor-pointer transition-colors sm:whitespace-nowrap"
               >
                 <Calendar className="w-4 h-4" />
                 Book In-Store Trial for Saved Frames
@@ -77,23 +78,8 @@ export function WishlistPage() {
 
           <div className="mt-6"><SwipeTabs label="shortlist" items={['Saved','Compare']} index={comparing?1:0} select={i=>navigate(i?'/wishlist#compare':'/wishlist',{replace:true,state:{preserveScroll:true}})}/></div>
           {!comparing&&(savedProducts.length === 0 ? (
-            <div className="mt-8 bg-white border border-[#E4E0D5] rounded-2xl p-12 text-center">
-              <div className="flex items-center justify-center gap-2 mb-3">
-                <SpexsyLogo variant="icon" theme="light" size="md" className="opacity-25" />
-                <Heart className="w-5 h-5 text-[#52524E]/60" />
-              </div>
-              <p className="font-display text-xl font-bold text-[#151515]">
-                No frames saved yet
-              </p>
-              <p className="mt-1 text-sm text-[#52524E]">
-                Tap the heart on any frame or finish our Frame Finder quiz to build your trial shortlist.
-              </p>
-              <Link
-                to="/shop"
-                className="mt-5 inline-block px-5 py-2.5 text-xs font-bold bg-[#151515] text-[#F8F6EF] rounded-xl"
-              >
-                Explore Eyewear
-              </Link>
+            <div className="mt-8">
+              <EmptyWishlist />
             </div>
           ) : (
             <div className="mt-8 space-y-6">
@@ -106,7 +92,7 @@ export function WishlistPage() {
                       key={p.id}
                       type="button"
                       onClick={() => toggleSelectTrial(p.id)}
-                      className={`px-3 py-1.5 rounded-lg border font-semibold cursor-pointer ${
+                      className={`min-h-[44px] px-3.5 py-2 rounded-lg border font-semibold cursor-pointer ${
                         active
                           ? 'bg-[#151515] text-[#D7F542] border-[#151515]'
                           : 'bg-white border-[#E4E0D5] text-[#151515]'
@@ -140,7 +126,7 @@ export function WishlistPage() {
               <button
                 type="button"
                 onClick={clearCompare}
-                className="text-xs font-semibold text-[#52524E] hover:text-[#DC2626] cursor-pointer"
+                className="min-h-[44px] px-3 text-xs font-semibold text-[#52524E] hover:text-[#DC2626] cursor-pointer rounded-xl"
               >
                 Clear Comparison
               </button>
@@ -148,10 +134,28 @@ export function WishlistPage() {
           </div>
 
           {comparedProducts.length === 0 ? (
-            <div className="bg-white border border-[#E4E0D5] rounded-2xl p-8 text-sm text-[#52524E]">
-              Tap <strong>Compare</strong> on up to three frames anywhere in the lookbook to inspect their dimensions, materials, and lens compatibility side by side.
-            </div>
+            <EmptyState
+              variant="compare"
+              eyebrow="SIDE-BY-SIDE COMPARISON"
+              title="Find the difference."
+              description="Select two or more frames to compare their shape, material and fit."
+              primaryAction={{ label: 'Choose Frames', to: '/shop' }}
+            />
           ) : (
+            <div className="space-y-4">
+              {comparedProducts.length === 1 && (
+                <div className="rounded-xl bg-[#EEF1FF] border border-[#3448F5]/25 p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[#151515]">
+                  <span>
+                    <strong>Choose one more frame to compare.</strong> You have 1 frame selected — add a second to compare specs side by side.
+                  </span>
+                  <Link
+                    to="/shop"
+                    className="inline-flex items-center min-h-[44px] px-4 py-2 rounded-lg bg-[#3448F5] text-white font-bold"
+                  >
+                    Add Another Frame
+                  </Link>
+                </div>
+              )}
             <div className="overflow-x-auto bg-white border border-[#E4E0D5] rounded-2xl">
               <table className="w-full text-left border-collapse min-w-[640px]">
                 <thead>
@@ -178,9 +182,9 @@ export function WishlistPage() {
                             type="button"
                             onClick={() => toggleCompare(p.id)}
                             aria-label={`Remove ${p.name}`}
-                            className="text-[#52524E] hover:text-[#DC2626] cursor-pointer"
+                            className="w-11 h-11 -mr-2 inline-flex items-center justify-center rounded-xl text-[#52524E] hover:text-[#DC2626] hover:bg-[#F8F6EF] cursor-pointer transition-colors"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </th>
@@ -227,20 +231,24 @@ export function WishlistPage() {
                 </tbody>
               </table>
             </div>
+            </div>
           )}
         </section>
 
         {/* Recently Viewed */}
         {recentProducts.length > 0 && (
           <section className="pt-10 border-t border-[#E4E0D5]">
-            <h2 className="font-display text-2xl font-bold text-[#151515] mb-6">
-              Recently Viewed Frames
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {recentProducts.slice(0, 3).map((product) => (
-                <ProductCard key={product.id} product={product} compact />
-              ))}
-            </div>
+            <ProductCarousel
+              items={recentProducts}
+              getKey={(item) => item.id}
+              ariaLabel="Recently viewed frames"
+              eyebrow="RECENTLY VIEWED"
+              title="Pick up where you left off"
+              density={recentProducts.length <= 4 ? 'editorial' : 'standard'}
+              viewAllTo="/shop"
+              viewAllLabel="Explore All Frames"
+              renderItem={(product) => <ProductCard product={product} compact />}
+            />
           </section>
         )}
       </div>

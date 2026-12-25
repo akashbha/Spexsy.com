@@ -1,69 +1,336 @@
-import { COLLECTIONS } from '../data/catalogData';
+import { ASSETS, COLLECTIONS } from '../data/catalogData';
 import { stores } from '../data/storesData';
 
 export type Destination = [string, string];
-export const groups: Record<string, Destination[]> = {
-  'Shop eyewear': [
-    ['Eyeglasses', '/shop?category=Eyeglasses'],
-    ['Sunglasses', '/shop?category=Sunglasses'],
-    ['Computer Glasses', '/shop?category=Computer'],
-    ['Kids’ Eyewear', '/shop?category=Kids'],
-    ['Contact Lenses', '/contact-lenses'],
-    ['Explore All Frames', '/shop'],
-  ],
-  Discover: [
-    ['Find Your Frame', '/frame-finder'],
-    ['Find Your Shape', '/#find-your-shape'],
-    ['Vision Profile Quiz', '/quiz'],
-    ['Lens Lab', '/lens-lab'],
-    ['Lens Finder', '/lens-finder'],
-    ['Eyewear Guides', '/learn'],
-    ['Eye Care', '/eye-care'],
-    ['Care Companion', '/care?tab=companion'],
-  ],
-  Services: [
-    ['Book Eye Checkup', '/book?service=eye-checkup'],
-    ['Find a Store', '/stores'],
-    ['Frame Repair', '/book?service=eyewear-repair'],
-    ['Track Repair', '/repairs'],
-    ['Submit Prescription', '/prescriptions'],
-    ['Contact Us', '/contact'],
-    ['Frame Trial', '/book?service=frame-trial'],
-    ['Lens Consultation', '/book?service=lens-consultation'],
-  ],
-  'My SPEXSY': [
-    ['My Account', '/account'],
-    ['Saved Frames', '/wishlist'],
-    ['Rewards & Coins', '/rewards/wallet'],
-    ['Referrals', '/referrals'],
-    ['My Requests', '/account?tab=requests'],
-    ['Appointments', '/account?tab=appointments'],
-    ['Reminders', '/reminders'],
-    ['Challenges', '/challenges'],
-    ['Compare Frames', '/wishlist#compare'],
-  ],
-  'Contact Lenses': [
-    ['Explore Contact Lenses', '/contact-lenses'],
-    ['Request Lenses', '/contact-lenses#request-lenses'],
-    ['Delivery Check', '/contact-lenses#delivery-check'],
-    ['Store Pickup', '/contact-lenses?mode=pickup#request-lenses'],
-  ],
-  Collections: COLLECTIONS.map((c) => [c.title, '/shop?collection=' + c.slug]),
-  Studios: stores.map((s) => [s.locality + ' Store', '/stores/' + s.slug]),
+
+export interface NavDestination {
+  id: string;
+  label: string;
+  to: string;
+}
+
+export const DESTINATIONS = {
+  // Eyewear categories
+  eyeglasses: { id: 'eyeglasses', label: 'Eyeglasses', to: '/shop?category=Eyeglasses' },
+  sunglasses: { id: 'sunglasses', label: 'Sunglasses', to: '/shop?category=Sunglasses' },
+  computerGlasses: { id: 'computer-glasses', label: 'Computer Glasses', to: '/shop?category=Computer' },
+  kidsEyewear: { id: 'kids-eyewear', label: "Kids' Eyewear", to: '/shop?category=Kids' },
+  exploreAllFrames: { id: 'explore-all-frames', label: 'Explore All Frames', to: '/shop' },
+
+  // Contact lenses
+  contactLenses: { id: 'contact-lenses', label: 'Explore Contact Lenses', to: '/contact-lenses' },
+  requestLenses: {
+    id: 'request-lenses',
+    label: 'Request Lenses',
+    to: '/contact-lenses#request-lenses',
+  },
+  checkDeliveryArea: {
+    id: 'check-delivery-area',
+    label: 'Check Delivery Area',
+    to: '/contact-lenses#delivery-check',
+  },
+  storePickup: {
+    id: 'store-pickup',
+    label: 'Store Pickup',
+    to: '/contact-lenses?mode=pickup#request-lenses',
+  },
+
+  // Discover
+  findYourFrame: { id: 'find-your-frame', label: 'Find Your Frame', to: '/frame-finder' },
+  findYourShape: { id: 'find-your-shape', label: 'Find Your Shape', to: '/#find-your-shape' },
+  visionQuiz: { id: 'vision-quiz', label: 'Vision Profile Quiz', to: '/quiz' },
+  lensLab: { id: 'lens-lab', label: 'Lens Lab', to: '/lens-lab' },
+  lensFinder: { id: 'lens-finder', label: 'Lens Finder', to: '/lens-finder' },
+  eyewearGuides: { id: 'eyewear-guides', label: 'Eyewear Guides', to: '/learn' },
+  eyeCare: { id: 'eye-care', label: 'Eye Care', to: '/eye-care' },
+  careCompanion: { id: 'care-companion', label: 'Care Companion', to: '/care?tab=companion' },
+
+  // Services
+  bookEyeCheckup: {
+    id: 'book-eye-checkup',
+    label: 'Book Eye Checkup',
+    to: '/book?service=eye-checkup',
+  },
+  frameTrial: { id: 'frame-trial', label: 'Frame Trial', to: '/book?service=frame-trial' },
+  lensConsultation: {
+    id: 'lens-consultation',
+    label: 'Lens Consultation',
+    to: '/book?service=lens-consultation',
+  },
+  frameRepair: { id: 'frame-repair', label: 'Frame Repair', to: '/book?service=eyewear-repair' },
+  trackRepair: { id: 'track-repair', label: 'Track Repair', to: '/repairs' },
+  submitPrescription: {
+    id: 'submit-prescription',
+    label: 'Submit Prescription',
+    to: '/prescriptions',
+  },
+  contactUs: { id: 'contact-us', label: 'Contact Us', to: '/contact' },
+
+  // Stores
+  stores: { id: 'stores', label: 'View All Stores', to: '/stores' },
+
+  // Account & Membership
+  myAccount: { id: 'my-account', label: 'My Account', to: '/account' },
+  myProfile: { id: 'my-profile', label: 'My Profile', to: '/account?tab=profile' },
+  myRequests: { id: 'my-requests', label: 'My Requests', to: '/account?tab=requests' },
+  myAppointments: { id: 'my-appointments', label: 'My Appointments', to: '/account?tab=appointments' },
+  savedFrames: { id: 'saved-frames', label: 'Saved Frames', to: '/wishlist' },
+  compareFrames: { id: 'compare-frames', label: 'Compare Frames', to: '/wishlist#compare' },
+  rewardsWallet: { id: 'rewards-wallet', label: 'Rewards & Coins', to: '/rewards/wallet' },
+  referrals: { id: 'referrals', label: 'Refer a Friend', to: '/referrals' },
+  reminders: { id: 'reminders', label: 'Reminders', to: '/reminders' },
+  challenges: { id: 'challenges', label: 'Challenges', to: '/challenges' },
+} as const satisfies Record<string, NavDestination>;
+
+const toPair = (d: NavDestination): Destination => [d.label, d.to];
+
+export type DesktopMenuKey =
+  | 'Eyewear'
+  | 'Contact Lenses'
+  | 'Discover'
+  | 'Services'
+  | 'Find a Store';
+
+export const DESKTOP_MENU_KEYS: DesktopMenuKey[] = [
+  'Eyewear',
+  'Contact Lenses',
+  'Discover',
+  'Services',
+  'Find a Store',
+];
+
+export interface MenuColumn {
+  heading: string;
+  items: Destination[];
+  includesFrameRequest?: boolean;
+}
+
+export interface FeaturedPreview {
+  eyebrow: string;
+  title: string;
+  to: string;
+  image: string;
+  alt: string;
+}
+
+export interface DesktopMenuDefinition {
+  key: DesktopMenuKey;
+  variant: 'three-col' | 'compact' | 'two-col' | 'stores';
+  columns: MenuColumn[];
+  featured?: FeaturedPreview;
+}
+
+const EYEWEAR_SHOP_ITEMS: Destination[] = [
+  toPair(DESTINATIONS.eyeglasses),
+  toPair(DESTINATIONS.sunglasses),
+  toPair(DESTINATIONS.computerGlasses),
+  toPair(DESTINATIONS.kidsEyewear),
+  toPair(DESTINATIONS.exploreAllFrames),
+];
+
+// Curated distinct collection filter destinations preserving every collection route
+const COLLECTION_ITEMS: Destination[] = COLLECTIONS.map((c) => [
+  c.title,
+  `/shop?collection=${c.slug}`,
+]);
+
+const CONTACT_LENS_ITEMS: Destination[] = [
+  toPair(DESTINATIONS.contactLenses),
+  toPair(DESTINATIONS.requestLenses),
+  toPair(DESTINATIONS.checkDeliveryArea),
+  toPair(DESTINATIONS.storePickup),
+];
+
+const DISCOVER_STYLE_ITEMS: Destination[] = [
+  toPair(DESTINATIONS.findYourFrame),
+  toPair(DESTINATIONS.findYourShape),
+  toPair(DESTINATIONS.visionQuiz),
+];
+
+const DISCOVER_LENS_ITEMS: Destination[] = [
+  toPair(DESTINATIONS.lensLab),
+  toPair(DESTINATIONS.lensFinder),
+  toPair(DESTINATIONS.eyewearGuides),
+  toPair(DESTINATIONS.eyeCare),
+  toPair(DESTINATIONS.careCompanion),
+];
+
+const SERVICES_INSTORE_ITEMS: Destination[] = [
+  toPair(DESTINATIONS.frameTrial),
+  toPair(DESTINATIONS.lensConsultation),
+  toPair(DESTINATIONS.frameRepair),
+];
+
+const SERVICES_SUPPORT_ITEMS: Destination[] = [
+  toPair(DESTINATIONS.trackRepair),
+  toPair(DESTINATIONS.submitPrescription),
+  toPair(DESTINATIONS.contactUs),
+];
+
+const FEATURED_COLLECTION =
+  COLLECTIONS.find((c) => c.slug === 'bold-oversized') || COLLECTIONS[0];
+
+export const DESKTOP_MENUS: Record<DesktopMenuKey, DesktopMenuDefinition> = {
+  Eyewear: {
+    key: 'Eyewear',
+    variant: 'three-col',
+    columns: [
+      { heading: 'Shop Eyewear', items: EYEWEAR_SHOP_ITEMS },
+      { heading: 'Collections', items: COLLECTION_ITEMS },
+    ],
+    featured: {
+      eyebrow: FEATURED_COLLECTION.kicker,
+      title: `Explore ${FEATURED_COLLECTION.title}`,
+      to: `/shop?collection=${FEATURED_COLLECTION.slug}`,
+      image: ASSETS.lookbookFashion,
+      alt: `${FEATURED_COLLECTION.title} eyewear editorial look`,
+    },
+  },
+  'Contact Lenses': {
+    key: 'Contact Lenses',
+    variant: 'compact',
+    columns: [{ heading: 'Contact Lenses & Fulfilment', items: CONTACT_LENS_ITEMS }],
+    featured: {
+      eyebrow: 'BENGALURU FULFILMENT',
+      title: 'Check Area & Pickup',
+      to: DESTINATIONS.checkDeliveryArea.to,
+      image: '/campaigns/contact-lenses/thumbnail.webp',
+      alt: 'SPEXSY soft contact lenses and studio pickup service',
+    },
+  },
+  Discover: {
+    key: 'Discover',
+    variant: 'two-col',
+    columns: [
+      { heading: 'Find Your Style', items: DISCOVER_STYLE_ITEMS },
+      { heading: 'Lenses & Eye Care', items: DISCOVER_LENS_ITEMS },
+    ],
+  },
+  Services: {
+    key: 'Services',
+    variant: 'two-col',
+    columns: [
+      { heading: 'In-Store Services', items: SERVICES_INSTORE_ITEMS },
+      {
+        heading: 'Customer Support',
+        items: SERVICES_SUPPORT_ITEMS,
+        includesFrameRequest: true,
+      },
+    ],
+  },
+  'Find a Store': {
+    key: 'Find a Store',
+    variant: 'stores',
+    columns: [],
+  },
 };
-export const mega: Record<string, string[]> = {
-  Discover: ['Discover', 'Studios'],
-  Eyewear: ['Shop eyewear', 'Collections'],
-  'Contact Lenses': ['Contact Lenses', 'Studios'],
-  Services: ['Services', 'Studios'],
-  Rewards: ['My SPEXSY', 'Studios'],
-};
-const shop = groups['Shop eyewear'],
-  account = groups['My SPEXSY'],
-  services = groups.Services;
+
+export const STORE_MENU_BRANCHES = stores.map((s) => ({
+  id: s.storeId,
+  name: s.storeName,
+  locality: s.locality,
+  slug: s.slug,
+  to: `/stores/${s.slug}`,
+  landmark: s.nearbyLandmarks[0] ? `Near ${s.nearbyLandmarks[0]}, ${s.locality}` : `${s.locality}, ${s.city}`,
+  googleMapsUrl: s.googleMapsUrl,
+  phone: s.phone,
+}));
+
+export const SEARCHABLE_DESTINATIONS: Destination[] = [
+  ...Object.values(DESTINATIONS).map(toPair),
+  ...COLLECTION_ITEMS,
+  ...STORE_MENU_BRANCHES.map((b): Destination => [b.locality + ' Store', b.to]),
+];
+
+export const ACCOUNT_MENU_SECTIONS: MenuColumn[] = [
+  {
+    heading: 'My Account',
+    items: [
+      toPair(DESTINATIONS.myProfile),
+      toPair(DESTINATIONS.myRequests),
+      toPair(DESTINATIONS.myAppointments),
+    ],
+  },
+  {
+    heading: 'My Eyewear',
+    items: [toPair(DESTINATIONS.savedFrames), toPair(DESTINATIONS.compareFrames)],
+  },
+  {
+    heading: 'Membership',
+    items: [
+      toPair(DESTINATIONS.rewardsWallet),
+      toPair(DESTINATIONS.referrals),
+      toPair(DESTINATIONS.reminders),
+      toPair(DESTINATIONS.challenges),
+    ],
+  },
+];
+
+export interface MobileAccordionSection {
+  id: string;
+  label: string;
+  groups: MenuColumn[];
+  storesView?: boolean;
+  accountView?: boolean;
+}
+
+export const MOBILE_MENU_SECTIONS: MobileAccordionSection[] = [
+  {
+    id: 'eyewear',
+    label: 'Eyewear',
+    groups: DESKTOP_MENUS.Eyewear.columns,
+  },
+  {
+    id: 'contact-lenses',
+    label: 'Contact Lenses',
+    groups: DESKTOP_MENUS['Contact Lenses'].columns,
+  },
+  {
+    id: 'discover',
+    label: 'Discover',
+    groups: DESKTOP_MENUS.Discover.columns,
+  },
+  {
+    id: 'services',
+    label: 'Services',
+    groups: DESKTOP_MENUS.Services.columns,
+  },
+  {
+    id: 'find-a-store',
+    label: 'Find a Store',
+    groups: [],
+    storesView: true,
+  },
+  {
+    id: 'my-spexsy',
+    label: 'My SPEXSY',
+    groups: ACCOUNT_MENU_SECTIONS,
+    accountView: true,
+  },
+];
+
+// Named destination references instead of fragile array indices
 export const shortcuts: Record<string, Destination[]> = {
-  Explore: [shop[0], shop[1], shop[4], groups.Discover[0]],
-  Saved: [account[1], account[8], services[6]],
-  Account: [['My Profile', '/account?tab=profile'], account[2], account[4], account[5]],
-  Book: [services[0], services[6], services[7]],
+  Explore: [
+    toPair(DESTINATIONS.eyeglasses),
+    toPair(DESTINATIONS.sunglasses),
+    toPair(DESTINATIONS.contactLenses),
+    toPair(DESTINATIONS.findYourFrame),
+  ],
+  Saved: [
+    toPair(DESTINATIONS.savedFrames),
+    toPair(DESTINATIONS.compareFrames),
+    toPair(DESTINATIONS.frameTrial),
+  ],
+  Account: [
+    toPair(DESTINATIONS.myProfile),
+    toPair(DESTINATIONS.rewardsWallet),
+    toPair(DESTINATIONS.myRequests),
+    toPair(DESTINATIONS.myAppointments),
+  ],
+  Book: [
+    toPair(DESTINATIONS.bookEyeCheckup),
+    toPair(DESTINATIONS.frameTrial),
+    toPair(DESTINATIONS.lensConsultation),
+  ],
 };

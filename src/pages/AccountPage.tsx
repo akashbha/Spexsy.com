@@ -41,6 +41,8 @@ import { ProductCard } from '../components/ProductCard';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 import { WelcomeVoucherCard } from '../components/WelcomeVoucherCard';
 import { DailyCheckInWidget } from '../components/SpexsyCoinVisual';
+import { EmptyState, EmptyWishlist } from '../components/EmptyState';
+import { ContinueJourney } from '../components/ContinueJourney';
 
 type AccountTab = 'rewards' | 'requests' | 'appointments' | 'saved' | 'profile';
 type AuthMode = 'register' | 'login' | 'reset';
@@ -1096,6 +1098,9 @@ export function AccountPage() {
           })}
         </div>
 
+        {/* Single Contextual Journey Reminder (Max 1) */}
+        <ContinueJourney exclude={['profile']} />
+
         <SwipeTabs
           label="account section"
           items={sections.map(item=>item.label)}
@@ -1364,10 +1369,18 @@ export function AccountPage() {
               </div>
 
               {frameRequests.length === 0 ? (
-                <p className="text-xs text-[#52524E]">
-                  No frame requests yet. Explore our lookbook or upload an
-                  inspiration photo to ask our studio team.
-                </p>
+                <EmptyState
+                  variant="spectacles"
+                  compact
+                  tone="ivory"
+                  title="No frame requests yet."
+                  description="Explore our lookbook or request any style to check availability at Kengeri or Mallathalli."
+                  primaryAction={{
+                    label: 'Request a Frame',
+                    onClick: () => openFrameRequestModal(),
+                  }}
+                  secondaryAction={{ label: 'Explore Frames', to: '/shop' }}
+                />
               ) : (
                 <div className="space-y-4">
                   {frameRequests.map((fr) => (
@@ -1447,9 +1460,14 @@ export function AccountPage() {
               </div>
 
               {contactLensRequests.length === 0 ? (
-                <p className="text-xs text-[#52524E]">
-                  No contact lens requests yet.
-                </p>
+                <EmptyState
+                  variant="spectacles"
+                  compact
+                  tone="ivory"
+                  title="No contact lens requests yet."
+                  description="Browse daily, monthly, toric, and coloured contact lenses for store pickup or local delivery."
+                  primaryAction={{ label: 'Explore Contact Lenses', to: '/contact-lenses' }}
+                />
               ) : (
                 <div className="space-y-4">
                   {contactLensRequests.map((req) => (
@@ -1580,7 +1598,16 @@ export function AccountPage() {
               </div>
             )}
 
-            {backendAppointments.length > 0 && (
+            {backendAppointments.length === 0 ? (
+              <EmptyState
+                variant="appointments"
+                eyebrow="STUDIO APPOINTMENTS"
+                title="Ready for clearer vision?"
+                description="Arrange an eye checkup at your nearest SPEXSY store."
+                primaryAction={{ label: 'Book Eye Checkup', to: '/book' }}
+                secondaryAction={{ label: 'Find a Store', to: '/stores' }}
+              />
+            ) : (
               <div>
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="font-display text-xl font-bold">
@@ -1690,11 +1717,15 @@ export function AccountPage() {
 
         {/* TAB 4: SAVED STYLES */}
         {tab === 'saved' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {savedProducts.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
+          savedProducts.length === 0 ? (
+            <EmptyWishlist />
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {savedProducts.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          )
         )}
 
         {/* TAB 5: PROFILE & SETTINGS */}

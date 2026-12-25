@@ -77,6 +77,7 @@ export function ContactLensesPage() {
   const [customerName, setCustomerName] = useState(customer.name || '');
   const [mobileNumber, setMobileNumber] = useState(customer.mobileNumber || '');
   const [email, setEmail] = useState(customer.email || '');
+  const [formError, setFormError] = useState<string | null>(null);
   const [submittedRequest, setSubmittedRequest] = useState<ContactLensRequest | null>(null);
 
   useEffect(() => {
@@ -130,15 +131,30 @@ export function ContactLensesPage() {
 
   const handleSubmitRequest = (e: FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+    const trimmedName = customerName.trim();
+    const digits = mobileNumber.replace(/\D/g, '');
+    if (trimmedName.length < 2) {
+      setFormError('Please enter your name (at least 2 characters).');
+      return;
+    }
+    if (digits.length < 10 || digits.length > 13) {
+      setFormError('Please enter a valid 10-digit Indian mobile number.');
+      return;
+    }
     const isDelivery = fulfilmentMode === 'local_delivery' && eligibility.eligible;
+    if (isDelivery && addressLine.trim().length < 5) {
+      setFormError('Please enter a complete street address or landmark for local delivery.');
+      return;
+    }
     const chosenStore = isDelivery
       ? studios.find((s) => s.id === eligibility.nearestStoreId) || studios[0]
       : studios.find((s) => s.id === pickupStoreId) || studios[0];
 
     track('contact_lens_enquiry', true);
     const record = submitContactLensRequest({
-      customerName: customerName.trim() || 'SPEXSY Guest',
-      mobileNumber: mobileNumber.trim() || 'Pending mobile',
+      customerName: trimmedName,
+      mobileNumber: mobileNumber.trim(),
       email: email.trim() || undefined,
       categoryId: selectedCategory.id,
       categoryName: selectedCategory.name,
@@ -152,7 +168,7 @@ export function ContactLensesPage() {
       storeName: chosenStore.name,
       deliveryAddress: isDelivery
         ? {
-            addressLine: addressLine.trim() || `${locality} (Demo street address)`,
+            addressLine: addressLine.trim(),
             locality,
             pincode: pincode.trim() || '560060',
             instructions: deliveryInstructions.trim() || undefined,
@@ -178,29 +194,29 @@ export function ContactLensesPage() {
               SPEXSY CONTACT LENSES · LOCAL DELIVERY &amp; STORE PICKUP
             </p>
             <h1 className="font-display text-[clamp(2.3rem,4.5vw,4rem)] font-bold tracking-tight leading-[1.02]">
-              Contact lenses in Bengaluru
+              Your lenses, closer to home.
             </h1>
             <p className="text-sm sm:text-base text-[#F8F6EF]/78 max-w-xl leading-relaxed">
               Explore daily disposable, bi-weekly, monthly, coloured, spherical, toric, and multifocal
-              lenses plus hygiene solutions. Call a branch to confirm your lens type, stock and delivery
+              lenses plus hygiene solutions for local Bengaluru delivery or convenient store pickup. Call a branch to confirm your lens type, stock and delivery
               options.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => scrollToSection('request-lenses')}
-                className="px-6 py-3.5 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] text-[#111111] text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
+                className="min-h-[44px] px-6 py-3 rounded-xl bg-[#3448F5] hover:bg-[#2334D6] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <Package className="w-4 h-4" />
-                Request Contact Lenses
+                Explore Contact Lenses
               </button>
               <button
                 type="button"
                 onClick={() => scrollToSection('delivery-check')}
-                className="px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
+                className="min-h-[44px] px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <MapPin className="w-4 h-4 text-[#D7F542]" />
-                Check delivery area
+                Check Delivery Area
               </button>
               <button
                 type="button"
@@ -703,6 +719,12 @@ export function ContactLensesPage() {
                     preparation.
                   </p>
                 </div>
+
+                {formError && (
+                  <p role="alert" className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+                    {formError}
+                  </p>
+                )}
 
                 <button
                   type="submit"

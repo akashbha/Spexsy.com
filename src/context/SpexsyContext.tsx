@@ -36,6 +36,7 @@ import {
 import { authApi } from '../services/authApi';
 import { customerApi } from '../services/customerApi';
 import type { PublicCustomerProfile } from '../../shared/contracts/auth';
+import { journeyService } from '../services/journeyService';
 
 interface BookingPrefill {
   serviceId?: ServiceId;
@@ -511,6 +512,7 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
     }));
     setAuthStatus('signed_out');
     setPrefs((prev) => ({ ...prev, wishlistIds: [] }));
+    journeyService.clearSessionOnLogout();
     showToast('Signed out of your SPEXSY session');
   }, [showToast]);
 

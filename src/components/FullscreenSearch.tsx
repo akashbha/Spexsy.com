@@ -4,9 +4,10 @@ import { Search, X, ArrowUpRight } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
 import { useDebouncedValue } from '../hooks/useMotionQuality';
 import { topics } from '../seo/content';
-import { groups } from './navigation';
+import { SEARCHABLE_DESTINATIONS, STORE_MENU_BRANCHES } from './navigation';
 import { Panel, usePanel } from './Panel';
 import { ResilientImage } from './ResilientImage';
+import { EmptyState, SearchSuggestions } from './EmptyState';
 
 const suggestions = [
   'Round Frames',
@@ -15,10 +16,10 @@ const suggestions = [
   'Cat-Eye',
   'Lightweight Frames',
   'Computer Glasses',
-  ...groups.Studios.map(([name]) => name),
+  ...STORE_MENU_BRANCHES.map((b) => b.locality + ' Store'),
 ];
 const links = [
-  ...Object.values(groups).flat(),
+  ...SEARCHABLE_DESTINATIONS,
   ...Object.entries(topics).map(([path, item]) => [item.title, path]),
 ];
 const normalize = (s: string) =>
@@ -156,10 +157,41 @@ export default function SearchPanel() {
               </Link>
             )}
             {!products.length && (
-              <p role="alert">Frame data unavailable. Try reloading or contact a studio.</p>
+              <EmptyState
+                variant="error"
+                compact
+                statusRole="alert"
+                title="Frame data unavailable."
+                description="Try reloading or contact a Bengaluru studio for immediate frame availability."
+                primaryAction={{ label: 'Find a Store', to: '/stores' }}
+              />
             )}
             {!matches.length && !destinations.length && q !== 'aviator' && (
-              <p role="status">No matches yet. Try a shape, colour or store name.</p>
+              <div className="py-3">
+                <EmptyState
+                  variant="search"
+                  compact
+                  title="We couldn't find a match."
+                  description="No matches yet. Try a different frame shape, colour or collection."
+                  primaryAction={{
+                    label: 'Clear Search',
+                    onClick: () => {
+                      setQuery('');
+                      input.current?.focus();
+                    },
+                  }}
+                  secondaryAction={{ label: 'Explore All Frames', to: '/shop' }}
+                >
+                  <SearchSuggestions
+                    compact
+                    suggestions={['Round Frames', 'Cat-Eye', 'Geometric', 'Computer Glasses']}
+                    onSelectTerm={(termText) => {
+                      setQuery(termText);
+                      input.current?.focus();
+                    }}
+                  />
+                </EmptyState>
+              </div>
             )}
             <Link data-result to="/shop">
               Explore all frames <ArrowUpRight />

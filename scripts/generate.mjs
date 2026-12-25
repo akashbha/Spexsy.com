@@ -40,12 +40,10 @@ for (const [path, p] of Object.entries(pages)) {
   );
   if (p.index) urls.push('<url><loc>' + origin + path + '</loc></url>');
 }
+const notFoundHtml = await render('/404');
 writeFileSync(
   'dist/404.html',
-  shell('/404').replace(
-    '<div id="root"></div>',
-    '<div id="root"><h1>Page not found</h1><a href="/">SPEXSY home</a></div>',
-  ),
+  shell('/404').replace('<div id="root"></div>', () => '<div id="root">' + notFoundHtml + '</div>'),
 );
 writeFileSync(
   'dist/sitemap.xml',

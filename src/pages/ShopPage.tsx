@@ -2,13 +2,16 @@ import { Panel, usePanel } from '../components/Panel';
 import { SwipeTabs } from '../components/PageNavigation';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { COLLECTIONS } from '../data/catalogData';
 import { CollectionSlug, FrameMaterial, FrameShape, ProductCategory } from '../types/spexsy';
 import { useSpexsy } from '../context/SpexsyContext';
 import { useDebouncedValue } from '../hooks/useMotionQuality';
 import { ProductCard } from '../components/ProductCard';
+import { EmptyState } from '../components/EmptyState';
+import { ContinueJourney } from '../components/ContinueJourney';
+import { ContextualCTA } from '../components/EditorialOffer';
 
 const CATEGORIES: ('All' | ProductCategory)[] = ['All', 'Eyeglasses', 'Sunglasses', 'Computer', 'Kids'];
 const SHAPES: ('All' | FrameShape)[] = [
@@ -118,8 +121,26 @@ export function ShopPage() {
   const filtered = results({ ...defaults, ...params });
   const count = panel === 'filters' ? results(draft).length : filtered.length;
 
-  const resetAll = () => apply({ ...defaults, q: '' });
+  const resetAll = () => {
+    setQuery('');
+    apply({ ...defaults, q: '' });
+  };
   const activeCollectionMeta = COLLECTIONS.find((c) => c.slug === collection);
+
+  const activeFiltersList: Array<{ key: string; label: string; clear: () => void }> = [
+    ...(query.trim()
+      ? [{ key: 'q', label: `Search: "${query.trim()}"`, clear: () => { setQuery(''); apply({ q: '' }); } }]
+      : []),
+    ...(category !== 'All' ? [{ key: 'category', label: `Category: ${category}`, clear: () => apply({ category: 'All' }) }] : []),
+    ...(collection !== 'all'
+      ? [{ key: 'collection', label: `Collection: ${activeCollectionMeta?.title || collection}`, clear: () => apply({ collection: 'all' }) }]
+      : []),
+    ...(shape !== 'All' ? [{ key: 'shape', label: `Shape: ${shape}`, clear: () => apply({ shape: 'All' }) }] : []),
+    ...(material !== 'All' ? [{ key: 'material', label: `Material: ${material}`, clear: () => apply({ material: 'All' }) }] : []),
+    ...(colorFamily !== 'All' ? [{ key: 'colorFamily', label: `Colour: ${colorFamily}`, clear: () => apply({ colorFamily: 'All' }) }] : []),
+    ...(fitSize !== 'All' ? [{ key: 'fitSize', label: `Fit: ${fitSize}`, clear: () => apply({ fitSize: 'All' }) }] : []),
+  ];
+  const lastActiveFilter = activeFiltersList[activeFiltersList.length - 1];
 
   return (
     <div className="bg-[#F8F6EF] min-h-screen py-6 sm:py-12 lg:py-16">
@@ -355,28 +376,62 @@ export function ShopPage() {
             </Panel>
           )}
 
+          {/* Contextual Journey Nudge (Max 1, non-intrusive) */}
+          <ContinueJourney exclude={['booking', 'profile']} />
+
           {/* Product Grid */}
           <div className="sx-grid" key={category}>
-            <p className="text-xs font-mono text-[#52524E] mb-4 tabular-nums">
-              Showing {filtered.length} of {products.length} studio frames
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <p className="text-xs font-mono text-[#52524E] tabular-nums">
+                Showing {filtered.length} of {products.length} studio frames
+              </p>
+              {activeFiltersList.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {activeFiltersList.map((f) => (
+                    <button
+                      key={f.key}
+                      type="button"
+                      onClick={f.clear}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#E4E0D5] hover:border-[#151515] text-[11px] font-semibold text-[#151515] cursor-pointer"
+                    >
+                      <span>{f.label}</span>
+                      <X className="w-3 h-3 text-[#52524E]" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {filtered.length === 0 ? (
-              <div className="bg-white border border-[#E4E0D5] rounded-2xl p-12 text-center">
-                <p className="font-display text-xl font-bold text-[#151515]">
-                  No studio frames matched these filters
-                </p>
-                <p className="mt-1.5 text-sm text-[#52524E]">
-                  Try broadening your bridge fit size or resetting shape and material filters.
-                </p>
-                <button
-                  type="button"
-                  onClick={resetAll}
-                  className="mt-5 px-5 py-2.5 text-xs font-bold text-[#151515] bg-[#D7F542] rounded-xl cursor-pointer"
-                >
-                  Reset All Filters
-                </button>
-              </div>
+              <EmptyState
+                variant="filter"
+                eyebrow="FILTERED LOOKBOOK"
+                title="No frames match these filters."
+                description="Your current combination of filters has no matching frames. Remove a filter below or reset to explore the full collection."
+                primaryAction={{ label: 'Clear All Filters', onClick: resetAll }}
+                secondaryAction={
+                  lastActiveFilter
+                    ? { label: 'Remove Last Filter', onClick: lastActiveFilter.clear }
+                    : undefined
+                }
+                tertiaryAction={{ label: 'Explore All Frames', onClick: resetAll }}
+              >
+                {activeFiltersList.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    {activeFiltersList.map((f) => (
+                      <button
+                        key={f.key}
+                        type="button"
+                        onClick={f.clear}
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-full bg-[#F8F6EF] border border-[#151515]/20 hover:border-[#151515] text-xs font-semibold text-[#151515] cursor-pointer"
+                      >
+                        <span>{f.label}</span>
+                        <X className="w-3.5 h-3.5 text-[#52524E]" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </EmptyState>
             ) : (
               <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                 <AnimatePresence mode="popLayout">
@@ -387,6 +442,21 @@ export function ShopPage() {
               </motion.div>
             )}
           </div>
+
+          {/* Contextual Promotion / Optical Service Guidance */}
+          {category !== 'All' && (
+            <ContextualCTA
+              context={
+                category === 'Computer'
+                  ? 'computer'
+                  : category === 'Kids'
+                    ? 'kids'
+                    : category === 'Sunglasses'
+                      ? 'sunglasses'
+                      : 'eyeglasses'
+              }
+            />
+          )}
         </div>
       </div>
     </div>

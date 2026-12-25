@@ -9,16 +9,14 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
-  Compass,
   MapPin,
-  MessageCircle,
   Phone,
   Wrench,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 
-import { STORE_MAP_META } from '../data/platformData';
 import { useSpexsy } from '../context/SpexsyContext';
+import { LiveStoreMap } from '../components/LiveStoreMap';
 import { ResilientImage } from '../components/ResilientImage';
 import { StudioVideoPlayer } from '../components/StudioVideoPlayer';
 import { SpexsyLogo } from '../components/SpexsyLogo';
@@ -65,108 +63,16 @@ export function StoresPage() {
         </div>
 
         <Locator select={setSelectedStoreId}/>
-        {/* Interactive Bengaluru Map + Active Studio Spotlight */}
+        {/* Live Google Map + Active Studio Spotlight */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Interactive Stylised Vector Map */}
-          <div className="lg:col-span-7 bg-[#151515] text-[#F8F6EF] rounded-2xl p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden min-h-[380px]">
-            <div className="flex items-center justify-between gap-3 relative z-10">
-              <div>
-                <p className="font-mono text-[11px] text-[#D7F542]">
-                  ILLUSTRATIVE STUDIO MAP · WEST &amp; SOUTHWEST BENGALURU
-                </p>
-                <p className="text-xs text-white/65 mt-0.5">
-                  Click a studio marker to switch branch details and booking links
-                </p>
-              </div>
-              <Compass className="w-5 h-5 text-[#D7F542] shrink-0" />
-            </div>
-
-            {/* Map Canvas */}
-            <div className="relative flex-1 my-5 rounded-xl border border-white/15 bg-[#1D1E26] overflow-hidden min-h-[240px]">
-              {/* Stylised Bengaluru Road Grid & Corridors */}
-              <svg
-                viewBox="0 0 600 320"
-                className="w-full h-full object-cover opacity-55"
-                aria-hidden="true"
-              >
-                <defs>
-                  <pattern
-                    id="mapGrid"
-                    width="40"
-                    height="40"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <path
-                      d="M 40 0 L 0 0 0 40"
-                      fill="none"
-                      stroke="#F8F6EF"
-                      strokeOpacity="0.1"
-                      strokeWidth="1"
-                    />
-                  </pattern>
-                </defs>
-                <rect width="600" height="320" fill="url(#mapGrid)" />
-                {/* Outer Ring Road & Mysore Road stylised curves */}
-                <path
-                  d="M 40 280 Q 170 210 295 145 T 560 70"
-                  fill="none"
-                  stroke="#3448F5"
-                  strokeWidth="3"
-                  strokeDasharray="6 4"
-                />
-                <path
-                  d="M 110 30 Q 250 110 330 135 T 510 285"
-                  fill="none"
-                  stroke="#D7F542"
-                  strokeOpacity="0.45"
-                  strokeWidth="2.5"
-                />
-              </svg>
-
-              {/* Interactive Animated Markers */}
-              {studios.map((st) => {
-                const meta = STORE_MAP_META[st.id] || { xPct: 50, yPct: 50 };
-                const isSelected = st.id === activeStudio.id;
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => setSelectedStoreId(st.id)}
-                    style={{ left: `${meta.xPct}%`, top: `${meta.yPct}%` }}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 group cursor-pointer focus-visible:outline-none"
-                    aria-label={`Select ${st.name}`}
-                  >
-                    {isSelected && (
-                      <motion.span
-                        layoutId="store-pin-pulse"
-                        className="absolute -inset-3 rounded-full bg-[#D7F542]/30"
-                        animate={{ scale: [1, 1.35, 1] }}
-                        transition={{ duration: 2, repeat: Infinity }}
-                      />
-                    )}
-                    <div
-                      className={`relative flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl border font-mono text-[11px] sm:text-xs font-bold shadow-xl transition-transform whitespace-nowrap ${
-                        isSelected
-                          ? 'bg-[#D7F542] text-[#151515] border-[#151515] scale-105'
-                          : 'bg-[#151515] text-[#F8F6EF] border-white/30 hover:border-[#D7F542]'
-                      }`}
-                    >
-                      <MapPin className="w-3.5 h-3.5 shrink-0" />
-                      <span>{st.locality}</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-white/75 relative z-10">
-              <span>{activeStudio.addressText}</span>
-              <span className="font-mono text-[#D7F542]">
-                {activeStudio.verificationStatus === 'verified'
-                  ? 'Verified Pin'
-                  : 'Configurable Provisional Coordinates'}
-              </span>
-            </div>
+          <div className="lg:col-span-7 flex flex-col">
+            <LiveStoreMap
+              studios={studios}
+              activeStudio={activeStudio}
+              onSelectStudio={setSelectedStoreId}
+              eager
+              heightClass="flex-1 min-h-[360px] sm:min-h-[440px]"
+            />
           </div>
 
           {/* Selected Studio Quick Action Panel */}

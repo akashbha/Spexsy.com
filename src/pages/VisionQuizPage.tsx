@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -13,7 +13,10 @@ import {
   Sun,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { directionalStepVariants, SPEXSY_TRANSITIONS } from '../config/motion';
 import { useSpexsy } from '../context/SpexsyContext';
+import { journeyService, type VisionQuizProgressState } from '../services/journeyService';
+import { QuizResumeCard } from '../components/ContinueJourney';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 
 interface QuizOption {
@@ -96,11 +99,30 @@ const QUIZ_STEPS: QuizStep[] = [
 export function VisionQuizPage() {
 
   const [stepIdx, setStepIdx] = useState(0);
+  const [direction, setDirection] = useState(1);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [finished, setFinished] = useState(false);
+  const [savedQuiz, setSavedQuiz] = useState<VisionQuizProgressState | null>(null);
+
+  useEffect(() => {
+    const store = journeyService.load();
+    if (journeyService.isVisionQuizActive(store) && store.visionQuiz) {
+      setSavedQuiz(store.visionQuiz);
+    }
+  }, []);
 
   const { setBookingPrefill } = useSpexsy();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (finished) {
+      journeyService.clearVisionQuiz();
+      setSavedQuiz(null);
+    } else if (Object.keys(answers).length > 0) {
+      journeyService.saveVisionQuiz({ stepIdx, answers });
+      setSavedQuiz(null);
+    }
+  }, [stepIdx, answers, finished]);
 
   const currentStep = QUIZ_STEPS[stepIdx];
   const progressPct = finished
@@ -110,6 +132,7 @@ export function VisionQuizPage() {
   const handleSelect = (val: string) => {
     const next = { ...answers, [currentStep.id]: val };
     setAnswers(next);
+    setDirection(1);
     if (stepIdx < QUIZ_STEPS.length - 1) {
       window.setTimeout(() => setStepIdx((s) => s + 1), 160);
     } else {
@@ -184,6 +207,28 @@ export function VisionQuizPage() {
         </div>
 
         <div className="bg-[#F8F6EF] border border-[#151515]/15 rounded-2xl p-6 sm:p-9 shadow-sm">
+          {!finished && Object.keys(answers).length === 0 && savedQuiz && (
+            <div className="mb-6">
+              <QuizResumeCard
+                title="Continue your vision profile"
+                completedCount={Object.keys(savedQuiz.answers).length}
+                totalCount={QUIZ_STEPS.length}
+                onContinue={() => {
+                  setAnswers(savedQuiz.answers);
+                  setStepIdx(Math.min(QUIZ_STEPS.length - 1, savedQuiz.stepIdx));
+                  setSavedQuiz(null);
+                }}
+                onRestart={() => {
+                  journeyService.clearVisionQuiz();
+                  setSavedQuiz(null);
+                }}
+                onDismiss={() => {
+                  journeyService.dismissVisionQuiz();
+                  setSavedQuiz(null);
+                }}
+              />
+            </div>
+          )}
           {/* Progress Header */}
           <div className="flex items-center justify-between gap-4 mb-3 text-xs font-mono font-bold text-[#151515]">
             <span>
@@ -201,14 +246,16 @@ export function VisionQuizPage() {
             />
           </div>
 
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" custom={direction}>
             {!finished ? (
               <motion.div
                 key={currentStep.id}
-                initial={{ opacity: 0, x: 18 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -18 }}
-                transition={{ duration: 0.2 }}
+                custom={direction}
+                variants={directionalStepVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={SPEXSY_TRANSITIONS.panel}
                 className="space-y-6"
               >
                 <div>
@@ -274,8 +321,11 @@ export function VisionQuizPage() {
                   <button
                     type="button"
                     disabled={stepIdx === 0}
-                    onClick={() => setStepIdx((s) => Math.max(0, s - 1))}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#151515] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                    onClick={() => {
+                      setDirection(-1);
+                      setStepIdx((s) => Math.max(0, s - 1));
+                    }}
+                    className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#151515] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed rounded-lg active:scale-[0.98] transition-transform"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     Previous
@@ -334,6 +384,7 @@ export function VisionQuizPage() {
                   <button
                     type="button"
                     onClick={() => {
+                      journeyService.clearVisionQuiz();
                       setAnswers({});
                       setStepIdx(0);
                       setFinished(false);
