@@ -25,7 +25,7 @@ export default defineConfig({
         APP_ENV: 'test',
         DATA_PROVIDER: 'memory',
         AUTH_PROVIDER: 'development',
-        RATE_LIMIT_MAX_REQUESTS: '500',
+        RATE_LIMIT_MAX_REQUESTS: '2000',
       },
       timeout: 30_000,
     },

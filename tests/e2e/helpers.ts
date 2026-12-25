@@ -4,6 +4,13 @@ import type { Page } from '@playwright/test';
 
 export const REVIEW_DIR = 'D:\\Spexsy-review\\phase-3-8-2';
 
+export const DEV_STAFF_ACCOUNTS = {
+  admin: 'admin.dev@spexsy.local',
+  kengeriManager: 'kengeri.manager@spexsy.local',
+  mallathalliStaff: 'mallathalli.staff@spexsy.local',
+  optometrist: 'optom.dev@spexsy.local',
+} as const;
+
 export async function saveReviewScreenshot(page: Page, filename: string): Promise<void> {
   fs.mkdirSync(REVIEW_DIR, { recursive: true });
   await page.screenshot({ path: path.join(REVIEW_DIR, filename), fullPage: false });
@@ -19,21 +26,31 @@ export async function registerCustomerInBrowser(
   await page.getByPlaceholder('meera@example.com').fill(params.email);
 
   const [startRes] = await Promise.all([
-    page.waitForResponse(
-      (res) => res.url().includes('/api/v1/auth/register/start') && res.status() === 200
-    ),
+    page.waitForResponse((res) => res.url().includes('/api/v1/auth/register/start')),
     page.getByRole('button', { name: /Continue to Verification/i }).click(),
   ]);
+  if (startRes.status() !== 200) {
+    throw new Error(`register/start failed with HTTP ${startRes.status()}: ${await startRes.text()}`);
+  }
   const startJson = (await startRes.json()) as { data: { challengeId: string } };
   const challengeId = startJson.data.challengeId;
 
   const otpRes = await page.request.get(
     `/api/v1/auth/dev/last-otp?challengeId=${encodeURIComponent(challengeId)}`
   );
+  if (otpRes.status() !== 200) {
+    throw new Error(`dev/last-otp failed with HTTP ${otpRes.status()}`);
+  }
   const otpJson = (await otpRes.json()) as { data: { otp: string } };
 
   await page.getByPlaceholder('Enter 6-digit OTP').fill(otpJson.data.otp);
-  await page.getByRole('button', { name: /Verify & Unlock/i }).click();
+  const [verifyRes] = await Promise.all([
+    page.waitForResponse((res) => res.url().includes('/api/v1/auth/register/verify')),
+    page.getByRole('button', { name: /Verify & Unlock/i }).click(),
+  ]);
+  if (verifyRes.status() !== 200 && verifyRes.status() !== 201) {
+    throw new Error(`register/verify failed with HTTP ${verifyRes.status()}: ${await verifyRes.text()}`);
+  }
   await page.getByText(`Hello, ${params.fullName}`).waitFor({ timeout: 10_000 });
 }
 
@@ -42,20 +59,30 @@ export async function loginStaffInBrowser(page: Page, email: string): Promise<vo
   await page.locator('#st-email').fill(email);
 
   const [startRes] = await Promise.all([
-    page.waitForResponse(
-      (res) => res.url().includes('/api/v1/staff/auth/login/start') && res.status() === 200
-    ),
+    page.waitForResponse((res) => res.url().includes('/api/v1/staff/auth/login/start')),
     page.getByRole('button', { name: /Send Staff Verification OTP/i }).click(),
   ]);
+  if (startRes.status() !== 200) {
+    throw new Error(`staff/login/start failed with HTTP ${startRes.status()}: ${await startRes.text()}`);
+  }
   const startJson = (await startRes.json()) as { data: { challengeId: string } };
   const challengeId = startJson.data.challengeId;
 
   const otpRes = await page.request.get(
     `/api/v1/staff/auth/dev/last-otp?challengeId=${encodeURIComponent(challengeId)}`
   );
+  if (otpRes.status() !== 200) {
+    throw new Error(`staff dev/last-otp failed with HTTP ${otpRes.status()}`);
+  }
   const otpJson = (await otpRes.json()) as { data: { otp: string } };
 
   await page.getByPlaceholder('Enter 6-digit OTP').fill(otpJson.data.otp);
-  await page.getByRole('button', { name: /Verify & Enter Staff Dashboard/i }).click();
+  const [verifyRes] = await Promise.all([
+    page.waitForResponse((res) => res.url().includes('/api/v1/staff/auth/login/verify')),
+    page.getByRole('button', { name: /Verify & Enter Staff Dashboard/i }).click(),
+  ]);
+  if (verifyRes.status() !== 200) {
+    throw new Error(`staff/login/verify failed with HTTP ${verifyRes.status()}: ${await verifyRes.text()}`);
+  }
   await page.getByText('Bengaluru Optical Operations').waitFor({ timeout: 10_000 });
 }
