@@ -21,8 +21,21 @@ import { authService, getAuthProvider } from './auth.service.js';
 import { SupabaseAuthProvider } from '../../auth/SupabaseAuthProvider.js';
 import { ConfigurationError, ValidationError } from '../../errors/AppError.js';
 
-const pkceStateStore = new Map<string, { codeVerifier: string; expiresAt: number }>();
-const PKCE_STATE_TTL_MS = 10 * 60 * 1000;
+const PKCE_COOKIE_NAME = 'spexsy_oauth_pkce';
+const PKCE_STATE_TTL_SECONDS = 600;
+
+function parseCookies(cookieHeader: string | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!cookieHeader) return out;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    const val = decodeURIComponent(part.slice(idx + 1).trim());
+    out[key] = val;
+  }
+  return out;
+}
 
 function getTrustedGoogleCallbackUrl(config: ServerConfig): string {
   const configured = process.env.GOOGLE_OAUTH_REDIRECT_URL?.trim();
@@ -183,24 +196,141 @@ export async function handleAuthRoutes(params: {
     return true;
   }
 
+  if (pathname === '/api/v1/auth/email/start') {
+    assertMethod(method, ['POST']);
+    assertSameOriginCsrf(req, config);
+    if (!config.supabaseConfigured) {
+      throw new ConfigurationError('Email OTP is not configured on this server.');
+    }
+    const body = (await readJsonBody(req, config.bodyLimitBytes)) as { email?: string };
+    const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new ValidationError('Please enter a valid email address.');
+    }
+    const provider = new SupabaseAuthProvider();
+    await provider.sendEmailOtp(email, true);
+    sendSuccess(res, 200, { sent: true, cooldownSeconds: 60 }, requestId);
+    return true;
+  }
+
+  if (pathname === '/api/v1/auth/email/verify') {
+    assertMethod(method, ['POST']);
+    assertSameOriginCsrf(req, config);
+    if (!config.supabaseConfigured) {
+      throw new ConfigurationError('Email OTP is not configured on this server.');
+    }
+    const body = (await readJsonBody(req, config.bodyLimitBytes)) as {
+      email?: string;
+      code?: string;
+    };
+    const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const code = typeof body?.code === 'string' ? body.code.trim() : '';
+    if (!email || !/^\d{6}$/.test(code)) {
+      throw new ValidationError('Valid email and 6-digit verification code are required.');
+    }
+
+    const provider = new SupabaseAuthProvider();
+    const verified = await provider.verifyEmailOtp(email, code);
+    if (!verified.user.email || !verified.user.emailConfirmed) {
+      throw new ValidationError('Email verification failed.');
+    }
+
+    const normalizedEmail = verified.user.email.toLowerCase();
+    let customer = await repos.customers.findByEmail(normalizedEmail);
+    if (!customer) {
+      customer = await repos.customers.createVerifiedCustomer({
+        fullName: normalizedEmail.split('@')[0] || 'SPEXSY Member',
+        normalizedEmail,
+        normalizedMobile: '',
+        preferredStoreId: 'kengeri',
+      });
+    }
+
+    const session = await repos.sessions.createSession(
+      customer.customerId,
+      config.sessionTtlSeconds
+    );
+    setSessionCookie(
+      req,
+      res,
+      config.sessionCookieName,
+      session.token,
+      config.sessionTtlSeconds,
+      config.appEnv === 'production'
+    );
+    sendSuccess(
+      res,
+      200,
+      {
+        customer: repos.customers.toPublicProfile(customer),
+        mobileVerified: Boolean(customer.normalizedMobile),
+      },
+      requestId
+    );
+    return true;
+  }
+
+  if (pathname === '/api/v1/staff/mfa/enroll') {
+    assertMethod(method, ['POST']);
+    assertSameOriginCsrf(req, config);
+    const identity = requireAuth(authCtx);
+    if (identity.kind !== 'staff') {
+      throw new ForbiddenError('Staff session required.');
+    }
+    const body = (await readJsonBody(req, config.bodyLimitBytes)) as { accessToken?: string };
+    const accessToken = typeof body?.accessToken === 'string' ? body.accessToken.trim() : '';
+    if (!accessToken) {
+      throw new ValidationError('Supabase staff accessToken is required for TOTP enrollment.');
+    }
+    const provider = new SupabaseAuthProvider();
+    const enrolled = await provider.enrollTotp(accessToken);
+    sendSuccess(res, 200, enrolled, requestId);
+    return true;
+  }
+
+  if (pathname === '/api/v1/staff/mfa/verify') {
+    assertMethod(method, ['POST']);
+    assertSameOriginCsrf(req, config);
+    const identity = requireAuth(authCtx);
+    if (identity.kind !== 'staff') {
+      throw new ForbiddenError('Staff session required.');
+    }
+    const body = (await readJsonBody(req, config.bodyLimitBytes)) as {
+      accessToken?: string;
+      factorId?: string;
+      code?: string;
+    };
+    const accessToken = typeof body?.accessToken === 'string' ? body.accessToken.trim() : '';
+    const factorId = typeof body?.factorId === 'string' ? body.factorId.trim() : '';
+    const code = typeof body?.code === 'string' ? body.code.trim() : '';
+    if (!accessToken || !factorId || !/^\d{6}$/.test(code)) {
+      throw new ValidationError('Valid accessToken, factorId, and 6-digit TOTP code are required.');
+    }
+    const provider = new SupabaseAuthProvider();
+    const verified = await provider.verifyTotp(accessToken, factorId, code);
+    sendSuccess(res, 200, verified, requestId);
+    return true;
+  }
+
   if (pathname === '/api/v1/auth/google/url') {
     assertMethod(method, ['GET']);
     if (!config.supabaseConfigured) {
       throw new ConfigurationError('Google OAuth is not configured on this server.');
     }
-    const now = Date.now();
-    for (const [key, val] of pkceStateStore.entries()) {
-      if (val.expiresAt <= now) pkceStateStore.delete(key);
-    }
     const { codeVerifier, codeChallenge, state } = SupabaseAuthProvider.generatePkcePair();
-    pkceStateStore.set(state, { codeVerifier, expiresAt: now + PKCE_STATE_TTL_MS });
+    const cookiePayload = encodeURIComponent(JSON.stringify({ codeVerifier, state }));
+    const secureFlag = config.appEnv === 'production' ? '; Secure' : '';
+    res.setHeader(
+      'Set-Cookie',
+      `${PKCE_COOKIE_NAME}=${cookiePayload}; HttpOnly; SameSite=Lax; Path=/api/v1/auth/google/callback; Max-Age=${PKCE_STATE_TTL_SECONDS}${secureFlag}`
+    );
 
     const provider = new SupabaseAuthProvider();
     const googleUrl = provider.getGoogleOAuthUrl(getTrustedGoogleCallbackUrl(config), {
       codeChallenge,
       state,
     });
-    sendSuccess(res, 200, { url: googleUrl, state }, requestId);
+    sendSuccess(res, 200, { url: googleUrl }, requestId);
     return true;
   }
 
@@ -211,33 +341,41 @@ export async function handleAuthRoutes(params: {
       throw new ConfigurationError('Google OAuth is not configured on this server.');
     }
     const body = (await readJsonBody(req, config.bodyLimitBytes)) as {
-      accessToken?: string;
       code?: string;
       state?: string;
     };
     const code = typeof body?.code === 'string' ? body.code.trim() : '';
     const state = typeof body?.state === 'string' ? body.state.trim() : '';
-    const accessToken = typeof body?.accessToken === 'string' ? body.accessToken.trim() : '';
+    if (!code) {
+      throw new ValidationError('Google authorization code is required.');
+    }
+
+    const cookies = parseCookies(req.headers.cookie);
+    const rawPkce = cookies[PKCE_COOKIE_NAME];
+    const secureFlag = config.appEnv === 'production' ? '; Secure' : '';
+    res.setHeader(
+      'Set-Cookie',
+      `${PKCE_COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/api/v1/auth/google/callback; Max-Age=0${secureFlag}`
+    );
+
+    if (!rawPkce) {
+      throw new ValidationError('Missing or expired OAuth PKCE session. Please try signing in again.');
+    }
+
+    let parsedPkce: { codeVerifier?: string; state?: string } = {};
+    try {
+      parsedPkce = JSON.parse(rawPkce) as { codeVerifier?: string; state?: string };
+    } catch {
+      throw new ValidationError('Invalid OAuth PKCE session.');
+    }
+
+    if (!parsedPkce.codeVerifier || (state && parsedPkce.state && state !== parsedPkce.state)) {
+      throw new ValidationError('OAuth state mismatch. Please try signing in again.');
+    }
 
     const provider = new SupabaseAuthProvider();
-    let verified = null;
-
-    if (code) {
-      if (!state) {
-        throw new ValidationError('Missing OAuth state parameter.');
-      }
-      const pkceEntry = pkceStateStore.get(state);
-      pkceStateStore.delete(state);
-      if (!pkceEntry || pkceEntry.expiresAt <= Date.now()) {
-        throw new ValidationError('Invalid or expired OAuth state. Please try signing in again.');
-      }
-      const exchanged = await provider.exchangeCodeForSession(code, pkceEntry.codeVerifier);
-      verified = exchanged.user;
-    } else if (accessToken) {
-      verified = await provider.verifyAccessToken(accessToken);
-    } else {
-      throw new ValidationError('Google authentication code or accessToken is required.');
-    }
+    const exchanged = await provider.exchangeCodeForSession(code, parsedPkce.codeVerifier);
+    const verified = exchanged.user;
 
     if (!verified || !verified.email || !verified.emailConfirmed) {
       throw new ValidationError('Google account must have a verified email address.');

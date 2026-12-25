@@ -24,6 +24,77 @@ export class SupabaseAuthProvider {
     this.apiKey = cfg.serviceRoleKey;
   }
 
+  async sendEmailOtp(email: string, shouldCreateUser = true): Promise<void> {
+    const res = await fetch(`${this.authUrl}/otp`, {
+      method: 'POST',
+      headers: {
+        apikey: this.apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        create_user: shouldCreateUser,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) {
+      throw new Error(`Supabase email OTP request failed (${res.status})`);
+    }
+  }
+
+  async verifyEmailOtp(
+    email: string,
+    token: string
+  ): Promise<{
+    accessToken: string;
+    refreshToken: string;
+    expiresIn: number;
+    user: VerifiedSupabaseUser;
+  }> {
+    const res = await fetch(`${this.authUrl}/verify`, {
+      method: 'POST',
+      headers: {
+        apikey: this.apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        type: 'email',
+        email: email.trim().toLowerCase(),
+        token: token.trim(),
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) {
+      throw new Error(`Supabase email OTP verification failed (${res.status})`);
+    }
+    const data = (await res.json()) as {
+      access_token: string;
+      refresh_token: string;
+      expires_in: number;
+      user: {
+        id: string;
+        email?: string;
+        phone?: string;
+        phone_confirmed_at?: string | null;
+        email_confirmed_at?: string | null;
+        aal?: 'aal1' | 'aal2';
+      };
+    };
+    return {
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      expiresIn: data.expires_in,
+      user: {
+        authUserId: data.user.id,
+        email: data.user.email,
+        phone: data.user.phone,
+        phoneConfirmed: Boolean(data.user.phone_confirmed_at),
+        emailConfirmed: Boolean(data.user.email_confirmed_at),
+        aal: data.user.aal,
+      },
+    };
+  }
+
   async verifyAccessToken(accessToken: string): Promise<VerifiedSupabaseUser | null> {
     if (!accessToken.trim()) return null;
     const res = await fetch(`${this.authUrl}/user`, {
