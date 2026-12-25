@@ -33,6 +33,7 @@ import {
   DEFAULT_PREFS, preferencesService,
 } from '../services/spexsyServices';
 import { authApi } from '../services/authApi';
+import { customerApi } from '../services/customerApi';
 import type { PublicCustomerProfile } from '../../shared/contracts/auth';
 
 interface BookingPrefill {
@@ -179,17 +180,29 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
 
   const toggleWishlist = useCallback(
     (productId: string) => {
+      const exists = prefs.wishlistIds.includes(productId);
       setPrefs((prev) => {
-        const exists = prev.wishlistIds.includes(productId);
         const next = exists
           ? prev.wishlistIds.filter((id) => id !== productId)
           : [productId, ...prev.wishlistIds];
-        if(!exists)track('wishlist_add');
+        if (!exists) track('wishlist_add');
         showToast(exists ? 'Removed from saved frames' : 'Saved frame to wishlist');
         return { ...prev, wishlistIds: next };
       });
+      if (customer.signedIn) {
+        const op = exists
+          ? customerApi.removeWishlistItem(productId)
+          : customerApi.addWishlistItem(productId);
+        void op
+          .then((res) => {
+            setPrefs((prev) => ({ ...prev, wishlistIds: res.productIds }));
+          })
+          .catch(() => {
+            // Keep optimistic state if network fails
+          });
+      }
     },
-    [showToast]
+    [customer.signedIn, prefs.wishlistIds, showToast]
   );
 
   const toggleCompare = useCallback(
@@ -416,8 +429,25 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
       }));
       setAuthStatus('authenticated');
       setRegisteredCustomersCount((c) => (c < 4 ? 4 : c));
+
+      if (typeof window !== 'undefined') {
+        const guestWishlist = !customer.signedIn ? [...prefs.wishlistIds] : [];
+        void (async () => {
+          try {
+            if (guestWishlist.length > 0) {
+              for (const pid of guestWishlist) {
+                await customerApi.addWishlistItem(pid).catch(() => undefined);
+              }
+            }
+            const wl = await customerApi.getWishlist();
+            setPrefs((prev) => ({ ...prev, wishlistIds: wl.productIds }));
+          } catch {
+            // Ignore if offline
+          }
+        })();
+      }
     },
-    []
+    [customer.signedIn, prefs.wishlistIds]
   );
 
   const refreshSession = useCallback(async () => {
@@ -469,6 +499,7 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
       welcomeVoucherIssued: false,
     }));
     setAuthStatus('signed_out');
+    setPrefs((prev) => ({ ...prev, wishlistIds: [] }));
     showToast('Signed out of your SPEXSY session');
   }, [showToast]);
 

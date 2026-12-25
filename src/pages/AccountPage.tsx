@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { DEFAULT_TIME_SLOTS } from '../data/storesData';
+import { CustomerProfilePanel } from '../components/CustomerProfilePanel';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
 import { authApi } from '../services/authApi';
@@ -1461,91 +1462,7 @@ export function AccountPage() {
         )}
 
         {/* TAB 5: PROFILE & SETTINGS */}
-        {tab === 'profile' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-6 bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
-              <h2 className="font-display text-xl font-bold">
-                Profile &amp; Communication Preferences
-              </h2>
-              <div>
-                <label
-                  htmlFor="prof-store"
-                  className="block text-xs font-bold mb-1"
-                >
-                  Home Bengaluru Studio
-                </label>
-                <select
-                  id="prof-store"
-                  value={customer.preferredStoreId}
-                  onChange={(e) =>
-                    updateCustomerProfile({ preferredStoreId: e.target.value })
-                  }
-                  className="w-full px-3 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
-                >
-                  {studios.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <label className="flex items-center justify-between py-2 text-sm cursor-pointer">
-                <span>Appointment &amp; Request SMS Updates</span>
-                <input
-                  type="checkbox"
-                  checked={customer.smsUpdates}
-                  onChange={(e) =>
-                    updateCustomerProfile({ smsUpdates: e.target.checked })
-                  }
-                  className="accent-[#3448F5] w-4 h-4"
-                />
-              </label>
-
-              <label className="flex items-center justify-between py-2 text-sm cursor-pointer">
-                <span>Studio Care &amp; Lookbook Emails</span>
-                <input
-                  type="checkbox"
-                  checked={customer.emailUpdates}
-                  onChange={(e) =>
-                    updateCustomerProfile({ emailUpdates: e.target.checked })
-                  }
-                  className="accent-[#3448F5] w-4 h-4"
-                />
-              </label>
-            </div>
-
-            <div className="lg:col-span-6 bg-[#151515] text-[#F8F6EF] rounded-2xl p-6 space-y-4">
-              <div className="flex items-center gap-2 text-[#D7F542]">
-                <Lock className="w-5 h-5" />
-                <p className="font-mono text-xs font-semibold">
-                  PRIVACY &amp; LOYALTY LEDGER BOUNDARY
-                </p>
-              </div>
-              <h2 className="font-display text-xl font-bold">
-                Zero Sensitive Data Stored in Browser Local Storage
-              </h2>
-              <p className="text-xs text-white/75 leading-relaxed">
-                Prescriptions, ₹500 welcome vouchers, SPEXSY Coin balances,
-                delivery addresses, and staff verifications stay strictly in
-                memory during preview mode and map to server-verified PostgreSQL
-                APIs in production.
-              </p>
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link
-                  to="/prescriptions"
-                  className="px-4 py-2.5 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold"
-                >
-                  Open Prescription Portal
-                </Link>
-                <span className="inline-flex items-center gap-1.5 text-xs text-white/75">
-                  <ShieldCheck className="w-4 h-4 text-[#D7F542]" />
-                  Verified boundary active
-                </span>
-              </div>
-            </div>
-          </div>
-        )}
+        {tab === 'profile' && <CustomerProfilePanel />}
       </div>
     </div>
   );
