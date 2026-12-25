@@ -31,6 +31,8 @@ import { CustomerProfilePanel } from '../components/CustomerProfilePanel';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
 import { appointmentApi } from '../services/appointmentApi';
+import { orderApi } from '../services/orderApi';
+import type { ContactLensOrder } from '../../shared/contracts/orders';
 import type { PublicAppointment } from '../../shared/contracts/appointments';
 import { authApi } from '../services/authApi';
 import { ApiClientError } from '../services/apiClient';
@@ -144,6 +146,7 @@ export function AccountPage() {
   }, [searchParams]);
 
   const [backendAppointments, setBackendAppointments] = useState<PublicAppointment[]>([]);
+  const [backendOrders, setBackendOrders] = useState<ContactLensOrder[]>([]);
   const [aptActionBusyId, setAptActionBusyId] = useState<string | null>(null);
   const [aptError, setAptError] = useState<string | null>(null);
 
@@ -165,6 +168,7 @@ export function AccountPage() {
   useEffect(() => {
     if (authStatus !== 'authenticated') {
       setBackendAppointments([]);
+      setBackendOrders([]);
       return;
     }
     let active = true;
@@ -172,6 +176,14 @@ export function AccountPage() {
       .listMyAppointments()
       .then((res) => {
         if (active) setBackendAppointments(res.items);
+      })
+      .catch(() => {
+        // Keep existing state on transient error
+      });
+    orderApi
+      .listCustomerOrders()
+      .then((res) => {
+        if (active) setBackendOrders(res.orders);
       })
       .catch(() => {
         // Keep existing state on transient error
@@ -1348,6 +1360,56 @@ export function AccountPage() {
                 {aptError}
               </div>
             )}
+            {backendOrders.length > 0 && (
+              <div className="space-y-3 mb-6" data-testid="customer-contact-lens-orders">
+                <h4 className="font-display text-base font-bold text-[#151515]">
+                  Contact Lens Orders ({backendOrders.length})
+                </h4>
+                {backendOrders.map((ord) => (
+                  <div
+                    key={ord.id}
+                    className="bg-white rounded-2xl border border-[#E4E0D5] p-4 space-y-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-display font-bold text-sm text-[#151515]">
+                        {ord.reference}
+                      </span>
+                      <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#D7F542] text-[#151515]">
+                        {ord.orderStatus} · {ord.paymentStatus}
+                      </span>
+                    </div>
+                    <div className="text-xs text-[#52524E]">
+                      {ord.items.map((item) => (
+                        <p key={item.id}>
+                          {item.productName} ({item.sku}) × {item.quantity}
+                        </p>
+                      ))}
+                      <p className="mt-1 font-semibold text-[#151515]">
+                        Total: ₹{Math.round(ord.totalPayablePaise / 100).toLocaleString('en-IN')} ·{' '}
+                        {ord.fulfilmentMethod.replace(/_/g, ' ')} ({ord.assignedStoreId.toUpperCase()})
+                      </p>
+                    </div>
+                    {ord.orderStatus !== 'DELIVERED' &&
+                      ord.orderStatus !== 'COLLECTED' &&
+                      ord.orderStatus !== 'CANCELLED' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await orderApi.cancelCustomerOrder(ord.id);
+                            setBackendOrders((prev) =>
+                              prev.map((o) => (o.id === ord.id ? res.order : o))
+                            );
+                          }}
+                          className="px-3 py-1 rounded-lg border border-[#E4E0D5] text-xs font-semibold text-[#991B1B]"
+                        >
+                          Cancel Order
+                        </button>
+                      )}
+                  </div>
+                ))}
+              </div>
+            )}
+
             {backendAppointments.length > 0 && (
               <div>
                 <div className="flex items-center justify-between mb-4">
