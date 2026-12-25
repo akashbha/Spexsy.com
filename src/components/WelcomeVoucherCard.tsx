@@ -115,23 +115,25 @@ export function WelcomeVoucherCard({
               <div className="px-4 py-2.5 rounded-xl bg-white/8 border border-white/15 font-mono text-sm sm:text-base font-bold tracking-[0.14em] text-[#D7F542] select-all">
                 {voucher.voucherCode}
               </div>
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-colors cursor-pointer"
-              >
-                {copied ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-[#D7F542]" />
-                    Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    Copy Code
-                  </>
-                )}
-              </button>
+              {isAvailable && (
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-colors cursor-pointer"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[#D7F542]" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      Copy Code
+                    </>
+                  )}
+                </button>
+              )}
             </div>
 
             {/* Metadata Dates */}
