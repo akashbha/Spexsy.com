@@ -11,6 +11,8 @@ export function ContactLensDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [leftPower, setLeftPower] = useState('');
   const [rightPower, setRightPower] = useState('');
+  const [selectedVariantId, setSelectedVariantId] = useState<string>('');
+  const [selectedEye, setSelectedEye] = useState<'both' | 'left' | 'right'>('both');
 
   useEffect(() => {
     if (!slug) return;
@@ -100,6 +102,53 @@ export function ContactLensDetailPage() {
 
             <p className="text-sm text-[#52524E] leading-relaxed">{product.description}</p>
 
+            {product.variants.length > 1 && (
+              <div className="space-y-2 pt-2">
+                <p className="text-xs font-semibold text-[#151515]">Select Variant / SKU</p>
+                <div className="flex flex-wrap gap-2">
+                  {product.variants.map((v) => {
+                    const isSelected = (selectedVariantId || product.variants[0]?.id) === v.id;
+                    const isUnavailable =
+                      v.active === false ||
+                      v.inventory.availability === 'OUT_OF_STOCK' ||
+                      v.inventory.availability === 'TEMPORARILY_UNAVAILABLE';
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        disabled={isUnavailable}
+                        onClick={() => setSelectedVariantId(v.id)}
+                        className={`px-3 py-1.5 rounded-lg border text-xs font-semibold ${
+                          isSelected
+                            ? 'border-[#151515] bg-[#D7F542] text-[#151515]'
+                            : 'border-[#E4E0D5] bg-[#F8F6EF] text-[#151515]'
+                        } disabled:opacity-40 disabled:cursor-not-allowed`}
+                      >
+                        {v.label} · ₹{Math.round(v.sellingPricePaise / 100)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {product.productType !== 'solution' && product.productType !== 'accessory' && (
+              <div className="pt-2">
+                <label className="text-xs font-semibold text-[#151515] block">
+                  Eye Selection
+                  <select
+                    value={selectedEye}
+                    onChange={(e) => setSelectedEye(e.target.value as 'both' | 'left' | 'right')}
+                    className="mt-1 w-full sm:w-64 px-3 py-2 rounded-xl border border-[#E4E0D5] bg-[#F8F6EF] text-xs"
+                  >
+                    <option value="both">Both Eyes (OD &amp; OS)</option>
+                    <option value="left">OS Only</option>
+                    <option value="right">OD Only</option>
+                  </select>
+                </label>
+              </div>
+            )}
+
             {powers && powers.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 <label className="text-xs font-semibold text-[#151515]">
@@ -135,7 +184,9 @@ export function ContactLensDetailPage() {
 
             <div className="pt-4 flex flex-wrap gap-3">
               <Link
-                to={`/contact-lenses?product=${encodeURIComponent(product.slug)}`}
+                to={`/contact-lenses?product=${encodeURIComponent(product.slug)}&sku=${encodeURIComponent(
+                  (product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0])?.sku || ''
+                )}&eye=${selectedEye}`}
                 className="px-5 py-3 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold"
               >
                 Request Contact Lenses
