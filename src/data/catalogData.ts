@@ -1,4 +1,4 @@
-import { CollectionMeta, Product } from '../types/spexsy';
+import { CollectionMeta, Product } from '../types/spexsy.js';
 
 export const ASSETS = {
   heroCampaign: '/src/assets/images/hero_spexsy_campaign_1797092101072.jpg',
