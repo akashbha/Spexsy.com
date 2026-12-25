@@ -550,11 +550,8 @@ export class MemoryContactLensRepository implements ContactLensRepository {
       idempotencyKey?: string;
     }
   ): Promise<ContactLensInventory> {
-    if (input.idempotencyKey) {
-      if (this.seenIdempotencyKeys.has(input.idempotencyKey)) {
-        throw new AppError(409, 'RESOURCE_CONFLICT' as never, 'Duplicate inventory adjustment.');
-      }
-      this.seenIdempotencyKeys.add(input.idempotencyKey);
+    if (input.idempotencyKey && this.seenIdempotencyKeys.has(input.idempotencyKey)) {
+      throw new AppError(409, 'RESOURCE_CONFLICT' as never, 'Duplicate inventory adjustment.');
     }
 
     for (const product of this.products.values()) {
@@ -596,6 +593,10 @@ export class MemoryContactLensRepository implements ContactLensRepository {
         inv.availableQuantity = Math.max(0, inv.stockOnHand - inv.reservedQuantity);
         inv.availability = computeAvailability(inv, product.status);
         inv.updatedAt = new Date().toISOString();
+
+        if (input.idempotencyKey) {
+          this.seenIdempotencyKeys.add(input.idempotencyKey);
+        }
 
         if (delta !== 0) {
           this.movements.push({

@@ -90,6 +90,7 @@ export const contactLensApi = {
       manualUnavailable?: boolean;
       lowStockThreshold?: number;
       note?: string;
+      idempotencyKey?: string;
     }
   ): Promise<{ inventory: ContactLensInventory }> {
     return apiRequest<{ inventory: ContactLensInventory }>(

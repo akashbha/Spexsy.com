@@ -45,7 +45,7 @@ export function StaffContactLensModule() {
       const [prodRes, catRes, movRes] = await Promise.all([
         contactLensApi.listStaffProducts(),
         contactLensApi.listCategories(),
-        contactLensApi.listMovements(),
+        contactLensApi.listMovements().catch(() => ({ movements: [] })),
       ]);
       setProducts(prodRes.items);
       setCategories(catRes.categories);
@@ -389,6 +389,7 @@ export function StaffContactLensModule() {
                             mode: adjustMode,
                             quantity: parsed,
                             note: adjustNote.trim() || undefined,
+                            idempotencyKey: crypto.randomUUID(),
                           });
                           setAdjustSku(null);
                           await load();
