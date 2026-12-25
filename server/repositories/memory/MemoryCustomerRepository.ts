@@ -54,6 +54,24 @@ export class MemoryCustomerRepository implements CustomerRepository {
     return record;
   }
 
+  async updateProfile(
+    customerId: string,
+    patch: { fullName?: string; preferredStoreId?: string; birthMonth?: string }
+  ): Promise<StoredCustomerRecord | null> {
+    const existing = this.byId.get(customerId);
+    if (!existing) return null;
+    const updated: StoredCustomerRecord = {
+      ...existing,
+      ...(patch.fullName !== undefined ? { fullName: patch.fullName.trim() } : {}),
+      ...(patch.preferredStoreId !== undefined
+        ? { preferredStoreId: patch.preferredStoreId }
+        : {}),
+      ...(patch.birthMonth !== undefined ? { birthMonth: patch.birthMonth } : {}),
+    };
+    this.byId.set(customerId, updated);
+    return updated;
+  }
+
   toPublicProfile(record: StoredCustomerRecord): PublicCustomerProfile {
     const registeredAt = new Date(record.createdAtIso).toLocaleDateString('en-IN', {
       day: 'numeric',

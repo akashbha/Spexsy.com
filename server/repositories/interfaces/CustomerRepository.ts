@@ -25,5 +25,9 @@ export interface CustomerRepository {
   findByMobile(normalizedMobile: string): Promise<StoredCustomerRecord | null>;
   findByEmail(normalizedEmail: string): Promise<StoredCustomerRecord | null>;
   createVerifiedCustomer(params: CreateCustomerParams): Promise<StoredCustomerRecord>;
+  updateProfile(
+    customerId: string,
+    patch: { fullName?: string; preferredStoreId?: string; birthMonth?: string }
+  ): Promise<StoredCustomerRecord | null>;
   toPublicProfile(record: StoredCustomerRecord): PublicCustomerProfile;
 }

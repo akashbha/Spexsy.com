@@ -10,6 +10,7 @@ import {
 } from './core/http.js';
 import { MethodNotAllowedError, NotFoundError } from './errors/AppError.js';
 import { handleAuthRoutes } from './modules/auth/auth.routes.js';
+import { handleCustomerRoutes } from './modules/customer/customer.routes.js';
 import { handleStaffAuthRoutes } from './modules/staffAuth/staffAuth.routes.js';
 import { resolveAuthContext } from './middleware/auth.js';
 import { getRepositories } from './repositories/registry.js';
@@ -102,6 +103,18 @@ export async function handleApiRequest(
 
     const repos = getRepositories(config);
     const authCtx = await resolveAuthContext(req, config, repos);
+
+    const handledCustomer = await handleCustomerRoutes({
+      req,
+      res,
+      pathname,
+      method,
+      config,
+      repos,
+      authCtx,
+      requestId,
+    });
+    if (handledCustomer) return;
 
     const handledAuth = await handleAuthRoutes({
       pathname,
