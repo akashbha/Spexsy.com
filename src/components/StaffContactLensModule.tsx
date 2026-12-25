@@ -22,6 +22,8 @@ import type {
   ReplacementSchedule,
 } from '../../shared/contracts/contactLenses';
 import { contactLensApi } from '../services/contactLensApi';
+import { StaffDeliveryModule } from './StaffDeliveryModule';
+import { StaffOrdersModule } from './StaffOrdersModule';
 
 const GENERIC_SVG_GALLERY = [
   { url: '/images/contact-lenses/daily-clear.svg', label: 'Daily Clear' },
@@ -46,6 +48,7 @@ interface EditableImage {
 
 export function StaffContactLensModule() {
   const [products, setProducts] = useState<ContactLensProduct[]>([]);
+  const [activeSubTab, setActiveSubTab] = useState<'catalog' | 'orders' | 'delivery'>('catalog');
   const [categories, setCategories] = useState<ContactLensCategory[]>([]);
   const [movements, setMovements] = useState<ContactLensInventoryMovement[]>([]);
   const [loading, setLoading] = useState(true);
@@ -300,6 +303,34 @@ export function StaffContactLensModule() {
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#E4E0D5] pb-3">
+        {(
+          [
+            ['catalog', 'Catalog & Inventory'],
+            ['orders', 'Orders'],
+            ['delivery', 'Delivery & Pickup'],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setActiveSubTab(key)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
+              activeSubTab === key
+                ? 'bg-[#151515] text-white'
+                : 'bg-white border border-[#E4E0D5] text-[#52524E]'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {activeSubTab === 'orders' && <StaffOrdersModule />}
+      {activeSubTab === 'delivery' && <StaffDeliveryModule />}
+
+      {activeSubTab === 'catalog' && (
+        <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-display text-lg font-bold text-[#151515]">
@@ -1151,6 +1182,8 @@ export function StaffContactLensModule() {
             ))}
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );
