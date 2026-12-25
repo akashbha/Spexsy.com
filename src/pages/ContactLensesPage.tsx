@@ -76,6 +76,7 @@ export function ContactLensesPage() {
   const [customerName, setCustomerName] = useState(customer.name || '');
   const [mobileNumber, setMobileNumber] = useState(customer.mobileNumber || '');
   const [email, setEmail] = useState(customer.email || '');
+  const [formError, setFormError] = useState<string | null>(null);
   const [submittedRequest, setSubmittedRequest] = useState<ContactLensRequest | null>(null);
 
   useEffect(() => {
@@ -129,15 +130,30 @@ export function ContactLensesPage() {
 
   const handleSubmitRequest = (e: FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+    const trimmedName = customerName.trim();
+    const digits = mobileNumber.replace(/\D/g, '');
+    if (trimmedName.length < 2) {
+      setFormError('Please enter your name (at least 2 characters).');
+      return;
+    }
+    if (digits.length < 10 || digits.length > 13) {
+      setFormError('Please enter a valid 10-digit Indian mobile number.');
+      return;
+    }
     const isDelivery = fulfilmentMode === 'local_delivery' && eligibility.eligible;
+    if (isDelivery && addressLine.trim().length < 5) {
+      setFormError('Please enter a complete street address or landmark for local delivery.');
+      return;
+    }
     const chosenStore = isDelivery
       ? studios.find((s) => s.id === eligibility.nearestStoreId) || studios[0]
       : studios.find((s) => s.id === pickupStoreId) || studios[0];
 
     track('contact_lens_enquiry', true);
     const record = submitContactLensRequest({
-      customerName: customerName.trim() || 'SPEXSY Guest',
-      mobileNumber: mobileNumber.trim() || 'Pending mobile',
+      customerName: trimmedName,
+      mobileNumber: mobileNumber.trim(),
       email: email.trim() || undefined,
       categoryId: selectedCategory.id,
       categoryName: selectedCategory.name,
@@ -151,7 +167,7 @@ export function ContactLensesPage() {
       storeName: chosenStore.name,
       deliveryAddress: isDelivery
         ? {
-            addressLine: addressLine.trim() || `${locality} (Demo street address)`,
+            addressLine: addressLine.trim(),
             locality,
             pincode: pincode.trim() || '560060',
             instructions: deliveryInstructions.trim() || undefined,
@@ -702,6 +718,12 @@ export function ContactLensesPage() {
                     preparation.
                   </p>
                 </div>
+
+                {formError && (
+                  <p role="alert" className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+                    {formError}
+                  </p>
+                )}
 
                 <button
                   type="submit"

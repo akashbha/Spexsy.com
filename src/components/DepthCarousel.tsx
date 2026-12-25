@@ -329,7 +329,7 @@ const PerspectiveCard = memo(function PerspectiveCard({
                     }
                   : undefined
               }
-              className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-lg transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] ${
+              className={`min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-lg transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] ${
                 isCenter
                   ? 'shadow-sm hover:opacity-92'
                   : 'bg-[#F4F2EB] text-[#151515] hover:bg-[#E4E0D5]'
@@ -1222,7 +1222,7 @@ export function DepthCarousel({
                   aria-selected={active}
                   aria-label={`Go to ${item.number} ${item.title}`}
                   onClick={() => stepToIndex(idx)}
-                  className="group relative min-h-[44px] min-w-[28px] sm:min-w-6 flex items-center justify-center px-1 sm:px-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] rounded"
+                  className="group relative min-h-[44px] min-w-[36px] flex items-center justify-center px-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] rounded"
                 >
                   <span
                     className={`relative block h-2 rounded-full overflow-hidden transition-[width,background-color] duration-300 ${

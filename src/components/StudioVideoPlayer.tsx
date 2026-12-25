@@ -140,12 +140,12 @@ export function StudioVideoPlayer({
             type="button"
             onClick={handleTogglePlay}
             aria-label={isPlaying ? `Pause ${title} tour video` : `Play ${title} tour video`}
-            className="w-8 h-8 rounded-lg bg-[#151515]/85 hover:bg-[#D7F542] text-[#F8F6EF] hover:text-[#151515] border border-white/15 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-11 h-11 rounded-lg bg-[#151515]/85 hover:bg-[#D7F542] text-[#F8F6EF] hover:text-[#151515] border border-white/15 flex items-center justify-center transition-colors cursor-pointer"
           >
             {isPlaying ? (
-              <Pause className="w-3.5 h-3.5" />
+              <Pause className="w-4 h-4" />
             ) : (
-              <Play className="w-3.5 h-3.5 ml-0.5" />
+              <Play className="w-4 h-4 ml-0.5" />
             )}
           </button>
 
@@ -153,21 +153,21 @@ export function StudioVideoPlayer({
             type="button"
             onClick={handleRestart}
             aria-label={`Restart ${title} tour video`}
-            className="w-8 h-8 rounded-lg bg-[#151515]/85 hover:bg-white text-[#F8F6EF] hover:text-[#151515] border border-white/15 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-11 h-11 rounded-lg bg-[#151515]/85 hover:bg-white text-[#F8F6EF] hover:text-[#151515] border border-white/15 flex items-center justify-center transition-colors cursor-pointer"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-4 h-4" />
           </button>
 
           <button
             type="button"
             onClick={handleToggleMute}
             aria-label={muted ? `Unmute ${title} tour video` : `Mute ${title} tour video`}
-            className="w-8 h-8 rounded-lg bg-[#151515]/85 hover:bg-white text-[#F8F6EF] hover:text-[#151515] border border-white/15 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-11 h-11 rounded-lg bg-[#151515]/85 hover:bg-white text-[#F8F6EF] hover:text-[#151515] border border-white/15 flex items-center justify-center transition-colors cursor-pointer"
           >
             {muted ? (
-              <VolumeX className="w-3.5 h-3.5" />
+              <VolumeX className="w-4 h-4" />
             ) : (
-              <Volume2 className="w-3.5 h-3.5" />
+              <Volume2 className="w-4 h-4" />
             )}
           </button>
         </div>

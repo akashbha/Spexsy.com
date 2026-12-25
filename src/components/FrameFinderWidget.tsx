@@ -515,12 +515,12 @@ export function FrameFinderWidget() {
 
       {/* Step Footer Navigation */}
       {step < TOTAL_STEPS && (
-        <div className="mt-8 pt-5 border-t border-[#E4E0D5] flex items-center justify-between">
+        <div className="mt-8 pt-5 border-t border-[#E4E0D5] flex items-center justify-between gap-3">
           <button
             type="button"
             disabled={step === 0}
             onClick={() => setStep((s) => Math.max(0, s - 1))}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#52524E] hover:text-[#151515] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#52524E] hover:text-[#151515] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed rounded-lg"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Previous Step
@@ -529,7 +529,7 @@ export function FrameFinderWidget() {
           <button
             type="button"
             onClick={() => setStep((s) => Math.min(TOTAL_STEPS, s + 1))}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-lg transition-colors cursor-pointer"
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-lg transition-colors cursor-pointer"
           >
             {step === TOTAL_STEPS - 1 ? 'See My Recommendations' : 'Skip / Next'}
             <ArrowRight className="w-3.5 h-3.5" />

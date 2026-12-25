@@ -120,7 +120,7 @@ export const ProductCard = memo(function ProductCard({
               type="button"
               aria-expanded={specsOpen}
               onClick={() => setSpecsOpen((v) => !v)}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#52524E] hover:text-[#151515] shrink-0 cursor-pointer py-1"
+              className="min-h-[38px] inline-flex items-center gap-1 px-2 -my-1.5 text-[11px] font-semibold text-[#52524E] hover:text-[#151515] shrink-0 cursor-pointer rounded-lg"
             >
               <span>Specs</span>
               <ChevronDown
@@ -150,7 +150,7 @@ export const ProductCard = memo(function ProductCard({
                 aria-label={`Select colour ${v.name}`}
                 aria-pressed={idx === variantIdx}
                 onClick={() => setVariantIdx(idx)}
-                className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer hover:bg-[#F2EFE7]/70 transition-colors"
+                className="w-11 h-11 -mx-1 rounded-full flex items-center justify-center shrink-0 cursor-pointer hover:bg-[#F2EFE7]/70 transition-colors"
               >
                 <span
                   className={`w-5 h-5 rounded-full transition-transform ${
@@ -169,7 +169,7 @@ export const ProductCard = memo(function ProductCard({
             type="button"
             aria-pressed={isCompared}
             onClick={() => toggleCompare(product.id)}
-            className={`min-h-[40px] inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`min-h-[44px] inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               isCompared
                 ? 'bg-[#151515] text-[#D7F542]'
                 : 'bg-[#F8F6EF] text-[#151515] hover:bg-[#E4E0D5]'

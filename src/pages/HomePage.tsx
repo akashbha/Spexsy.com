@@ -384,6 +384,7 @@ export function HomePage() {
           <div className="lg:col-span-6">
             <Link
               to="/contact-lenses"
+              aria-label="Explore SPEXSY Contact Lenses"
               className="group block aspect-[16/10] rounded-3xl overflow-hidden border border-[#E4E0D5] bg-white shadow-sm"
             >
               <ResilientImage

@@ -110,8 +110,10 @@ export function ProductDetailPage() {
                   <button
                     key={v.id}
                     type="button"
+                    aria-label={`View ${product.name} in ${v.name}`}
+                    aria-pressed={idx === variantIdx}
                     onClick={() => setVariantIdx(idx)}
-                    className={`aspect-[4/3] rounded-xl overflow-hidden border transition-all cursor-pointer ${
+                    className={`aspect-[4/3] min-h-[44px] rounded-xl overflow-hidden border transition-all cursor-pointer ${
                       idx === variantIdx
                         ? 'border-[#151515] ring-2 ring-[#3448F5]'
                         : 'border-[#E4E0D5] opacity-80 hover:opacity-100'
@@ -155,20 +157,25 @@ export function ProductDetailPage() {
                 Selected Finish:{' '}
                 <span className="font-normal text-[#52524E]">{activeVariant.name}</span>
               </p>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {product.variants.map((v, idx) => (
                   <button
                     key={v.id}
                     type="button"
                     onClick={() => setVariantIdx(idx)}
                     aria-label={v.name}
-                    className={`w-8 h-8 rounded-full transition-transform cursor-pointer ${
-                      idx === variantIdx
-                        ? 'ring-2 ring-offset-2 ring-[#151515] scale-105'
-                        : 'hover:scale-105'
-                    }`}
-                    style={{ backgroundColor: v.hex }}
-                  />
+                    aria-pressed={idx === variantIdx}
+                    className="w-11 h-11 rounded-full flex items-center justify-center cursor-pointer hover:bg-[#F2EFE7]/70 transition-colors"
+                  >
+                    <span
+                      className={`w-7 h-7 rounded-full transition-transform ${
+                        idx === variantIdx
+                          ? 'ring-2 ring-offset-2 ring-[#151515] scale-105'
+                          : 'hover:scale-105'
+                      }`}
+                      style={{ backgroundColor: v.hex }}
+                    />
+                  </button>
                 ))}
               </div>
             </div>
@@ -257,8 +264,9 @@ export function ProductDetailPage() {
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
+                  aria-pressed={isSaved}
                   onClick={() => toggleWishlist(product.id)}
-                  className={`py-3 px-4 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-2 cursor-pointer ${
+                  className={`min-h-[44px] py-3 px-4 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-2 cursor-pointer ${
                     isSaved
                       ? 'bg-[#151515] text-[#D7F542] border-[#151515]'
                       : 'bg-[#F8F6EF] text-[#151515] border-[#E4E0D5] hover:border-[#151515]'
@@ -269,8 +277,9 @@ export function ProductDetailPage() {
                 </button>
                 <button
                   type="button"
+                  aria-pressed={isCompared}
                   onClick={() => toggleCompare(product.id)}
-                  className={`py-3 px-4 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-2 cursor-pointer ${
+                  className={`min-h-[44px] py-3 px-4 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-2 cursor-pointer ${
                     isCompared
                       ? 'bg-[#3448F5] text-white border-[#3448F5]'
                       : 'bg-[#F8F6EF] text-[#151515] border-[#E4E0D5] hover:border-[#151515]'

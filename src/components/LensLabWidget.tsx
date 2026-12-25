@@ -171,7 +171,7 @@ export function LensLabWidget() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => handleSelectLens(demo)}
-                className={`px-3.5 py-2 text-xs font-bold rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                className={`min-h-[44px] px-3.5 py-2.5 text-xs font-bold rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
                   active
                     ? 'bg-[#D7F542] text-[#151515] border-[#D7F542]'
                     : 'bg-white/5 text-[#F8F6EF] border-white/15 hover:border-white/40'
@@ -197,7 +197,7 @@ export function LensLabWidget() {
           <button
             type="button"
             onClick={() => setSceneEnv('outdoor')}
-            className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               sceneEnv === 'outdoor'
                 ? 'bg-[#F8F6EF] text-[#151515]'
                 : 'text-white/75 hover:text-white'
@@ -209,7 +209,7 @@ export function LensLabWidget() {
           <button
             type="button"
             onClick={() => setSceneEnv('indoor')}
-            className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               sceneEnv === 'indoor'
                 ? 'bg-[#F8F6EF] text-[#151515]'
                 : 'text-white/75 hover:text-white'

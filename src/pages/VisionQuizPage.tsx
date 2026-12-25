@@ -317,7 +317,7 @@ export function VisionQuizPage() {
                     type="button"
                     disabled={stepIdx === 0}
                     onClick={() => setStepIdx((s) => Math.max(0, s - 1))}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#151515] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                    className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#151515] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed rounded-lg"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     Previous
