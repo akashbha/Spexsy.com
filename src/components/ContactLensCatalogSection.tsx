@@ -27,6 +27,16 @@ function formatAvailabilityLabel(avail: ContactLensAvailability): string {
   }
 }
 
+function resolveProductAvailability(product: ContactLensProduct): ContactLensAvailability {
+  if (product.status === 'ARCHIVED') return 'ARCHIVED';
+  if (!product.variants.length) return 'TEMPORARILY_UNAVAILABLE';
+  const states = product.variants.map((v) => v.inventory?.availability ?? 'TEMPORARILY_UNAVAILABLE');
+  if (states.includes('IN_STOCK')) return 'IN_STOCK';
+  if (states.includes('LOW_STOCK')) return 'LOW_STOCK';
+  if (states.includes('OUT_OF_STOCK')) return 'OUT_OF_STOCK';
+  return 'TEMPORARILY_UNAVAILABLE';
+}
+
 export function ContactLensCatalogSection() {
   const [categories, setCategories] = useState<ContactLensCategory[]>([]);
   const [products, setProducts] = useState<ContactLensProduct[]>([]);
@@ -162,7 +172,7 @@ export function ContactLensCatalogSection() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {products.map((product) => {
-            const avail = product.variants[0]?.inventory.availability ?? 'IN_STOCK';
+            const avail = resolveProductAvailability(product);
             return (
               <article
                 key={product.id}
