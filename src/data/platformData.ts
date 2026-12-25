@@ -699,55 +699,16 @@ export function createInitialWelcomeVoucher(): WelcomeVoucher {
 }
 
 export function createInitialCoinWallet(): CoinWalletState {
-  const yesterday = getOffsetIstDateKey(1);
-  const twoDaysAgo = getOffsetIstDateKey(2);
-  const threeDaysAgo = getOffsetIstDateKey(3);
   return {
-    customerId: 'demo-cust-01',
-    balance: 14,
-    totalEarned: 14,
+    customerId: '',
+    balance: 0,
+    totalEarned: 0,
     totalRedeemed: 0,
-    currentStreak: 3,
-    longestStreak: 5,
-    lastCheckInDateIst: yesterday, // Allows customer to immediately experience claiming today's coin!
-    checkInHistory: [
-      { dateIst: yesterday, coinsAwarded: 1, claimedAtLabel: 'Yesterday · IST' },
-      { dateIst: twoDaysAgo, coinsAwarded: 1, claimedAtLabel: '2 days ago · IST' },
-      { dateIst: threeDaysAgo, coinsAwarded: 1, claimedAtLabel: '3 days ago · IST' },
-    ],
-    transactions: [
-      {
-        id: 'ctx-demo-3',
-        type: 'Daily Check-In',
-        coinsDelta: 1,
-        balanceAfter: 14,
-        referenceCode: `CHK-${yesterday}`,
-        description: 'Daily SPEXSY check-in reward (Demo seed)',
-        timestamp: 'Yesterday · IST',
-        isDemoRecord: true,
-      },
-      {
-        id: 'ctx-demo-2',
-        type: 'Daily Check-In',
-        coinsDelta: 1,
-        balanceAfter: 13,
-        referenceCode: `CHK-${twoDaysAgo}`,
-        description: 'Daily SPEXSY check-in reward (Demo seed)',
-        timestamp: '2 days ago · IST',
-        isDemoRecord: true,
-      },
-      {
-        id: 'ctx-demo-1',
-        type: 'Staff Credit Adjustment',
-        coinsDelta: 12,
-        balanceAfter: 12,
-        referenceCode: 'DEMO-INIT-01',
-        description: 'Demo preview opening balance (non-withdrawable in-store value)',
-        timestamp: 'Demo Seed',
-        actedByStaff: 'Preview System',
-        isDemoRecord: true,
-      },
-    ],
+    currentStreak: 0,
+    longestStreak: 0,
+    lastCheckInDateIst: null,
+    checkInHistory: [],
+    transactions: [],
     redemptionRequests: [],
   };
 }
