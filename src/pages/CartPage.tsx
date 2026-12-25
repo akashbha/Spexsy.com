@@ -1,21 +1,38 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Loader2, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { ArrowLeft, Loader2, MapPin, Minus, Plus, ShoppingBag, Store, Trash2, Truck } from 'lucide-react';
 import type { CartSummary } from '../../shared/contracts/cart';
+import type {
+  DeliveryEligibilityResult,
+  FulfilmentMethod,
+  SpecialDeliveryRequest,
+  StoreDeliveryConfig,
+} from '../../shared/contracts/delivery';
 import { cartApi } from '../services/cartApi';
+import { deliveryApi } from '../services/deliveryApi';
 
 export function CartPage() {
   const [cart, setCart] = useState<CartSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [stores, setStores] = useState<StoreDeliveryConfig[]>([]);
+  const [fulfilment, setFulfilment] = useState<FulfilmentMethod>('STORE_PICKUP');
+  const [pickupStoreId, setPickupStoreId] = useState<'kengeri' | 'mallathalli'>('kengeri');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [latInput, setLatInput] = useState('12.9081');
+  const [lngInput, setLngInput] = useState('77.4820');
+  const [eligibility, setEligibility] = useState<DeliveryEligibilityResult | null>(null);
+  const [specialReq, setSpecialReq] = useState<SpecialDeliveryRequest | null>(null);
+  const [checkingDelivery, setCheckingDelivery] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await cartApi.getCart();
+      const [res, storeRes] = await Promise.all([cartApi.getCart(), deliveryApi.listPublicStores()]);
       setCart(res.cart);
+      setStores(storeRes.stores);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Please sign in to view your contact lens cart.');
       setCart(null);
@@ -199,15 +216,161 @@ export function CartPage() {
               </div>
             ))}
 
+            <div className="bg-white border border-[#E4E0D5] rounded-2xl p-5 space-y-4">
+              <h2 className="font-display text-lg font-bold text-[#151515]">Fulfilment Method</h2>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFulfilment('STORE_PICKUP')}
+                  className={`px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 ${
+                    fulfilment === 'STORE_PICKUP'
+                      ? 'bg-[#D7F542] border-[#151515] text-[#151515]'
+                      : 'bg-[#F8F6EF] border-[#E4E0D5] text-[#151515]'
+                  }`}
+                >
+                  <Store className="w-3.5 h-3.5" />
+                  Store Pickup (Free)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFulfilment('LOCAL_DELIVERY')}
+                  className={`px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 ${
+                    fulfilment === 'LOCAL_DELIVERY'
+                      ? 'bg-[#D7F542] border-[#151515] text-[#151515]'
+                      : 'bg-[#F8F6EF] border-[#E4E0D5] text-[#151515]'
+                  }`}
+                >
+                  <Truck className="w-3.5 h-3.5" />
+                  Local Delivery (4 km Radius)
+                </button>
+              </div>
+
+              {fulfilment === 'STORE_PICKUP' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {stores.map((s) => (
+                    <button
+                      key={s.storeId}
+                      type="button"
+                      onClick={() => setPickupStoreId(s.storeId)}
+                      className={`text-left p-3.5 rounded-xl border ${
+                        pickupStoreId === s.storeId
+                          ? 'border-[#151515] bg-[#FAFAF6]'
+                          : 'border-[#E4E0D5] bg-white'
+                      }`}
+                    >
+                      <p className="font-display font-bold text-sm text-[#151515]">{s.storeName}</p>
+                      <p className="text-xs text-[#52524E] mt-0.5">{s.address}</p>
+                      <p className="text-[11px] text-[#52524E] mt-1">{s.openingHours} · {s.phone}</p>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {fulfilment === 'LOCAL_DELIVERY' && (
+                <div className="space-y-3">
+                  <input
+                    type="text"
+                    placeholder="Delivery address (house/flat, street, area)"
+                    value={deliveryAddress}
+                    onChange={(e) => setDeliveryAddress(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      placeholder="Latitude"
+                      value={latInput}
+                      onChange={(e) => setLatInput(e.target.value)}
+                      className="w-32 px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Longitude"
+                      value={lngInput}
+                      onChange={(e) => setLngInput(e.target.value)}
+                      className="w-32 px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                    />
+                    <button
+                      type="button"
+                      disabled={checkingDelivery}
+                      onClick={async () => {
+                        setCheckingDelivery(true);
+                        setError(null);
+                        try {
+                          const res = await deliveryApi.checkEligibility(
+                            Number(latInput),
+                            Number(lngInput),
+                            cart.subtotalPaise
+                          );
+                          setEligibility(res.eligibility);
+                        } catch (err) {
+                          setError(err instanceof Error ? err.message : 'Eligibility check failed.');
+                        } finally {
+                          setCheckingDelivery(false);
+                        }
+                      }}
+                      className="px-3.5 py-2 rounded-xl bg-[#151515] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                    >
+                      <MapPin className="w-3.5 h-3.5" />
+                      {checkingDelivery ? 'Checking...' : 'Check Radius Eligibility'}
+                    </button>
+                  </div>
+                  {eligibility && (
+                    <div className="rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] p-3 text-xs space-y-2">
+                      <p className="font-semibold text-[#151515]">{eligibility.reason}</p>
+                      {!eligibility.eligibleForLocalDelivery && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!deliveryAddress.trim()) {
+                              setError('Please enter a delivery address for Special Delivery.');
+                              return;
+                            }
+                            const res = await deliveryApi.createSpecialRequest({
+                              deliveryAddress: deliveryAddress.trim(),
+                              latitude: Number(latInput) || undefined,
+                              longitude: Number(lngInput) || undefined,
+                              preferredStoreId: pickupStoreId,
+                            });
+                            setSpecialReq(res.request);
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-[#D7F542] text-[#151515] font-bold"
+                        >
+                          Submit Special Delivery Request
+                        </button>
+                      )}
+                      {specialReq && (
+                        <p className="font-bold text-[#065F46]">
+                          Special Delivery Request submitted: {specialReq.reference} ({specialReq.status})
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             <div className="bg-white border border-[#E4E0D5] rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="text-xs text-[#52524E]">Validated Cart Subtotal</p>
+                <p className="text-xs text-[#52524E]">
+                  Subtotal: ₹{Math.round(cart.subtotalPaise / 100).toLocaleString('en-IN')} · Delivery:{' '}
+                  {fulfilment === 'LOCAL_DELIVERY' && eligibility?.eligibleForLocalDelivery
+                    ? `₹${Math.round(eligibility.deliveryChargePaise / 100).toLocaleString('en-IN')}`
+                    : '₹0'}
+                </p>
                 <p className="font-display text-2xl font-bold text-[#151515]" data-testid="cart-subtotal">
-                  ₹{Math.round(cart.subtotalPaise / 100).toLocaleString('en-IN')}
+                  ₹
+                  {Math.round(
+                    (cart.subtotalPaise +
+                      (fulfilment === 'LOCAL_DELIVERY' && eligibility?.eligibleForLocalDelivery
+                        ? eligibility.deliveryChargePaise
+                        : 0)) /
+                      100
+                  ).toLocaleString('en-IN')}
                 </p>
               </div>
               <p className="text-xs text-[#52524E]">
-                Checkout &amp; delivery eligibility will be enabled in the next phase.
+                Order placement &amp; payments (Razorpay / COD) will be enabled in Phase 3.13.
               </p>
             </div>
           </div>
