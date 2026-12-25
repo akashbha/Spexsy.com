@@ -8,6 +8,8 @@ import {
   useState,
 } from 'react';
 import { voucherApi } from '../services/voucherApi';
+import { loyaltyApi } from '../services/loyaltyApi';
+import { careApi } from '../services/careApi';
 import type { IssuedVoucher } from '../../shared/contracts/vouchers';
 import {
   CareActivityLog,
@@ -523,6 +525,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     const timestamp = nowLabel();
 
     setCoinWallet((prev) => {
+      void loyaltyApi.checkIn().catch(() => {});
       // Double-check inside atomic updater to prevent rapid double-clicks
       if (
         prev.lastCheckInDateIst === todayKey ||
@@ -670,6 +673,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       let approvedRef: { ref: string; coins: number; store: string } | null = null;
 
       setCoinWallet((prev) => {
+      void loyaltyApi.checkIn().catch(() => {});
         const req = prev.redemptionRequests.find((r) => r.id === requestId);
         if (!req || req.status !== 'Pending Store Verification') return prev;
         if (req.coinsRequested > prev.balance) return prev;
@@ -787,6 +791,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       const refCode = `ADJ-${Math.floor(1000 + Math.random() * 9000)}`;
 
       setCoinWallet((prev) => {
+      void loyaltyApi.checkIn().catch(() => {});
         const nextBalance = Math.max(0, prev.balance + cleanDelta);
         const actualDelta = nextBalance - prev.balance;
         if (actualDelta === 0) return prev;
