@@ -22,6 +22,7 @@ const expected = [
   '014_supabase_storage_buckets.sql',
   '015_identity_and_session_aal.sql',
   '016_auth_sessions_grants.sql',
+  '017_atomic_business_rpcs.sql',
 ];
 
 assert.deepEqual(files, expected, 'Migration files must match sequential 001..010 order');
