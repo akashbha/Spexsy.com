@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { DEV_STAFF_ACCOUNTS, loginStaffInBrowser, registerCustomerInBrowser } from './helpers';
+import { DEV_STAFF_ACCOUNTS, loginStaffInBrowser, registerCustomerInBrowser, selectAvailableAppointmentSlot } from './helpers';
 
 test.describe('Appointment Booking & Staff Approval', () => {
   test('public can explore /book, authenticated customer submits PENDING booking, staff approves and completes', async ({
@@ -25,7 +25,7 @@ test.describe('Appointment Booking & Staff Approval', () => {
     await customerPage.getByRole('button', { name: /Continue/i }).click(); // Step 1 -> 2
     await customerPage.getByRole('button', { name: /Continue/i }).click(); // Step 2 -> 3
     // Ensure a time slot is selected on Step 3 if none is preselected
-    await customerPage.getByRole('button', { name: '02:30 PM' }).click();
+    await selectAvailableAppointmentSlot(customerPage);
     await customerPage.getByRole('button', { name: /Continue/i }).click(); // Step 3 -> 4
     await customerPage.getByPlaceholder('Ananya Sharma').fill('Asha Appointment E2E');
     await customerPage.getByPlaceholder('98765 43210').fill(mobile);

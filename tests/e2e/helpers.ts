@@ -86,3 +86,15 @@ export async function loginStaffInBrowser(page: Page, email: string): Promise<vo
   }
   await page.getByText('Bengaluru Optical Operations').waitFor({ timeout: 10_000 });
 }
+
+export async function selectAvailableAppointmentSlot(page: Page): Promise<string> {
+  const slotLocator = page.locator('button:not([disabled])').filter({ hasText: /\d{1,2}:\d{2}\s*(AM|PM)/i });
+  await slotLocator.first().waitFor({ state: 'visible', timeout: 10_000 });
+  const count = await slotLocator.count();
+  if (count === 0) {
+    throw new Error('No enabled appointment slots available on /book Step 3.');
+  }
+  const slotLabel = (await slotLocator.first().innerText()).trim();
+  await slotLocator.first().click();
+  return slotLabel;
+}
