@@ -377,12 +377,17 @@ export function StaffContactLensModule() {
                     <button
                       type="button"
                       onClick={async () => {
+                        const parsed = Number(adjustQty);
+                        if (!adjustQty.trim() || !Number.isInteger(parsed) || parsed < 0) {
+                          setError('Adjustment quantity must be a valid non-negative integer.');
+                          return;
+                        }
                         setBusyId(p.id);
                         setError(null);
                         try {
                           await contactLensApi.adjustInventory(v.sku, {
                             mode: adjustMode,
-                            quantity: Math.round(Number(adjustQty)),
+                            quantity: parsed,
                             note: adjustNote.trim() || undefined,
                           });
                           setAdjustSku(null);
