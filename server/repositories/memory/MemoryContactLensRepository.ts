@@ -14,6 +14,21 @@ import type {
 import { AppError, NotFoundError, ValidationError } from '../../errors/AppError.js';
 import type { ContactLensQueryOptions, ContactLensRepository } from '../interfaces/ContactLensRepository.js';
 
+const SEED_IMAGE_BY_ID: Record<string, string> = {
+  'cl-01': '/images/contact-lenses/daily-clear.svg',
+  'cl-02': '/images/contact-lenses/monthly-clear.svg',
+  'cl-03': '/images/contact-lenses/monthly-clear.svg',
+  'cl-04': '/images/contact-lenses/two-week-clear.svg',
+  'cl-05': '/images/contact-lenses/colour-brown.svg',
+  'cl-06': '/images/contact-lenses/colour-blue.svg',
+  'cl-07': '/images/contact-lenses/colour-grey.svg',
+  'cl-08': '/images/contact-lenses/toric.svg',
+  'cl-09': '/images/contact-lenses/multifocal.svg',
+  'cl-10': '/images/contact-lenses/solution-120.svg',
+  'cl-11': '/images/contact-lenses/solution-360.svg',
+  'cl-12': '/images/contact-lenses/storage-case.svg',
+};
+
 function getTodayIst(): string {
   return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Kolkata' });
 }
@@ -266,7 +281,7 @@ export class MemoryContactLensRepository implements ContactLensRepository {
         images: [
           {
             id: `${s.id}-img-1`,
-            url: '/images/contact-lens-placeholder.svg',
+            url: SEED_IMAGE_BY_ID[s.id] || '/images/contact-lens-placeholder.svg',
             altText: `${s.name} (${s.packSize})`,
             isPrimary: true,
           },
