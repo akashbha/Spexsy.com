@@ -311,38 +311,29 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
 
   const mapIssuedToWelcomeVoucher = useCallback((v: IssuedVoucher): WelcomeVoucher => {
     const statusMap: Record<string, WelcomeVoucher['status']> = {
-      ACTIVE: 'Active',
+      ACTIVE: 'Available',
       REDEEMED: 'Redeemed',
       EXPIRED: 'Expired',
-      CANCELLED: 'Expired',
+      CANCELLED: 'Cancelled',
     };
+    const amountInr = Math.round(v.discountAmountPaise / 100);
+    const minInr = Math.round(v.minPurchasePaise / 100);
     return {
       id: v.id,
       customerId: v.customerId,
       voucherCode: v.displayCode,
       qrOpaqueToken: v.qrToken,
-      discountAmountInr: Math.round(v.discountAmountPaise / 100),
-      minOrderInr: Math.round(v.minPurchasePaise / 100),
+      amountInr,
       issuedAt: v.issuedAt,
-      issuedAtLabel: new Date(v.issuedAt).toLocaleDateString('en-IN', {
-        timeZone: 'Asia/Kolkata',
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }),
       expiresAt: v.expiresAt,
-      expiresAtLabel: new Date(v.expiresAt).toLocaleDateString('en-IN', {
-        timeZone: 'Asia/Kolkata',
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }),
-      status: statusMap[v.status] || 'Active',
+      status: statusMap[v.status] ?? 'Expired',
+      termsSummary: `₹${amountInr} off on ₹${minInr.toLocaleString('en-IN')}+ in-store spectacle purchases.`,
       redeemedAt: v.redeemedAt,
+      redeemedStoreId: v.redeemedStoreId,
       redeemedStoreName: v.redeemedStoreId,
-      isDemoRecord: true,
+      isDemoRecord: false,
     };
-  }, [customer.mobileNumber]);
+  }, []);
 
   const refreshWelcomeVoucher = useCallback(async () => {
     if (!customer.signedIn || !customer.customerId) {
