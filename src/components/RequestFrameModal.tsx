@@ -161,19 +161,19 @@ export function RequestFrameModal() {
                   </div>
                   <div>
                     <p className="font-mono text-xs font-bold text-[#3448F5]">
-                      REFERENCE: {submittedRecord.referenceCode} · SAVED PREVIEW
+                      REFERENCE: {submittedRecord.referenceCode}
                     </p>
                     <h3 className="mt-1 font-display text-2xl font-bold">
-                      Frame enquiry preview
+                      Frame Request Submitted
                     </h3>
                     <p className="mt-2 text-sm text-[#52524E] leading-relaxed">
-                      Ask {submittedRecord.preferredStoreName} about {submittedRecord.frameName}. This preview stays in your browser.
+                      Your request for {submittedRecord.frameName} at {submittedRecord.preferredStoreName} has been recorded for in-store availability confirmation and purchase.
                     </p>
                   </div>
 
                   <div className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] text-xs text-[#52524E] space-y-1">
                     <p>
-                      <strong>Status:</strong> Preview only
+                      <strong>Status:</strong> {submittedRecord.status}
                     </p>
                     <p>
                       <strong>Important:</strong> Submitting a request checks store
