@@ -238,10 +238,23 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     appointmentId: string,
     _store: unknown
   ): Promise<PublicAppointment> {
+    const existingRows = await this.db.select<Record<string, unknown>>(
+      'appointments',
+      `id=eq.${encodeURIComponent(appointmentId)}&customer_id=eq.${encodeURIComponent(customerId)}&limit=1`
+    );
+    const existing = existingRows[0];
+    if (!existing) throw new NotFoundError('Appointment not found.');
     const rows = await this.db.update<Record<string, unknown>>(
       'appointments',
       `id=eq.${encodeURIComponent(appointmentId)}&customer_id=eq.${encodeURIComponent(customerId)}`,
-      { status: 'confirmed', updated_at: new Date().toISOString() }
+      {
+        appointment_date: existing.proposed_date ?? existing.appointment_date,
+        time_slot: existing.proposed_time_slot ?? existing.time_slot,
+        proposed_date: null,
+        proposed_time_slot: null,
+        status: 'confirmed',
+        updated_at: new Date().toISOString(),
+      }
     );
     if (!rows[0]) throw new NotFoundError('Appointment not found.');
     return this.mapAppointment(rows[0]);
@@ -266,18 +279,18 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
   }
 
   async listStaffAppointments(options: { storeId?: string; allowedStoreIds?: string[] }) {
+    const allowed = options.allowedStoreIds ?? [];
+    if (allowed.length === 0) {
+      throw new ForbiddenError('No store access assigned to this staff account.');
+    }
     let filter = 'order=created_at.desc';
     if (options.storeId) {
-      if (
-        options.allowedStoreIds &&
-        options.allowedStoreIds.length > 0 &&
-        !options.allowedStoreIds.includes(options.storeId)
-      ) {
+      if (!allowed.includes(options.storeId)) {
         throw new ForbiddenError('Store-level permission denied.');
       }
       filter = `store_id=eq.${encodeURIComponent(options.storeId)}&${filter}`;
-    } else if (options.allowedStoreIds && options.allowedStoreIds.length > 0) {
-      const storeIn = options.allowedStoreIds.map((s) => encodeURIComponent(s)).join(',');
+    } else {
+      const storeIn = allowed.map((s) => encodeURIComponent(s)).join(',');
       filter = `store_id=in.(${storeIn})&${filter}`;
     }
     const rows = await this.db.select<Record<string, unknown>>('appointments', filter);
@@ -295,7 +308,7 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     );
     const row = rows[0];
     if (!row) return null;
-    if (allowedStoreIds.length > 0 && !allowedStoreIds.includes(String(row.store_id))) {
+    if (!allowedStoreIds.includes(String(row.store_id))) {
       throw new ForbiddenError('Store-level permission denied.');
     }
     return this.mapStaffAppointment(row);

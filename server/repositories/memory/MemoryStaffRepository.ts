@@ -71,7 +71,11 @@ function createSyntheticSeedStaff(): StaffRecord[] {
     },
   ];
 
-  if (process.env.APP_ENV !== 'production') {
+  if (
+    process.env.APP_ENV !== 'production' &&
+    process.env.APP_ENV !== 'test' &&
+    process.env.NODE_ENV !== 'test'
+  ) {
     try {
       const devAdminPath = path.resolve(process.cwd(), '.local-dev-admin.json');
       if (fs.existsSync(devAdminPath)) {
