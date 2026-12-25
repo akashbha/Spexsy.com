@@ -103,6 +103,30 @@ async function main() {
     console.log(`Seeded contact_lens_categories: ${cat.id}`);
   }
 
+  // 4. Seed store_delivery_configs (4 km default radius)
+  const existingDelivery = await db.select<Record<string, unknown>>(
+    'store_delivery_configs',
+    'select=store_id'
+  );
+  const existingDeliveryIds = new Set(existingDelivery.map((d) => String(d.store_id)));
+  for (const studio of INITIAL_STUDIOS) {
+    const shortStoreId = studio.id === 'spexsy-kengeri' ? 'kengeri' : 'mallathalli';
+    if (existingDeliveryIds.has(shortStoreId)) continue;
+    await db.insert('store_delivery_configs', {
+      store_id: shortStoreId,
+      store_name: studio.name,
+      latitude: studio.coordinates.lat,
+      longitude: studio.coordinates.lng,
+      delivery_enabled: true,
+      radius_km: 4.0,
+      delivery_charge_paise: 0,
+      min_order_paise: 0,
+      pickup_enabled: true,
+      special_delivery_enabled: true,
+    });
+    console.log(`Seeded store_delivery_configs: ${shortStoreId}`);
+  }
+
   console.log('Core Supabase initialization complete.');
 }
 
