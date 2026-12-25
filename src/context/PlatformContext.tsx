@@ -3,9 +3,12 @@ import {
   ReactNode,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from 'react';
+import { voucherApi } from '../services/voucherApi';
+import type { IssuedVoucher } from '../../shared/contracts/vouchers';
 import {
   CareActivityLog,
   CareTaskItem,
@@ -227,6 +230,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const [allIssuedVouchers, setAllIssuedVouchers] = useState<WelcomeVoucher[]>(() => [
     createInitialWelcomeVoucher(),
   ]);
+  const [serverWelcomeVoucher, setServerWelcomeVoucher] =
+    useState<WelcomeVoucher | null>(null);
   const [newlyIssuedVoucherModal, setNewlyIssuedVoucherModal] =
     useState<WelcomeVoucher | null>(null);
 
@@ -304,13 +309,73 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     [staffSession.role, staffSession.signedIn, staffSession.staffName]
   );
 
+  const mapIssuedToWelcomeVoucher = useCallback((v: IssuedVoucher): WelcomeVoucher => {
+    const statusMap: Record<string, WelcomeVoucher['status']> = {
+      ACTIVE: 'Active',
+      REDEEMED: 'Redeemed',
+      EXPIRED: 'Expired',
+      CANCELLED: 'Expired',
+    };
+    return {
+      id: v.id,
+      customerId: v.customerId,
+      voucherCode: v.displayCode,
+      qrOpaqueToken: v.qrToken,
+      discountAmountInr: Math.round(v.discountAmountPaise / 100),
+      minOrderInr: Math.round(v.minPurchasePaise / 100),
+      issuedAt: v.issuedAt,
+      issuedAtLabel: new Date(v.issuedAt).toLocaleDateString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }),
+      expiresAt: v.expiresAt,
+      expiresAtLabel: new Date(v.expiresAt).toLocaleDateString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }),
+      status: statusMap[v.status] || 'Active',
+      redeemedAt: v.redeemedAt,
+      redeemedStoreName: v.redeemedStoreId,
+      isDemoRecord: true,
+    };
+  }, [customer.mobileNumber]);
+
+  const refreshWelcomeVoucher = useCallback(async () => {
+    if (!customer.signedIn || !customer.customerId) {
+      setServerWelcomeVoucher(null);
+      return;
+    }
+    try {
+      const res = (await voucherApi.getWelcomeEligibility()) as {
+        existingVoucher?: IssuedVoucher;
+      };
+      if (res.existingVoucher) {
+        setServerWelcomeVoucher(mapIssuedToWelcomeVoucher(res.existingVoucher));
+      } else {
+        setServerWelcomeVoucher(null);
+      }
+    } catch {
+      // Keep existing state on transient error
+    }
+  }, [customer.signedIn, customer.customerId, mapIssuedToWelcomeVoucher]);
+
+  useEffect(() => {
+    void refreshWelcomeVoucher();
+  }, [refreshWelcomeVoucher]);
+
   // Active customer's welcome voucher (never fall back to another customer's record when signed out)
   const welcomeVoucher = useMemo(
     () =>
       customer.signedIn && customer.customerId
-        ? allIssuedVouchers.find((v) => v.customerId === customer.customerId) ?? null
+        ? serverWelcomeVoucher ??
+          allIssuedVouchers.find((v) => v.customerId === customer.customerId) ??
+          null
         : null,
-    [allIssuedVouchers, customer.customerId, customer.signedIn]
+    [allIssuedVouchers, customer.customerId, customer.signedIn, serverWelcomeVoucher]
   );
 
   const dismissWelcomeVoucherModal = useCallback(() => {
