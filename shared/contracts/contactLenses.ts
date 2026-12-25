@@ -78,11 +78,16 @@ export interface ContactLensVariant {
   label: string;
   packSize: string;
   lensColour?: string;
+  spherePower?: string;
+  cylinderPower?: string;
+  axis?: string;
+  addPower?: string;
   baseCurve?: string;
   diameter?: string;
   supportedPowers?: string[];
   sellingPricePaise: number;
   mrpPaise?: number;
+  active?: boolean;
   inventory: ContactLensInventory;
   isDemoRecord: boolean;
 }

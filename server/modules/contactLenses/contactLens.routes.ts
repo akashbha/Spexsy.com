@@ -16,7 +16,9 @@ import {
   addContactLensBatchSchema,
   adjustContactLensInventorySchema,
   createContactLensProductSchema,
+  createContactLensVariantSchema,
   updateContactLensProductSchema,
+  updateContactLensVariantSchema,
   upsertContactLensCategorySchema,
 } from './contactLens.schemas.js';
 
@@ -196,6 +198,35 @@ export async function handleContactLensRoutes(
     }
     const product = await repos.contactLenses.updateProduct(staffProdMatch[1], body);
     sendSuccess(res, 200, { product }, requestId);
+    return true;
+  }
+
+  // Staff Admin: Add variant to product
+  const addVarMatch = path.match(/^\/api\/v1\/staff\/contact-lenses\/products\/([^/]+)\/variants$/);
+  if (addVarMatch) {
+    assertMethod(method, ['POST']);
+    const staff = await requireStaffProfile(req, config, repos);
+    assertStaffPermission(staff, 'contact_lens_catalog:manage');
+    assertSameOriginCsrf(req, config);
+    const body = parseBody(createContactLensVariantSchema, await readJsonBody(req, 65536));
+    const variant = await repos.contactLenses.addVariant(addVarMatch[1], staff.staffId, body);
+    sendSuccess(res, 201, { variant }, requestId);
+    return true;
+  }
+
+  // Staff Admin: Update variant
+  const updVarMatch = path.match(/^\/api\/v1\/staff\/contact-lenses\/variants\/([^/]+)$/);
+  if (updVarMatch) {
+    assertMethod(method, ['PATCH']);
+    const staff = await requireStaffProfile(req, config, repos);
+    assertStaffPermission(staff, 'contact_lens_catalog:manage');
+    assertSameOriginCsrf(req, config);
+    const body = parseBody(updateContactLensVariantSchema, await readJsonBody(req, 65536));
+    if (body.sellingPricePaise !== undefined || body.mrpPaise !== undefined) {
+      assertStaffPermission(staff, 'contact_lens_pricing:manage');
+    }
+    const variant = await repos.contactLenses.updateVariant(updVarMatch[1], body);
+    sendSuccess(res, 200, { variant }, requestId);
     return true;
   }
 

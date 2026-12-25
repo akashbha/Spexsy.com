@@ -8,6 +8,7 @@ import type {
   ContactLensProduct,
   ContactLensProductStatus,
   ContactLensType,
+  ContactLensVariant,
   ReplacementSchedule,
 } from '../../../shared/contracts/contactLenses.js';
 
@@ -90,4 +91,43 @@ export interface ContactLensRepository {
     availability: ContactLensAvailability;
     variants: Array<{ variantId: string; sku: string; label: string; availability: ContactLensAvailability }>;
   } | null>;
+  addVariant(
+    productId: string,
+    staffId: string,
+    input: {
+      sku: string;
+      label: string;
+      packSize: string;
+      lensColour?: string;
+      spherePower?: string;
+      cylinderPower?: string;
+      axis?: string;
+      addPower?: string;
+      baseCurve?: string;
+      diameter?: string;
+      sellingPricePaise: number;
+      mrpPaise?: number;
+      initialStock?: number;
+      lowStockThreshold?: number;
+      active?: boolean;
+    }
+  ): Promise<ContactLensVariant>;
+  updateVariant(
+    variantId: string,
+    patch: {
+      label?: string;
+      packSize?: string;
+      lensColour?: string;
+      spherePower?: string;
+      cylinderPower?: string;
+      axis?: string;
+      addPower?: string;
+      baseCurve?: string;
+      diameter?: string;
+      sellingPricePaise?: number;
+      mrpPaise?: number;
+      lowStockThreshold?: number;
+      active?: boolean;
+    }
+  ): Promise<ContactLensVariant>;
 }

@@ -103,6 +103,48 @@ export const contactLensApi = {
     ).then((r) => r.data);
   },
 
+  addStaffVariant(
+    productId: string,
+    input: {
+      sku: string;
+      label: string;
+      packSize: string;
+      lensColour?: string;
+      spherePower?: string;
+      cylinderPower?: string;
+      axis?: string;
+      addPower?: string;
+      baseCurve?: string;
+      diameter?: string;
+      sellingPricePaise: number;
+      mrpPaise?: number;
+      initialStock?: number;
+      lowStockThreshold?: number;
+      active?: boolean;
+    }
+  ) {
+    return apiRequest<{ variant: unknown }>(
+      `/api/v1/staff/contact-lenses/products/${encodeURIComponent(productId)}/variants`,
+      { method: 'POST', body: input }
+    ).then((r) => r.data);
+  },
+
+  updateStaffVariant(
+    variantId: string,
+    patch: {
+      label?: string;
+      packSize?: string;
+      sellingPricePaise?: number;
+      lowStockThreshold?: number;
+      active?: boolean;
+    }
+  ) {
+    return apiRequest<{ variant: unknown }>(
+      `/api/v1/staff/contact-lenses/variants/${encodeURIComponent(variantId)}`,
+      { method: 'PATCH', body: patch }
+    ).then((r) => r.data);
+  },
+
   adjustInventory(
     sku: string,
     input: {

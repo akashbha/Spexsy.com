@@ -592,6 +592,136 @@ export class MemoryContactLensRepository implements ContactLensRepository {
     return product;
   }
 
+  async addVariant(
+    productId: string,
+    staffId: string,
+    input: {
+      sku: string;
+      label: string;
+      packSize: string;
+      lensColour?: string;
+      spherePower?: string;
+      cylinderPower?: string;
+      axis?: string;
+      addPower?: string;
+      baseCurve?: string;
+      diameter?: string;
+      sellingPricePaise: number;
+      mrpPaise?: number;
+      initialStock?: number;
+      lowStockThreshold?: number;
+      active?: boolean;
+    }
+  ) {
+    const product = this.products.get(productId);
+    if (!product) {
+      throw new NotFoundError('Contact lens product not found.');
+    }
+    const skuNorm = input.sku.trim();
+    for (const p of this.products.values()) {
+      if (p.variants.some((v) => v.sku.toLowerCase() === skuNorm.toLowerCase())) {
+        throw new AppError(409, 'RESOURCE_CONFLICT' as never, `SKU ${skuNorm} already exists.`);
+      }
+    }
+    const now = new Date().toISOString();
+    const stockOnHand = Math.max(0, input.initialStock ?? 0);
+    const lowStockThreshold = Math.max(0, input.lowStockThreshold ?? 10);
+    const active = input.active ?? true;
+    const inv: ContactLensInventory = {
+      sku: skuNorm,
+      stockOnHand,
+      reservedQuantity: 0,
+      availableQuantity: stockOnHand,
+      lowStockThreshold,
+      manualUnavailable: !active,
+      availability: computeAvailability(
+        { stockOnHand, reservedQuantity: 0, lowStockThreshold, manualUnavailable: !active },
+        product.status
+      ),
+      updatedAt: now,
+    };
+    const variant = {
+      id: `${product.id}-var-${crypto.randomUUID().slice(0, 6)}`,
+      productId: product.id,
+      sku: skuNorm,
+      label: input.label,
+      packSize: input.packSize,
+      lensColour: input.lensColour,
+      spherePower: input.spherePower,
+      cylinderPower: input.cylinderPower,
+      axis: input.axis,
+      addPower: input.addPower,
+      baseCurve: input.baseCurve,
+      diameter: input.diameter,
+      sellingPricePaise: input.sellingPricePaise,
+      mrpPaise: input.mrpPaise,
+      active,
+      inventory: inv,
+      isDemoRecord: true,
+    };
+    product.variants.push(variant);
+    product.updatedAt = now;
+    if (stockOnHand > 0) {
+      this.movements.push({
+        id: crypto.randomUUID(),
+        sku: skuNorm,
+        delta: stockOnHand,
+        reason: 'INITIAL_SEED',
+        note: 'Initial variant stock',
+        actedByStaffId: staffId,
+        createdAt: now,
+      });
+    }
+    return variant;
+  }
+
+  async updateVariant(
+    variantId: string,
+    patch: {
+      label?: string;
+      packSize?: string;
+      lensColour?: string;
+      spherePower?: string;
+      cylinderPower?: string;
+      axis?: string;
+      addPower?: string;
+      baseCurve?: string;
+      diameter?: string;
+      sellingPricePaise?: number;
+      mrpPaise?: number;
+      lowStockThreshold?: number;
+      active?: boolean;
+    }
+  ) {
+    for (const product of this.products.values()) {
+      const variant = product.variants.find((v) => v.id === variantId);
+      if (!variant) continue;
+      if (patch.label !== undefined) variant.label = patch.label;
+      if (patch.packSize !== undefined) variant.packSize = patch.packSize;
+      if (patch.lensColour !== undefined) variant.lensColour = patch.lensColour;
+      if (patch.spherePower !== undefined) variant.spherePower = patch.spherePower;
+      if (patch.cylinderPower !== undefined) variant.cylinderPower = patch.cylinderPower;
+      if (patch.axis !== undefined) variant.axis = patch.axis;
+      if (patch.addPower !== undefined) variant.addPower = patch.addPower;
+      if (patch.baseCurve !== undefined) variant.baseCurve = patch.baseCurve;
+      if (patch.diameter !== undefined) variant.diameter = patch.diameter;
+      if (patch.sellingPricePaise !== undefined) variant.sellingPricePaise = patch.sellingPricePaise;
+      if (patch.mrpPaise !== undefined) variant.mrpPaise = patch.mrpPaise;
+      if (typeof patch.lowStockThreshold === 'number' && patch.lowStockThreshold >= 0) {
+        variant.inventory.lowStockThreshold = patch.lowStockThreshold;
+      }
+      if (typeof patch.active === 'boolean') {
+        variant.active = patch.active;
+        variant.inventory.manualUnavailable = !patch.active;
+      }
+      variant.inventory.availability = computeAvailability(variant.inventory, product.status);
+      variant.inventory.updatedAt = new Date().toISOString();
+      product.updatedAt = variant.inventory.updatedAt;
+      return variant;
+    }
+    throw new NotFoundError('Contact lens variant not found.');
+  }
+
   async adjustInventory(
     sku: string,
     staffId: string,

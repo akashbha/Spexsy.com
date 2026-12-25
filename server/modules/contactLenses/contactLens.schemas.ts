@@ -87,3 +87,37 @@ export const upsertContactLensCategorySchema = z.object({
   active: z.boolean(),
   sortOrder: z.number().int().min(0),
 });
+
+export const createContactLensVariantSchema = z.object({
+  sku: z.string().min(3).max(40),
+  label: z.string().min(1).max(80),
+  packSize: z.string().min(1).max(60),
+  lensColour: z.string().max(40).optional(),
+  spherePower: z.string().max(20).optional(),
+  cylinderPower: z.string().max(20).optional(),
+  axis: z.string().max(20).optional(),
+  addPower: z.string().max(20).optional(),
+  baseCurve: z.string().max(20).optional(),
+  diameter: z.string().max(20).optional(),
+  sellingPricePaise: z.number().int().positive(),
+  mrpPaise: z.number().int().positive().optional(),
+  initialStock: z.number().int().min(0).optional(),
+  lowStockThreshold: z.number().int().min(0).optional(),
+  active: z.boolean().optional(),
+});
+
+export const updateContactLensVariantSchema = z.object({
+  label: z.string().min(1).max(80).optional(),
+  packSize: z.string().min(1).max(60).optional(),
+  lensColour: z.string().max(40).optional(),
+  spherePower: z.string().max(20).optional(),
+  cylinderPower: z.string().max(20).optional(),
+  axis: z.string().max(20).optional(),
+  addPower: z.string().max(20).optional(),
+  baseCurve: z.string().max(20).optional(),
+  diameter: z.string().max(20).optional(),
+  sellingPricePaise: z.number().int().positive().optional(),
+  mrpPaise: z.number().int().positive().optional(),
+  lowStockThreshold: z.number().int().min(0).optional(),
+  active: z.boolean().optional(),
+});
