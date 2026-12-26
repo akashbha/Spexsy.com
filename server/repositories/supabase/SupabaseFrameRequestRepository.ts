@@ -25,20 +25,45 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
   }): Promise<{ request: PublicFrameRequest; alreadyExisted: boolean }> {
     const id = crypto.randomUUID();
     const reference = `SPX-FRM-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
-    const rows = await this.db.insert<PublicFrameRequest>('frame_requests', {
+    const custRows = await this.db.select<Record<string, unknown>>(
+      'customers',
+      `id=eq.${encodeURIComponent(params.customerId)}&select=full_name,mobile_number,email&limit=1`
+    );
+    const cust = custRows[0] ?? {};
+    const rows = await this.db.insert<Record<string, unknown>>('frame_requests', {
       id,
-      reference,
+      reference_code: reference,
       customer_id: params.customerId,
+      customer_name: String(cust.full_name ?? 'SPEXSY Customer'),
+      mobile_number: String(cust.mobile_number ?? '+910000000000'),
+      email: cust.email ? String(cust.email) : null,
       product_id: params.productId,
-      variant_id: params.variantId,
-      product_name_snapshot: params.productNameSnapshot,
-      color_name_snapshot: params.colorNameSnapshot,
-      product_image_snapshot: params.productImageSnapshot,
-      store_id: params.storeId,
+      frame_name: params.productNameSnapshot,
+      category: 'Eyeglasses',
+      preferred_shape: 'Custom',
+      preferred_colour: params.colorNameSnapshot,
+      reference_image_storage_path: params.productImageSnapshot,
+      preferred_store_id: params.storeId,
       customer_notes: params.customerNotes ?? null,
-      status: 'submitted',
+      status: 'NEW' as PublicFrameRequest['status'],
     });
-    return { request: rows[0], alreadyExisted: false };
+    const row = rows[0] ?? {};
+    const request = {
+      id: String(row.id ?? id),
+      referenceCode: String(row.reference_code ?? reference),
+      customerId: String(row.customer_id ?? params.customerId),
+      productId: String(row.product_id ?? params.productId),
+      variantId: params.variantId,
+      productNameSnapshot: String(row.frame_name ?? params.productNameSnapshot),
+      colorNameSnapshot: String(row.preferred_colour ?? params.colorNameSnapshot),
+      productImageSnapshot: String(row.reference_image_storage_path ?? params.productImageSnapshot),
+      storeId: String(row.preferred_store_id ?? params.storeId),
+      customerNotes: row.customer_notes ? String(row.customer_notes) : undefined,
+      status: 'NEW',
+      createdAt: String(row.created_at ?? new Date().toISOString()),
+      updatedAt: String(row.created_at ?? new Date().toISOString()),
+    } as unknown as PublicFrameRequest;
+    return { request, alreadyExisted: false };
   }
 
   async listByCustomerId(customerId: string): Promise<PublicFrameRequest[]> {
@@ -91,10 +116,8 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
       'frame_requests',
       `id=eq.${encodeURIComponent(params.id)}`,
       {
-        status: params.newStatus,
-        acted_by_staff_id: params.staffId,
-        customer_message: params.customerMessage ?? null,
-        updated_at: new Date().toISOString(),
+        status: String(params.newStatus).toLowerCase(),
+        ...(params.customerMessage ? { staff_notes: params.customerMessage } : {}),
       }
     );
     return rows[0] ?? null;
