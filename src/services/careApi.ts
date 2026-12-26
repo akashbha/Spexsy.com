@@ -53,4 +53,17 @@ export const careApi = {
       body: input,
     }).then((r) => r.data);
   },
+
+  staffUpdateRepair(
+    id: string,
+    input: { status: RepairRequest['status'] }
+  ): Promise<{ repair: RepairRequest }> {
+    return apiRequest<{ repair: RepairRequest }>(
+      `/api/v1/staff/repairs/${encodeURIComponent(id)}`,
+      {
+        method: 'PATCH',
+        body: input,
+      }
+    ).then((r) => r.data);
+  },
 };
