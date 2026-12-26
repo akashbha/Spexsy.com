@@ -110,6 +110,7 @@ export function StaffVouchersAndCoinsModule({
 
   const [adjustDelta, setAdjustDelta] = useState('5');
   const [adjustReason, setAdjustReason] = useState('');
+  const [adjustCustomerId, setAdjustCustomerId] = useState('');
 
   const handleVoucherLookupRedeem = async (e: FormEvent) => {
     e.preventDefault();
@@ -189,7 +190,7 @@ export function StaffVouchersAndCoinsModule({
   const handleCoinAdjustment = (e: FormEvent) => {
     e.preventDefault();
     const st = studios.find((s) => s.id === redeemStoreId) || studios[0];
-    staffAdjustCoins(Number(adjustDelta), adjustReason, st.name);
+    staffAdjustCoins(Number(adjustDelta), adjustReason, st.name, adjustCustomerId);
     setAdjustReason('');
   };
 
@@ -420,6 +421,14 @@ export function StaffVouchersAndCoinsModule({
             <h3 className="font-display text-lg font-bold">
               Audited Coin Adjustment
             </h3>
+            <input
+              type="text"
+              value={adjustCustomerId}
+              onChange={(e) => setAdjustCustomerId(e.target.value)}
+              placeholder="Target Customer ID (UUID)"
+              required
+              className="w-full px-3 py-2 border border-[#E4E0D5] rounded-lg"
+            />
             <p className="text-[#52524E]">
               Every credit or debit requires a mandatory reason and writes an
               immutable ledger + audit log entry.

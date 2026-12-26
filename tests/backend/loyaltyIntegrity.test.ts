@@ -57,6 +57,28 @@ describe('Loyalty Integrity, Adjustments & Config', () => {
     ).rejects.toThrow(ValidationError);
   });
 
+  it('protects held_coins from debit adjustments and deduplicates idempotent requests', async () => {
+    const customerId = 'cust-loyalty-3';
+    const staffId = 'staff-kengeri-1';
+
+    await loyalty.adjustCoins(customerId, 20, 'Initial credit', 'kengeri', staffId, 'IDEM-INIT-1');
+    // Duplicate idempotent request should not credit twice
+    const dup = await loyalty.adjustCoins(customerId, 20, 'Initial credit', 'kengeri', staffId, 'IDEM-INIT-1');
+    expect(dup.wallet.balance).toBe(20);
+    expect(dup.wallet.transactions).toHaveLength(1);
+
+    // Hold 15 coins via redemption request
+    await loyalty.createRedemption(customerId, 15, 'kengeri');
+    // Debit of -10 would leave 10 < 15 held_coins -> must reject
+    await expect(
+      loyalty.adjustCoins(customerId, -10, 'Exceeds available', 'kengeri', staffId)
+    ).rejects.toThrow(ValidationError);
+
+    // Debit of -5 leaves 15 == held_coins -> allowed
+    const ok = await loyalty.adjustCoins(customerId, -5, 'Within available', 'kengeri', staffId);
+    expect(ok.wallet.balance).toBe(15);
+  });
+
   it('persists reward configuration updates', async () => {
     const initial = await loyalty.getRewardConfig();
     expect(initial.dailyCheckinCoins).toBe(1);

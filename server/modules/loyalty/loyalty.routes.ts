@@ -151,11 +151,18 @@ export async function handleLoyaltyRoutes(
       delta?: unknown;
       reason?: unknown;
       storeId?: unknown;
+      idempotencyKey?: unknown;
     };
     const customerId = typeof body.customerId === 'string' ? body.customerId.trim() : '';
     const delta = typeof body.delta === 'number' ? Math.trunc(body.delta) : 0;
     const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
     const storeId = typeof body.storeId === 'string' ? body.storeId.trim() : '';
+    const idempotencyKey =
+      typeof body.idempotencyKey === 'string' && body.idempotencyKey.trim()
+        ? body.idempotencyKey.trim()
+        : typeof req.headers['idempotency-key'] === 'string'
+        ? req.headers['idempotency-key'].trim()
+        : undefined;
     if (!customerId) throw new ValidationError('customerId is required.');
     if (!delta) throw new ValidationError('Non-zero integer delta is required.');
     if (!reason) throw new ValidationError('Mandatory audit reason is required.');
@@ -168,7 +175,14 @@ export async function handleLoyaltyRoutes(
       throw new ForbiddenError(`Access denied for store: ${storeId}`);
     }
 
-    const result = await repos.loyalty.adjustCoins(customerId, delta, reason, storeId, staffRec.id);
+    const result = await repos.loyalty.adjustCoins(
+      customerId,
+      delta,
+      reason,
+      storeId,
+      staffRec.id,
+      idempotencyKey
+    );
     sendSuccess(res, 200, result, requestId);
     return true;
   }

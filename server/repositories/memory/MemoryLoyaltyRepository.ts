@@ -246,14 +246,22 @@ export class MemoryLoyaltyRepository implements LoyaltyRepository {
     delta: number,
     reason: string,
     _storeId: string,
-    _staffId: string
+    _staffId: string,
+    idempotencyKey?: string
   ): Promise<{ wallet: CoinWallet; transaction: CoinWallet['transactions'][number] }> {
     const cleanDelta = Math.trunc(delta);
     if (!cleanDelta) throw new ValidationError('Adjustment delta must be non-zero.');
     if (!reason.trim()) throw new ValidationError('Mandatory audit reason is required.');
     const w = this.getOrCreateWallet(customerId);
-    if (w.balance + cleanDelta < 0) {
-      throw new ValidationError('Insufficient coin balance for debit adjustment.');
+    const cleanIdem = idempotencyKey?.trim();
+    if (cleanIdem) {
+      const existing = w.transactions.find((t) => t.referenceCode === cleanIdem);
+      if (existing) {
+        return { wallet: w, transaction: existing };
+      }
+    }
+    if (w.balance + cleanDelta < 0 || w.balance + cleanDelta < w.heldCoins) {
+      throw new ValidationError('Insufficient available coin balance (held_coins protected).');
     }
     w.balance += cleanDelta;
     if (cleanDelta > 0) w.totalEarned += cleanDelta;
@@ -265,6 +273,8 @@ export class MemoryLoyaltyRepository implements LoyaltyRepository {
       type: 'ADMIN_ADJUSTMENT',
       note: reason.trim(),
       createdAt: new Date().toISOString(),
+      balanceAfter: w.balance,
+      referenceCode: cleanIdem || `ADJ-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
     };
     w.transactions.unshift(tx);
     return { wallet: w, transaction: tx };

@@ -1,7 +1,7 @@
 -- Forward-only migration 024:
--- 1. Ensure loyalty_daily_check_in atomically writes a coin_transactions ledger entry.
+-- 1. Ensure loyalty_daily_check_in reads daily_checkin_coins from reward_configurations and atomically writes coin_transactions.
 -- 2. Ensure process_coin_redemption atomically writes a coin_transactions ledger entry on approval.
--- 3. Add adjust_loyalty_coins_atomic for audited staff credit/debit adjustments.
+-- 3. Add adjust_loyalty_coins_atomic with held_coins protection, idempotency, canonical store_id, and atomic ledger persistence.
 
 CREATE OR REPLACE FUNCTION loyalty_daily_check_in(p_customer_id text)
 RETURNS loyalty_wallets
@@ -12,7 +12,16 @@ AS $$
 DECLARE
   v_today date := (now() AT TIME ZONE 'Asia/Kolkata')::date;
   v_wallet loyalty_wallets;
+  v_checkin_coins integer;
 BEGIN
+  SELECT COALESCE(daily_checkin_coins, 1) INTO v_checkin_coins
+  FROM reward_configurations
+  WHERE id = 1;
+
+  IF v_checkin_coins IS NULL OR v_checkin_coins < 1 THEN
+    v_checkin_coins := 1;
+  END IF;
+
   INSERT INTO loyalty_wallets (customer_id)
   VALUES (p_customer_id)
   ON CONFLICT (customer_id) DO NOTHING;
@@ -28,8 +37,8 @@ BEGIN
 
   UPDATE loyalty_wallets
   SET
-    balance = balance + 1,
-    total_earned = total_earned + 1,
+    balance = balance + v_checkin_coins,
+    total_earned = total_earned + v_checkin_coins,
     current_streak = CASE
       WHEN last_check_in_ist_date = (v_today - 1) THEN current_streak + 1
       ELSE 1
@@ -53,7 +62,7 @@ BEGIN
   ) VALUES (
     p_customer_id::uuid,
     'daily_checkin',
-    1,
+    v_checkin_coins,
     v_wallet.balance,
     'CHK-' || to_char(v_today, 'YYYYMMDD'),
     'Daily IST check-in reward'
@@ -165,7 +174,8 @@ CREATE OR REPLACE FUNCTION adjust_loyalty_coins_atomic(
   p_delta integer,
   p_reason text,
   p_store_id text,
-  p_staff_id text
+  p_staff_id text,
+  p_idempotency_key text DEFAULT NULL
 )
 RETURNS coin_transactions
 LANGUAGE plpgsql
@@ -177,6 +187,8 @@ DECLARE
   v_tx coin_transactions;
   v_new_balance integer;
   v_clean_reason text := trim(COALESCE(p_reason, ''));
+  v_clean_idem text := NULLIF(trim(COALESCE(p_idempotency_key, '')), '');
+  v_canonical_store text;
 BEGIN
   IF p_delta IS NULL OR p_delta = 0 THEN
     RAISE EXCEPTION 'Adjustment delta must be non-zero.';
@@ -188,6 +200,22 @@ BEGIN
     RAISE EXCEPTION 'Staff actor is required.';
   END IF;
 
+  IF v_clean_idem IS NOT NULL THEN
+    SELECT * INTO v_tx
+    FROM coin_transactions
+    WHERE customer_id = p_customer_id::uuid
+      AND reference_code = v_clean_idem
+    LIMIT 1;
+    IF FOUND THEN
+      RETURN v_tx;
+    END IF;
+  END IF;
+
+  v_canonical_store := CASE
+    WHEN trim(COALESCE(p_store_id, '')) IN ('kengeri', 'mallathalli') THEN 'spexsy-' || trim(p_store_id)
+    ELSE NULLIF(trim(COALESCE(p_store_id, '')), '')
+  END;
+
   INSERT INTO loyalty_wallets (customer_id)
   VALUES (p_customer_id)
   ON CONFLICT (customer_id) DO NOTHING;
@@ -198,8 +226,8 @@ BEGIN
   FOR UPDATE;
 
   v_new_balance := v_wallet.balance + p_delta;
-  IF v_new_balance < 0 THEN
-    RAISE EXCEPTION 'Insufficient coin balance for debit adjustment.';
+  IF v_new_balance < 0 OR v_new_balance < v_wallet.held_coins THEN
+    RAISE EXCEPTION 'Insufficient available coin balance (held_coins protected).';
   END IF;
 
   UPDATE loyalty_wallets
@@ -224,9 +252,9 @@ BEGIN
     CASE WHEN p_delta > 0 THEN 'staff_credit_adjustment' ELSE 'staff_debit_adjustment' END,
     p_delta,
     v_new_balance,
-    'ADJ-' || upper(substr(gen_random_uuid()::text, 1, 8)),
+    COALESCE(v_clean_idem, 'ADJ-' || upper(substr(gen_random_uuid()::text, 1, 8))),
     v_clean_reason,
-    NULLIF(trim(COALESCE(p_store_id, '')), ''),
+    v_canonical_store,
     p_staff_id
   )
   RETURNING * INTO v_tx;
@@ -237,8 +265,8 @@ $$;
 
 REVOKE ALL ON FUNCTION loyalty_daily_check_in(text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION process_coin_redemption(text, text, text, text) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION adjust_loyalty_coins_atomic(text, integer, text, text, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION adjust_loyalty_coins_atomic(text, integer, text, text, text, text) FROM PUBLIC, anon, authenticated;
 
 GRANT EXECUTE ON FUNCTION loyalty_daily_check_in(text) TO service_role;
 GRANT EXECUTE ON FUNCTION process_coin_redemption(text, text, text, text) TO service_role;
-GRANT EXECUTE ON FUNCTION adjust_loyalty_coins_atomic(text, integer, text, text, text) TO service_role;
+GRANT EXECUTE ON FUNCTION adjust_loyalty_coins_atomic(text, integer, text, text, text, text) TO service_role;

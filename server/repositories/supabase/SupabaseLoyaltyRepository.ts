@@ -197,7 +197,8 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
     delta: number,
     reason: string,
     storeId: string,
-    staffId: string
+    staffId: string,
+    idempotencyKey?: string
   ): Promise<{ wallet: CoinWallet; transaction: CoinWallet['transactions'][number] }> {
     const raw = await this.db.rpc<Record<string, unknown>>('adjust_loyalty_coins_atomic', {
       p_customer_id: customerId,
@@ -205,6 +206,7 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
       p_reason: reason,
       p_store_id: storeId,
       p_staff_id: staffId,
+      p_idempotency_key: idempotencyKey ?? null,
     });
     const wallet = await this.getWallet(customerId);
     const transaction: CoinWallet['transactions'][number] = {

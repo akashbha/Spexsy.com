@@ -34,7 +34,8 @@ export interface LoyaltyRepository {
     delta: number,
     reason: string,
     storeId: string,
-    staffId: string
+    staffId: string,
+    idempotencyKey?: string
   ): Promise<{ wallet: CoinWallet; transaction: CoinWallet['transactions'][number] }>;
   getRewardConfig(): Promise<Record<string, unknown>>;
   updateRewardConfig(patch: Record<string, unknown>, staffId?: string): Promise<Record<string, unknown>>;
