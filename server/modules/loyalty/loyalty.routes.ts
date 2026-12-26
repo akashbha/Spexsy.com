@@ -73,6 +73,23 @@ export async function handleLoyaltyRoutes(
     return true;
   }
 
+  if (path === '/api/v1/staff/loyalty/redemptions') {
+    if (method !== 'GET') throw new MethodNotAllowedError(['GET']);
+    const ctx = await resolveStaffAuthContext(req, config, repos);
+    if (ctx.identity.kind !== 'staff' && ctx.identity.kind !== 'admin') {
+      throw new UnauthorizedError('Staff auth required.');
+    }
+    const staffRec = await repos.staff.findById(ctx.identity.staffId);
+    if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
+    const publicStaff = repos.staff.toPublicProfile(staffRec);
+    assertStaffPermission(publicStaff, 'coins:approve');
+    const allRedemptions = await repos.loyalty.listRedemptions();
+    const assigned = new Set(publicStaff.assignedStoreIds ?? []);
+    const redemptions = allRedemptions.filter((r) => assigned.has(r.storeId));
+    sendSuccess(res, 200, { redemptions }, requestId);
+    return true;
+  }
+
   const staffRedeemMatch = path.match(/^\/api\/v1\/staff\/loyalty\/redemptions\/([^/]+)$/);
   if (staffRedeemMatch) {
     if (method !== 'PATCH') throw new MethodNotAllowedError(['PATCH']);
