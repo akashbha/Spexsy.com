@@ -799,77 +799,28 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       }
       void loyaltyApi
         .staffProcessRedemption(requestId, 'APPROVE')
-        .then(() => {
+        .then(({ redemption }) => {
+          setCoinWallet((prev) => ({
+            ...prev,
+            redemptionRequests: prev.redemptionRequests.map((r) =>
+              r.id === requestId
+                ? {
+                    ...r,
+                    status: 'Approved & Redeemed',
+                    resolvedAt: redemption.updatedAt || nowLabel(),
+                    verifiedByStaff: `${staffSession.staffName} (${staffSession.role})`,
+                    staffNote: staffNote?.trim() || r.staffNote,
+                  }
+                : r
+            ),
+          }));
           showToast('Coin redemption approved');
         })
         .catch((err) => {
           showToast(err instanceof Error ? err.message : 'Unable to approve coin redemption.');
         });
-      const actor = `${staffSession.staffName} (${staffSession.role})`;
-      const ts = nowLabel();
-      let approvedRef: { ref: string; coins: number; store: string } | null = null;
-
-    setCoinWallet((prev) => {
-        const req = prev.redemptionRequests.find((r) => r.id === requestId);
-        if (!req || req.status !== 'Pending Store Verification') return prev;
-        if (req.coinsRequested > prev.balance) return prev;
-        const nextBalance = prev.balance - req.coinsRequested;
-        approvedRef = {
-          ref: req.referenceCode,
-          coins: req.coinsRequested,
-          store: req.storeName,
-        };
-        return {
-          ...prev,
-          balance: nextBalance,
-          totalRedeemed: prev.totalRedeemed + req.coinsRequested,
-          redemptionRequests: prev.redemptionRequests.map((r) =>
-            r.id === requestId
-              ? {
-                  ...r,
-                  status: 'Approved & Redeemed',
-                  resolvedAt: ts,
-                  verifiedByStaff: actor,
-                  staffNote:
-                    staffNote?.trim() || 'Verified and applied in store.',
-                }
-              : r
-          ),
-          transactions: [
-            {
-              id: `ctx-${Date.now()}`,
-              type: 'In-Store Redemption',
-              coinsDelta: -req.coinsRequested,
-              balanceAfter: nextBalance,
-              referenceCode: req.referenceCode,
-              description: `Redeemed ${req.coinsRequested} SPEXSY Coins (₹${req.equivalentInr}) at ${req.storeName}`,
-              timestamp: ts,
-              storeName: req.storeName,
-              actedByStaff: actor,
-              isDemoRecord: false,
-            },
-            ...prev.transactions,
-          ],
-        };
-      });
-
-      if (approvedRef) {
-        const approved: { ref: string; coins: number; store: string } = approvedRef;
-        appendAudit(
-          `Approved & deducted ${approved.coins} SPEXSY Coins`,
-          approved.ref,
-          approved.store
-        );
-        showToast(`Approved coin redemption ${approved.ref}`);
-      }
     },
-    [
-      appendAudit,
-      showToast,
-      staffSession.role,
-      staffSession.signedIn,
-      staffSession.staffName,
-    ]
+    [showToast, staffSession.role, staffSession.signedIn, staffSession.staffName]
   );
 
   const staffRejectCoinRedemption = useCallback(
