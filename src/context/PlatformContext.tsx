@@ -563,7 +563,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
                   ? 'Rejected'
                   : r.status === 'CANCELLED'
                     ? 'Cancelled'
-                    : 'Pending',
+                    : 'Pending Approval',
             createdAt: r.createdAt,
             isDemoRecord: false,
           })),
