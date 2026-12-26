@@ -173,7 +173,7 @@ export const feedbackAdapter = {
         hour: '2-digit',
         minute: '2-digit',
       }),
-      isDemoRecord: true,
+      isDemoRecord: false,
     };
   },
 };
@@ -284,7 +284,7 @@ export const voucherAdapter = {
       expiresAt: fmt(expiry),
       status: 'Available',
       termsSummary: config.welcomeVoucherTerms,
-      isDemoRecord: true,
+      isDemoRecord: false,
     };
   },
 };
