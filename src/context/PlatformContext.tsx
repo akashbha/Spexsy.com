@@ -558,12 +558,12 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
             storeName: r.storeId === 'mallathalli' ? 'SPEXSY Mallathalli' : 'SPEXSY Kengeri',
             status:
               r.status === 'APPROVED'
-                ? 'Redeemed'
+                ? 'Approved & Redeemed'
                 : r.status === 'REJECTED'
                   ? 'Rejected'
                   : r.status === 'CANCELLED'
                     ? 'Cancelled'
-                    : 'Pending Approval',
+                    : 'Pending Store Verification',
             createdAt: r.createdAt,
             isDemoRecord: false,
           })),
