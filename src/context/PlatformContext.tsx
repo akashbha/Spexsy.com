@@ -92,7 +92,7 @@ interface PlatformContextValue {
   cancelCoinRedemption: (requestId: string) => void;
   staffApproveCoinRedemption: (requestId: string, staffNote?: string) => void;
   staffRejectCoinRedemption: (requestId: string, staffNote?: string) => void;
-  staffAdjustCoins: (delta: number, reason: string, storeName: string) => void;
+  staffAdjustCoins: (delta: number, reason: string, storeName: string, targetCustomerId?: string) => void;
 
   // Eyewear Frame Requests
   frameRequests: FrameRequest[];
@@ -565,8 +565,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
                   : 'Staff Debit Adjustment'
                 : 'Daily Check-In',
             coinsDelta: tx.delta,
-            balanceAfter: wallet.balance,
-            referenceCode: tx.id,
+            balanceAfter: tx.balanceAfter ?? wallet.balance,
+            referenceCode: tx.referenceCode ?? tx.id,
             description: tx.note,
             timestamp: tx.createdAt,
             isDemoRecord: false,
@@ -879,7 +879,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   );
 
   const staffAdjustCoins = useCallback(
-    async (delta: number, reason: string, storeName: string) => {
+    async (delta: number, reason: string, storeName: string, targetCustomerId?: string) => {
       if (!staffSession.signedIn) {
         showToast('Staff authentication required for audited coin adjustments.');
         return;
@@ -889,14 +889,15 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         showToast('Provide a non-zero coin amount and mandatory audit reason.');
         return;
       }
-      if (!customer.customerId) {
-        showToast('Select or sign in a customer account for coin adjustment.');
+      const resolvedCustomerId = targetCustomerId?.trim();
+      if (!resolvedCustomerId) {
+        showToast('Select a target customer ID for audited coin adjustment.');
         return;
       }
       const storeId = storeName.toLowerCase().includes('mallathalli') ? 'mallathalli' : 'kengeri';
       try {
         const { wallet, transaction } = await loyaltyApi.staffAdjustCoins({
-          customerId: customer.customerId,
+          customerId: resolvedCustomerId,
           delta: cleanDelta,
           reason: reason.trim(),
           storeId,
@@ -919,8 +920,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
                   : 'Staff Debit Adjustment'
                 : 'Daily Check-In',
             coinsDelta: tx.delta,
-            balanceAfter: wallet.balance,
-            referenceCode: tx.id,
+            balanceAfter: tx.balanceAfter ?? wallet.balance,
+            referenceCode: tx.referenceCode ?? tx.id,
             description: tx.note,
             timestamp: tx.createdAt,
             storeName,
@@ -937,7 +938,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         showToast(err instanceof Error ? err.message : 'Unable to adjust coins.');
       }
     },
-    [appendAudit, customer.customerId, showToast, staffSession.signedIn]
+    [appendAudit, showToast, staffSession.signedIn]
   );
 
   // Frame Requests

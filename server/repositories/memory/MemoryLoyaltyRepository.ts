@@ -233,10 +233,11 @@ export class MemoryLoyaltyRepository implements LoyaltyRepository {
 
   private rewardConfig: Record<string, unknown> = {
     dailyCheckinCoins: 1,
-    coinValueInr: 1,
-    maxCoinsPerRedemption: 500,
-    referralBonusCoins: 50,
-    birthdayBonusCoins: 100,
+    coinInrValue: 1,
+    minCoinsToRedeem: 1,
+    maxCoinsPerVisit: null,
+    coinExpiryDays: null,
+    coinStackableWithVoucher: false,
     updatedAt: new Date().toISOString(),
   };
 

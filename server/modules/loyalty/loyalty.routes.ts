@@ -192,7 +192,7 @@ export async function handleLoyaltyRoutes(
     assertStaffPermission(publicStaff, 'coins:approve');
     assertSameOriginCsrf(req, config);
     const body = (await readJsonBody(req, 4096)) as Record<string, unknown>;
-    const rewardConfig = await repos.loyalty.updateRewardConfig(body);
+    const rewardConfig = await repos.loyalty.updateRewardConfig(body, staffRec.id);
     sendSuccess(res, 200, { rewardConfig }, requestId);
     return true;
   }

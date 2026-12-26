@@ -4,6 +4,10 @@ export interface CoinTransaction {
   type: 'DAILY_CHECK_IN' | 'REDEMPTION_HOLD' | 'REDEMPTION_APPROVED' | 'REDEMPTION_RELEASED' | 'ADMIN_ADJUSTMENT' | 'REFERRAL_REWARD' | 'CHALLENGE_REWARD';
   note: string;
   createdAt: string;
+  balanceAfter?: number;
+  referenceCode?: string;
+  storeId?: string;
+  actedByStaff?: string;
 }
 
 export interface CoinWallet {

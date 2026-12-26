@@ -63,13 +63,13 @@ describe('Loyalty Integrity, Adjustments & Config', () => {
 
     const updated = await loyalty.updateRewardConfig({
       dailyCheckinCoins: 2,
-      maxCoinsPerRedemption: 600,
+      maxCoinsPerVisit: 600,
     });
     expect(updated.dailyCheckinCoins).toBe(2);
-    expect(updated.maxCoinsPerRedemption).toBe(600);
+    expect(updated.maxCoinsPerVisit).toBe(600);
 
     const fetched = await loyalty.getRewardConfig();
     expect(fetched.dailyCheckinCoins).toBe(2);
-    expect(fetched.maxCoinsPerRedemption).toBe(600);
+    expect(fetched.maxCoinsPerVisit).toBe(600);
   });
 });

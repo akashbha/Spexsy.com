@@ -37,5 +37,5 @@ export interface LoyaltyRepository {
     staffId: string
   ): Promise<{ wallet: CoinWallet; transaction: CoinWallet['transactions'][number] }>;
   getRewardConfig(): Promise<Record<string, unknown>>;
-  updateRewardConfig(patch: Record<string, unknown>): Promise<Record<string, unknown>>;
+  updateRewardConfig(patch: Record<string, unknown>, staffId?: string): Promise<Record<string, unknown>>;
 }
