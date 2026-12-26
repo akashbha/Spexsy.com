@@ -12,8 +12,8 @@ import type { SupabaseRestClient } from './supabaseClient.js';
 const DB_TO_CONTRACT_STATUS: Record<string, FrameRequestStatus> = {
   submitted: 'RECEIVED',
   under_review: 'UNDER_REVIEW',
-  available_at_store: 'AVAILABLE_AT_STORE',
-  awaiting_customer: 'CUSTOMER_CONTACTED',
+  availability_confirmed: 'AVAILABLE_AT_STORE',
+  ready_for_store_visit: 'CUSTOMER_CONTACTED',
   completed: 'COMPLETED',
   unavailable: 'UNAVAILABLE',
   cancelled: 'CANCELLED',
@@ -22,8 +22,8 @@ const DB_TO_CONTRACT_STATUS: Record<string, FrameRequestStatus> = {
 const CONTRACT_TO_DB_STATUS: Record<FrameRequestStatus, string> = {
   RECEIVED: 'submitted',
   UNDER_REVIEW: 'under_review',
-  AVAILABLE_AT_STORE: 'available_at_store',
-  CUSTOMER_CONTACTED: 'awaiting_customer',
+  AVAILABLE_AT_STORE: 'availability_confirmed',
+  CUSTOMER_CONTACTED: 'ready_for_store_visit',
   COMPLETED: 'completed',
   UNAVAILABLE: 'unavailable',
   CANCELLED: 'cancelled',
