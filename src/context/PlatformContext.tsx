@@ -878,45 +878,27 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       void loyaltyApi
         .staffProcessRedemption(requestId, 'REJECT', staffNote)
         .then(() => {
-          showToast('Coin redemption rejected');
+          setCoinWallet((prev) => ({
+            ...prev,
+            redemptionRequests: prev.redemptionRequests.map((r) =>
+              r.id === requestId && r.status === 'Pending Store Verification'
+                ? {
+                    ...r,
+                    status: 'Rejected',
+                    resolvedAt: nowLabel(),
+                    verifiedByStaff: `${staffSession.staffName} (${staffSession.role})`,
+                    staffNote: staffNote?.trim() || 'Redemption not applied in store.',
+                  }
+                : r
+            ),
+          }));
+          showToast('Coin redemption request rejected');
         })
         .catch((err) => {
           showToast(err instanceof Error ? err.message : 'Unable to reject coin redemption.');
         });
-      const actor = `${staffSession.staffName} (${staffSession.role})`;
-      const ts = nowLabel();
-      const target = coinWallet.redemptionRequests.find((r) => r.id === requestId);
-      setCoinWallet((prev) => ({
-        ...prev,
-        redemptionRequests: prev.redemptionRequests.map((r) =>
-          r.id === requestId && r.status === 'Pending Store Verification'
-            ? {
-                ...r,
-                status: 'Rejected',
-                resolvedAt: ts,
-                verifiedByStaff: actor,
-                staffNote: staffNote?.trim() || 'Redemption not applied in store.',
-              }
-            : r
-        ),
-      }));
-      if (target) {
-        appendAudit(
-          'Rejected pending coin redemption request',
-          target.referenceCode,
-          target.storeName
-        );
-      }
-      showToast('Coin redemption request rejected (balance untouched)');
     },
-    [
-      appendAudit,
-      coinWallet.redemptionRequests,
-      showToast,
-      staffSession.role,
-      staffSession.signedIn,
-      staffSession.staffName,
-    ]
+    [showToast, staffSession.role, staffSession.signedIn, staffSession.staffName]
   );
 
   const staffAdjustCoins = useCallback(
