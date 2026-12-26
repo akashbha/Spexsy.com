@@ -70,8 +70,8 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
         id: String(t.id),
         customerId: String(t.customer_id ?? customerId),
         type: (String(t.transaction_type ?? 'EARNED') as CoinWallet['transactions'][number]['type']),
-        coins: Number(t.coins ?? 0),
-        reason: String(t.reason ?? t.description ?? ''),
+        delta: Number(t.delta ?? t.coins ?? 0),
+        note: String(t.note ?? t.reason ?? t.description ?? ''),
         createdAt: String(t.created_at ?? new Date().toISOString()),
       })),
     };
