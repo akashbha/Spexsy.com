@@ -1442,7 +1442,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
                 ? {
                     ...r,
                     id: repair.id,
-                    referenceCode: repair.id,
+                    referenceCode: repair.reference || repair.id,
                     staffNote: 'Repair request received; awaiting bench inspection.',
                   }
                 : r
@@ -1473,7 +1473,18 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       }
       const timestamp = nowLabel();
       const actor = `${staffSession.staffName} (${staffSession.role})`;
-      setTrackedRepairs((prev) =>
+      const stageToStatus: Record<string, 'RECEIVED' | 'UNDER_INSPECTION' | 'IN_REPAIR' | 'READY_FOR_COLLECTION' | 'COMPLETED'> = {
+        Received: 'RECEIVED',
+        Inspecting: 'UNDER_INSPECTION',
+        'Under Inspection': 'UNDER_INSPECTION',
+        'In Repair': 'IN_REPAIR',
+        'Ready for Pickup': 'READY_FOR_COLLECTION',
+        Completed: 'COMPLETED',
+      };
+      void careApi
+        .staffUpdateRepair(id, { status: stageToStatus[stage] ?? 'IN_REPAIR' })
+        .then(() => {
+          setTrackedRepairs((prev) =>
         prev.map((r) => {
           if (r.id !== id) return r;
           appendAudit(`Updated repair stage to ${stage}`, r.referenceCode, r.storeName);
@@ -1501,6 +1512,10 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         })
       );
       showToast(`Repair stage updated to ${stage}`);
+        })
+        .catch((err) => {
+          showToast(err instanceof Error ? err.message : 'Unable to update repair status.');
+        });
     },
     [appendAudit, showToast, staffSession.role, staffSession.signedIn, staffSession.staffName]
   );
