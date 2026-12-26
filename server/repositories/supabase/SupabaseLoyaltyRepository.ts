@@ -268,10 +268,9 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
     if (staffId) {
       await this.db.insert('staff_activity_logs', {
         staff_id: staffId,
-        action: 'UPDATE_REWARD_CONFIG',
-        entity_type: 'reward_configurations',
-        entity_id: '1',
-        details: updatePayload,
+        activity_type: 'UPDATE_REWARD_CONFIG',
+        summary: 'Updated reward_configurations singleton',
+        metadata: updatePayload,
       });
     }
     return this.getRewardConfig();
