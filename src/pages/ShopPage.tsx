@@ -34,7 +34,7 @@ const COLOR_FAMILIES = ['All', 'Cobalt', 'Amber', 'Coral', 'Mint', 'Gold'] as co
 const FIT_SIZES = ['All', 'Narrow', 'Medium', 'Wide', 'Kids'] as const;
 
 export function ShopPage() {
-  const { products } = useSpexsy();
+  const { products, productsLoading, productsError, refreshProducts } = useSpexsy();
   const [searchParams, setSearchParams] = useSearchParams();
   const { panel, open, close } = usePanel();
   const defaults = {
@@ -402,7 +402,19 @@ export function ShopPage() {
               )}
             </div>
 
-            {filtered.length === 0 ? (
+            {productsLoading && products.length === 0 ? (
+              <div className="py-16 text-center text-sm text-[#52524E]">
+                Loading studio frames...
+              </div>
+            ) : productsError && products.length === 0 ? (
+              <EmptyState
+                variant="filter"
+                eyebrow="CATALOGUE UNAVAILABLE"
+                title="Unable to load studio frames right now."
+                description={productsError}
+                primaryAction={{ label: 'Retry', onClick: () => void refreshProducts() }}
+              />
+            ) : filtered.length === 0 ? (
               <EmptyState
                 variant="filter"
                 eyebrow="FILTERED LOOKBOOK"

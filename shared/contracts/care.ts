@@ -55,6 +55,8 @@ export interface RepairRequest {
     | 'DECLINED'
     | 'CANCELLED';
   estimatePaise?: number;
+  staffNote?: string;
+  collectionInstructions?: string;
   createdAt: string;
   updatedAt: string;
 }

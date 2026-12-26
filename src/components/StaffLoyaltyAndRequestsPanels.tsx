@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   CheckCircle2,
@@ -13,6 +13,10 @@ import {
 } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
+import { voucherApi } from '../services/voucherApi';
+import { loyaltyApi } from '../services/loyaltyApi';
+import type { CoinRedemptionRequest } from '../../shared/contracts/loyalty';
+import type { StaffVoucherValidationResult, VoucherAnalyticsSummary } from '../../shared/contracts/vouchers';
 import {
   ContactLensFulfilmentStatus,
   FrameRequestStatus,
@@ -58,6 +62,44 @@ export function StaffVouchersAndCoinsModule({
   } = usePlatform();
 
   const [lookupCode, setLookupCode] = useState('');
+  const [voucherSummary, setVoucherSummary] = useState<VoucherAnalyticsSummary | null>(null);
+  const [staffRedemptions, setStaffRedemptions] = useState<CoinRedemptionRequest[]>([]);
+  const [redemptionsLoading, setRedemptionsLoading] = useState(true);
+  const [redemptionsError, setRedemptionsError] = useState<string | null>(null);
+  const [voucherBusy, setVoucherBusy] = useState(false);
+
+  const refreshStaffRedemptions = async () => {
+    setRedemptionsLoading(true);
+    setRedemptionsError(null);
+    try {
+      const { redemptions } = await loyaltyApi.staffListRedemptions();
+      setStaffRedemptions(redemptions);
+    } catch (err) {
+      setRedemptionsError(err instanceof Error ? err.message : 'Unable to load redemption queue.');
+    } finally {
+      setRedemptionsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    void voucherApi
+      .staffGetSummary()
+      .then(({ summary }) => {
+        if (active) setVoucherSummary(summary);
+      })
+      .catch(() => {
+        // Keep fallback null if summary unavailable
+      });
+    void refreshStaffRedemptions();
+    return () => {
+      active = false;
+    };
+  }, []);
+  const [validatedVoucher, setValidatedVoucher] = useState<StaffVoucherValidationResult | null>(null);
+  const [purchaseCategory, setPurchaseCategory] = useState<'spectacles' | 'sunglasses'>('spectacles');
+  const [billAmountInr, setBillAmountInr] = useState('');
+  const [invoiceRef, setInvoiceRef] = useState('');
   const [redeemStoreId, setRedeemStoreId] = useState(
     storeFilter !== 'all' ? storeFilter : studios[0]?.id || 'spexsy-kengeri'
   );
@@ -68,20 +110,101 @@ export function StaffVouchersAndCoinsModule({
 
   const [adjustDelta, setAdjustDelta] = useState('5');
   const [adjustReason, setAdjustReason] = useState('');
+  const [adjustCustomerId, setAdjustCustomerId] = useState('');
+  const adjustIdemKeyRef = useRef<string | null>(null);
 
-  const handleVoucherLookupRedeem = (e: FormEvent) => {
+  const handleVoucherLookupRedeem = async (e: FormEvent) => {
     e.preventDefault();
-    const st = studios.find((s) => s.id === redeemStoreId) || studios[0];
-    const res = staffRedeemWelcomeVoucher(lookupCode, st.id, st.name);
-    setVoucherResult(res);
-    if (res.ok) setLookupCode('');
+    const code = lookupCode.trim();
+    if (!code) {
+      setVoucherResult({ ok: false, message: 'Please enter a voucher code or QR token.' });
+      return;
+    }
+    setVoucherBusy(true);
+    setVoucherResult(null);
+    setValidatedVoucher(null);
+    try {
+      const validation = await voucherApi.staffValidateVoucher(code);
+      if (!validation.valid || !validation.voucher) {
+        setVoucherResult({
+          ok: false,
+          message: validation.reason || `No eligible welcome voucher matched ${code}.`,
+        });
+      } else {
+        setValidatedVoucher(validation);
+        setVoucherResult({
+          ok: true,
+          message: `Voucher ${validation.voucher.displayCode} is ${validation.voucher.status} (₹${Math.round(validation.voucher.discountAmountPaise / 100)} off min ₹${Math.round(validation.voucher.minPurchasePaise / 100)}). Enter bill details below to redeem.`,
+        });
+      }
+    } catch (err) {
+      setVoucherResult({
+        ok: false,
+        message: err instanceof Error ? err.message : 'Unable to validate voucher.',
+      });
+    } finally {
+      setVoucherBusy(false);
+    }
   };
 
-  const handleCoinAdjustment = (e: FormEvent) => {
+  const handleConfirmRedeem = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!validatedVoucher?.voucher) return;
+    const billInr = Number(billAmountInr);
+    if (!Number.isFinite(billInr) || billInr <= 0) {
+      setVoucherResult({ ok: false, message: 'Please enter a valid bill amount in ₹.' });
+      return;
+    }
+    const inv = invoiceRef.trim();
+    if (!inv) {
+      setVoucherResult({ ok: false, message: 'Please enter the store invoice reference.' });
+      return;
+    }
+    setVoucherBusy(true);
+    try {
+      const redeemed = await voucherApi.staffRedeemVoucher({
+        codeOrToken: validatedVoucher.voucher.displayCode,
+        storeId: redeemStoreId,
+        purchaseCategory,
+        eligibleBillPaise: Math.round(billInr * 100),
+        invoiceReference: inv,
+      });
+      setVoucherResult({
+        ok: true,
+        message: `Redeemed ${redeemed.voucher.displayCode} (₹${Math.round(redeemed.voucher.discountAmountPaise / 100)} off) against invoice ${redeemed.redemption.invoiceReference}.`,
+      });
+      void voucherApi.staffGetSummary().then(({ summary }) => setVoucherSummary(summary)).catch(() => {});
+      setValidatedVoucher(null);
+      setLookupCode('');
+      setBillAmountInr('');
+      setInvoiceRef('');
+    } catch (err) {
+      setVoucherResult({
+        ok: false,
+        message: err instanceof Error ? err.message : 'Unable to redeem voucher.',
+      });
+    } finally {
+      setVoucherBusy(false);
+    }
+  };
+
+  const handleCoinAdjustment = async (e: FormEvent) => {
     e.preventDefault();
     const st = studios.find((s) => s.id === redeemStoreId) || studios[0];
-    staffAdjustCoins(Number(adjustDelta), adjustReason, st.name);
-    setAdjustReason('');
+    if (!adjustIdemKeyRef.current) {
+      adjustIdemKeyRef.current = `ADJ-${crypto.randomUUID()}`;
+    }
+    const ok = await staffAdjustCoins(
+      Number(adjustDelta),
+      adjustReason,
+      st.name,
+      adjustCustomerId,
+      adjustIdemKeyRef.current
+    );
+    if (ok) {
+      adjustIdemKeyRef.current = null;
+      setAdjustReason('');
+    }
   };
 
   return (
@@ -99,9 +222,8 @@ export function StaffVouchersAndCoinsModule({
             </h2>
           </div>
           <span className="font-mono text-xs text-[#52524E]">
-            {allIssuedVouchers.length} issued ·{' '}
-            {allIssuedVouchers.filter((v) => v.status === 'Redeemed').length}{' '}
-            redeemed
+            {voucherSummary ? voucherSummary.totalIssued : 0} issued ·{' '}
+            {voucherSummary ? voucherSummary.redeemedCount : 0} redeemed
           </span>
         </div>
 
@@ -143,6 +265,54 @@ export function StaffVouchersAndCoinsModule({
           </div>
         </form>
 
+        {validatedVoucher?.valid && validatedVoucher.voucher && (
+          <form
+            onSubmit={handleConfirmRedeem}
+            className="grid grid-cols-1 md:grid-cols-12 gap-3 p-4 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0]"
+          >
+            <div className="md:col-span-3">
+              <select
+                value={purchaseCategory}
+                onChange={(e) => setPurchaseCategory(e.target.value as 'spectacles' | 'sunglasses')}
+                className="w-full px-3 py-2 text-xs bg-white border border-[#A7F3D0] rounded-lg"
+              >
+                <option value="spectacles">Eyeglasses (Spectacles)</option>
+                <option value="sunglasses">Sunglasses</option>
+              </select>
+            </div>
+            <div className="md:col-span-3">
+              <input
+                type="number"
+                min={1}
+                required
+                value={billAmountInr}
+                onChange={(e) => setBillAmountInr(e.target.value)}
+                placeholder="Eligible bill (₹)"
+                className="w-full px-3 py-2 text-xs bg-white border border-[#A7F3D0] rounded-lg"
+              />
+            </div>
+            <div className="md:col-span-3">
+              <input
+                type="text"
+                required
+                value={invoiceRef}
+                onChange={(e) => setInvoiceRef(e.target.value)}
+                placeholder="Invoice ref (e.g., INV-101)"
+                className="w-full px-3 py-2 text-xs font-mono bg-white border border-[#A7F3D0] rounded-lg"
+              />
+            </div>
+            <div className="md:col-span-3">
+              <button
+                type="submit"
+                disabled={voucherBusy}
+                className="w-full py-2 px-4 bg-[#15803D] text-white text-xs font-bold rounded-lg hover:bg-[#166534] disabled:opacity-60"
+              >
+                {voucherBusy ? 'Redeeming...' : 'Confirm Redemption'}
+              </button>
+            </div>
+          </form>
+        )}
+
         {voucherResult && (
           <p
             className={`text-xs font-semibold p-3 rounded-xl ${
@@ -156,57 +326,17 @@ export function StaffVouchersAndCoinsModule({
         )}
 
         <div className="space-y-2.5">
-          {allIssuedVouchers.map((v) => (
-            <div
-              key={v.id}
-              className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] flex flex-wrap items-center justify-between gap-3 text-xs"
-            >
-              <div>
-                <p className="font-mono font-bold text-[#151515]">
-                  {v.voucherCode}{' '}
-                  <span className="text-[#52524E] font-normal">
-                    (QR: {v.qrOpaqueToken})
-                  </span>
-                </p>
-                <p className="text-[#52524E]">
-                  ₹{v.amountInr} · Issued: {v.issuedAt} · Expires: {v.expiresAt}
-                </p>
-                {v.redeemedAt && (
-                  <p className="text-[#3448F5] font-semibold mt-0.5">
-                    Redeemed {v.redeemedAt} at {v.redeemedStoreName} by{' '}
-                    {v.verifiedByStaff}
-                  </p>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                <span
-                  className={`px-2.5 py-1 rounded font-mono text-[11px] font-bold ${
-                    v.status === 'Redeemed'
-                      ? 'bg-[#151515] text-[#D7F542]'
-                      : 'bg-[#D7F542] text-[#151515]'
-                  }`}
-                >
-                  {v.status}
-                </span>
-                {v.status === 'Available' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const st =
-                        studios.find((s) => s.id === redeemStoreId) ||
-                        studios[0];
-                      setVoucherResult(
-                        staffRedeemWelcomeVoucher(v.voucherCode, st.id, st.name)
-                      );
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-[#151515] text-[#D7F542] font-bold cursor-pointer"
-                  >
-                    Redeem Now
-                  </button>
-                )}
-              </div>
+          {voucherSummary ? (
+            <div className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] text-xs text-[#52524E]">
+              Authoritative summary: <strong className="text-[#151515]">{voucherSummary.totalIssued}</strong> issued ·{' '}
+              <strong className="text-[#151515]">{voucherSummary.redeemedCount}</strong> redeemed ·{' '}
+              <strong className="text-[#151515]">₹{Math.round((voucherSummary.totalDiscountPaise ?? 0) / 100)}</strong> total discount granted. Use the lookup form above to validate or redeem a customer voucher.
             </div>
-          ))}
+          ) : (
+            <div className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] text-xs text-[#52524E]">
+              Use the lookup form above to validate or redeem a customer welcome voucher.
+            </div>
+          )}
         </div>
       </div>
 
@@ -216,50 +346,73 @@ export function StaffVouchersAndCoinsModule({
           <div className="flex items-center justify-between">
             <h3 className="font-display text-lg font-bold flex items-center gap-2">
               <Coins className="w-5 h-5 text-[#3448F5]" />
-              Pending Coin Redemptions ({coinWallet.redemptionRequests.length})
+              Pending Coin Redemptions ({staffRedemptions.filter((r) => r.status === 'PENDING').length})
             </h3>
-            <span className="font-mono text-xs font-bold text-[#151515]">
-              Member Balance: {coinWallet.balance} Coins (₹
-              {coinWallet.balance * rewardConfig.coinInrValue})
-            </span>
           </div>
 
-          {coinWallet.redemptionRequests.length === 0 ? (
-            <p className="text-xs text-[#52524E] p-4 rounded-xl bg-[#F8F6EF]">
-              No customer coin redemption requests yet. Generate one from{' '}
-              <strong>/rewards/wallet</strong> to test staff approval.
-            </p>
+          {redemptionsLoading ? (
+            <p className="text-xs text-[#52524E]">Loading redemption queue...</p>
+          ) : redemptionsError ? (
+            <div className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#991B1B] flex items-center justify-between gap-2">
+              <span>{redemptionsError}</span>
+              <button
+                type="button"
+                onClick={() => void refreshStaffRedemptions()}
+                className="px-2.5 py-1 rounded bg-[#991B1B] text-white font-semibold"
+              >
+                Retry
+              </button>
+            </div>
+          ) : staffRedemptions.length === 0 ? (
+            <p className="text-xs text-[#52524E]">No coin redemption requests in queue.</p>
           ) : (
             <div className="space-y-3">
-              {coinWallet.redemptionRequests.map((req) => (
+              {staffRedemptions.map((req) => (
                 <div
                   key={req.id}
-                  className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-2 text-xs"
+                  className="p-3.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] text-xs space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono font-bold text-[#3448F5]">
-                      {req.referenceCode} · {req.coinsRequested} Coins (₹
-                      {req.equivalentInr})
+                      {req.reference || req.id} · {req.coins} Coins (₹{req.coins})
                     </span>
                     <span className="font-mono font-bold">{req.status}</span>
                   </div>
                   <p className="text-[#52524E]">
-                    {req.customerName} · {req.storeName} · {req.createdAt}
+                    {req.storeId === 'mallathalli' ? 'SPEXSY Mallathalli' : 'SPEXSY Kengeri'} · {req.createdAt}
                   </p>
-                  {req.status === 'Pending Store Verification' && (
+                  {req.status === 'PENDING' && (
                     <div className="flex flex-wrap gap-2 pt-2">
                       <button
                         type="button"
-                        onClick={() => staffApproveCoinRedemption(req.id)}
-                        className="px-3 py-1.5 rounded-lg bg-[#D7F542] text-[#151515] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        disabled={voucherBusy}
+                        onClick={async () => {
+                          setVoucherBusy(true);
+                          try {
+                            await loyaltyApi.staffProcessRedemption(req.id, 'APPROVE');
+                            await refreshStaffRedemptions();
+                          } finally {
+                            setVoucherBusy(false);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-[#D7F542] text-[#151515] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Approve &amp; Deduct Coins
                       </button>
                       <button
                         type="button"
-                        onClick={() => staffRejectCoinRedemption(req.id)}
-                        className="px-3 py-1.5 rounded-lg bg-white border border-red-300 text-red-700 font-bold inline-flex items-center gap-1 cursor-pointer"
+                        disabled={voucherBusy}
+                        onClick={async () => {
+                          setVoucherBusy(true);
+                          try {
+                            await loyaltyApi.staffProcessRedemption(req.id, 'REJECT');
+                            await refreshStaffRedemptions();
+                          } finally {
+                            setVoucherBusy(false);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-white border border-red-300 text-red-700 font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                       >
                         <XCircle className="w-3.5 h-3.5" />
                         Reject
@@ -281,6 +434,14 @@ export function StaffVouchersAndCoinsModule({
             <h3 className="font-display text-lg font-bold">
               Audited Coin Adjustment
             </h3>
+            <input
+              type="text"
+              value={adjustCustomerId}
+              onChange={(e) => setAdjustCustomerId(e.target.value)}
+              placeholder="Target Customer ID (UUID)"
+              required
+              className="w-full px-3 py-2 border border-[#E4E0D5] rounded-lg"
+            />
             <p className="text-[#52524E]">
               Every credit or debit requires a mandatory reason and writes an
               immutable ledger + audit log entry.
@@ -310,6 +471,54 @@ export function StaffVouchersAndCoinsModule({
               Record Audited Coin Adjustment
             </button>
           </form>
+
+        {validatedVoucher?.valid && validatedVoucher.voucher && (
+          <form
+            onSubmit={handleConfirmRedeem}
+            className="grid grid-cols-1 md:grid-cols-12 gap-3 p-4 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0]"
+          >
+            <div className="md:col-span-3">
+              <select
+                value={purchaseCategory}
+                onChange={(e) => setPurchaseCategory(e.target.value as 'spectacles' | 'sunglasses')}
+                className="w-full px-3 py-2 text-xs bg-white border border-[#A7F3D0] rounded-lg"
+              >
+                <option value="spectacles">Eyeglasses (Spectacles)</option>
+                <option value="sunglasses">Sunglasses</option>
+              </select>
+            </div>
+            <div className="md:col-span-3">
+              <input
+                type="number"
+                min={1}
+                required
+                value={billAmountInr}
+                onChange={(e) => setBillAmountInr(e.target.value)}
+                placeholder="Eligible bill (₹)"
+                className="w-full px-3 py-2 text-xs bg-white border border-[#A7F3D0] rounded-lg"
+              />
+            </div>
+            <div className="md:col-span-3">
+              <input
+                type="text"
+                required
+                value={invoiceRef}
+                onChange={(e) => setInvoiceRef(e.target.value)}
+                placeholder="Invoice ref (e.g., INV-101)"
+                className="w-full px-3 py-2 text-xs font-mono bg-white border border-[#A7F3D0] rounded-lg"
+              />
+            </div>
+            <div className="md:col-span-3">
+              <button
+                type="submit"
+                disabled={voucherBusy}
+                className="w-full py-2 px-4 bg-[#15803D] text-white text-xs font-bold rounded-lg hover:bg-[#166534] disabled:opacity-60"
+              >
+                {voucherBusy ? 'Redeeming...' : 'Confirm Redemption'}
+              </button>
+            </div>
+          </form>
+        )}
 
           {/* Configurable Loyalty Parameters */}
           <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-3 text-xs">

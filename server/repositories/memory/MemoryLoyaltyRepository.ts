@@ -230,4 +230,65 @@ export class MemoryLoyaltyRepository implements LoyaltyRepository {
     joined.add(challengeId);
     return this.getChallenges(customerId);
   }
+
+  private rewardConfig: Record<string, unknown> = {
+    dailyCheckinCoins: 1,
+    coinInrValue: 1,
+    minCoinsToRedeem: 1,
+    maxCoinsPerVisit: null,
+    coinExpiryDays: null,
+    coinStackableWithVoucher: false,
+    updatedAt: new Date().toISOString(),
+  };
+
+  async adjustCoins(
+    customerId: string,
+    delta: number,
+    reason: string,
+    _storeId: string,
+    _staffId: string,
+    idempotencyKey?: string
+  ): Promise<{ wallet: CoinWallet; transaction: CoinWallet['transactions'][number] }> {
+    const cleanDelta = Math.trunc(delta);
+    if (!cleanDelta) throw new ValidationError('Adjustment delta must be non-zero.');
+    if (!reason.trim()) throw new ValidationError('Mandatory audit reason is required.');
+    const w = this.getOrCreateWallet(customerId);
+    const cleanIdem = idempotencyKey?.trim();
+    if (cleanIdem) {
+      const existing = w.transactions.find((t) => t.referenceCode === cleanIdem);
+      if (existing) {
+        if (existing.delta !== cleanDelta || existing.note !== reason.trim()) {
+          throw new ValidationError('Idempotency key already used with different adjustment details.');
+        }
+        return { wallet: w, transaction: existing };
+      }
+    }
+    if (w.balance + cleanDelta < 0 || w.balance + cleanDelta < w.heldCoins) {
+      throw new ValidationError('Insufficient available coin balance (held_coins protected).');
+    }
+    w.balance += cleanDelta;
+    if (cleanDelta > 0) w.totalEarned += cleanDelta;
+    else w.totalRedeemed += Math.abs(cleanDelta);
+    w.availableBalance = Math.max(0, w.balance - w.heldCoins);
+    const tx: CoinWallet['transactions'][number] = {
+      id: crypto.randomUUID(),
+      delta: cleanDelta,
+      type: 'ADMIN_ADJUSTMENT',
+      note: reason.trim(),
+      createdAt: new Date().toISOString(),
+      balanceAfter: w.balance,
+      referenceCode: cleanIdem || `ADJ-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
+    };
+    w.transactions.unshift(tx);
+    return { wallet: w, transaction: tx };
+  }
+
+  async getRewardConfig(): Promise<Record<string, unknown>> {
+    return { ...this.rewardConfig };
+  }
+
+  async updateRewardConfig(patch: Record<string, unknown>): Promise<Record<string, unknown>> {
+    this.rewardConfig = { ...this.rewardConfig, ...patch, updatedAt: new Date().toISOString() };
+    return { ...this.rewardConfig };
+  }
 }

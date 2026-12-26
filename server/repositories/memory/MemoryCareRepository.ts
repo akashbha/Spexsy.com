@@ -12,8 +12,9 @@ export class MemoryCareRepository implements CareRepository {
   private readonly prescriptions = new Map<string, CustomerPrescription>();
   private readonly repairs = new Map<string, RepairRequest>();
 
-  async listReminders(customerId: string): Promise<CustomerReminder[]> {
-    return Array.from(this.reminders.values()).filter((r) => r.customerId === customerId);
+  async listReminders(customerId?: string): Promise<CustomerReminder[]> {
+    const all = Array.from(this.reminders.values());
+    return customerId ? all.filter((r) => r.customerId === customerId) : all;
   }
 
   async createReminder(
@@ -35,8 +36,24 @@ export class MemoryCareRepository implements CareRepository {
     return rec;
   }
 
-  async listPrescriptions(customerId: string): Promise<CustomerPrescription[]> {
-    return Array.from(this.prescriptions.values()).filter((p) => p.customerId === customerId);
+  async updateReminder(
+    id: string,
+    patch: { enabled?: boolean; dueDateIst?: string; title?: string },
+    customerId?: string
+  ): Promise<CustomerReminder> {
+    const rec = this.reminders.get(id);
+    if (!rec || (customerId && rec.customerId !== customerId)) {
+      throw new NotFoundError('Reminder not found.');
+    }
+    if (patch.enabled !== undefined) rec.enabled = patch.enabled;
+    if (patch.dueDateIst !== undefined) rec.dueDateIst = patch.dueDateIst;
+    if (patch.title !== undefined) rec.title = patch.title;
+    return rec;
+  }
+
+  async listPrescriptions(customerId?: string): Promise<CustomerPrescription[]> {
+    const all = Array.from(this.prescriptions.values());
+    return customerId ? all.filter((p) => p.customerId === customerId) : all;
   }
 
   async createPrescription(

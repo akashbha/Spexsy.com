@@ -24,8 +24,10 @@ export class SupabaseStaffRepository implements StaffRepository {
       roleId: (row.role_id as StaffRoleId) ?? 'store_employee',
       assignedStoreIds: Array.isArray(row.assigned_store_ids)
         ? (row.assigned_store_ids as string[])
-        : [],
-      allStoresAccess: Boolean(row.all_stores_access ?? false),
+        : Boolean(row.all_stores_access ?? row.is_super_admin ?? false)
+          ? ['spexsy-kengeri', 'spexsy-mallathalli']
+          : [],
+      allStoresAccess: Boolean(row.all_stores_access ?? row.is_super_admin ?? false),
       isActive: Boolean(row.is_active ?? true),
       createdAt: String(row.created_at ?? new Date().toISOString()),
       updatedAt: String(row.updated_at ?? new Date().toISOString()),
@@ -191,19 +193,44 @@ export class SupabaseStaffRepository implements StaffRepository {
   async appendAuditEvent(event: Omit<StaffAuditEvent, 'id' | 'timestamp'>): Promise<StaffAuditEvent> {
     const id = crypto.randomUUID();
     const timestamp = new Date().toISOString();
-    await this.db.insert('staff_audit_events', {
+    await this.db.insert('staff_activity_logs', {
       id,
-      ...event,
-      timestamp,
+      staff_id: event.actorStaffId,
+      store_id: event.storeId ?? null,
+      activity_type: event.action,
+      summary: `${event.action} (${event.targetEntity}:${event.targetId})`,
+      metadata: {
+        actorEmail: event.actorEmail,
+        targetEntity: event.targetEntity,
+        targetId: event.targetId,
+        requestId: event.requestId,
+        outcome: event.outcome,
+      },
+      created_at: timestamp,
     });
     return { id, timestamp, ...event };
   }
 
   async listAuditEvents(limit = 50): Promise<StaffAuditEvent[]> {
-    return this.db.select<StaffAuditEvent>(
-      'staff_audit_events',
-      `order=timestamp.desc&limit=${limit}`
+    const rows = await this.db.select<Record<string, unknown>>(
+      'staff_activity_logs',
+      `order=created_at.desc&limit=${limit}`
     );
+    return rows.map((row) => {
+      const meta = (row.metadata as Record<string, unknown> | null) ?? {};
+      return {
+        id: String(row.id),
+        timestamp: String(row.created_at ?? new Date().toISOString()),
+        actorStaffId: String(row.staff_id ?? ''),
+        actorEmail: String(meta.actorEmail ?? ''),
+        action: String(row.activity_type ?? ''),
+        targetEntity: String(meta.targetEntity ?? ''),
+        targetId: String(meta.targetId ?? ''),
+        storeId: row.store_id ? String(row.store_id) : null,
+        outcome: (meta.outcome as StaffAuditEvent['outcome']) ?? 'success',
+        requestId: String(meta.requestId ?? ''),
+      };
+    });
   }
 
   toPublicProfile(record: StaffRecord): PublicStaffProfile {

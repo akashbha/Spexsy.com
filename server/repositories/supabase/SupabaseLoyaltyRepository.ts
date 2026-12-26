@@ -51,6 +51,10 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
       'loyalty_wallets',
       `customer_id=eq.${encodeURIComponent(customerId)}&limit=1`
     );
+    const txRows = await this.db.select<Record<string, unknown>>(
+      'coin_transactions',
+      `customer_id=eq.${encodeURIComponent(customerId)}&order=created_at.desc&limit=50`
+    );
     const r = rows[0];
     return {
       customerId,
@@ -62,7 +66,27 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
       currentStreak: Number(r?.current_streak ?? 0),
       longestStreak: Number(r?.longest_streak ?? 0),
       lastCheckInIstDate: r?.last_check_in_ist_date ? String(r.last_check_in_ist_date) : undefined,
-      transactions: [],
+      transactions: txRows.map((t) => {
+        const rawType = String(t.transaction_type ?? 'daily_checkin');
+        const typeMap: Record<string, CoinWallet['transactions'][number]['type']> = {
+          daily_checkin: 'DAILY_CHECK_IN',
+          in_store_redemption: 'REDEMPTION_APPROVED',
+          staff_credit_adjustment: 'ADMIN_ADJUSTMENT',
+          staff_debit_adjustment: 'ADMIN_ADJUSTMENT',
+          referral_reward: 'REFERRAL_REWARD',
+        };
+        return {
+          id: String(t.id),
+          type: typeMap[rawType] ?? 'DAILY_CHECK_IN',
+          delta: Number(t.coins_delta ?? t.delta ?? t.coins ?? 0),
+          note: String(t.description ?? t.note ?? t.reason ?? ''),
+          createdAt: String(t.created_at ?? new Date().toISOString()),
+          balanceAfter: t.balance_after !== undefined ? Number(t.balance_after) : undefined,
+          referenceCode: t.reference_code ? String(t.reference_code) : undefined,
+          storeId: t.store_id ? String(t.store_id) : undefined,
+          actedByStaff: t.acted_by_staff ? String(t.acted_by_staff) : undefined,
+        };
+      }),
     };
   }
 
@@ -166,5 +190,89 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
 
   async joinChallenge(customerId: string, _challengeId: string): Promise<ChallengeRecord[]> {
     return this.getChallenges(customerId);
+  }
+
+  async adjustCoins(
+    customerId: string,
+    delta: number,
+    reason: string,
+    storeId: string,
+    staffId: string,
+    idempotencyKey?: string
+  ): Promise<{ wallet: CoinWallet; transaction: CoinWallet['transactions'][number] }> {
+    const raw = await this.db.rpc<Record<string, unknown>>('adjust_loyalty_coins_atomic', {
+      p_customer_id: customerId,
+      p_delta: delta,
+      p_reason: reason,
+      p_store_id: storeId,
+      p_staff_id: staffId,
+      p_idempotency_key: idempotencyKey ?? null,
+    });
+    const wallet = await this.getWallet(customerId);
+    const transaction: CoinWallet['transactions'][number] = {
+      id: String(raw.id),
+      delta: Number(raw.coins_delta ?? delta),
+      type: 'ADMIN_ADJUSTMENT',
+      note: String(raw.description ?? reason),
+      createdAt: String(raw.created_at ?? new Date().toISOString()),
+    };
+    return { wallet, transaction };
+  }
+
+  async getRewardConfig(): Promise<Record<string, unknown>> {
+    const rows = await this.db.select<Record<string, unknown>>(
+      'reward_configurations',
+      'id=eq.1&limit=1'
+    );
+    const row = rows[0] ?? {};
+    return {
+      dailyCheckinCoins: Number(row.daily_checkin_coins ?? 1),
+      coinInrValue: Number(row.coin_inr_value ?? 1),
+      minCoinsToRedeem: Number(row.min_coins_to_redeem ?? 1),
+      maxCoinsPerVisit: row.max_coins_per_visit !== null && row.max_coins_per_visit !== undefined ? Number(row.max_coins_per_visit) : null,
+      coinExpiryDays: row.coin_expiry_days !== null && row.coin_expiry_days !== undefined ? Number(row.coin_expiry_days) : null,
+      coinStackableWithVoucher: Boolean(row.coin_stackable_with_voucher ?? false),
+      referralRewardSummary: String(row.referral_reward_summary ?? ''),
+      updatedBy: row.updated_by ? String(row.updated_by) : null,
+      updatedAt: String(row.updated_at ?? new Date().toISOString()),
+    };
+  }
+
+  async updateRewardConfig(patch: Record<string, unknown>, staffId?: string): Promise<Record<string, unknown>> {
+    const updatePayload: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+      ...(staffId ? { updated_by: staffId } : {}),
+    };
+    if (typeof patch.dailyCheckinCoins === 'number' && patch.dailyCheckinCoins >= 1) {
+      updatePayload.daily_checkin_coins = Math.trunc(patch.dailyCheckinCoins);
+    }
+    if (typeof patch.coinInrValue === 'number' && patch.coinInrValue > 0) {
+      updatePayload.coin_inr_value = patch.coinInrValue;
+    }
+    if (typeof patch.minCoinsToRedeem === 'number' && patch.minCoinsToRedeem >= 1) {
+      updatePayload.min_coins_to_redeem = Math.trunc(patch.minCoinsToRedeem);
+    }
+    if (patch.maxCoinsPerVisit === null || (typeof patch.maxCoinsPerVisit === 'number' && patch.maxCoinsPerVisit >= 1)) {
+      updatePayload.max_coins_per_visit = patch.maxCoinsPerVisit === null ? null : Math.trunc(patch.maxCoinsPerVisit);
+    }
+    if (patch.coinExpiryDays === null || (typeof patch.coinExpiryDays === 'number' && patch.coinExpiryDays >= 1)) {
+      updatePayload.coin_expiry_days = patch.coinExpiryDays === null ? null : Math.trunc(patch.coinExpiryDays);
+    }
+    if (typeof patch.coinStackableWithVoucher === 'boolean') {
+      updatePayload.coin_stackable_with_voucher = patch.coinStackableWithVoucher;
+    }
+    if (typeof patch.referralRewardSummary === 'string' && patch.referralRewardSummary.trim()) {
+      updatePayload.referral_reward_summary = patch.referralRewardSummary.trim();
+    }
+    await this.db.update('reward_configurations', 'id=eq.1', updatePayload);
+    if (staffId) {
+      await this.db.insert('staff_activity_logs', {
+        staff_id: staffId,
+        activity_type: 'UPDATE_REWARD_CONFIG',
+        summary: 'Updated reward_configurations singleton',
+        metadata: updatePayload,
+      });
+    }
+    return this.getRewardConfig();
   }
 }

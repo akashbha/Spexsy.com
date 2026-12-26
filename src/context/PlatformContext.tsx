@@ -4,12 +4,14 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useMemo,
   useState,
 } from 'react';
 import { voucherApi } from '../services/voucherApi';
 import { loyaltyApi } from '../services/loyaltyApi';
 import { careApi } from '../services/careApi';
+import type { RepairRequest as BackendRepairRequest } from '../../shared/contracts/care';
 import type { IssuedVoucher } from '../../shared/contracts/vouchers';
 import {
   CareActivityLog,
@@ -90,7 +92,7 @@ interface PlatformContextValue {
   cancelCoinRedemption: (requestId: string) => void;
   staffApproveCoinRedemption: (requestId: string, staffNote?: string) => void;
   staffRejectCoinRedemption: (requestId: string, staffNote?: string) => void;
-  staffAdjustCoins: (delta: number, reason: string, storeName: string) => void;
+  staffAdjustCoins: (delta: number, reason: string, storeName: string, targetCustomerId?: string, idempotencyKey?: string) => Promise<boolean>;
 
   // Eyewear Frame Requests
   frameRequests: FrameRequest[];
@@ -478,18 +480,25 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   );
 
   const staffUpdateRewardConfig = useCallback(
-    (patch: Partial<RewardConfig>) => {
+    async (patch: Partial<RewardConfig>) => {
       if (!staffSession.signedIn) {
         showToast('Staff authentication required to edit reward configuration.');
         return;
       }
-      setRewardConfig((prev) => ({ ...prev, ...patch }));
-      appendAudit(
-        'Updated loyalty & reward configuration rules',
-        'REWARD-CONFIG',
-        'Kengeri & Mallathalli'
-      );
-      showToast('Loyalty configuration updated');
+      try {
+        const { rewardConfig: updated } = await loyaltyApi.staffUpdateRewardConfig(
+          patch as Record<string, unknown>
+        );
+        setRewardConfig((prev) => ({ ...prev, ...(updated as Partial<RewardConfig>) }));
+        appendAudit(
+          'Updated loyalty & reward configuration rules',
+          'REWARD-CONFIG',
+          'Kengeri & Mallathalli'
+        );
+        showToast('Loyalty configuration updated');
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Unable to update loyalty configuration.');
+      }
     },
     [appendAudit, showToast, staffSession.signedIn]
   );
@@ -512,6 +521,87 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   );
 
   const availableRedeemableCoins = Math.max(0, coinWallet.balance - pendingHeldCoins);
+
+  const walletHydrationSeqRef = useRef(0);
+
+  useEffect(() => {
+    const seq = ++walletHydrationSeqRef.current;
+    if (!customer.signedIn || !customer.customerId) {
+      setCoinWallet((prev) => ({
+        ...prev,
+        balance: 0,
+        totalEarned: 0,
+        totalRedeemed: 0,
+        currentStreak: 0,
+        lastCheckInDateIst: null,
+        checkInHistory: [],
+        transactions: [],
+        redemptionRequests: [],
+      }));
+      return;
+    }
+    let active = true;
+    void Promise.all([loyaltyApi.getWallet(), loyaltyApi.listRedemptions().catch(() => ({ redemptions: [] }))])
+      .then(([{ wallet }, { redemptions }]) => {
+        if (!active || seq !== walletHydrationSeqRef.current) return;
+        setCoinWallet((prev) => ({
+          ...prev,
+          balance: wallet.balance,
+          totalEarned: wallet.totalEarned,
+          totalRedeemed: wallet.totalRedeemed,
+          currentStreak: wallet.currentStreak,
+          longestStreak: Math.max(prev.longestStreak, wallet.longestStreak ?? wallet.currentStreak),
+          lastCheckInDateIst: wallet.lastCheckInIstDate ?? null,
+          transactions: (wallet.transactions ?? []).map((tx) => ({
+            id: tx.id,
+            type:
+              tx.type === 'DAILY_CHECK_IN'
+                ? 'Daily Check-In'
+                : tx.type === 'REDEMPTION_APPROVED'
+                ? 'In-Store Redemption'
+                : tx.type === 'ADMIN_ADJUSTMENT'
+                ? tx.delta >= 0
+                  ? 'Staff Credit Adjustment'
+                  : 'Staff Debit Adjustment'
+                : 'Daily Check-In',
+            coinsDelta: tx.delta,
+            balanceAfter: tx.balanceAfter ?? wallet.balance,
+            referenceCode: tx.referenceCode ?? tx.id,
+            description: tx.note,
+            timestamp: tx.createdAt,
+            isDemoRecord: false,
+          })),
+          redemptionRequests: redemptions.map((r) => ({
+            id: r.id,
+            referenceCode: r.reference || r.id,
+            qrOpaqueToken: '',
+            customerId: r.customerId,
+            customerName: customer.name || 'Customer',
+            coinsRequested: r.coins,
+            equivalentInr: r.coins,
+            rewardLabel: r.reference || 'SPEXSY Coins Redemption',
+            storeId: r.storeId === 'mallathalli' ? 'spexsy-mallathalli' : 'spexsy-kengeri',
+            storeName: r.storeId === 'mallathalli' ? 'SPEXSY Mallathalli' : 'SPEXSY Kengeri',
+            status:
+              r.status === 'APPROVED'
+                ? 'Approved & Redeemed'
+                : r.status === 'REJECTED'
+                  ? 'Rejected'
+                  : r.status === 'CANCELLED'
+                    ? 'Cancelled'
+                    : 'Pending Store Verification',
+            createdAt: r.createdAt,
+            isDemoRecord: false,
+          })),
+        }));
+      })
+      .catch(() => {
+        // Keep existing state on transient fetch error
+      });
+    return () => {
+      active = false;
+    };
+  }, [customer.customerId, customer.signedIn]);
 
   const claimDailyCoin = useCallback((): {
     ok: boolean;
@@ -540,8 +630,22 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     const nextBalance = coinWallet.balance + coinsAwarded;
     const timestamp = nowLabel();
 
+    void loyaltyApi
+      .checkIn()
+      .then(({ wallet }) => {
+        setCoinWallet((prev) => ({
+          ...prev,
+          balance: wallet.balance,
+          totalEarned: wallet.totalEarned,
+          currentStreak: wallet.currentStreak,
+          lastCheckInDateIst: wallet.lastCheckInIstDate ?? prev.lastCheckInDateIst,
+        }));
+      })
+      .catch((err) => {
+        showToast(err instanceof Error ? err.message : 'Unable to complete daily check-in.');
+      });
+
     setCoinWallet((prev) => {
-      void loyaltyApi.checkIn().catch(() => {});
       // Double-check inside atomic updater to prevent rapid double-clicks
       if (
         prev.lastCheckInDateIst === todayKey ||
@@ -576,7 +680,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
             referenceCode: `CHK-${todayKey}`,
             description: `Daily check-in reward (${todayKey} IST · Day ${updatedStreak} streak)`,
             timestamp,
-            isDemoRecord: true,
+            isDemoRecord: false,
           },
           ...prev.transactions,
         ],
@@ -623,8 +727,36 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       }
 
       const { referenceCode, qrOpaqueToken } = coinWalletAdapter.createRedemptionTokens();
+      const pendingId = `cred-pending-${Date.now()}`;
+      void loyaltyApi
+        .requestRedemption(qty, storeId.includes('mallathalli') ? 'mallathalli' : 'kengeri')
+        .then(({ redemption, wallet }) => {
+          setCoinWallet((prev) => ({
+            ...prev,
+            balance: wallet.balance,
+            totalEarned: wallet.totalEarned,
+            totalRedeemed: wallet.totalRedeemed,
+            redemptionRequests: prev.redemptionRequests.map((r) =>
+              r.id === pendingId
+                ? {
+                    ...r,
+                    id: redemption.id,
+                    referenceCode: redemption.reference || redemption.id,
+                    createdAt: redemption.createdAt,
+                  }
+                : r
+            ),
+          }));
+        })
+        .catch((err) => {
+          setCoinWallet((prev) => ({
+            ...prev,
+            redemptionRequests: prev.redemptionRequests.filter((r) => r.id !== pendingId),
+          }));
+          showToast(err instanceof Error ? err.message : 'Unable to submit coin redemption.');
+        });
       const request: CoinRedemptionRequest = {
-        id: `cred-${Date.now()}`,
+        id: pendingId,
         customerId: customer.customerId,
         customerName: customer.name,
         referenceCode,
@@ -635,7 +767,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         storeName,
         status: 'Pending Store Verification',
         createdAt: nowLabel(),
-        isDemoRecord: true,
+        isDemoRecord: false,
       };
 
       setCoinWallet((prev) => ({
@@ -665,15 +797,22 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
 
   const cancelCoinRedemption = useCallback(
     (requestId: string) => {
-      setCoinWallet((prev) => ({
-        ...prev,
-        redemptionRequests: prev.redemptionRequests.map((r) =>
-          r.id === requestId && r.status === 'Pending Store Verification'
-            ? { ...r, status: 'Cancelled', resolvedAt: nowLabel() }
-            : r
-        ),
-      }));
-      showToast('Pending coin redemption request cancelled');
+      void loyaltyApi
+        .cancelRedemption(requestId)
+        .then(() => {
+          setCoinWallet((prev) => ({
+            ...prev,
+            redemptionRequests: prev.redemptionRequests.map((r) =>
+              r.id === requestId && r.status === 'Pending Store Verification'
+                ? { ...r, status: 'Cancelled', resolvedAt: nowLabel() }
+                : r
+            ),
+          }));
+          showToast('Pending coin redemption request cancelled');
+        })
+        .catch((err) => {
+          showToast(err instanceof Error ? err.message : 'Unable to cancel redemption.');
+        });
     },
     [showToast]
   );
@@ -684,174 +823,126 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         showToast('Staff authentication required to approve coin redemptions.');
         return;
       }
-      const actor = `${staffSession.staffName} (${staffSession.role})`;
-      const ts = nowLabel();
-      let approvedRef: { ref: string; coins: number; store: string } | null = null;
-
-      setCoinWallet((prev) => {
-      void loyaltyApi.checkIn().catch(() => {});
-        const req = prev.redemptionRequests.find((r) => r.id === requestId);
-        if (!req || req.status !== 'Pending Store Verification') return prev;
-        if (req.coinsRequested > prev.balance) return prev;
-        const nextBalance = prev.balance - req.coinsRequested;
-        approvedRef = {
-          ref: req.referenceCode,
-          coins: req.coinsRequested,
-          store: req.storeName,
-        };
-        return {
-          ...prev,
-          balance: nextBalance,
-          totalRedeemed: prev.totalRedeemed + req.coinsRequested,
-          redemptionRequests: prev.redemptionRequests.map((r) =>
-            r.id === requestId
-              ? {
-                  ...r,
-                  status: 'Approved & Redeemed',
-                  resolvedAt: ts,
-                  verifiedByStaff: actor,
-                  staffNote:
-                    staffNote?.trim() || 'Verified and applied in store.',
-                }
-              : r
-          ),
-          transactions: [
-            {
-              id: `ctx-${Date.now()}`,
-              type: 'In-Store Redemption',
-              coinsDelta: -req.coinsRequested,
-              balanceAfter: nextBalance,
-              referenceCode: req.referenceCode,
-              description: `Redeemed ${req.coinsRequested} SPEXSY Coins (₹${req.equivalentInr}) at ${req.storeName}`,
-              timestamp: ts,
-              storeName: req.storeName,
-              actedByStaff: actor,
-              isDemoRecord: true,
-            },
-            ...prev.transactions,
-          ],
-        };
-      });
-
-      if (approvedRef) {
-        const approved: { ref: string; coins: number; store: string } = approvedRef;
-        appendAudit(
-          `Approved & deducted ${approved.coins} SPEXSY Coins`,
-          approved.ref,
-          approved.store
-        );
-        showToast(`Approved coin redemption ${approved.ref}`);
-      }
+      void loyaltyApi
+        .staffProcessRedemption(requestId, 'APPROVE')
+        .then(({ redemption }) => {
+          setCoinWallet((prev) => ({
+            ...prev,
+            redemptionRequests: prev.redemptionRequests.map((r) =>
+              r.id === requestId
+                ? {
+                    ...r,
+                    status: 'Approved & Redeemed',
+                    resolvedAt: redemption.updatedAt || nowLabel(),
+                    verifiedByStaff: `${staffSession.staffName} (${staffSession.role})`,
+                    staffNote: staffNote?.trim() || r.staffNote,
+                  }
+                : r
+            ),
+          }));
+          showToast('Coin redemption approved');
+        })
+        .catch((err) => {
+          showToast(err instanceof Error ? err.message : 'Unable to approve coin redemption.');
+        });
     },
-    [
-      appendAudit,
-      showToast,
-      staffSession.role,
-      staffSession.signedIn,
-      staffSession.staffName,
-    ]
+    [showToast, staffSession.role, staffSession.signedIn, staffSession.staffName]
   );
 
   const staffRejectCoinRedemption = useCallback(
     (requestId: string, staffNote?: string) => {
       if (!staffSession.signedIn) return;
-      const actor = `${staffSession.staffName} (${staffSession.role})`;
-      const ts = nowLabel();
-      const target = coinWallet.redemptionRequests.find((r) => r.id === requestId);
-      setCoinWallet((prev) => ({
-        ...prev,
-        redemptionRequests: prev.redemptionRequests.map((r) =>
-          r.id === requestId && r.status === 'Pending Store Verification'
-            ? {
-                ...r,
-                status: 'Rejected',
-                resolvedAt: ts,
-                verifiedByStaff: actor,
-                staffNote: staffNote?.trim() || 'Redemption not applied in store.',
-              }
-            : r
-        ),
-      }));
-      if (target) {
-        appendAudit(
-          'Rejected pending coin redemption request',
-          target.referenceCode,
-          target.storeName
-        );
-      }
-      showToast('Coin redemption request rejected (balance untouched)');
+      void loyaltyApi
+        .staffProcessRedemption(requestId, 'REJECT', staffNote)
+        .then(() => {
+          setCoinWallet((prev) => ({
+            ...prev,
+            redemptionRequests: prev.redemptionRequests.map((r) =>
+              r.id === requestId && r.status === 'Pending Store Verification'
+                ? {
+                    ...r,
+                    status: 'Rejected',
+                    resolvedAt: nowLabel(),
+                    verifiedByStaff: `${staffSession.staffName} (${staffSession.role})`,
+                    staffNote: staffNote?.trim() || 'Redemption not applied in store.',
+                  }
+                : r
+            ),
+          }));
+          showToast('Coin redemption request rejected');
+        })
+        .catch((err) => {
+          showToast(err instanceof Error ? err.message : 'Unable to reject coin redemption.');
+        });
     },
-    [
-      appendAudit,
-      coinWallet.redemptionRequests,
-      showToast,
-      staffSession.role,
-      staffSession.signedIn,
-      staffSession.staffName,
-    ]
+    [showToast, staffSession.role, staffSession.signedIn, staffSession.staffName]
   );
 
   const staffAdjustCoins = useCallback(
-    (delta: number, reason: string, storeName: string) => {
+    async (delta: number, reason: string, storeName: string, targetCustomerId?: string, idempotencyKey?: string): Promise<boolean> => {
       if (!staffSession.signedIn) {
         showToast('Staff authentication required for audited coin adjustments.');
-        return;
+        return false;
       }
       const cleanDelta = Math.trunc(delta);
       if (!cleanDelta || !reason.trim()) {
         showToast('Provide a non-zero coin amount and mandatory audit reason.');
-        return;
+        return false;
       }
-      const actor = `${staffSession.staffName} (${staffSession.role})`;
-      const ts = nowLabel();
-      const refCode = `ADJ-${Math.floor(1000 + Math.random() * 9000)}`;
-
-      setCoinWallet((prev) => {
-      void loyaltyApi.checkIn().catch(() => {});
-        const nextBalance = Math.max(0, prev.balance + cleanDelta);
-        const actualDelta = nextBalance - prev.balance;
-        if (actualDelta === 0) return prev;
-        return {
+      const resolvedCustomerId = targetCustomerId?.trim();
+      if (!resolvedCustomerId) {
+        showToast('Select a target customer ID for audited coin adjustment.');
+        return false;
+      }
+      const storeId = storeName.toLowerCase().includes('mallathalli') ? 'mallathalli' : 'kengeri';
+      try {
+        const idemKey = idempotencyKey?.trim() || `ADJ-${crypto.randomUUID()}`;
+        const { wallet, transaction } = await loyaltyApi.staffAdjustCoins({
+          customerId: resolvedCustomerId,
+          delta: cleanDelta,
+          reason: reason.trim(),
+          storeId,
+          idempotencyKey: idemKey,
+        });
+        setCoinWallet((prev) => ({
           ...prev,
-          balance: nextBalance,
-          totalEarned: actualDelta > 0 ? prev.totalEarned + actualDelta : prev.totalEarned,
-          totalRedeemed:
-            actualDelta < 0 ? prev.totalRedeemed + Math.abs(actualDelta) : prev.totalRedeemed,
-          transactions: [
-            {
-              id: `ctx-${Date.now()}`,
-              type:
-                actualDelta > 0
+          balance: wallet.balance,
+          totalEarned: wallet.totalEarned,
+          totalRedeemed: wallet.totalRedeemed,
+          transactions: (wallet.transactions ?? []).map((tx) => ({
+            id: tx.id,
+            type:
+              tx.type === 'DAILY_CHECK_IN'
+                ? 'Daily Check-In'
+                : tx.type === 'REDEMPTION_APPROVED'
+                ? 'In-Store Redemption'
+                : tx.type === 'ADMIN_ADJUSTMENT'
+                ? tx.delta >= 0
                   ? 'Staff Credit Adjustment'
-                  : 'Staff Debit Adjustment',
-              coinsDelta: actualDelta,
-              balanceAfter: nextBalance,
-              referenceCode: refCode,
-              description: reason.trim(),
-              timestamp: ts,
-              storeName,
-              actedByStaff: actor,
-              isDemoRecord: true,
-            },
-            ...prev.transactions,
-          ],
-        };
-      });
-
-      appendAudit(
-        `Audited coin adjustment (${cleanDelta > 0 ? '+' : ''}${cleanDelta} coins): ${reason.trim()}`,
-        refCode,
-        storeName
-      );
-      showToast(`Coin adjustment (${refCode}) logged to ledger`);
+                  : 'Staff Debit Adjustment'
+                : 'Daily Check-In',
+            coinsDelta: tx.delta,
+            balanceAfter: tx.balanceAfter ?? wallet.balance,
+            referenceCode: tx.referenceCode ?? tx.id,
+            description: tx.note,
+            timestamp: tx.createdAt,
+            storeName,
+            isDemoRecord: false,
+          })),
+        }));
+        appendAudit(
+          `Audited coin adjustment (${cleanDelta > 0 ? '+' : ''}${cleanDelta} coins): ${reason.trim()}`,
+          transaction.id,
+          storeName
+        );
+        showToast(`Coin adjustment (${transaction.id}) logged to ledger`);
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Unable to adjust coins.');
+        return false;
+      }
     },
-    [
-      appendAudit,
-      showToast,
-      staffSession.role,
-      staffSession.signedIn,
-      staffSession.staffName,
-    ]
+    [appendAudit, showToast, staffSession.signedIn]
   );
 
   // Frame Requests
@@ -876,7 +967,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
             updatedBy: 'Customer Portal (Demo)',
           },
         ],
-        isDemoRecord: true,
+        isDemoRecord: false,
       };
       setFrameRequests((prev) => [record, ...prev]);
       showToast(`Frame request ${refCode} sent to ${payload.preferredStoreName}`);
@@ -981,7 +1072,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
             updatedBy: 'Customer Portal (Demo)',
           },
         ],
-        isDemoRecord: true,
+        isDemoRecord: false,
       };
       setContactLensRequests((prev) => [record, ...prev]);
       showToast(`Contact lens request ${refCode} submitted`);
@@ -1074,42 +1165,65 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     PlatformContextValue['addPrescriptionSubmission']
   >(
     (payload) => {
-      const record: PrescriptionSubmission = {
+      const optimistic: PrescriptionSubmission = {
         ...payload,
-        id: `rx-${Date.now()}`,
+        id: `rx-pending-${Date.now()}`,
         status: 'Submitted',
         submittedAt: nowLabel(),
-        isDemoRecord: true,
+        isDemoRecord: false,
       };
-      setPrescriptions((prev) => [record, ...prev]);
-      showToast(`Prescription ${record.referenceCode} submitted (Demo preview)`);
-      return record;
+      void careApi
+        .createPrescription({
+          practitionerName: payload.storeName,
+        })
+        .then(({ prescription }) => {
+          setPrescriptions((prev) => [
+            {
+              ...optimistic,
+              id: prescription.id,
+              submittedAt: prescription.createdAt,
+            },
+            ...prev,
+          ]);
+          showToast(`Prescription ${prescription.id} submitted`);
+        })
+        .catch((err) => {
+          showToast(err instanceof Error ? err.message : 'Unable to submit prescription.');
+        });
+      return optimistic;
     },
     [showToast]
   );
 
   const staffReviewPrescription = useCallback(
-    (id: string, staffReviewNote: string) => {
+    async (id: string, staffReviewNote: string) => {
       if (!staffSession.signedIn) {
         showToast('Staff authentication required to review prescriptions.');
         return;
       }
-      setPrescriptions((prev) =>
-        prev.map((rx) => {
-          if (rx.id !== id) return rx;
-          appendAudit('Marked prescription Reviewed', rx.referenceCode, rx.storeName);
-          return {
-            ...rx,
-            status: 'Reviewed',
-            reviewedAt: nowLabel(),
-            reviewedBy: `${staffSession.staffName} (${staffSession.role})`,
-            staffReviewNote:
-              staffReviewNote.trim() ||
-              'Reviewed by SPEXSY studio optometry team (Demo).',
-          };
-        })
-      );
-      showToast('Prescription status updated to Reviewed');
+      try {
+        const { prescription } = await careApi.staffReviewPrescription(id, {
+          status: 'VERIFIED',
+          reviewNote: staffReviewNote.trim() || 'Reviewed by SPEXSY studio optometry team.',
+        });
+        setPrescriptions((prev) =>
+          prev.map((rx) =>
+            rx.id === id
+              ? {
+                  ...rx,
+                  status: prescription.status === 'VERIFIED' ? 'Reviewed' : rx.status,
+                  reviewedAt: prescription.updatedAt,
+                  reviewedBy: `${staffSession.staffName} (${staffSession.role})`,
+                  staffReviewNote: prescription.reviewNote ?? staffReviewNote.trim(),
+                }
+              : rx
+          )
+        );
+        appendAudit('Marked prescription Reviewed', id, 'SPEXSY Studio');
+        showToast('Prescription status updated to Reviewed');
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Unable to review prescription.');
+      }
     },
     [appendAudit, showToast, staffSession.role, staffSession.signedIn, staffSession.staffName]
   );
@@ -1336,66 +1450,149 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   // Eye-Care Reminders
   const addReminder = useCallback<PlatformContextValue['addReminder']>(
     (payload) => {
-      setReminders((prev) => [
-        {
-          ...payload,
-          id: `rem-${Date.now()}`,
-          status: payload.enabled ? 'Upcoming' : 'Paused',
-        },
-        ...prev,
-      ]);
-      showToast('Eye-care reminder preference saved (Demo)');
+      void careApi
+        .createReminder({
+          title: payload.title,
+        })
+        .then(({ reminder }) => {
+          setReminders((prev) => [
+            {
+              ...payload,
+              id: reminder.id,
+              status: payload.enabled ? 'Upcoming' : 'Paused',
+            },
+            ...prev,
+          ]);
+          showToast('Eye-care reminder preference saved');
+        })
+        .catch((err) => {
+          showToast(err instanceof Error ? err.message : 'Unable to save reminder.');
+        });
     },
     [showToast]
   );
 
-  const toggleReminderEnabled = useCallback((id: string) => {
-    setReminders((prev) =>
-      prev.map((r) =>
-        r.id === id
-          ? {
-              ...r,
-              enabled: !r.enabled,
-              status: !r.enabled ? 'Upcoming' : 'Paused',
-            }
-          : r
-      )
-    );
-  }, []);
+  const toggleReminderEnabled = useCallback(
+    (id: string) => {
+      const current = reminders.find((r) => r.id === id);
+      const nextEnabled = current ? !current.enabled : true;
+      void careApi
+        .updateReminder(id, { enabled: nextEnabled })
+        .then(({ reminder }) => {
+          setReminders((prev) =>
+            prev.map((r) =>
+              r.id === id
+                ? {
+                    ...r,
+                    enabled: reminder.enabled,
+                    status: reminder.enabled ? 'Upcoming' : 'Paused',
+                  }
+                : r
+            )
+          );
+          showToast(reminder.enabled ? 'Reminder enabled' : 'Reminder paused');
+        })
+        .catch((err) => {
+          showToast(err instanceof Error ? err.message : 'Unable to update reminder.');
+        });
+    },
+    [reminders, showToast]
+  );
 
   const updateReminderChannel = useCallback(
-    (id: string, channel: EyeCareReminder['channel']) => {
-      setReminders((prev) =>
-        prev.map((r) => (r.id === id ? { ...r, channel } : r))
-      );
-      showToast(`Reminder channel updated to ${channel}`);
+    async (id: string, channel: EyeCareReminder['channel']) => {
+      try {
+        await careApi.updateReminder(id, { enabled: true });
+        setReminders((prev) => prev.map((r) => (r.id === id ? { ...r, channel } : r)));
+        showToast(`Reminder channel updated to ${channel}`);
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Unable to update reminder.');
+      }
     },
     [showToast]
   );
 
   const staffMarkReminderSent = useCallback(
-    (id: string) => {
+    async (id: string) => {
       if (!staffSession.signedIn) return;
-      setReminders((prev) =>
-        prev.map((r) => {
-          if (r.id !== id) return r;
-          appendAudit('Triggered demo reminder dispatch', r.title, r.storeName);
-          return { ...r, status: 'Sent (Demo)' };
-        })
-      );
-      showToast('Demo reminder logged as sent');
+      try {
+        await careApi.staffUpdateReminder(id, { enabled: true });
+        setReminders((prev) =>
+          prev.map((r) => {
+            if (r.id !== id) return r;
+            appendAudit('Logged reminder schedule', r.title, r.storeName);
+            return { ...r, status: 'Upcoming' };
+          })
+        );
+        showToast('Reminder status updated');
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Unable to update reminder.');
+      }
     },
     [appendAudit, showToast, staffSession.signedIn]
   );
 
+  const repairHydrationSeqRef = useRef(0);
+
+  useEffect(() => {
+    const seq = ++repairHydrationSeqRef.current;
+    if (!customer.signedIn || !customer.customerId) {
+      setTrackedRepairs([]);
+      return;
+    }
+    let active = true;
+    const statusToStage: Record<BackendRepairRequest['status'], RepairStage> = {
+      SUBMITTED: 'Received',
+      RECEIVED: 'Received',
+      UNDER_INSPECTION: 'Inspecting',
+      ESTIMATE_PREPARED: 'Inspecting',
+      AWAITING_CUSTOMER_APPROVAL: 'Inspecting',
+      APPROVED: 'In Repair',
+      IN_REPAIR: 'In Repair',
+      READY_FOR_COLLECTION: 'Ready for Pickup',
+      COMPLETED: 'Collected',
+      DECLINED: 'Declined',
+      CANCELLED: 'Cancelled',
+    };
+    void careApi
+      .listRepairs()
+      .then(({ repairs }) => {
+        if (!active || seq !== repairHydrationSeqRef.current) return;
+        setTrackedRepairs(
+          repairs.map((r) => ({
+            id: r.id,
+            referenceCode: r.reference || r.id,
+            customerId: r.customerId,
+            customerName: customer.name || 'Customer',
+            mobileNumber: customer.mobileNumber || '',
+            storeId: r.storeId === 'mallathalli' ? 'spexsy-mallathalli' : 'spexsy-kengeri',
+            storeName: r.storeId === 'mallathalli' ? 'SPEXSY Mallathalli' : 'SPEXSY Kengeri',
+            frameModel: 'Eyewear Frame',
+            issueDescription: r.issueDescription,
+            status: statusToStage[r.status],
+            lastUpdated: r.updatedAt,
+            staffNote: '',
+            timeline: [],
+            isDemoRecord: false,
+          }))
+        );
+      })
+      .catch(() => {
+        // Keep existing state on transient fetch error
+      });
+    return () => {
+      active = false;
+    };
+  }, [customer.customerId, customer.mobileNumber, customer.name, customer.signedIn]);
+
   // Tracked Repairs
   const createTrackedRepair = useCallback<PlatformContextValue['createTrackedRepair']>(
     (payload) => {
-      const referenceCode = `DEMO-REP-${Math.floor(300 + Math.random() * 699)}`;
+      const tempId = `rep-pending-${Date.now()}`;
       const timestamp = nowLabel();
       const record: TrackedRepair = {
-        id: `rep-track-${Date.now()}`,
-        referenceCode,
+        id: tempId,
+        referenceCode: 'PENDING',
         customerId: customer.customerId,
         customerName: payload.customerName,
         mobileNumber: payload.mobileNumber,
@@ -1406,23 +1603,49 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         photoName: payload.photoName,
         status: 'Received',
         lastUpdated: timestamp,
-        staffNote: 'Repair request received in preview mode; awaiting bench inspection.',
+        staffNote: 'Submitting repair request to studio...',
         timeline: [
           {
             stage: 'Received',
             timestamp,
             note: payload.photoName
               ? `Logged with attached photo (${payload.photoName}).`
-              : 'Repair request logged via SPEXSY portal.',
-            updatedBy: 'Online Intake (Demo)',
+              : 'Repair request submitted via SPEXSY portal.',
+            updatedBy: 'Online Intake',
           },
         ],
-        isDemoRecord: true,
+        isDemoRecord: false,
       };
       setTrackedRepairs((prev) => [record, ...prev]);
+
+      void careApi
+        .createRepair({
+          storeId: payload.storeId.includes('mallathalli') ? 'mallathalli' : 'kengeri',
+          issueDescription: payload.issueDescription,
+        })
+        .then(({ repair }) => {
+          setTrackedRepairs((prev) =>
+            prev.map((r) =>
+              r.id === tempId
+                ? {
+                    ...r,
+                    id: repair.id,
+                    referenceCode: repair.reference || repair.id,
+                    staffNote: 'Repair request received; awaiting bench inspection.',
+                  }
+                : r
+            )
+          );
+          showToast('Repair request submitted');
+        })
+        .catch((err) => {
+          setTrackedRepairs((prev) => prev.filter((r) => r.id !== tempId));
+          showToast(err instanceof Error ? err.message : 'Unable to submit repair request.');
+        });
+
       return record;
     },
-    [customer.customerId]
+    [customer.customerId, showToast]
   );
 
   const staffUpdateTrackedRepair = useCallback(
@@ -1438,7 +1661,19 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       }
       const timestamp = nowLabel();
       const actor = `${staffSession.staffName} (${staffSession.role})`;
-      setTrackedRepairs((prev) =>
+      const REPAIR_STAGE_TO_STATUS: Record<RepairStage, 'RECEIVED' | 'UNDER_INSPECTION' | 'IN_REPAIR' | 'READY_FOR_COLLECTION' | 'COMPLETED' | 'DECLINED' | 'CANCELLED'> = {
+        Received: 'RECEIVED',
+        Inspecting: 'UNDER_INSPECTION',
+        'In Repair': 'IN_REPAIR',
+        'Ready for Pickup': 'READY_FOR_COLLECTION',
+        Collected: 'COMPLETED',
+        Declined: 'DECLINED',
+        Cancelled: 'CANCELLED',
+      };
+      void careApi
+        .staffUpdateRepair(id, { status: REPAIR_STAGE_TO_STATUS[stage] })
+        .then(() => {
+          setTrackedRepairs((prev) =>
         prev.map((r) => {
           if (r.id !== id) return r;
           appendAudit(`Updated repair stage to ${stage}`, r.referenceCode, r.storeName);
@@ -1466,6 +1701,10 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         })
       );
       showToast(`Repair stage updated to ${stage}`);
+        })
+        .catch((err) => {
+          showToast(err instanceof Error ? err.message : 'Unable to update repair status.');
+        });
     },
     [appendAudit, showToast, staffSession.role, staffSession.signedIn, staffSession.staffName]
   );
@@ -1498,7 +1737,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const recordFeedback = useCallback(
     (entry: VisitFeedback) => {
       setFeedbackList((prev) => [entry, ...prev]);
-      showToast('Thank you — post-visit feedback submitted (Demo)');
+      showToast('Thank you — post-visit feedback submitted');
     },
     [showToast]
   );
