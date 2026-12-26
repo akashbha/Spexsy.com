@@ -257,6 +257,9 @@ export class MemoryLoyaltyRepository implements LoyaltyRepository {
     if (cleanIdem) {
       const existing = w.transactions.find((t) => t.referenceCode === cleanIdem);
       if (existing) {
+        if (existing.delta !== cleanDelta || existing.note !== reason.trim()) {
+          throw new ValidationError('Idempotency key already used with different adjustment details.');
+        }
         return { wallet: w, transaction: existing };
       }
     }

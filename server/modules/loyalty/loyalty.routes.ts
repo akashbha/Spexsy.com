@@ -167,6 +167,7 @@ export async function handleLoyaltyRoutes(
     if (!delta) throw new ValidationError('Non-zero integer delta is required.');
     if (!reason) throw new ValidationError('Mandatory audit reason is required.');
     if (!storeId) throw new ValidationError('storeId is required.');
+    if (!idempotencyKey) throw new ValidationError('idempotencyKey is required.');
 
     const assigned = new Set(
       (publicStaff.assignedStoreIds ?? []).map((s) => s.replace(/^spexsy-/, ''))

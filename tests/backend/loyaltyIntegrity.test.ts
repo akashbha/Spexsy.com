@@ -77,6 +77,19 @@ describe('Loyalty Integrity, Adjustments & Config', () => {
     // Debit of -5 leaves 15 == held_coins -> allowed
     const ok = await loyalty.adjustCoins(customerId, -5, 'Within available', 'kengeri', staffId);
     expect(ok.wallet.balance).toBe(15);
+
+    // Concurrent duplicate adjustment with same idempotencyKey must only apply once
+    const [c1, c2] = await Promise.all([
+      loyalty.adjustCoins(customerId, 10, 'Concurrent bonus', 'kengeri', staffId, 'IDEM-CONC-1'),
+      loyalty.adjustCoins(customerId, 10, 'Concurrent bonus', 'kengeri', staffId, 'IDEM-CONC-1'),
+    ]);
+    expect(c1.wallet.balance).toBe(25);
+    expect(c2.wallet.balance).toBe(25);
+
+    // Reusing same idempotencyKey with different details must be rejected
+    await expect(
+      loyalty.adjustCoins(customerId, 20, 'Different amount', 'kengeri', staffId, 'IDEM-CONC-1')
+    ).rejects.toThrow(ValidationError);
   });
 
   it('persists reward configuration updates', async () => {

@@ -169,13 +169,17 @@ BEGIN
 END;
 $$;
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_coin_transactions_adjustment_idem
+  ON coin_transactions (customer_id, reference_code)
+  WHERE transaction_type IN ('staff_credit_adjustment', 'staff_debit_adjustment');
+
 CREATE OR REPLACE FUNCTION adjust_loyalty_coins_atomic(
   p_customer_id text,
   p_delta integer,
   p_reason text,
   p_store_id text,
   p_staff_id text,
-  p_idempotency_key text DEFAULT NULL
+  p_idempotency_key text
 )
 RETURNS coin_transactions
 LANGUAGE plpgsql
@@ -199,16 +203,8 @@ BEGIN
   IF length(trim(COALESCE(p_staff_id, ''))) = 0 THEN
     RAISE EXCEPTION 'Staff actor is required.';
   END IF;
-
-  IF v_clean_idem IS NOT NULL THEN
-    SELECT * INTO v_tx
-    FROM coin_transactions
-    WHERE customer_id = p_customer_id::uuid
-      AND reference_code = v_clean_idem
-    LIMIT 1;
-    IF FOUND THEN
-      RETURN v_tx;
-    END IF;
+  IF v_clean_idem IS NULL THEN
+    RAISE EXCEPTION 'Idempotency key is required for coin adjustments.';
   END IF;
 
   v_canonical_store := CASE
@@ -224,6 +220,22 @@ BEGIN
   FROM loyalty_wallets
   WHERE customer_id = p_customer_id
   FOR UPDATE;
+
+  SELECT * INTO v_tx
+  FROM coin_transactions
+  WHERE customer_id = p_customer_id::uuid
+    AND reference_code = v_clean_idem
+    AND transaction_type IN ('staff_credit_adjustment', 'staff_debit_adjustment')
+  LIMIT 1;
+
+  IF FOUND THEN
+    IF v_tx.coins_delta <> p_delta
+       OR v_tx.description <> v_clean_reason
+       OR COALESCE(v_tx.store_id, '') <> COALESCE(v_canonical_store, '') THEN
+      RAISE EXCEPTION 'Idempotency key already used with different adjustment details.';
+    END IF;
+    RETURN v_tx;
+  END IF;
 
   v_new_balance := v_wallet.balance + p_delta;
   IF v_new_balance < 0 OR v_new_balance < v_wallet.held_coins THEN
@@ -252,7 +264,7 @@ BEGIN
     CASE WHEN p_delta > 0 THEN 'staff_credit_adjustment' ELSE 'staff_debit_adjustment' END,
     p_delta,
     v_new_balance,
-    COALESCE(v_clean_idem, 'ADJ-' || upper(substr(gen_random_uuid()::text, 1, 8))),
+    v_clean_idem,
     v_clean_reason,
     v_canonical_store,
     p_staff_id

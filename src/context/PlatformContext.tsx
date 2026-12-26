@@ -92,7 +92,7 @@ interface PlatformContextValue {
   cancelCoinRedemption: (requestId: string) => void;
   staffApproveCoinRedemption: (requestId: string, staffNote?: string) => void;
   staffRejectCoinRedemption: (requestId: string, staffNote?: string) => void;
-  staffAdjustCoins: (delta: number, reason: string, storeName: string, targetCustomerId?: string) => void;
+  staffAdjustCoins: (delta: number, reason: string, storeName: string, targetCustomerId?: string, idempotencyKey?: string) => Promise<boolean>;
 
   // Eyewear Frame Requests
   frameRequests: FrameRequest[];
@@ -879,28 +879,30 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   );
 
   const staffAdjustCoins = useCallback(
-    async (delta: number, reason: string, storeName: string, targetCustomerId?: string) => {
+    async (delta: number, reason: string, storeName: string, targetCustomerId?: string, idempotencyKey?: string): Promise<boolean> => {
       if (!staffSession.signedIn) {
         showToast('Staff authentication required for audited coin adjustments.');
-        return;
+        return false;
       }
       const cleanDelta = Math.trunc(delta);
       if (!cleanDelta || !reason.trim()) {
         showToast('Provide a non-zero coin amount and mandatory audit reason.');
-        return;
+        return false;
       }
       const resolvedCustomerId = targetCustomerId?.trim();
       if (!resolvedCustomerId) {
         showToast('Select a target customer ID for audited coin adjustment.');
-        return;
+        return false;
       }
       const storeId = storeName.toLowerCase().includes('mallathalli') ? 'mallathalli' : 'kengeri';
       try {
+        const idemKey = idempotencyKey?.trim() || `ADJ-${crypto.randomUUID()}`;
         const { wallet, transaction } = await loyaltyApi.staffAdjustCoins({
           customerId: resolvedCustomerId,
           delta: cleanDelta,
           reason: reason.trim(),
           storeId,
+          idempotencyKey: idemKey,
         });
         setCoinWallet((prev) => ({
           ...prev,
@@ -934,8 +936,10 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
           storeName
         );
         showToast(`Coin adjustment (${transaction.id}) logged to ledger`);
+        return true;
       } catch (err) {
         showToast(err instanceof Error ? err.message : 'Unable to adjust coins.');
+        return false;
       }
     },
     [appendAudit, showToast, staffSession.signedIn]

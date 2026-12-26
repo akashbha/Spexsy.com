@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   CheckCircle2,
@@ -111,6 +111,7 @@ export function StaffVouchersAndCoinsModule({
   const [adjustDelta, setAdjustDelta] = useState('5');
   const [adjustReason, setAdjustReason] = useState('');
   const [adjustCustomerId, setAdjustCustomerId] = useState('');
+  const adjustIdemKeyRef = useRef<string | null>(null);
 
   const handleVoucherLookupRedeem = async (e: FormEvent) => {
     e.preventDefault();
@@ -187,11 +188,23 @@ export function StaffVouchersAndCoinsModule({
     }
   };
 
-  const handleCoinAdjustment = (e: FormEvent) => {
+  const handleCoinAdjustment = async (e: FormEvent) => {
     e.preventDefault();
     const st = studios.find((s) => s.id === redeemStoreId) || studios[0];
-    staffAdjustCoins(Number(adjustDelta), adjustReason, st.name, adjustCustomerId);
-    setAdjustReason('');
+    if (!adjustIdemKeyRef.current) {
+      adjustIdemKeyRef.current = `ADJ-${crypto.randomUUID()}`;
+    }
+    const ok = await staffAdjustCoins(
+      Number(adjustDelta),
+      adjustReason,
+      st.name,
+      adjustCustomerId,
+      adjustIdemKeyRef.current
+    );
+    if (ok) {
+      adjustIdemKeyRef.current = null;
+      setAdjustReason('');
+    }
   };
 
   return (

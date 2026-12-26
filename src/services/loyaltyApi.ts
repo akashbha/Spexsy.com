@@ -86,6 +86,7 @@ export const loyaltyApi = {
     delta: number;
     reason: string;
     storeId: string;
+    idempotencyKey: string;
   }): Promise<{ wallet: CoinWallet; transaction: CoinWallet['transactions'][number] }> {
     return apiRequest<{ wallet: CoinWallet; transaction: CoinWallet['transactions'][number] }>(
       '/api/v1/staff/loyalty/adjust',
