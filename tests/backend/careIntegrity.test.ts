@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { MemoryCareRepository } from '../../server/repositories/memory/MemoryCareRepository.js';
-import { NotFoundError } from '../../server/errors/AppError.js';
+import { ForbiddenError, NotFoundError } from '../../server/errors/AppError.js';
+import { assertStaffPermission } from '../../server/authorization/authorize.js';
 
 describe('Optical Care Integrity (Repairs, Prescriptions, Reminders)', () => {
   let care: MemoryCareRepository;
@@ -60,5 +61,16 @@ describe('Optical Care Integrity (Repairs, Prescriptions, Reminders)', () => {
     await expect(
       care.updateReminder(rem.id, { enabled: true }, 'other-customer')
     ).rejects.toThrow(NotFoundError);
+  });
+
+  it('enforces RBAC permissions for prescription review and reminder management', () => {
+    const readOnlyStaff = {
+      staffId: 'staff-ro',
+      isActive: true,
+      roleCode: 'store_associate',
+    } as unknown as Parameters<typeof assertStaffPermission>[0];
+
+    expect(() => assertStaffPermission(readOnlyStaff, 'prescriptions:manage')).toThrow(ForbiddenError);
+    expect(() => assertStaffPermission(readOnlyStaff, 'appointments:manage')).toThrow(ForbiddenError);
   });
 });

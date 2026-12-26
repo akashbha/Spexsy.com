@@ -137,7 +137,7 @@ export async function handleCareRoutes(
     }
     const staffRec = await repos.staff.findById(ctx.identity.staffId);
     if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
-    assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'prescriptions:read');
+    assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'prescriptions:manage');
     assertSameOriginCsrf(req, config);
 
     const body = (await readJsonBody(req, 4096)) as {
