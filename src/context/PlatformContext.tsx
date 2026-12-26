@@ -550,7 +550,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
           balance: wallet.balance,
           totalEarned: wallet.totalEarned,
           currentStreak: wallet.currentStreak,
-          lastCheckInDateIst: wallet.lastCheckInDateIst,
+          lastCheckInDateIst: wallet.lastCheckInIstDate ?? prev.lastCheckInDateIst,
         }));
       })
       .catch((err) => {
@@ -712,7 +712,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
           balance: wallet.balance,
           totalEarned: wallet.totalEarned,
           currentStreak: wallet.currentStreak,
-          lastCheckInDateIst: wallet.lastCheckInDateIst,
+          lastCheckInDateIst: wallet.lastCheckInIstDate ?? prev.lastCheckInDateIst,
         }));
       })
       .catch((err) => {
@@ -844,7 +844,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
           balance: wallet.balance,
           totalEarned: wallet.totalEarned,
           currentStreak: wallet.currentStreak,
-          lastCheckInDateIst: wallet.lastCheckInDateIst,
+          lastCheckInDateIst: wallet.lastCheckInIstDate ?? prev.lastCheckInDateIst,
         }));
       })
       .catch((err) => {
