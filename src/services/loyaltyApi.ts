@@ -60,4 +60,21 @@ export const loyaltyApi = {
       (r) => r.data
     );
   },
+
+  staffListRedemptions(): Promise<{ redemptions: CoinRedemptionRequest[] }> {
+    return apiRequest<{ redemptions: CoinRedemptionRequest[] }>(
+      '/api/v1/staff/loyalty/redemptions'
+    ).then((r) => r.data);
+  },
+
+  staffProcessRedemption(
+    id: string,
+    action: 'APPROVE' | 'REJECT',
+    note?: string
+  ): Promise<{ redemption: CoinRedemptionRequest }> {
+    return apiRequest<{ redemption: CoinRedemptionRequest }>(
+      `/api/v1/staff/loyalty/redemptions/${encodeURIComponent(id)}/process`,
+      { method: 'POST', body: { action, note } }
+    ).then((r) => r.data);
+  },
 };
