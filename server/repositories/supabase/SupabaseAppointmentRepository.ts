@@ -325,11 +325,11 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
 
     const statusMap: Record<string, string> = {
       approve: 'confirmed',
-      decline: 'declined',
-      propose_reschedule: 'reschedule_proposed',
-      check_in: 'checked_in',
+      decline: 'cancelled',
+      propose_reschedule: 'pending',
+      check_in: 'confirmed',
       complete: 'completed',
-      no_show: 'no_show',
+      no_show: 'cancelled',
       cancel: 'cancelled',
     };
     const nextStatus = statusMap[action];
@@ -341,10 +341,15 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
       `id=eq.${encodeURIComponent(appointmentId)}`,
       {
         status: nextStatus,
-        acted_by_staff_id: staffId,
-        updated_at: new Date().toISOString(),
       }
     );
+    await this.db.insert('staff_activity_logs', {
+      staff_id: staffId,
+      store_id: existing.storeId,
+      activity_type: `APPOINTMENT_${action.toUpperCase()}`,
+      summary: `Appointment ${appointmentId} transitioned to ${nextStatus}`,
+      metadata: { appointmentId, action, nextStatus },
+    });
     return rows[0] ? this.mapStaffAppointment(rows[0]) : existing;
   }
 
