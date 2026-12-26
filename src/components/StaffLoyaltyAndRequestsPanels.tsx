@@ -332,7 +332,7 @@ export function StaffVouchersAndCoinsModule({
           <div className="flex items-center justify-between">
             <h3 className="font-display text-lg font-bold flex items-center gap-2">
               <Coins className="w-5 h-5 text-[#3448F5]" />
-              Pending Coin Redemptions ({staffRedemptions.length})
+              Pending Coin Redemptions ({staffRedemptions.filter((r) => r.status === 'PENDING').length})
             </h3>
           </div>
 

@@ -51,6 +51,10 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
       'loyalty_wallets',
       `customer_id=eq.${encodeURIComponent(customerId)}&limit=1`
     );
+    const txRows = await this.db.select<Record<string, unknown>>(
+      'coin_transactions',
+      `customer_id=eq.${encodeURIComponent(customerId)}&order=created_at.desc&limit=50`
+    );
     const r = rows[0];
     return {
       customerId,
@@ -62,7 +66,14 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
       currentStreak: Number(r?.current_streak ?? 0),
       longestStreak: Number(r?.longest_streak ?? 0),
       lastCheckInIstDate: r?.last_check_in_ist_date ? String(r.last_check_in_ist_date) : undefined,
-      transactions: [],
+      transactions: txRows.map((t) => ({
+        id: String(t.id),
+        customerId: String(t.customer_id ?? customerId),
+        type: (String(t.transaction_type ?? 'EARNED') as CoinWallet['transactions'][number]['type']),
+        coins: Number(t.coins ?? 0),
+        reason: String(t.reason ?? t.description ?? ''),
+        createdAt: String(t.created_at ?? new Date().toISOString()),
+      })),
     };
   }
 

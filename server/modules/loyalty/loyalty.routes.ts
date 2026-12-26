@@ -84,8 +84,12 @@ export async function handleLoyaltyRoutes(
     const publicStaff = repos.staff.toPublicProfile(staffRec);
     assertStaffPermission(publicStaff, 'coins:approve');
     const allRedemptions = await repos.loyalty.listRedemptions();
-    const assigned = new Set(publicStaff.assignedStoreIds ?? []);
-    const redemptions = allRedemptions.filter((r) => assigned.has(r.storeId));
+    const assigned = new Set(
+      (publicStaff.assignedStoreIds ?? []).map((s) => s.replace(/^spexsy-/, ''))
+    );
+    const redemptions = allRedemptions.filter((r) =>
+      assigned.has(String(r.storeId).replace(/^spexsy-/, ''))
+    );
     sendSuccess(res, 200, { redemptions }, requestId);
     return true;
   }
