@@ -37,7 +37,10 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
     return DB_TO_CONTRACT_STATUS[key] ?? 'RECEIVED';
   }
 
-  private mapToPublic(row: Record<string, unknown>): PublicFrameRequest {
+  private mapToPublic(
+    row: Record<string, unknown>,
+    history: FrameRequestStatusEvent[] = []
+  ): PublicFrameRequest {
     const status = this.mapStatus(row.status);
     const createdAt = String(row.created_at ?? new Date().toISOString());
     const updatedAt = String(row.updated_at ?? createdAt);
@@ -58,25 +61,15 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
         : undefined,
       createdAt,
       updatedAt,
-      history: [
-        {
-          id: `evt-${String(row.id)}`,
-          previousStatus: null,
-          newStatus: status,
-          actorKind: row.updated_by_staff_id ? 'staff' : 'customer',
-          actorId: String(row.updated_by_staff_id ?? row.customer_id ?? ''),
-          storeId: String(row.preferred_store_id ?? 'spexsy-kengeri'),
-          customerMessage: row.customer_visible_message
-            ? String(row.customer_visible_message)
-            : undefined,
-          timestamp: updatedAt,
-        },
-      ],
+      history,
     };
   }
 
-  private mapToStaff(row: Record<string, unknown>): StaffFrameRequest {
-    const pub = this.mapToPublic(row);
+  private mapToStaff(
+    row: Record<string, unknown>,
+    history: FrameRequestStatusEvent[] = []
+  ): StaffFrameRequest {
+    const pub = this.mapToPublic(row, history);
     return {
       ...pub,
       assignedStaffId: row.assigned_staff_id ? String(row.assigned_staff_id) : undefined,
@@ -148,7 +141,8 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
       updated_by_staff_id: null,
       updated_by_label: `customer:${params.customerId}`,
     });
-    return { request: this.mapToPublic(rows[0]), alreadyExisted: false };
+    const history = (await this.getHistory(id)) ?? [];
+    return { request: this.mapToPublic(rows[0], history), alreadyExisted: false };
   }
 
   async listByCustomerId(customerId: string): Promise<PublicFrameRequest[]> {
@@ -164,7 +158,9 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
       'frame_requests',
       `id=eq.${encodeURIComponent(id)}&customer_id=eq.${encodeURIComponent(customerId)}&limit=1`
     );
-    return rows[0] ? this.mapToPublic(rows[0]) : null;
+    if (!rows[0]) return null;
+    const history = (await this.getHistory(id)) ?? [];
+    return this.mapToPublic(rows[0], history);
   }
 
   async cancelByCustomer(customerId: string, id: string): Promise<PublicFrameRequest | null> {
@@ -183,8 +179,10 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
         updated_by_staff_id: null,
         updated_by_label: `customer:${customerId}`,
       });
+      const history = (await this.getHistory(id)) ?? [];
+      return this.mapToPublic(rows[0], history);
     }
-    return rows[0] ? this.mapToPublic(rows[0]) : null;
+    return null;
   }
 
   async listForStaff(filters?: {
@@ -241,8 +239,10 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
         updated_by_staff_id: params.staffId,
         updated_by_label: `staff:${params.staffId}`,
       });
+      const history = (await this.getHistory(params.id)) ?? [];
+      return this.mapToStaff(rows[0], history);
     }
-    return rows[0] ? this.mapToStaff(rows[0]) : null;
+    return null;
   }
 
   async assignStaff(id: string, assignedStaffId: string): Promise<StaffFrameRequest | null> {
@@ -264,22 +264,23 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
   }
 
   async getHistory(id: string): Promise<FrameRequestStatusEvent[] | null> {
-    const req = await this.findByIdForStaff(id);
-    if (!req) return null;
+    const reqRows = await this.db.select<Record<string, unknown>>(
+      'frame_requests',
+      `id=eq.${encodeURIComponent(id)}&select=id,preferred_store_id&limit=1`
+    );
+    if (!reqRows[0]) return null;
+    const storeId = String(reqRows[0].preferred_store_id ?? 'spexsy-kengeri');
     const rows = await this.db.select<Record<string, unknown>>(
       'frame_request_status_history',
       `frame_request_id=eq.${encodeURIComponent(id)}&order=created_at.asc`
     );
-    if (rows.length === 0) {
-      return req.history;
-    }
     return rows.map((r) => ({
       id: String(r.id),
       previousStatus: r.previous_status ? (String(r.previous_status) as FrameRequestStatus) : null,
       newStatus: String(r.new_status) as FrameRequestStatus,
       actorKind: r.updated_by_staff_id ? 'staff' : 'customer',
       actorId: String(r.updated_by_staff_id ?? r.updated_by_label ?? ''),
-      storeId: req.storeId,
+      storeId,
       customerMessage: r.note ? String(r.note) : undefined,
       timestamp: String(r.created_at ?? new Date().toISOString()),
     }));
