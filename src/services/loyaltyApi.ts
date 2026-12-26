@@ -36,6 +36,13 @@ export const loyaltyApi = {
     ).then((r) => r.data);
   },
 
+  cancelRedemption(id: string): Promise<{ redemption: CoinRedemptionRequest; wallet: CoinWallet }> {
+    return apiRequest<{ redemption: CoinRedemptionRequest; wallet: CoinWallet }>(
+      `/api/v1/customers/me/loyalty/redemptions/${encodeURIComponent(id)}/cancel`,
+      { method: 'POST', body: {} }
+    ).then((r) => r.data);
+  },
+
   getReferrals(): Promise<{ referral: ReferralSummary }> {
     return apiRequest<{ referral: ReferralSummary }>('/api/v1/customers/me/referrals').then(
       (r) => r.data
