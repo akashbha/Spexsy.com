@@ -12,7 +12,7 @@ import type { SupabaseRestClient } from './supabaseClient.js';
 const DB_TO_CONTRACT_STATUS: Record<string, FrameRequestStatus> = {
   submitted: 'RECEIVED',
   under_review: 'UNDER_REVIEW',
-  ready_for_trial: 'AVAILABLE_AT_STORE',
+  available_at_store: 'AVAILABLE_AT_STORE',
   awaiting_customer: 'CUSTOMER_CONTACTED',
   completed: 'COMPLETED',
   unavailable: 'UNAVAILABLE',
@@ -22,7 +22,7 @@ const DB_TO_CONTRACT_STATUS: Record<string, FrameRequestStatus> = {
 const CONTRACT_TO_DB_STATUS: Record<FrameRequestStatus, string> = {
   RECEIVED: 'submitted',
   UNDER_REVIEW: 'under_review',
-  AVAILABLE_AT_STORE: 'ready_for_trial',
+  AVAILABLE_AT_STORE: 'available_at_store',
   CUSTOMER_CONTACTED: 'awaiting_customer',
   COMPLETED: 'completed',
   UNAVAILABLE: 'unavailable',
@@ -144,9 +144,9 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
       frame_request_id: id,
       previous_status: null,
       new_status: 'RECEIVED',
-      actor_kind: 'customer',
-      actor_id: params.customerId,
-      store_id: params.storeId,
+      note: 'Frame request submitted by customer',
+      updated_by_staff_id: null,
+      updated_by_label: `customer:${params.customerId}`,
     });
     return { request: this.mapToPublic(rows[0]), alreadyExisted: false };
   }
@@ -226,10 +226,9 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
         frame_request_id: params.id,
         previous_status: existing?.status ?? null,
         new_status: params.newStatus,
-        actor_kind: 'staff',
-        actor_id: params.staffId,
-        store_id: existing?.storeId ?? 'spexsy-kengeri',
-        customer_message: params.customerMessage ?? null,
+        note: params.customerMessage ?? `Status updated to ${params.newStatus}`,
+        updated_by_staff_id: params.staffId,
+        updated_by_label: `staff:${params.staffId}`,
       });
     }
     return rows[0] ? this.mapToStaff(rows[0]) : null;
@@ -266,10 +265,10 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
       id: String(r.id),
       previousStatus: r.previous_status ? (String(r.previous_status) as FrameRequestStatus) : null,
       newStatus: String(r.new_status) as FrameRequestStatus,
-      actorKind: (String(r.actor_kind) as 'customer' | 'staff'),
-      actorId: String(r.actor_id),
-      storeId: String(r.store_id),
-      customerMessage: r.customer_message ? String(r.customer_message) : undefined,
+      actorKind: r.updated_by_staff_id ? 'staff' : 'customer',
+      actorId: String(r.updated_by_staff_id ?? r.updated_by_label ?? ''),
+      storeId: 'spexsy-kengeri',
+      customerMessage: r.note ? String(r.note) : undefined,
       timestamp: String(r.created_at ?? new Date().toISOString()),
     }));
   }
