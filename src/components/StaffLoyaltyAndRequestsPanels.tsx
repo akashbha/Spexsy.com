@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import {
   BarChart3,
   CheckCircle2,
@@ -14,7 +14,7 @@ import {
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
 import { voucherApi } from '../services/voucherApi';
-import type { StaffVoucherValidationResult } from '../../shared/contracts/vouchers';
+import type { StaffVoucherValidationResult, VoucherAnalyticsSummary } from '../../shared/contracts/vouchers';
 import {
   ContactLensFulfilmentStatus,
   FrameRequestStatus,
@@ -60,7 +60,23 @@ export function StaffVouchersAndCoinsModule({
   } = usePlatform();
 
   const [lookupCode, setLookupCode] = useState('');
+  const [voucherSummary, setVoucherSummary] = useState<VoucherAnalyticsSummary | null>(null);
   const [voucherBusy, setVoucherBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void voucherApi
+      .staffGetSummary()
+      .then(({ summary }) => {
+        if (active) setVoucherSummary(summary);
+      })
+      .catch(() => {
+        // Keep fallback null if summary unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [validatedVoucher, setValidatedVoucher] = useState<StaffVoucherValidationResult | null>(null);
   const [purchaseCategory, setPurchaseCategory] = useState<'spectacles' | 'sunglasses'>('spectacles');
   const [billAmountInr, setBillAmountInr] = useState('');
@@ -136,6 +152,7 @@ export function StaffVouchersAndCoinsModule({
         ok: true,
         message: `Redeemed ${redeemed.voucher.displayCode} (₹${Math.round(redeemed.voucher.discountAmountPaise / 100)} off) against invoice ${redeemed.redemption.invoiceReference}.`,
       });
+      void voucherApi.staffGetSummary().then(({ summary }) => setVoucherSummary(summary)).catch(() => {});
       setValidatedVoucher(null);
       setLookupCode('');
       setBillAmountInr('');
@@ -172,8 +189,10 @@ export function StaffVouchersAndCoinsModule({
             </h2>
           </div>
           <span className="font-mono text-xs text-[#52524E]">
-            {allIssuedVouchers.length} issued ·{' '}
-            {allIssuedVouchers.filter((v) => v.status === 'Redeemed').length}{' '}
+            {voucherSummary ? voucherSummary.totalIssued : allIssuedVouchers.length} issued ·{' '}
+            {voucherSummary
+              ? voucherSummary.totalRedeemed
+              : allIssuedVouchers.filter((v) => v.status === 'Redeemed').length}{' '}
             redeemed
           </span>
         </div>
