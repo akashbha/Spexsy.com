@@ -541,7 +541,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     const timestamp = nowLabel();
 
     setCoinWallet((prev) => {
-      void loyaltyApi.checkIn().catch(() => {});
+      // Coin award tracked in local state; real check-in is triggered explicitly via dailyCheckIn()
       // Double-check inside atomic updater to prevent rapid double-clicks
       if (
         prev.lastCheckInDateIst === todayKey ||
@@ -689,7 +689,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       let approvedRef: { ref: string; coins: number; store: string } | null = null;
 
       setCoinWallet((prev) => {
-      void loyaltyApi.checkIn().catch(() => {});
+      // Coin award tracked in local state; real check-in is triggered explicitly via dailyCheckIn()
         const req = prev.redemptionRequests.find((r) => r.id === requestId);
         if (!req || req.status !== 'Pending Store Verification') return prev;
         if (req.coinsRequested > prev.balance) return prev;
@@ -807,7 +807,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       const refCode = `ADJ-${Math.floor(1000 + Math.random() * 9000)}`;
 
       setCoinWallet((prev) => {
-      void loyaltyApi.checkIn().catch(() => {});
+      // Coin award tracked in local state; real check-in is triggered explicitly via dailyCheckIn()
         const nextBalance = Math.max(0, prev.balance + cleanDelta);
         const actualDelta = nextBalance - prev.balance;
         if (actualDelta === 0) return prev;
@@ -1336,15 +1336,24 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   // Eye-Care Reminders
   const addReminder = useCallback<PlatformContextValue['addReminder']>(
     (payload) => {
-      setReminders((prev) => [
-        {
-          ...payload,
-          id: `rem-${Date.now()}`,
-          status: payload.enabled ? 'Upcoming' : 'Paused',
-        },
-        ...prev,
-      ]);
-      showToast('Eye-care reminder preference saved (Demo)');
+      void careApi
+        .createReminder({
+          title: payload.title,
+        })
+        .then(({ reminder }) => {
+          setReminders((prev) => [
+            {
+              ...payload,
+              id: reminder.id,
+              status: payload.enabled ? 'Upcoming' : 'Paused',
+            },
+            ...prev,
+          ]);
+          showToast('Eye-care reminder preference saved');
+        })
+        .catch((err) => {
+          showToast(err instanceof Error ? err.message : 'Unable to save reminder.');
+        });
     },
     [showToast]
   );
@@ -1383,7 +1392,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
           return { ...r, status: 'Sent (Demo)' };
         })
       );
-      showToast('Demo reminder logged as sent');
+      showToast('Reminder status updated');
     },
     [appendAudit, showToast, staffSession.signedIn]
   );
@@ -1498,7 +1507,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const recordFeedback = useCallback(
     (entry: VisitFeedback) => {
       setFeedbackList((prev) => [entry, ...prev]);
-      showToast('Thank you — post-visit feedback submitted (Demo)');
+      showToast('Thank you — post-visit feedback submitted');
     },
     [showToast]
   );
