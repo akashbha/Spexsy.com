@@ -305,36 +305,6 @@ export function StaffVouchersAndCoinsModule({
             </div>
           )}
         </div>
-              <div className="flex items-center gap-2">
-                <span
-                  className={`px-2.5 py-1 rounded font-mono text-[11px] font-bold ${
-                    v.status === 'Redeemed'
-                      ? 'bg-[#151515] text-[#D7F542]'
-                      : 'bg-[#D7F542] text-[#151515]'
-                  }`}
-                >
-                  {v.status}
-                </span>
-                {v.status === 'Available' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const st =
-                        studios.find((s) => s.id === redeemStoreId) ||
-                        studios[0];
-                      setVoucherResult(
-                        staffRedeemWelcomeVoucher(v.voucherCode, st.id, st.name)
-                      );
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-[#151515] text-[#D7F542] font-bold cursor-pointer"
-                  >
-                    Redeem Now
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
       </div>
 
       {/* 2. SPEXSY Coins Pending Redemptions + Audited Staff Adjustments */}
