@@ -104,16 +104,16 @@ export async function handleVoucherRoutes(params: {
   if (pathname.startsWith('/api/v1/customers/me/vouchers')) {
     const customerId = requireCustomerId(authCtx);
     const customer = await repos.customers.findById(customerId);
-    const isMobileVerified = Boolean(customer && customer.mobileVerified);
+    const isEligible = Boolean(customer && (customer.emailVerified || customer.mobileVerified));
 
     if (pathname === '/api/v1/customers/me/vouchers' && method === 'GET') {
-      const vouchers = isMobileVerified ? await repos.vouchers.listByCustomerId(customerId) : [];
+      const vouchers = isEligible ? await repos.vouchers.listByCustomerId(customerId) : [];
       sendSuccess(res, 200, { vouchers }, requestId);
       return true;
     }
 
     if (pathname === '/api/v1/customers/me/vouchers/welcome' && method === 'GET') {
-      const voucher = isMobileVerified
+      const voucher = isEligible
         ? await repos.vouchers.findWelcomeVoucherByCustomerId(customerId)
         : null;
       sendSuccess(res, 200, { voucher }, requestId);
@@ -122,7 +122,7 @@ export async function handleVoucherRoutes(params: {
 
     if (pathname === '/api/v1/customers/me/vouchers/welcome/eligibility' && method === 'GET') {
       const cfg = await repos.vouchers.getConfig();
-      if (!isMobileVerified) {
+      if (!isEligible) {
         sendSuccess(
           res,
           200,
