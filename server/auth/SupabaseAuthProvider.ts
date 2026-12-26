@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import {
+  AppError,
   ConfigurationError,
   RateLimitError,
   UnauthorizedError,
@@ -36,26 +37,65 @@ export class SupabaseAuthProvider {
   }
 
   async sendEmailOtp(email: string, shouldCreateUser = true): Promise<void> {
-    const res = await fetch(`${this.authUrl}/otp`, {
-      method: 'POST',
-      headers: {
-        apikey: this.apiKey,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        email: email.trim().toLowerCase(),
-        create_user: shouldCreateUser,
-      }),
-      signal: AbortSignal.timeout(10000),
-    });
+    const startedAt = Date.now();
+    let res: Response;
+    try {
+      res = await fetch(`${this.authUrl}/otp`, {
+        method: 'POST',
+        headers: {
+          apikey: this.apiKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          create_user: shouldCreateUser,
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+    } catch (err) {
+      const durationMs = Date.now() - startedAt;
+      const isTimeout = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+      console.error(JSON.stringify({
+        event: isTimeout ? 'supabase_auth_timeout' : 'supabase_auth_network_error',
+        operation: 'sendEmailOtp',
+        durationMs,
+      }));
+      throw new AppError(
+        isTimeout ? 504 : 502,
+        'SERVICE_UNAVAILABLE',
+        isTimeout
+          ? 'Email verification request timed out. Please try again.'
+          : 'Unable to reach email verification service. Please try again.'
+      );
+    }
     if (!res.ok) {
+      const durationMs = Date.now() - startedAt;
+      let errorCode = 'unknown';
+      try {
+        const errBody = (await res.json()) as { error_code?: string; code?: string };
+        if (typeof errBody?.error_code === 'string') errorCode = errBody.error_code;
+        else if (typeof errBody?.code === 'string') errorCode = errBody.code;
+      } catch {
+        // ignore non-JSON upstream error body
+      }
+      console.error(JSON.stringify({
+        event: 'supabase_auth_error',
+        operation: 'sendEmailOtp',
+        upstreamStatus: res.status,
+        errorCode,
+        durationMs,
+      }));
       if (res.status === 429) {
         throw new RateLimitError();
       }
       if (res.status === 400 || res.status === 422) {
         throw new ValidationError('Unable to send OTP to this email address.');
       }
-      throw new Error(`Supabase email OTP request failed (${res.status})`);
+      throw new AppError(
+        502,
+        'SERVICE_UNAVAILABLE',
+        'Email verification service is temporarily unavailable. Please try again shortly.'
+      );
     }
   }
 
