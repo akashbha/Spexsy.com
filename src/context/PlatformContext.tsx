@@ -547,10 +547,13 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
           lastCheckInDateIst: wallet.lastCheckInIstDate ?? null,
           redemptionRequests: redemptions.map((r) => ({
             id: r.id,
+            referenceCode: r.reference || r.id,
+            qrOpaqueToken: '',
             customerId: r.customerId,
             customerName: customer.name || 'Customer',
-            coinsRequested: r.coinsRequested,
-            rewardLabel: r.rewardTitle,
+            coinsRequested: r.coins,
+            equivalentInr: Math.round((r.discountAmountPaise ?? 0) / 100),
+            rewardLabel: r.rewardType,
             storeId: r.storeId === 'mallathalli' ? 'spexsy-mallathalli' : 'spexsy-kengeri',
             storeName: r.storeId === 'mallathalli' ? 'SPEXSY Mallathalli' : 'SPEXSY Kengeri',
             status:
@@ -561,7 +564,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
                   : r.status === 'CANCELLED'
                     ? 'Cancelled'
                     : 'Pending',
-            requestedAt: r.createdAt,
+            createdAt: r.createdAt,
+            isDemoRecord: false,
           })),
         }));
       })
