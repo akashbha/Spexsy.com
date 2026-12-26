@@ -332,26 +332,10 @@ export function StaffVouchersAndCoinsModule({
           <div className="flex items-center justify-between">
             <h3 className="font-display text-lg font-bold flex items-center gap-2">
               <Coins className="w-5 h-5 text-[#3448F5]" />
-              Pending Coin Redemptions ({coinWallet.redemptionRequests.length})
+              Pending Coin Redemptions ({staffRedemptions.length})
             </h3>
-            <span className="font-mono text-xs font-bold text-[#151515]">
-              Member Balance: {coinWallet.balance} Coins (₹
-              {coinWallet.balance * rewardConfig.coinInrValue})
-            </span>
           </div>
 
-          {coinWallet.redemptionRequests.length === 0 ? (
-            <p className="text-xs text-[#52524E] p-4 rounded-xl bg-[#F8F6EF]">
-              No customer coin redemption requests yet. Generate one from{' '}
-              <strong>/rewards/wallet</strong> to test staff approval.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {coinWallet.redemptionRequests.map((req) => (
-                <div
-                  key={req.id}
-                  className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-2 text-xs"
-                >
           {redemptionsLoading ? (
             <p className="text-xs text-[#52524E]">Loading redemption queue...</p>
           ) : redemptionsError ? (
