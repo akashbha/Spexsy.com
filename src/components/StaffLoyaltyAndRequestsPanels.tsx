@@ -191,7 +191,7 @@ export function StaffVouchersAndCoinsModule({
           <span className="font-mono text-xs text-[#52524E]">
             {voucherSummary ? voucherSummary.totalIssued : allIssuedVouchers.length} issued ·{' '}
             {voucherSummary
-              ? voucherSummary.totalRedeemed
+              ? voucherSummary.redeemedCount
               : allIssuedVouchers.filter((v) => v.status === 'Redeemed').length}{' '}
             redeemed
           </span>
