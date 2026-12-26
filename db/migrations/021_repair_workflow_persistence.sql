@@ -7,7 +7,7 @@ ALTER TABLE IF EXISTS repair_requests
 
 CREATE TABLE IF NOT EXISTS repair_status_history (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  repair_id UUID NOT NULL REFERENCES repair_requests(id) ON DELETE CASCADE,
+  repair_id TEXT NOT NULL REFERENCES repair_requests(id) ON DELETE CASCADE,
   status TEXT NOT NULL,
   note TEXT,
   updated_by_staff_id UUID REFERENCES staff_users(id) ON DELETE SET NULL,
