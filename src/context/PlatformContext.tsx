@@ -515,6 +515,46 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
 
   const availableRedeemableCoins = Math.max(0, coinWallet.balance - pendingHeldCoins);
 
+  const walletHydrationSeqRef = useRef(0);
+
+  useEffect(() => {
+    const seq = ++walletHydrationSeqRef.current;
+    if (!customer.signedIn || !customer.customerId) {
+      setCoinWallet((prev) => ({
+        ...prev,
+        balance: 0,
+        totalEarned: 0,
+        totalRedeemed: 0,
+        currentStreak: 0,
+        lastCheckInDateIst: undefined,
+        checkInHistory: [],
+        transactions: [],
+        redemptionRequests: [],
+      }));
+      return;
+    }
+    let active = true;
+    void loyaltyApi
+      .getWallet()
+      .then(({ wallet }) => {
+        if (!active || seq !== walletHydrationSeqRef.current) return;
+        setCoinWallet((prev) => ({
+          ...prev,
+          balance: wallet.balance,
+          totalEarned: wallet.totalEarned,
+          totalRedeemed: wallet.totalRedeemed,
+          currentStreak: wallet.currentStreak,
+          lastCheckInDateIst: wallet.lastCheckInIstDate ?? undefined,
+        }));
+      })
+      .catch(() => {
+        // Keep existing state on transient fetch error
+      });
+    return () => {
+      active = false;
+    };
+  }, [customer.customerId, customer.signedIn]);
+
   const claimDailyCoin = useCallback((): {
     ok: boolean;
     message: string;
