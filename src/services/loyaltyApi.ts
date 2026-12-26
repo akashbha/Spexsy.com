@@ -70,11 +70,14 @@ export const loyaltyApi = {
   staffProcessRedemption(
     id: string,
     action: 'APPROVE' | 'REJECT',
-    note?: string
+    invoiceRef?: string
   ): Promise<{ redemption: CoinRedemptionRequest }> {
     return apiRequest<{ redemption: CoinRedemptionRequest }>(
-      `/api/v1/staff/loyalty/redemptions/${encodeURIComponent(id)}/process`,
-      { method: 'POST', body: { action, note } }
+      `/api/v1/staff/loyalty/redemptions/${encodeURIComponent(id)}`,
+      {
+        method: 'PATCH',
+        body: { status: action === 'APPROVE' ? 'APPROVED' : 'REJECTED', invoiceRef },
+      }
     ).then((r) => r.data);
   },
 };
