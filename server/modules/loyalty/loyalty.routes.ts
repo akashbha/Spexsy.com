@@ -103,8 +103,18 @@ export async function handleLoyaltyRoutes(
     }
     const staffRec = await repos.staff.findById(ctx.identity.staffId);
     if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
-    assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'coins:approve');
+    const publicStaff = repos.staff.toPublicProfile(staffRec);
+    assertStaffPermission(publicStaff, 'coins:approve');
     assertSameOriginCsrf(req, config);
+    const existing = (await repos.loyalty.listRedemptions()).find((r) => r.id === staffRedeemMatch[1]);
+    if (existing) {
+      const assigned = new Set(
+        (publicStaff.assignedStoreIds ?? []).map((s) => s.replace(/^spexsy-/, ''))
+      );
+      if (!assigned.has(String(existing.storeId).replace(/^spexsy-/, ''))) {
+        throw new ForbiddenError(`Access denied for store: ${existing.storeId}`);
+      }
+    }
 
     const body = (await readJsonBody(req, 4096)) as {
       status?: 'APPROVED' | 'REJECTED';
