@@ -654,7 +654,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
             referenceCode: `CHK-${todayKey}`,
             description: `Daily check-in reward (${todayKey} IST · Day ${updatedStreak} streak)`,
             timestamp,
-            isDemoRecord: true,
+            isDemoRecord: false,
           },
           ...prev.transactions,
         ],
@@ -713,7 +713,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         storeName,
         status: 'Pending Store Verification',
         createdAt: nowLabel(),
-        isDemoRecord: true,
+        isDemoRecord: false,
       };
 
       setCoinWallet((prev) => ({
@@ -825,7 +825,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
               timestamp: ts,
               storeName: req.storeName,
               actedByStaff: actor,
-              isDemoRecord: true,
+              isDemoRecord: false,
             },
             ...prev.transactions,
           ],
@@ -944,7 +944,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
               timestamp: ts,
               storeName,
               actedByStaff: actor,
-              isDemoRecord: true,
+              isDemoRecord: false,
             },
             ...prev.transactions,
           ],
@@ -989,7 +989,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
             updatedBy: 'Customer Portal (Demo)',
           },
         ],
-        isDemoRecord: true,
+        isDemoRecord: false,
       };
       setFrameRequests((prev) => [record, ...prev]);
       showToast(`Frame request ${refCode} sent to ${payload.preferredStoreName}`);
@@ -1094,7 +1094,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
             updatedBy: 'Customer Portal (Demo)',
           },
         ],
-        isDemoRecord: true,
+        isDemoRecord: false,
       };
       setContactLensRequests((prev) => [record, ...prev]);
       showToast(`Contact lens request ${refCode} submitted`);
@@ -1192,7 +1192,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         id: `rx-${Date.now()}`,
         status: 'Submitted',
         submittedAt: nowLabel(),
-        isDemoRecord: true,
+        isDemoRecord: false,
       };
       setPrescriptions((prev) => [record, ...prev]);
       showToast(`Prescription ${record.referenceCode} submitted (Demo preview)`);
