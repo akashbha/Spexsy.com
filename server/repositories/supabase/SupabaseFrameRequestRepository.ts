@@ -23,7 +23,7 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
     customerNotes?: string;
     idempotencyKey?: string;
   }): Promise<{ request: PublicFrameRequest; alreadyExisted: boolean }> {
-    const id = `fr-${crypto.randomUUID().slice(0, 8)}`;
+    const id = crypto.randomUUID();
     const reference = `SPX-FRM-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
     const rows = await this.db.insert<PublicFrameRequest>('frame_requests', {
       id,
@@ -36,7 +36,7 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
       product_image_snapshot: params.productImageSnapshot,
       store_id: params.storeId,
       customer_notes: params.customerNotes ?? null,
-      status: 'SUBMITTED',
+      status: 'submitted',
     });
     return { request: rows[0], alreadyExisted: false };
   }
