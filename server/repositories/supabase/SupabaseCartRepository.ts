@@ -67,9 +67,12 @@ export class SupabaseCartRepository implements CartRepository {
       quantity: number;
     }
   ): Promise<CartSummary> {
-    const prods = await this.contactLenses.listProducts({ includeUnpublished: true });
+    const prods = await this.contactLenses.listProducts({ includeUnpublished: false });
     const p = prods.find((x) => x.id === input.productId);
-    const v = p?.variants.find((x) => x.id === input.variantId);
+    const v = p?.variants.find((x) => x.id === input.variantId && x.active);
+    if (!p || !v) {
+      throw new Error('Contact lens product or variant is unavailable.');
+    }
     await this.db.insert('customer_cart_items', {
       id: `cart-${crypto.randomUUID().slice(0, 8)}`,
       customer_id: customerId,
