@@ -1473,16 +1473,15 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       }
       const timestamp = nowLabel();
       const actor = `${staffSession.staffName} (${staffSession.role})`;
-      const stageToStatus: Record<string, 'RECEIVED' | 'UNDER_INSPECTION' | 'IN_REPAIR' | 'READY_FOR_COLLECTION' | 'COMPLETED'> = {
+      const REPAIR_STAGE_TO_STATUS: Record<RepairStage, 'RECEIVED' | 'UNDER_INSPECTION' | 'IN_REPAIR' | 'READY_FOR_COLLECTION' | 'COMPLETED'> = {
         Received: 'RECEIVED',
         Inspecting: 'UNDER_INSPECTION',
-        'Under Inspection': 'UNDER_INSPECTION',
         'In Repair': 'IN_REPAIR',
         'Ready for Pickup': 'READY_FOR_COLLECTION',
-        Completed: 'COMPLETED',
+        Collected: 'COMPLETED',
       };
       void careApi
-        .staffUpdateRepair(id, { status: stageToStatus[stage] ?? 'IN_REPAIR' })
+        .staffUpdateRepair(id, { status: REPAIR_STAGE_TO_STATUS[stage] })
         .then(() => {
           setTrackedRepairs((prev) =>
         prev.map((r) => {
