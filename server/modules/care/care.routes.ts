@@ -71,7 +71,7 @@ export async function handleCareRoutes(
     }
     const staffRec = await repos.staff.findById(ctx.identity.staffId);
     if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
-    assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'prescriptions:read');
+    assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'appointments:manage');
     const reminders = await repos.care.listReminders();
     sendSuccess(res, 200, { reminders }, requestId);
     return true;
@@ -86,7 +86,7 @@ export async function handleCareRoutes(
     }
     const staffRec = await repos.staff.findById(ctx.identity.staffId);
     if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
-    assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'prescriptions:read');
+    assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'appointments:manage');
     assertSameOriginCsrf(req, config);
     const body = (await readJsonBody(req, 4096)) as {
       enabled?: boolean;

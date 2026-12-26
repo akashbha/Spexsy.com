@@ -1165,16 +1165,32 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     PlatformContextValue['addPrescriptionSubmission']
   >(
     (payload) => {
-      const record: PrescriptionSubmission = {
+      const optimistic: PrescriptionSubmission = {
         ...payload,
-        id: `rx-${Date.now()}`,
+        id: `rx-pending-${Date.now()}`,
         status: 'Submitted',
         submittedAt: nowLabel(),
         isDemoRecord: false,
       };
-      setPrescriptions((prev) => [record, ...prev]);
-      showToast(`Prescription ${record.referenceCode} submitted (Demo preview)`);
-      return record;
+      void careApi
+        .createPrescription({
+          practitionerName: payload.storeName,
+        })
+        .then(({ prescription }) => {
+          setPrescriptions((prev) => [
+            {
+              ...optimistic,
+              id: prescription.id,
+              submittedAt: prescription.createdAt,
+            },
+            ...prev,
+          ]);
+          showToast(`Prescription ${prescription.id} submitted`);
+        })
+        .catch((err) => {
+          showToast(err instanceof Error ? err.message : 'Unable to submit prescription.');
+        });
+      return optimistic;
     },
     [showToast]
   );
@@ -1456,19 +1472,32 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     [showToast]
   );
 
-  const toggleReminderEnabled = useCallback((id: string) => {
-    setReminders((prev) =>
-      prev.map((r) =>
-        r.id === id
-          ? {
-              ...r,
-              enabled: !r.enabled,
-              status: !r.enabled ? 'Upcoming' : 'Paused',
-            }
-          : r
-      )
-    );
-  }, []);
+  const toggleReminderEnabled = useCallback(
+    (id: string) => {
+      const current = reminders.find((r) => r.id === id);
+      const nextEnabled = current ? !current.enabled : true;
+      void careApi
+        .updateReminder(id, { enabled: nextEnabled })
+        .then(({ reminder }) => {
+          setReminders((prev) =>
+            prev.map((r) =>
+              r.id === id
+                ? {
+                    ...r,
+                    enabled: reminder.enabled,
+                    status: reminder.enabled ? 'Upcoming' : 'Paused',
+                  }
+                : r
+            )
+          );
+          showToast(reminder.enabled ? 'Reminder enabled' : 'Reminder paused');
+        })
+        .catch((err) => {
+          showToast(err instanceof Error ? err.message : 'Unable to update reminder.');
+        });
+    },
+    [reminders, showToast]
+  );
 
   const updateReminderChannel = useCallback(
     async (id: string, channel: EyeCareReminder['channel']) => {
