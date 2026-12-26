@@ -5,7 +5,9 @@ export type RepairStage =
   | 'Inspecting'
   | 'In Repair'
   | 'Ready for Pickup'
-  | 'Collected';
+  | 'Collected'
+  | 'Declined'
+  | 'Cancelled';
 
 export interface RepairTimelineEntry {
   stage: RepairStage;

@@ -4,12 +4,14 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useMemo,
   useState,
 } from 'react';
 import { voucherApi } from '../services/voucherApi';
 import { loyaltyApi } from '../services/loyaltyApi';
 import { careApi } from '../services/careApi';
+import type { RepairRequest as BackendRepairRequest } from '../../shared/contracts/care';
 import type { IssuedVoucher } from '../../shared/contracts/vouchers';
 import {
   CareActivityLog,
@@ -1397,10 +1399,16 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     [appendAudit, showToast, staffSession.signedIn]
   );
 
+  const repairHydrationSeqRef = useRef(0);
+
   useEffect(() => {
-    if (!customer.signedIn) return;
+    const seq = ++repairHydrationSeqRef.current;
+    if (!customer.signedIn || !customer.customerId) {
+      setTrackedRepairs([]);
+      return;
+    }
     let active = true;
-    const statusToStage: Record<string, RepairStage> = {
+    const statusToStage: Record<BackendRepairRequest['status'], RepairStage> = {
       SUBMITTED: 'Received',
       RECEIVED: 'Received',
       UNDER_INSPECTION: 'Inspecting',
@@ -1410,13 +1418,13 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       IN_REPAIR: 'In Repair',
       READY_FOR_COLLECTION: 'Ready for Pickup',
       COMPLETED: 'Collected',
-      DECLINED: 'Collected',
-      CANCELLED: 'Collected',
+      DECLINED: 'Declined',
+      CANCELLED: 'Cancelled',
     };
     void careApi
       .listRepairs()
       .then(({ repairs }) => {
-        if (!active) return;
+        if (!active || seq !== repairHydrationSeqRef.current) return;
         setTrackedRepairs(
           repairs.map((r) => ({
             id: r.id,
@@ -1428,7 +1436,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
             storeName: r.storeId === 'mallathalli' ? 'SPEXSY Mallathalli' : 'SPEXSY Kengeri',
             frameModel: 'Eyewear Frame',
             issueDescription: r.issueDescription,
-            status: statusToStage[r.status] ?? 'Received',
+            status: statusToStage[r.status],
             lastUpdated: r.updatedAt,
             staffNote: '',
             timeline: [],
@@ -1442,7 +1450,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [customer.mobileNumber, customer.name, customer.signedIn]);
+  }, [customer.customerId, customer.mobileNumber, customer.name, customer.signedIn]);
 
   // Tracked Repairs
   const createTrackedRepair = useCallback<PlatformContextValue['createTrackedRepair']>(
@@ -1520,12 +1528,14 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       }
       const timestamp = nowLabel();
       const actor = `${staffSession.staffName} (${staffSession.role})`;
-      const REPAIR_STAGE_TO_STATUS: Record<RepairStage, 'RECEIVED' | 'UNDER_INSPECTION' | 'IN_REPAIR' | 'READY_FOR_COLLECTION' | 'COMPLETED'> = {
+      const REPAIR_STAGE_TO_STATUS: Record<RepairStage, 'RECEIVED' | 'UNDER_INSPECTION' | 'IN_REPAIR' | 'READY_FOR_COLLECTION' | 'COMPLETED' | 'DECLINED' | 'CANCELLED'> = {
         Received: 'RECEIVED',
         Inspecting: 'UNDER_INSPECTION',
         'In Repair': 'IN_REPAIR',
         'Ready for Pickup': 'READY_FOR_COLLECTION',
         Collected: 'COMPLETED',
+        Declined: 'DECLINED',
+        Cancelled: 'CANCELLED',
       };
       void careApi
         .staffUpdateRepair(id, { status: REPAIR_STAGE_TO_STATUS[stage] })
