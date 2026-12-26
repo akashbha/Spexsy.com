@@ -743,15 +743,22 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
 
   const cancelCoinRedemption = useCallback(
     (requestId: string) => {
-      setCoinWallet((prev) => ({
-        ...prev,
-        redemptionRequests: prev.redemptionRequests.map((r) =>
-          r.id === requestId && r.status === 'Pending Store Verification'
-            ? { ...r, status: 'Cancelled', resolvedAt: nowLabel() }
-            : r
-        ),
-      }));
-      showToast('Pending coin redemption request cancelled');
+      void loyaltyApi
+        .cancelRedemption(requestId)
+        .then(() => {
+          setCoinWallet((prev) => ({
+            ...prev,
+            redemptionRequests: prev.redemptionRequests.map((r) =>
+              r.id === requestId && r.status === 'Pending Store Verification'
+                ? { ...r, status: 'Cancelled', resolvedAt: nowLabel() }
+                : r
+            ),
+          }));
+          showToast('Pending coin redemption request cancelled');
+        })
+        .catch((err) => {
+          showToast(err instanceof Error ? err.message : 'Unable to cancel redemption.');
+        });
     },
     [showToast]
   );
