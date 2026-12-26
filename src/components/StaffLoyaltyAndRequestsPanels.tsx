@@ -352,30 +352,69 @@ export function StaffVouchersAndCoinsModule({
                   key={req.id}
                   className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-2 text-xs"
                 >
+          {redemptionsLoading ? (
+            <p className="text-xs text-[#52524E]">Loading redemption queue...</p>
+          ) : redemptionsError ? (
+            <div className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#991B1B] flex items-center justify-between gap-2">
+              <span>{redemptionsError}</span>
+              <button
+                type="button"
+                onClick={() => void refreshStaffRedemptions()}
+                className="px-2.5 py-1 rounded bg-[#991B1B] text-white font-semibold"
+              >
+                Retry
+              </button>
+            </div>
+          ) : staffRedemptions.length === 0 ? (
+            <p className="text-xs text-[#52524E]">No coin redemption requests in queue.</p>
+          ) : (
+            <div className="space-y-3">
+              {staffRedemptions.map((req) => (
+                <div
+                  key={req.id}
+                  className="p-3.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] text-xs space-y-1.5"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono font-bold text-[#3448F5]">
-                      {req.referenceCode} · {req.coinsRequested} Coins (₹
-                      {req.equivalentInr})
+                      {req.reference || req.id} · {req.coins} Coins (₹{req.coins})
                     </span>
                     <span className="font-mono font-bold">{req.status}</span>
                   </div>
                   <p className="text-[#52524E]">
-                    {req.customerName} · {req.storeName} · {req.createdAt}
+                    {req.storeId === 'mallathalli' ? 'SPEXSY Mallathalli' : 'SPEXSY Kengeri'} · {req.createdAt}
                   </p>
-                  {req.status === 'Pending Store Verification' && (
+                  {req.status === 'PENDING' && (
                     <div className="flex flex-wrap gap-2 pt-2">
                       <button
                         type="button"
-                        onClick={() => staffApproveCoinRedemption(req.id)}
-                        className="px-3 py-1.5 rounded-lg bg-[#D7F542] text-[#151515] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        disabled={voucherBusy}
+                        onClick={async () => {
+                          setVoucherBusy(true);
+                          try {
+                            await loyaltyApi.staffProcessRedemption(req.id, 'APPROVE');
+                            await refreshStaffRedemptions();
+                          } finally {
+                            setVoucherBusy(false);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-[#D7F542] text-[#151515] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Approve &amp; Deduct Coins
                       </button>
                       <button
                         type="button"
-                        onClick={() => staffRejectCoinRedemption(req.id)}
-                        className="px-3 py-1.5 rounded-lg bg-white border border-red-300 text-red-700 font-bold inline-flex items-center gap-1 cursor-pointer"
+                        disabled={voucherBusy}
+                        onClick={async () => {
+                          setVoucherBusy(true);
+                          try {
+                            await loyaltyApi.staffProcessRedemption(req.id, 'REJECT');
+                            await refreshStaffRedemptions();
+                          } finally {
+                            setVoucherBusy(false);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-white border border-red-300 text-red-700 font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                       >
                         <XCircle className="w-3.5 h-3.5" />
                         Reject
