@@ -1388,8 +1388,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       setReminders((prev) =>
         prev.map((r) => {
           if (r.id !== id) return r;
-          appendAudit('Triggered demo reminder dispatch', r.title, r.storeName);
-          return { ...r, status: 'Sent (Demo)' };
+          appendAudit('Logged reminder schedule', r.title, r.storeName);
+          return { ...r, status: 'Upcoming' };
         })
       );
       showToast('Reminder status updated');
