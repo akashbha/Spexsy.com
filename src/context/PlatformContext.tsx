@@ -797,6 +797,14 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         showToast('Staff authentication required to approve coin redemptions.');
         return;
       }
+      void loyaltyApi
+        .staffProcessRedemption(requestId, 'APPROVE')
+        .then(() => {
+          showToast('Coin redemption approved');
+        })
+        .catch((err) => {
+          showToast(err instanceof Error ? err.message : 'Unable to approve coin redemption.');
+        });
       const actor = `${staffSession.staffName} (${staffSession.role})`;
       const ts = nowLabel();
       let approvedRef: { ref: string; coins: number; store: string } | null = null;
@@ -882,6 +890,14 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   const staffRejectCoinRedemption = useCallback(
     (requestId: string, staffNote?: string) => {
       if (!staffSession.signedIn) return;
+      void loyaltyApi
+        .staffProcessRedemption(requestId, 'REJECT', staffNote)
+        .then(() => {
+          showToast('Coin redemption rejected');
+        })
+        .catch((err) => {
+          showToast(err instanceof Error ? err.message : 'Unable to reject coin redemption.');
+        });
       const actor = `${staffSession.staffName} (${staffSession.role})`;
       const ts = nowLabel();
       const target = coinWallet.redemptionRequests.find((r) => r.id === requestId);
