@@ -54,6 +54,13 @@ export const careApi = {
     }).then((r) => r.data);
   },
 
+  staffListRepairs(storeId?: 'kengeri' | 'mallathalli'): Promise<{ repairs: RepairRequest[] }> {
+    const qs = storeId ? `?storeId=${encodeURIComponent(storeId)}` : '';
+    return apiRequest<{ repairs: RepairRequest[] }>(`/api/v1/staff/repairs${qs}`).then(
+      (r) => r.data
+    );
+  },
+
   staffUpdateRepair(
     id: string,
     input: { status: RepairRequest['status'] }

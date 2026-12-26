@@ -102,6 +102,23 @@ export async function handleCareRoutes(
     return true;
   }
 
+  if (path === '/api/v1/staff/repairs') {
+    if (method !== 'GET') throw new MethodNotAllowedError(['GET']);
+    const ctx = await resolveStaffAuthContext(req, config, repos);
+    if (ctx.identity.kind !== 'staff' && ctx.identity.kind !== 'admin') {
+      throw new UnauthorizedError('Staff auth required.');
+    }
+    const staffRec = await repos.staff.findById(ctx.identity.staffId);
+    if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
+    const publicStaff = repos.staff.toPublicProfile(staffRec);
+    assertStaffPermission(publicStaff, 'repairs:manage');
+    const allRepairs = await repos.care.listRepairs();
+    const assigned = new Set(publicStaff.assignedStoreIds ?? []);
+    const repairs = allRepairs.filter((r) => assigned.has(r.storeId));
+    sendSuccess(res, 200, { repairs }, requestId);
+    return true;
+  }
+
   const staffRepMatch = path.match(/^\/api\/v1\/staff\/repairs\/([^/]+)$/);
   if (staffRepMatch) {
     if (method !== 'PATCH') throw new MethodNotAllowedError(['PATCH']);
