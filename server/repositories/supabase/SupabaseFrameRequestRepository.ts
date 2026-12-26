@@ -46,7 +46,7 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
       referenceCode: String(row.reference_code ?? ''),
       customerId: String(row.customer_id ?? ''),
       productId: String(row.product_id ?? ''),
-      variantId: String(row.preferred_colour ?? ''),
+      variantId: String(row.variant_id ?? ''),
       productNameSnapshot: String(row.frame_name ?? ''),
       colorNameSnapshot: String(row.preferred_colour ?? ''),
       productImageSnapshot: String(row.reference_image_storage_path ?? ''),
@@ -79,7 +79,7 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
     const pub = this.mapToPublic(row);
     return {
       ...pub,
-      assignedStaffId: row.updated_by_staff_id ? String(row.updated_by_staff_id) : undefined,
+      assignedStaffId: row.assigned_staff_id ? String(row.assigned_staff_id) : undefined,
       internalNotes: row.staff_notes
         ? [
             {
@@ -107,7 +107,7 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
     if (params.idempotencyKey) {
       const existing = await this.db.select<Record<string, unknown>>(
         'frame_requests',
-        `customer_id=eq.${encodeURIComponent(params.customerId)}&reference_code=eq.${encodeURIComponent(params.idempotencyKey)}&limit=1`
+        `customer_id=eq.${encodeURIComponent(params.customerId)}&idempotency_key=eq.${encodeURIComponent(params.idempotencyKey)}&limit=1`
       );
       if (existing[0]) {
         return { request: this.mapToPublic(existing[0]), alreadyExisted: true };
@@ -115,7 +115,7 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
     }
 
     const id = crypto.randomUUID();
-    const reference = params.idempotencyKey || `SPX-FRM-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+    const reference = `SPX-FRM-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
     const custRows = await this.db.select<Record<string, unknown>>(
       'customers',
       `id=eq.${encodeURIComponent(params.customerId)}&select=full_name,mobile_number,email&limit=1`
@@ -129,6 +129,7 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
       mobile_number: cust.mobile_number ? String(cust.mobile_number) : '',
       email: cust.email ? String(cust.email) : null,
       product_id: params.productId,
+      variant_id: params.variantId,
       frame_name: params.productNameSnapshot,
       category: 'Eyeglasses',
       preferred_shape: 'Custom',
@@ -136,7 +137,16 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
       reference_image_storage_path: params.productImageSnapshot,
       preferred_store_id: params.storeId,
       customer_notes: params.customerNotes ?? null,
+      idempotency_key: params.idempotencyKey ?? null,
       status: CONTRACT_TO_DB_STATUS.RECEIVED,
+    });
+    await this.db.insert('frame_request_status_history', {
+      frame_request_id: id,
+      previous_status: null,
+      new_status: 'RECEIVED',
+      actor_kind: 'customer',
+      actor_id: params.customerId,
+      store_id: params.storeId,
     });
     return { request: this.mapToPublic(rows[0]), alreadyExisted: false };
   }
@@ -198,6 +208,7 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
     staffId: string;
     customerMessage?: string;
   }): Promise<StaffFrameRequest | null> {
+    const existing = await this.findByIdForStaff(params.id);
     const dbStatus = CONTRACT_TO_DB_STATUS[params.newStatus];
     const rows = await this.db.update<Record<string, unknown>>(
       'frame_requests',
@@ -205,9 +216,22 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
       {
         status: dbStatus,
         updated_by_staff_id: params.staffId,
-        ...(params.customerMessage !== undefined ? { staff_notes: params.customerMessage } : {}),
+        ...(params.customerMessage !== undefined
+          ? { customer_visible_message: params.customerMessage }
+          : {}),
       }
     );
+    if (rows[0]) {
+      await this.db.insert('frame_request_status_history', {
+        frame_request_id: params.id,
+        previous_status: existing?.status ?? null,
+        new_status: params.newStatus,
+        actor_kind: 'staff',
+        actor_id: params.staffId,
+        store_id: existing?.storeId ?? 'spexsy-kengeri',
+        customer_message: params.customerMessage ?? null,
+      });
+    }
     return rows[0] ? this.mapToStaff(rows[0]) : null;
   }
 
@@ -215,7 +239,7 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
     const rows = await this.db.update<Record<string, unknown>>(
       'frame_requests',
       `id=eq.${encodeURIComponent(id)}`,
-      { updated_by_staff_id: assignedStaffId }
+      { assigned_staff_id: assignedStaffId }
     );
     return rows[0] ? this.mapToStaff(rows[0]) : null;
   }
@@ -230,8 +254,24 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
   }
 
   async getHistory(id: string): Promise<FrameRequestStatusEvent[] | null> {
-    const req = await this.findByIdForStaff(id);
-    return req ? req.history : null;
+    const rows = await this.db.select<Record<string, unknown>>(
+      'frame_request_status_history',
+      `frame_request_id=eq.${encodeURIComponent(id)}&order=created_at.asc`
+    );
+    if (rows.length === 0) {
+      const req = await this.findByIdForStaff(id);
+      return req ? req.history : null;
+    }
+    return rows.map((r) => ({
+      id: String(r.id),
+      previousStatus: r.previous_status ? (String(r.previous_status) as FrameRequestStatus) : null,
+      newStatus: String(r.new_status) as FrameRequestStatus,
+      actorKind: (String(r.actor_kind) as 'customer' | 'staff'),
+      actorId: String(r.actor_id),
+      storeId: String(r.store_id),
+      customerMessage: r.customer_message ? String(r.customer_message) : undefined,
+      timestamp: String(r.created_at ?? new Date().toISOString()),
+    }));
   }
 
   async getSummary(storeIds?: string[]): Promise<FrameRequestSummary> {

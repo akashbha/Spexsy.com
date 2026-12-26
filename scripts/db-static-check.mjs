@@ -30,6 +30,7 @@ const expected = [
   '022_welcome_voucher_30d_policy.sql',
   '023_welcome_voucher_verified_email_policy.sql',
   '024_loyalty_atomic_ledger_and_adjustments.sql',
+  '025_frame_requests_data_model_finalization.sql',
 ];
 
 assert.deepEqual(files, expected, 'Migration files must match sequential 001..010 order');
