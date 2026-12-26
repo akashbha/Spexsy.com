@@ -168,11 +168,22 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
   }
 
   async cancelByCustomer(customerId: string, id: string): Promise<PublicFrameRequest | null> {
+    const existing = await this.findByIdForCustomer(customerId, id);
     const rows = await this.db.update<Record<string, unknown>>(
       'frame_requests',
       `id=eq.${encodeURIComponent(id)}&customer_id=eq.${encodeURIComponent(customerId)}`,
       { status: CONTRACT_TO_DB_STATUS.CANCELLED }
     );
+    if (rows[0]) {
+      await this.db.insert('frame_request_status_history', {
+        frame_request_id: id,
+        previous_status: existing?.status ?? null,
+        new_status: 'CANCELLED',
+        note: 'Cancelled by customer',
+        updated_by_staff_id: null,
+        updated_by_label: `customer:${customerId}`,
+      });
+    }
     return rows[0] ? this.mapToPublic(rows[0]) : null;
   }
 
@@ -253,13 +264,14 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
   }
 
   async getHistory(id: string): Promise<FrameRequestStatusEvent[] | null> {
+    const req = await this.findByIdForStaff(id);
+    if (!req) return null;
     const rows = await this.db.select<Record<string, unknown>>(
       'frame_request_status_history',
       `frame_request_id=eq.${encodeURIComponent(id)}&order=created_at.asc`
     );
     if (rows.length === 0) {
-      const req = await this.findByIdForStaff(id);
-      return req ? req.history : null;
+      return req.history;
     }
     return rows.map((r) => ({
       id: String(r.id),
@@ -267,7 +279,7 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
       newStatus: String(r.new_status) as FrameRequestStatus,
       actorKind: r.updated_by_staff_id ? 'staff' : 'customer',
       actorId: String(r.updated_by_staff_id ?? r.updated_by_label ?? ''),
-      storeId: 'spexsy-kengeri',
+      storeId: req.storeId,
       customerMessage: r.note ? String(r.note) : undefined,
       timestamp: String(r.created_at ?? new Date().toISOString()),
     }));
