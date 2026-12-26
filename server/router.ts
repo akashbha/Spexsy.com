@@ -75,6 +75,18 @@ export async function handleApiRequest(
     // Health & Readiness
     if (pathname === '/api/health') {
       assertMethod(method, ['GET']);
+      let databaseConnected = false;
+      if (config.dataProvider === 'supabase' && config.supabaseConfigured) {
+        try {
+          await Promise.race([
+            getRepositories(config).stores.listStores(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('DB_HEALTH_TIMEOUT')), 2000)),
+          ]);
+          databaseConnected = true;
+        } catch {
+          databaseConnected = false;
+        }
+      }
       return sendSuccess(
         res,
         200,
@@ -82,7 +94,7 @@ export async function handleApiRequest(
           service: 'SPEXSY API',
           status: 'ok',
           environment: config.appEnv,
-          databaseConnected: config.dataProvider === 'supabase' && config.supabaseConfigured,
+          databaseConnected,
         },
         requestId
       );

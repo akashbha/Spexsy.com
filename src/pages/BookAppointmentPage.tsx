@@ -490,7 +490,7 @@ export function BookAppointmentPage() {
             Your previously selected time slot is no longer available. Please confirm an available time below before proceeding.
           </div>
         )}
-        {/* Submitted Confirmation Receipt (Honest Demo Pending State) */}
+        {/* Submitted Confirmation Receipt */}
         {submittedRecord ? (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
