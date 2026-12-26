@@ -24,8 +24,10 @@ export class SupabaseStaffRepository implements StaffRepository {
       roleId: (row.role_id as StaffRoleId) ?? 'store_employee',
       assignedStoreIds: Array.isArray(row.assigned_store_ids)
         ? (row.assigned_store_ids as string[])
-        : [],
-      allStoresAccess: Boolean(row.all_stores_access ?? false),
+        : Boolean(row.all_stores_access ?? row.is_super_admin ?? false)
+          ? ['spexsy-kengeri', 'spexsy-mallathalli']
+          : [],
+      allStoresAccess: Boolean(row.all_stores_access ?? row.is_super_admin ?? false),
       isActive: Boolean(row.is_active ?? true),
       createdAt: String(row.created_at ?? new Date().toISOString()),
       updatedAt: String(row.updated_at ?? new Date().toISOString()),
