@@ -104,7 +104,6 @@ $$;
 CREATE OR REPLACE FUNCTION update_frame_request_status_atomic(
   p_id text,
   p_new_status text,
-  p_db_status text,
   p_staff_id text,
   p_customer_message text DEFAULT NULL
 )
@@ -115,8 +114,23 @@ SET search_path = public
 AS $$
 DECLARE
   v_req frame_requests;
-  v_prev text;
+  v_prev_contract text;
+  v_db_status text;
 BEGIN
+  v_db_status := CASE p_new_status
+    WHEN 'RECEIVED' THEN 'submitted'
+    WHEN 'UNDER_REVIEW' THEN 'under_review'
+    WHEN 'AVAILABLE_AT_STORE' THEN 'availability_confirmed'
+    WHEN 'CUSTOMER_CONTACTED' THEN 'ready_for_store_visit'
+    WHEN 'COMPLETED' THEN 'completed'
+    WHEN 'UNAVAILABLE' THEN 'unavailable'
+    WHEN 'CANCELLED' THEN 'cancelled'
+    ELSE NULL
+  END;
+  IF v_db_status IS NULL THEN
+    RAISE EXCEPTION 'Invalid frame request status: %', p_new_status;
+  END IF;
+
   SELECT * INTO v_req
   FROM frame_requests
   WHERE id = p_id::uuid
@@ -126,10 +140,19 @@ BEGIN
     RETURN NULL;
   END IF;
 
-  v_prev := v_req.status;
+  v_prev_contract := CASE v_req.status
+    WHEN 'submitted' THEN 'RECEIVED'
+    WHEN 'under_review' THEN 'UNDER_REVIEW'
+    WHEN 'availability_confirmed' THEN 'AVAILABLE_AT_STORE'
+    WHEN 'ready_for_store_visit' THEN 'CUSTOMER_CONTACTED'
+    WHEN 'completed' THEN 'COMPLETED'
+    WHEN 'unavailable' THEN 'UNAVAILABLE'
+    WHEN 'cancelled' THEN 'CANCELLED'
+    ELSE 'RECEIVED'
+  END;
 
   UPDATE frame_requests
-  SET status = p_db_status,
+  SET status = v_db_status,
       updated_by_staff_id = p_staff_id::uuid,
       customer_visible_message = COALESCE(p_customer_message, customer_visible_message),
       updated_at = now()
@@ -145,7 +168,7 @@ BEGIN
     updated_by_label
   ) VALUES (
     p_id::uuid,
-    v_prev,
+    v_prev_contract,
     p_new_status,
     COALESCE(p_customer_message, 'Status updated to ' || p_new_status),
     p_staff_id::uuid,
@@ -209,9 +232,9 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION create_frame_request_atomic(text, text, text, text, text, text, text, text, text) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION update_frame_request_status_atomic(text, text, text, text, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION update_frame_request_status_atomic(text, text, text, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION cancel_frame_request_atomic(text, text) FROM PUBLIC, anon, authenticated;
 
 GRANT EXECUTE ON FUNCTION create_frame_request_atomic(text, text, text, text, text, text, text, text, text) TO service_role;
-GRANT EXECUTE ON FUNCTION update_frame_request_status_atomic(text, text, text, text, text) TO service_role;
+GRANT EXECUTE ON FUNCTION update_frame_request_status_atomic(text, text, text, text) TO service_role;
 GRANT EXECUTE ON FUNCTION cancel_frame_request_atomic(text, text) TO service_role;
