@@ -1397,6 +1397,53 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     [appendAudit, showToast, staffSession.signedIn]
   );
 
+  useEffect(() => {
+    if (!customer.signedIn) return;
+    let active = true;
+    const statusToStage: Record<string, RepairStage> = {
+      SUBMITTED: 'Received',
+      RECEIVED: 'Received',
+      UNDER_INSPECTION: 'Inspecting',
+      ESTIMATE_PREPARED: 'Inspecting',
+      AWAITING_CUSTOMER_APPROVAL: 'Inspecting',
+      APPROVED: 'In Repair',
+      IN_REPAIR: 'In Repair',
+      READY_FOR_COLLECTION: 'Ready for Pickup',
+      COMPLETED: 'Collected',
+      DECLINED: 'Collected',
+      CANCELLED: 'Collected',
+    };
+    void careApi
+      .listRepairs()
+      .then(({ repairs }) => {
+        if (!active) return;
+        setTrackedRepairs(
+          repairs.map((r) => ({
+            id: r.id,
+            referenceCode: r.reference || r.id,
+            customerId: r.customerId,
+            customerName: customer.name || 'Customer',
+            mobileNumber: customer.mobileNumber || '',
+            storeId: r.storeId === 'mallathalli' ? 'spexsy-mallathalli' : 'spexsy-kengeri',
+            storeName: r.storeId === 'mallathalli' ? 'SPEXSY Mallathalli' : 'SPEXSY Kengeri',
+            frameModel: 'Eyewear Frame',
+            issueDescription: r.issueDescription,
+            status: statusToStage[r.status] ?? 'Received',
+            lastUpdated: r.updatedAt,
+            staffNote: '',
+            timeline: [],
+            isDemoRecord: false,
+          }))
+        );
+      })
+      .catch(() => {
+        // Keep existing state on transient fetch error
+      });
+    return () => {
+      active = false;
+    };
+  }, [customer.mobileNumber, customer.name, customer.signedIn]);
+
   // Tracked Repairs
   const createTrackedRepair = useCallback<PlatformContextValue['createTrackedRepair']>(
     (payload) => {
