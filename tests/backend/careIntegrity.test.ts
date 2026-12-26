@@ -73,4 +73,34 @@ describe('Optical Care Integrity (Repairs, Prescriptions, Reminders)', () => {
     expect(() => assertStaffPermission(readOnlyStaff, 'prescriptions:manage')).toThrow(ForbiddenError);
     expect(() => assertStaffPermission(readOnlyStaff, 'appointments:manage')).toThrow(ForbiddenError);
   });
+
+  it('strips internalNotes from public frame request responses and blocks empty storeIds', async () => {
+    const { SupabaseFrameRequestRepository } = await import(
+      '../../server/repositories/supabase/SupabaseFrameRequestRepository.js'
+    );
+    const fakeDb = {
+      select: async () => [
+        {
+          id: 'fr-1',
+          reference_code: 'SPX-FRM-1',
+          customer_id: 'cust-1',
+          product_id: 'spx-prism-01',
+          frame_name: 'Prism 01',
+          preferred_colour: 'Cobalt',
+          preferred_store_id: 'spexsy-kengeri',
+          status: 'under_review',
+          staff_notes: 'CONFIDENTIAL INTERNAL NOTE',
+          updated_by_staff_id: 'staff-1',
+        },
+      ],
+    } as unknown as ConstructorParameters<typeof SupabaseFrameRequestRepository>[0];
+
+    const repo = new SupabaseFrameRequestRepository(fakeDb);
+    const custList = await repo.listByCustomerId('cust-1');
+    expect(custList[0].customerVisibleMessage).toBeUndefined();
+    expect(JSON.stringify(custList[0])).not.toContain('CONFIDENTIAL INTERNAL NOTE');
+
+    const emptyStoreList = await repo.listForStaff({ storeIds: [] });
+    expect(emptyStoreList).toEqual([]);
+  });
 });

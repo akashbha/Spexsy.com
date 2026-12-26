@@ -53,7 +53,9 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
       storeId: String(row.preferred_store_id ?? 'spexsy-kengeri'),
       customerNotes: row.customer_notes ? String(row.customer_notes) : undefined,
       status,
-      customerVisibleMessage: row.staff_notes ? String(row.staff_notes) : undefined,
+      customerVisibleMessage: row.customer_visible_message
+        ? String(row.customer_visible_message)
+        : undefined,
       createdAt,
       updatedAt,
       history: [
@@ -64,7 +66,9 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
           actorKind: row.updated_by_staff_id ? 'staff' : 'customer',
           actorId: String(row.updated_by_staff_id ?? row.customer_id ?? ''),
           storeId: String(row.preferred_store_id ?? 'spexsy-kengeri'),
-          customerMessage: row.staff_notes ? String(row.staff_notes) : undefined,
+          customerMessage: row.customer_visible_message
+            ? String(row.customer_visible_message)
+            : undefined,
           timestamp: updatedAt,
         },
       ],
@@ -172,7 +176,8 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
     }
     const rows = await this.db.select<Record<string, unknown>>('frame_requests', parts.join('&'));
     const mapped = rows.map((r) => this.mapToStaff(r));
-    if (filters?.storeIds && filters.storeIds.length > 0) {
+    if (filters?.storeIds) {
+      if (filters.storeIds.length === 0) return [];
       const allowed = new Set(filters.storeIds.map((s) => s.replace(/^spexsy-/, '')));
       return mapped.filter((r) => allowed.has(r.storeId.replace(/^spexsy-/, '')));
     }
