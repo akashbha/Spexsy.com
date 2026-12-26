@@ -534,13 +534,22 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
     [showToast]
   );
 
+  const wishlistIdsRef = useRef(prefs.wishlistIds);
+  wishlistIdsRef.current = prefs.wishlistIds;
+
   const refreshProducts = useCallback(async () => {
     if (typeof window === 'undefined') return;
     setProductsLoading(true);
     setProductsError(null);
     try {
-      const res = await spexsyApi.fetchProducts({ limit: 50 });
-      setProducts(res.products as unknown as Product[]);
+      const first = await spexsyApi.fetchProducts({ page: 1, limit: 50 });
+      const all = [...first.products];
+      const totalPages = first.pagination?.totalPages ?? 1;
+      for (let page = 2; page <= totalPages; page += 1) {
+        const next = await spexsyApi.fetchProducts({ page, limit: 50 });
+        all.push(...next.products);
+      }
+      setProducts(all as unknown as Product[]);
     } catch (err) {
       setProductsError(err instanceof Error ? err.message : 'Unable to load spectacle catalog.');
     } finally {
