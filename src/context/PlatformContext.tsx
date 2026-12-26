@@ -701,8 +701,36 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       }
 
       const { referenceCode, qrOpaqueToken } = coinWalletAdapter.createRedemptionTokens();
+      const pendingId = `cred-pending-${Date.now()}`;
+      void loyaltyApi
+        .requestRedemption(qty, storeId.includes('mallathalli') ? 'mallathalli' : 'kengeri')
+        .then(({ redemption, wallet }) => {
+          setCoinWallet((prev) => ({
+            ...prev,
+            balance: wallet.balance,
+            totalEarned: wallet.totalEarned,
+            totalRedeemed: wallet.totalRedeemed,
+            redemptionRequests: prev.redemptionRequests.map((r) =>
+              r.id === pendingId
+                ? {
+                    ...r,
+                    id: redemption.id,
+                    referenceCode: redemption.reference || redemption.id,
+                    createdAt: redemption.createdAt,
+                  }
+                : r
+            ),
+          }));
+        })
+        .catch((err) => {
+          setCoinWallet((prev) => ({
+            ...prev,
+            redemptionRequests: prev.redemptionRequests.filter((r) => r.id !== pendingId),
+          }));
+          showToast(err instanceof Error ? err.message : 'Unable to submit coin redemption.');
+        });
       const request: CoinRedemptionRequest = {
-        id: `cred-${Date.now()}`,
+        id: pendingId,
         customerId: customer.customerId,
         customerName: customer.name,
         referenceCode,
