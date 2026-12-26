@@ -9,8 +9,85 @@ import type {
 import type { FrameRequestRepository } from '../interfaces/FrameRequestRepository.js';
 import type { SupabaseRestClient } from './supabaseClient.js';
 
+const DB_TO_CONTRACT_STATUS: Record<string, FrameRequestStatus> = {
+  submitted: 'RECEIVED',
+  under_review: 'UNDER_REVIEW',
+  ready_for_trial: 'AVAILABLE_AT_STORE',
+  awaiting_customer: 'CUSTOMER_CONTACTED',
+  completed: 'COMPLETED',
+  unavailable: 'UNAVAILABLE',
+  cancelled: 'CANCELLED',
+};
+
+const CONTRACT_TO_DB_STATUS: Record<FrameRequestStatus, string> = {
+  RECEIVED: 'submitted',
+  UNDER_REVIEW: 'under_review',
+  AVAILABLE_AT_STORE: 'ready_for_trial',
+  CUSTOMER_CONTACTED: 'awaiting_customer',
+  COMPLETED: 'completed',
+  UNAVAILABLE: 'unavailable',
+  CANCELLED: 'cancelled',
+};
+
 export class SupabaseFrameRequestRepository implements FrameRequestRepository {
   constructor(private readonly db: SupabaseRestClient) {}
+
+  private mapStatus(raw: unknown): FrameRequestStatus {
+    const key = String(raw ?? 'submitted').toLowerCase();
+    return DB_TO_CONTRACT_STATUS[key] ?? 'RECEIVED';
+  }
+
+  private mapToPublic(row: Record<string, unknown>): PublicFrameRequest {
+    const status = this.mapStatus(row.status);
+    const createdAt = String(row.created_at ?? new Date().toISOString());
+    const updatedAt = String(row.updated_at ?? createdAt);
+    return {
+      id: String(row.id),
+      referenceCode: String(row.reference_code ?? ''),
+      customerId: String(row.customer_id ?? ''),
+      productId: String(row.product_id ?? ''),
+      variantId: String(row.preferred_colour ?? ''),
+      productNameSnapshot: String(row.frame_name ?? ''),
+      colorNameSnapshot: String(row.preferred_colour ?? ''),
+      productImageSnapshot: String(row.reference_image_storage_path ?? ''),
+      storeId: String(row.preferred_store_id ?? 'spexsy-kengeri'),
+      customerNotes: row.customer_notes ? String(row.customer_notes) : undefined,
+      status,
+      customerVisibleMessage: row.staff_notes ? String(row.staff_notes) : undefined,
+      createdAt,
+      updatedAt,
+      history: [
+        {
+          id: `evt-${String(row.id)}`,
+          previousStatus: null,
+          newStatus: status,
+          actorKind: row.updated_by_staff_id ? 'staff' : 'customer',
+          actorId: String(row.updated_by_staff_id ?? row.customer_id ?? ''),
+          storeId: String(row.preferred_store_id ?? 'spexsy-kengeri'),
+          customerMessage: row.staff_notes ? String(row.staff_notes) : undefined,
+          timestamp: updatedAt,
+        },
+      ],
+    };
+  }
+
+  private mapToStaff(row: Record<string, unknown>): StaffFrameRequest {
+    const pub = this.mapToPublic(row);
+    return {
+      ...pub,
+      assignedStaffId: row.updated_by_staff_id ? String(row.updated_by_staff_id) : undefined,
+      internalNotes: row.staff_notes
+        ? [
+            {
+              id: `note-${pub.id}`,
+              staffId: String(row.updated_by_staff_id ?? ''),
+              note: String(row.staff_notes),
+              createdAt: pub.updatedAt,
+            },
+          ]
+        : [],
+    };
+  }
 
   async create(params: {
     customerId: string;
@@ -23,8 +100,18 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
     customerNotes?: string;
     idempotencyKey?: string;
   }): Promise<{ request: PublicFrameRequest; alreadyExisted: boolean }> {
+    if (params.idempotencyKey) {
+      const existing = await this.db.select<Record<string, unknown>>(
+        'frame_requests',
+        `customer_id=eq.${encodeURIComponent(params.customerId)}&reference_code=eq.${encodeURIComponent(params.idempotencyKey)}&limit=1`
+      );
+      if (existing[0]) {
+        return { request: this.mapToPublic(existing[0]), alreadyExisted: true };
+      }
+    }
+
     const id = crypto.randomUUID();
-    const reference = `SPX-FRM-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+    const reference = params.idempotencyKey || `SPX-FRM-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
     const custRows = await this.db.select<Record<string, unknown>>(
       'customers',
       `id=eq.${encodeURIComponent(params.customerId)}&select=full_name,mobile_number,email&limit=1`
@@ -35,7 +122,7 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
       reference_code: reference,
       customer_id: params.customerId,
       customer_name: String(cust.full_name ?? 'SPEXSY Customer'),
-      mobile_number: String(cust.mobile_number ?? '+910000000000'),
+      mobile_number: cust.mobile_number ? String(cust.mobile_number) : '',
       email: cust.email ? String(cust.email) : null,
       product_id: params.productId,
       frame_name: params.productNameSnapshot,
@@ -45,65 +132,59 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
       reference_image_storage_path: params.productImageSnapshot,
       preferred_store_id: params.storeId,
       customer_notes: params.customerNotes ?? null,
-      status: 'NEW' as PublicFrameRequest['status'],
+      status: CONTRACT_TO_DB_STATUS.RECEIVED,
     });
-    const row = rows[0] ?? {};
-    const request = {
-      id: String(row.id ?? id),
-      referenceCode: String(row.reference_code ?? reference),
-      customerId: String(row.customer_id ?? params.customerId),
-      productId: String(row.product_id ?? params.productId),
-      variantId: params.variantId,
-      productNameSnapshot: String(row.frame_name ?? params.productNameSnapshot),
-      colorNameSnapshot: String(row.preferred_colour ?? params.colorNameSnapshot),
-      productImageSnapshot: String(row.reference_image_storage_path ?? params.productImageSnapshot),
-      storeId: String(row.preferred_store_id ?? params.storeId),
-      customerNotes: row.customer_notes ? String(row.customer_notes) : undefined,
-      status: 'NEW',
-      createdAt: String(row.created_at ?? new Date().toISOString()),
-      updatedAt: String(row.created_at ?? new Date().toISOString()),
-    } as unknown as PublicFrameRequest;
-    return { request, alreadyExisted: false };
+    return { request: this.mapToPublic(rows[0]), alreadyExisted: false };
   }
 
   async listByCustomerId(customerId: string): Promise<PublicFrameRequest[]> {
-    return this.db.select<PublicFrameRequest>(
+    const rows = await this.db.select<Record<string, unknown>>(
       'frame_requests',
       `customer_id=eq.${encodeURIComponent(customerId)}&order=created_at.desc`
     );
+    return rows.map((r) => this.mapToPublic(r));
   }
 
   async findByIdForCustomer(customerId: string, id: string): Promise<PublicFrameRequest | null> {
-    const rows = await this.db.select<PublicFrameRequest>(
+    const rows = await this.db.select<Record<string, unknown>>(
       'frame_requests',
       `id=eq.${encodeURIComponent(id)}&customer_id=eq.${encodeURIComponent(customerId)}&limit=1`
     );
-    return rows[0] ?? null;
+    return rows[0] ? this.mapToPublic(rows[0]) : null;
   }
 
   async cancelByCustomer(customerId: string, id: string): Promise<PublicFrameRequest | null> {
-    const rows = await this.db.update<PublicFrameRequest>(
+    const rows = await this.db.update<Record<string, unknown>>(
       'frame_requests',
       `id=eq.${encodeURIComponent(id)}&customer_id=eq.${encodeURIComponent(customerId)}`,
-      { status: 'CANCELLED', updated_at: new Date().toISOString() }
+      { status: CONTRACT_TO_DB_STATUS.CANCELLED }
     );
-    return rows[0] ?? null;
+    return rows[0] ? this.mapToPublic(rows[0]) : null;
   }
 
-  async listForStaff(_filters?: {
+  async listForStaff(filters?: {
     storeIds?: string[];
     status?: FrameRequestStatus;
-    q?: string;
   }): Promise<StaffFrameRequest[]> {
-    return this.db.select<StaffFrameRequest>('frame_requests', 'order=created_at.desc');
+    const parts = ['order=created_at.desc'];
+    if (filters?.status) {
+      parts.push(`status=eq.${encodeURIComponent(CONTRACT_TO_DB_STATUS[filters.status])}`);
+    }
+    const rows = await this.db.select<Record<string, unknown>>('frame_requests', parts.join('&'));
+    const mapped = rows.map((r) => this.mapToStaff(r));
+    if (filters?.storeIds && filters.storeIds.length > 0) {
+      const allowed = new Set(filters.storeIds.map((s) => s.replace(/^spexsy-/, '')));
+      return mapped.filter((r) => allowed.has(r.storeId.replace(/^spexsy-/, '')));
+    }
+    return mapped;
   }
 
   async findByIdForStaff(id: string): Promise<StaffFrameRequest | null> {
-    const rows = await this.db.select<StaffFrameRequest>(
+    const rows = await this.db.select<Record<string, unknown>>(
       'frame_requests',
       `id=eq.${encodeURIComponent(id)}&limit=1`
     );
-    return rows[0] ?? null;
+    return rows[0] ? this.mapToStaff(rows[0]) : null;
   }
 
   async updateStatusByStaff(params: {
@@ -112,45 +193,58 @@ export class SupabaseFrameRequestRepository implements FrameRequestRepository {
     staffId: string;
     customerMessage?: string;
   }): Promise<StaffFrameRequest | null> {
-    const rows = await this.db.update<StaffFrameRequest>(
+    const dbStatus = CONTRACT_TO_DB_STATUS[params.newStatus];
+    const rows = await this.db.update<Record<string, unknown>>(
       'frame_requests',
       `id=eq.${encodeURIComponent(params.id)}`,
       {
-        status: String(params.newStatus).toLowerCase(),
-        ...(params.customerMessage ? { staff_notes: params.customerMessage } : {}),
+        status: dbStatus,
+        updated_by_staff_id: params.staffId,
+        ...(params.customerMessage !== undefined ? { staff_notes: params.customerMessage } : {}),
       }
     );
-    return rows[0] ?? null;
+    return rows[0] ? this.mapToStaff(rows[0]) : null;
   }
 
   async assignStaff(id: string, assignedStaffId: string): Promise<StaffFrameRequest | null> {
-    const rows = await this.db.update<StaffFrameRequest>(
+    const rows = await this.db.update<Record<string, unknown>>(
       'frame_requests',
       `id=eq.${encodeURIComponent(id)}`,
-      { assigned_staff_id: assignedStaffId, updated_at: new Date().toISOString() }
+      { updated_by_staff_id: assignedStaffId }
     );
-    return rows[0] ?? null;
+    return rows[0] ? this.mapToStaff(rows[0]) : null;
   }
 
   async addInternalNote(id: string, staffId: string, note: string): Promise<StaffFrameRequest | null> {
-    const rows = await this.db.update<StaffFrameRequest>(
+    const rows = await this.db.update<Record<string, unknown>>(
       'frame_requests',
       `id=eq.${encodeURIComponent(id)}`,
-      { internal_note: note, acted_by_staff_id: staffId, updated_at: new Date().toISOString() }
+      { updated_by_staff_id: staffId, staff_notes: note }
     );
-    return rows[0] ?? null;
+    return rows[0] ? this.mapToStaff(rows[0]) : null;
   }
 
-  async getHistory(_id: string): Promise<FrameRequestStatusEvent[] | null> {
-    return [];
+  async getHistory(id: string): Promise<FrameRequestStatusEvent[] | null> {
+    const req = await this.findByIdForStaff(id);
+    return req ? req.history : null;
   }
 
-  async getSummary(_storeIds?: string[]): Promise<FrameRequestSummary> {
-    const rows = await this.listForStaff();
-    return { total: rows.length } as unknown as FrameRequestSummary;
+  async getSummary(storeIds?: string[]): Promise<FrameRequestSummary> {
+    const items = await this.listForStaff(storeIds ? { storeIds } : undefined);
+    return {
+      total: items.length,
+      received: items.filter((i) => i.status === 'RECEIVED').length,
+      underReview: items.filter((i) => i.status === 'UNDER_REVIEW').length,
+      availableAtStore: items.filter((i) => i.status === 'AVAILABLE_AT_STORE').length,
+      customerContacted: items.filter((i) => i.status === 'CUSTOMER_CONTACTED').length,
+      completed: items.filter((i) => i.status === 'COMPLETED').length,
+      unavailable: items.filter((i) => i.status === 'UNAVAILABLE').length,
+      cancelled: items.filter((i) => i.status === 'CANCELLED').length,
+    };
   }
 
-  toPublic(req: StaffFrameRequest): PublicFrameRequest {
-    return req;
+  toPublic(record: StaffFrameRequest): PublicFrameRequest {
+    const { assignedStaffId: _a, internalNotes: _n, ...pub } = record;
+    return pub;
   }
 }
