@@ -542,8 +542,22 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     const nextBalance = coinWallet.balance + coinsAwarded;
     const timestamp = nowLabel();
 
+    void loyaltyApi
+      .checkIn()
+      .then(({ wallet }) => {
+        setCoinWallet((prev) => ({
+          ...prev,
+          balance: wallet.balance,
+          totalEarned: wallet.totalEarned,
+          currentStreak: wallet.currentStreak,
+          lastCheckInDateIst: wallet.lastCheckInDateIst,
+        }));
+      })
+      .catch((err) => {
+        showToast(err instanceof Error ? err.message : 'Unable to complete daily check-in.');
+      });
+
     setCoinWallet((prev) => {
-      // Coin award tracked in local state; real check-in is triggered explicitly via dailyCheckIn()
       // Double-check inside atomic updater to prevent rapid double-clicks
       if (
         prev.lastCheckInDateIst === todayKey ||
@@ -690,8 +704,22 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       const ts = nowLabel();
       let approvedRef: { ref: string; coins: number; store: string } | null = null;
 
-      setCoinWallet((prev) => {
-      // Coin award tracked in local state; real check-in is triggered explicitly via dailyCheckIn()
+      void loyaltyApi
+      .checkIn()
+      .then(({ wallet }) => {
+        setCoinWallet((prev) => ({
+          ...prev,
+          balance: wallet.balance,
+          totalEarned: wallet.totalEarned,
+          currentStreak: wallet.currentStreak,
+          lastCheckInDateIst: wallet.lastCheckInDateIst,
+        }));
+      })
+      .catch((err) => {
+        showToast(err instanceof Error ? err.message : 'Unable to complete daily check-in.');
+      });
+
+    setCoinWallet((prev) => {
         const req = prev.redemptionRequests.find((r) => r.id === requestId);
         if (!req || req.status !== 'Pending Store Verification') return prev;
         if (req.coinsRequested > prev.balance) return prev;
@@ -808,8 +836,22 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       const ts = nowLabel();
       const refCode = `ADJ-${Math.floor(1000 + Math.random() * 9000)}`;
 
-      setCoinWallet((prev) => {
-      // Coin award tracked in local state; real check-in is triggered explicitly via dailyCheckIn()
+      void loyaltyApi
+      .checkIn()
+      .then(({ wallet }) => {
+        setCoinWallet((prev) => ({
+          ...prev,
+          balance: wallet.balance,
+          totalEarned: wallet.totalEarned,
+          currentStreak: wallet.currentStreak,
+          lastCheckInDateIst: wallet.lastCheckInDateIst,
+        }));
+      })
+      .catch((err) => {
+        showToast(err instanceof Error ? err.message : 'Unable to complete daily check-in.');
+      });
+
+    setCoinWallet((prev) => {
         const nextBalance = Math.max(0, prev.balance + cleanDelta);
         const actualDelta = nextBalance - prev.balance;
         if (actualDelta === 0) return prev;
