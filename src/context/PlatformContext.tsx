@@ -480,18 +480,25 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   );
 
   const staffUpdateRewardConfig = useCallback(
-    (patch: Partial<RewardConfig>) => {
+    async (patch: Partial<RewardConfig>) => {
       if (!staffSession.signedIn) {
         showToast('Staff authentication required to edit reward configuration.');
         return;
       }
-      setRewardConfig((prev) => ({ ...prev, ...patch }));
-      appendAudit(
-        'Updated loyalty & reward configuration rules',
-        'REWARD-CONFIG',
-        'Kengeri & Mallathalli'
-      );
-      showToast('Loyalty configuration updated');
+      try {
+        const { rewardConfig: updated } = await loyaltyApi.staffUpdateRewardConfig(
+          patch as Record<string, unknown>
+        );
+        setRewardConfig((prev) => ({ ...prev, ...(updated as Partial<RewardConfig>) }));
+        appendAudit(
+          'Updated loyalty & reward configuration rules',
+          'REWARD-CONFIG',
+          'Kengeri & Mallathalli'
+        );
+        showToast('Loyalty configuration updated');
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Unable to update loyalty configuration.');
+      }
     },
     [appendAudit, showToast, staffSession.signedIn]
   );
@@ -545,6 +552,25 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
           currentStreak: wallet.currentStreak,
           longestStreak: Math.max(prev.longestStreak, wallet.longestStreak ?? wallet.currentStreak),
           lastCheckInDateIst: wallet.lastCheckInIstDate ?? null,
+          transactions: (wallet.transactions ?? []).map((tx) => ({
+            id: tx.id,
+            type:
+              tx.type === 'DAILY_CHECK_IN'
+                ? 'Daily Check-In'
+                : tx.type === 'REDEMPTION_APPROVED'
+                ? 'In-Store Redemption'
+                : tx.type === 'ADMIN_ADJUSTMENT'
+                ? tx.delta >= 0
+                  ? 'Staff Credit Adjustment'
+                  : 'Staff Debit Adjustment'
+                : 'Daily Check-In',
+            coinsDelta: tx.delta,
+            balanceAfter: wallet.balance,
+            referenceCode: tx.id,
+            description: tx.note,
+            timestamp: tx.createdAt,
+            isDemoRecord: false,
+          })),
           redemptionRequests: redemptions.map((r) => ({
             id: r.id,
             referenceCode: r.reference || r.id,
@@ -853,7 +879,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   );
 
   const staffAdjustCoins = useCallback(
-    (delta: number, reason: string, storeName: string) => {
+    async (delta: number, reason: string, storeName: string) => {
       if (!staffSession.signedIn) {
         showToast('Staff authentication required for audited coin adjustments.');
         return;
@@ -863,55 +889,55 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         showToast('Provide a non-zero coin amount and mandatory audit reason.');
         return;
       }
-      const actor = `${staffSession.staffName} (${staffSession.role})`;
-      const ts = nowLabel();
-      const refCode = `ADJ-${Math.floor(1000 + Math.random() * 9000)}`;
-
-    setCoinWallet((prev) => {
-        const nextBalance = Math.max(0, prev.balance + cleanDelta);
-        const actualDelta = nextBalance - prev.balance;
-        if (actualDelta === 0) return prev;
-        return {
+      if (!customer.customerId) {
+        showToast('Select or sign in a customer account for coin adjustment.');
+        return;
+      }
+      const storeId = storeName.toLowerCase().includes('mallathalli') ? 'mallathalli' : 'kengeri';
+      try {
+        const { wallet, transaction } = await loyaltyApi.staffAdjustCoins({
+          customerId: customer.customerId,
+          delta: cleanDelta,
+          reason: reason.trim(),
+          storeId,
+        });
+        setCoinWallet((prev) => ({
           ...prev,
-          balance: nextBalance,
-          totalEarned: actualDelta > 0 ? prev.totalEarned + actualDelta : prev.totalEarned,
-          totalRedeemed:
-            actualDelta < 0 ? prev.totalRedeemed + Math.abs(actualDelta) : prev.totalRedeemed,
-          transactions: [
-            {
-              id: `ctx-${Date.now()}`,
-              type:
-                actualDelta > 0
+          balance: wallet.balance,
+          totalEarned: wallet.totalEarned,
+          totalRedeemed: wallet.totalRedeemed,
+          transactions: (wallet.transactions ?? []).map((tx) => ({
+            id: tx.id,
+            type:
+              tx.type === 'DAILY_CHECK_IN'
+                ? 'Daily Check-In'
+                : tx.type === 'REDEMPTION_APPROVED'
+                ? 'In-Store Redemption'
+                : tx.type === 'ADMIN_ADJUSTMENT'
+                ? tx.delta >= 0
                   ? 'Staff Credit Adjustment'
-                  : 'Staff Debit Adjustment',
-              coinsDelta: actualDelta,
-              balanceAfter: nextBalance,
-              referenceCode: refCode,
-              description: reason.trim(),
-              timestamp: ts,
-              storeName,
-              actedByStaff: actor,
-              isDemoRecord: false,
-            },
-            ...prev.transactions,
-          ],
-        };
-      });
-
-      appendAudit(
-        `Audited coin adjustment (${cleanDelta > 0 ? '+' : ''}${cleanDelta} coins): ${reason.trim()}`,
-        refCode,
-        storeName
-      );
-      showToast(`Coin adjustment (${refCode}) logged to ledger`);
+                  : 'Staff Debit Adjustment'
+                : 'Daily Check-In',
+            coinsDelta: tx.delta,
+            balanceAfter: wallet.balance,
+            referenceCode: tx.id,
+            description: tx.note,
+            timestamp: tx.createdAt,
+            storeName,
+            isDemoRecord: false,
+          })),
+        }));
+        appendAudit(
+          `Audited coin adjustment (${cleanDelta > 0 ? '+' : ''}${cleanDelta} coins): ${reason.trim()}`,
+          transaction.id,
+          storeName
+        );
+        showToast(`Coin adjustment (${transaction.id}) logged to ledger`);
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Unable to adjust coins.');
+      }
     },
-    [
-      appendAudit,
-      showToast,
-      staffSession.role,
-      staffSession.signedIn,
-      staffSession.staffName,
-    ]
+    [appendAudit, customer.customerId, showToast, staffSession.signedIn]
   );
 
   // Frame Requests

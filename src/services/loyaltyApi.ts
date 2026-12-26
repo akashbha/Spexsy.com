@@ -80,4 +80,34 @@ export const loyaltyApi = {
       }
     ).then((r) => r.data);
   },
+
+  staffAdjustCoins(payload: {
+    customerId: string;
+    delta: number;
+    reason: string;
+    storeId: string;
+  }): Promise<{ wallet: CoinWallet; transaction: CoinWallet['transactions'][number] }> {
+    return apiRequest<{ wallet: CoinWallet; transaction: CoinWallet['transactions'][number] }>(
+      '/api/v1/staff/loyalty/adjust',
+      {
+        method: 'POST',
+        body: payload,
+      }
+    ).then((r) => r.data);
+  },
+
+  getRewardConfig(): Promise<{ rewardConfig: Record<string, unknown> }> {
+    return apiRequest<{ rewardConfig: Record<string, unknown> }>('/api/v1/loyalty/config').then(
+      (r) => r.data
+    );
+  },
+
+  staffUpdateRewardConfig(
+    patch: Record<string, unknown>
+  ): Promise<{ rewardConfig: Record<string, unknown> }> {
+    return apiRequest<{ rewardConfig: Record<string, unknown> }>('/api/v1/staff/loyalty/config', {
+      method: 'PATCH',
+      body: patch,
+    }).then((r) => r.data);
+  },
 };

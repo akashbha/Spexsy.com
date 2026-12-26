@@ -29,4 +29,13 @@ export interface LoyaltyRepository {
   getBirthdayBenefit(customerId: string): Promise<BirthdayBenefit>;
   getChallenges(customerId: string): Promise<ChallengeRecord[]>;
   joinChallenge(customerId: string, challengeId: string): Promise<ChallengeRecord[]>;
+  adjustCoins(
+    customerId: string,
+    delta: number,
+    reason: string,
+    storeId: string,
+    staffId: string
+  ): Promise<{ wallet: CoinWallet; transaction: CoinWallet['transactions'][number] }>;
+  getRewardConfig(): Promise<Record<string, unknown>>;
+  updateRewardConfig(patch: Record<string, unknown>): Promise<Record<string, unknown>>;
 }

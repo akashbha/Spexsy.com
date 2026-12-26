@@ -178,4 +178,56 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
   async joinChallenge(customerId: string, _challengeId: string): Promise<ChallengeRecord[]> {
     return this.getChallenges(customerId);
   }
+
+  async adjustCoins(
+    customerId: string,
+    delta: number,
+    reason: string,
+    storeId: string,
+    staffId: string
+  ): Promise<{ wallet: CoinWallet; transaction: CoinWallet['transactions'][number] }> {
+    const raw = await this.db.rpc<Record<string, unknown>>('adjust_loyalty_coins_atomic', {
+      p_customer_id: customerId,
+      p_delta: delta,
+      p_reason: reason,
+      p_store_id: storeId,
+      p_staff_id: staffId,
+    });
+    const wallet = await this.getWallet(customerId);
+    const transaction: CoinWallet['transactions'][number] = {
+      id: String(raw.id),
+      delta: Number(raw.coins_delta ?? delta),
+      type: 'ADMIN_ADJUSTMENT',
+      note: String(raw.description ?? reason),
+      createdAt: String(raw.created_at ?? new Date().toISOString()),
+    };
+    return { wallet, transaction };
+  }
+
+  async getRewardConfig(): Promise<Record<string, unknown>> {
+    const rows = await this.db.select<Record<string, unknown>>(
+      'reward_configurations',
+      'id=eq.1&limit=1'
+    );
+    const row = rows[0] ?? {};
+    return {
+      dailyCheckinCoins: Number(row.daily_checkin_coins ?? 1),
+      coinValueInr: Number(row.coin_value_inr ?? 1),
+      maxCoinsPerRedemption: Number(row.max_coins_per_redemption ?? 500),
+      referralBonusCoins: Number(row.referral_bonus_coins ?? 50),
+      birthdayBonusCoins: Number(row.birthday_bonus_coins ?? 100),
+      updatedAt: String(row.updated_at ?? new Date().toISOString()),
+    };
+  }
+
+  async updateRewardConfig(patch: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const updatePayload: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (typeof patch.dailyCheckinCoins === 'number') updatePayload.daily_checkin_coins = patch.dailyCheckinCoins;
+    if (typeof patch.coinValueInr === 'number') updatePayload.coin_value_inr = patch.coinValueInr;
+    if (typeof patch.maxCoinsPerRedemption === 'number') updatePayload.max_coins_per_redemption = patch.maxCoinsPerRedemption;
+    if (typeof patch.referralBonusCoins === 'number') updatePayload.referral_bonus_coins = patch.referralBonusCoins;
+    if (typeof patch.birthdayBonusCoins === 'number') updatePayload.birthday_bonus_coins = patch.birthdayBonusCoins;
+    await this.db.update('reward_configurations', 'id=eq.1', updatePayload);
+    return this.getRewardConfig();
+  }
 }

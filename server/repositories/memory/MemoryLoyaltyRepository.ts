@@ -230,4 +230,51 @@ export class MemoryLoyaltyRepository implements LoyaltyRepository {
     joined.add(challengeId);
     return this.getChallenges(customerId);
   }
+
+  private rewardConfig: Record<string, unknown> = {
+    dailyCheckinCoins: 1,
+    coinValueInr: 1,
+    maxCoinsPerRedemption: 500,
+    referralBonusCoins: 50,
+    birthdayBonusCoins: 100,
+    updatedAt: new Date().toISOString(),
+  };
+
+  async adjustCoins(
+    customerId: string,
+    delta: number,
+    reason: string,
+    _storeId: string,
+    _staffId: string
+  ): Promise<{ wallet: CoinWallet; transaction: CoinWallet['transactions'][number] }> {
+    const cleanDelta = Math.trunc(delta);
+    if (!cleanDelta) throw new ValidationError('Adjustment delta must be non-zero.');
+    if (!reason.trim()) throw new ValidationError('Mandatory audit reason is required.');
+    const w = this.getOrCreateWallet(customerId);
+    if (w.balance + cleanDelta < 0) {
+      throw new ValidationError('Insufficient coin balance for debit adjustment.');
+    }
+    w.balance += cleanDelta;
+    if (cleanDelta > 0) w.totalEarned += cleanDelta;
+    else w.totalRedeemed += Math.abs(cleanDelta);
+    w.availableBalance = Math.max(0, w.balance - w.heldCoins);
+    const tx: CoinWallet['transactions'][number] = {
+      id: crypto.randomUUID(),
+      delta: cleanDelta,
+      type: 'ADMIN_ADJUSTMENT',
+      note: reason.trim(),
+      createdAt: new Date().toISOString(),
+    };
+    w.transactions.unshift(tx);
+    return { wallet: w, transaction: tx };
+  }
+
+  async getRewardConfig(): Promise<Record<string, unknown>> {
+    return { ...this.rewardConfig };
+  }
+
+  async updateRewardConfig(patch: Record<string, unknown>): Promise<Record<string, unknown>> {
+    this.rewardConfig = { ...this.rewardConfig, ...patch, updatedAt: new Date().toISOString() };
+    return { ...this.rewardConfig };
+  }
 }

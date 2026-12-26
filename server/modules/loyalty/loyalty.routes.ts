@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { assertStaffPermission } from '../../authorization/authorize.js';
 import type { ServerConfig } from '../../config/env.js';
 import { assertSameOriginCsrf, readJsonBody, sendSuccess } from '../../core/http.js';
-import { ForbiddenError, MethodNotAllowedError, UnauthorizedError } from '../../errors/AppError.js';
+import { ForbiddenError, MethodNotAllowedError, NotFoundError, UnauthorizedError, ValidationError } from '../../errors/AppError.js';
 import { resolveAuthContext, resolveStaffAuthContext } from '../../middleware/auth.js';
 import type { RepositoryRegistry } from '../../repositories/interfaces/index.js';
 
@@ -107,26 +107,93 @@ export async function handleLoyaltyRoutes(
     assertStaffPermission(publicStaff, 'coins:approve');
     assertSameOriginCsrf(req, config);
     const existing = (await repos.loyalty.listRedemptions()).find((r) => r.id === staffRedeemMatch[1]);
-    if (existing) {
-      const assigned = new Set(
-        (publicStaff.assignedStoreIds ?? []).map((s) => s.replace(/^spexsy-/, ''))
-      );
-      if (!assigned.has(String(existing.storeId).replace(/^spexsy-/, ''))) {
-        throw new ForbiddenError(`Access denied for store: ${existing.storeId}`);
-      }
+    if (!existing) {
+      throw new NotFoundError('Redemption request not found.');
+    }
+    const assigned = new Set(
+      (publicStaff.assignedStoreIds ?? []).map((s) => s.replace(/^spexsy-/, ''))
+    );
+    if (!assigned.has(String(existing.storeId).replace(/^spexsy-/, ''))) {
+      throw new ForbiddenError(`Access denied for store: ${existing.storeId}`);
     }
 
     const body = (await readJsonBody(req, 4096)) as {
-      status?: 'APPROVED' | 'REJECTED';
+      status?: unknown;
       invoiceRef?: string;
     };
+    if (body.status !== 'APPROVED' && body.status !== 'REJECTED') {
+      throw new ValidationError('Invalid redemption status. Expected APPROVED or REJECTED.');
+    }
     const redemption = await repos.loyalty.processRedemption(
       staffRedeemMatch[1],
       staffRec.id,
-      body.status === 'APPROVED' ? 'APPROVED' : 'REJECTED',
+      body.status,
       body.invoiceRef
     );
     sendSuccess(res, 200, { redemption }, requestId);
+    return true;
+  }
+
+  if (path === '/api/v1/staff/loyalty/adjust') {
+    if (method !== 'POST') throw new MethodNotAllowedError(['POST']);
+    const ctx = await resolveStaffAuthContext(req, config, repos);
+    if (ctx.identity.kind !== 'staff' && ctx.identity.kind !== 'admin') {
+      throw new UnauthorizedError('Staff authentication required.');
+    }
+    const staffRec = await repos.staff.findById(ctx.identity.staffId);
+    if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
+    const publicStaff = repos.staff.toPublicProfile(staffRec);
+    assertStaffPermission(publicStaff, 'coins:approve');
+    assertSameOriginCsrf(req, config);
+
+    const body = (await readJsonBody(req, 4096)) as {
+      customerId?: unknown;
+      delta?: unknown;
+      reason?: unknown;
+      storeId?: unknown;
+    };
+    const customerId = typeof body.customerId === 'string' ? body.customerId.trim() : '';
+    const delta = typeof body.delta === 'number' ? Math.trunc(body.delta) : 0;
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+    const storeId = typeof body.storeId === 'string' ? body.storeId.trim() : '';
+    if (!customerId) throw new ValidationError('customerId is required.');
+    if (!delta) throw new ValidationError('Non-zero integer delta is required.');
+    if (!reason) throw new ValidationError('Mandatory audit reason is required.');
+    if (!storeId) throw new ValidationError('storeId is required.');
+
+    const assigned = new Set(
+      (publicStaff.assignedStoreIds ?? []).map((s) => s.replace(/^spexsy-/, ''))
+    );
+    if (!assigned.has(storeId.replace(/^spexsy-/, ''))) {
+      throw new ForbiddenError(`Access denied for store: ${storeId}`);
+    }
+
+    const result = await repos.loyalty.adjustCoins(customerId, delta, reason, storeId, staffRec.id);
+    sendSuccess(res, 200, result, requestId);
+    return true;
+  }
+
+  if (path === '/api/v1/loyalty/config') {
+    if (method !== 'GET') throw new MethodNotAllowedError(['GET']);
+    const rewardConfig = await repos.loyalty.getRewardConfig();
+    sendSuccess(res, 200, { rewardConfig }, requestId);
+    return true;
+  }
+
+  if (path === '/api/v1/staff/loyalty/config') {
+    if (method !== 'PATCH') throw new MethodNotAllowedError(['PATCH']);
+    const ctx = await resolveStaffAuthContext(req, config, repos);
+    if (ctx.identity.kind !== 'staff' && ctx.identity.kind !== 'admin') {
+      throw new UnauthorizedError('Staff authentication required.');
+    }
+    const staffRec = await repos.staff.findById(ctx.identity.staffId);
+    if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
+    const publicStaff = repos.staff.toPublicProfile(staffRec);
+    assertStaffPermission(publicStaff, 'coins:approve');
+    assertSameOriginCsrf(req, config);
+    const body = (await readJsonBody(req, 4096)) as Record<string, unknown>;
+    const rewardConfig = await repos.loyalty.updateRewardConfig(body);
+    sendSuccess(res, 200, { rewardConfig }, requestId);
     return true;
   }
 
