@@ -14,6 +14,8 @@ import {
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
 import { voucherApi } from '../services/voucherApi';
+import { loyaltyApi } from '../services/loyaltyApi';
+import type { CoinRedemptionRequest } from '../../shared/contracts/loyalty';
 import type { StaffVoucherValidationResult, VoucherAnalyticsSummary } from '../../shared/contracts/vouchers';
 import {
   ContactLensFulfilmentStatus,
@@ -61,7 +63,23 @@ export function StaffVouchersAndCoinsModule({
 
   const [lookupCode, setLookupCode] = useState('');
   const [voucherSummary, setVoucherSummary] = useState<VoucherAnalyticsSummary | null>(null);
+  const [staffRedemptions, setStaffRedemptions] = useState<CoinRedemptionRequest[]>([]);
+  const [redemptionsLoading, setRedemptionsLoading] = useState(true);
+  const [redemptionsError, setRedemptionsError] = useState<string | null>(null);
   const [voucherBusy, setVoucherBusy] = useState(false);
+
+  const refreshStaffRedemptions = async () => {
+    setRedemptionsLoading(true);
+    setRedemptionsError(null);
+    try {
+      const { redemptions } = await loyaltyApi.staffListRedemptions();
+      setStaffRedemptions(redemptions);
+    } catch (err) {
+      setRedemptionsError(err instanceof Error ? err.message : 'Unable to load redemption queue.');
+    } finally {
+      setRedemptionsLoading(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -73,6 +91,7 @@ export function StaffVouchersAndCoinsModule({
       .catch(() => {
         // Keep fallback null if summary unavailable
       });
+    void refreshStaffRedemptions();
     return () => {
       active = false;
     };
