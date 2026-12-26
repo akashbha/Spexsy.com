@@ -8,6 +8,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
 
   if (routeParam !== null) {
     parsed.searchParams.delete('__spexsy_route');
+    parsed.searchParams.delete('path');
     const normalizedPath = parsed.pathname.replace(/\/+$/, '');
     if (normalizedPath === '/api/v1' || normalizedPath === '') {
       const cleanRoute = routeParam.replace(/^\/+/, '');
