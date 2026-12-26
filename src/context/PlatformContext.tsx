@@ -534,9 +534,8 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       return;
     }
     let active = true;
-    void loyaltyApi
-      .getWallet()
-      .then(({ wallet }) => {
+    void Promise.all([loyaltyApi.getWallet(), loyaltyApi.listRedemptions().catch(() => ({ redemptions: [] }))])
+      .then(([{ wallet }, { redemptions }]) => {
         if (!active || seq !== walletHydrationSeqRef.current) return;
         setCoinWallet((prev) => ({
           ...prev,
@@ -544,7 +543,26 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
           totalEarned: wallet.totalEarned,
           totalRedeemed: wallet.totalRedeemed,
           currentStreak: wallet.currentStreak,
+          longestStreak: Math.max(prev.longestStreak, wallet.longestStreak ?? wallet.currentStreak),
           lastCheckInDateIst: wallet.lastCheckInIstDate ?? null,
+          redemptionRequests: redemptions.map((r) => ({
+            id: r.id,
+            customerId: r.customerId,
+            customerName: customer.name || 'Customer',
+            coinsRequested: r.coinsRequested,
+            rewardLabel: r.rewardTitle,
+            storeId: r.storeId === 'mallathalli' ? 'spexsy-mallathalli' : 'spexsy-kengeri',
+            storeName: r.storeId === 'mallathalli' ? 'SPEXSY Mallathalli' : 'SPEXSY Kengeri',
+            status:
+              r.status === 'APPROVED'
+                ? 'Approved'
+                : r.status === 'REJECTED'
+                  ? 'Rejected'
+                  : r.status === 'CANCELLED'
+                    ? 'Cancelled'
+                    : 'Pending',
+            requestedAt: r.createdAt,
+          })),
         }));
       })
       .catch(() => {
