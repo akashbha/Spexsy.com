@@ -62,7 +62,7 @@ export function StaffVouchersAndCoinsModule({
   const [lookupCode, setLookupCode] = useState('');
   const [voucherBusy, setVoucherBusy] = useState(false);
   const [validatedVoucher, setValidatedVoucher] = useState<StaffVoucherValidationResult | null>(null);
-  const [purchaseCategory, setPurchaseCategory] = useState<'eyeglasses' | 'sunglasses'>('eyeglasses');
+  const [purchaseCategory, setPurchaseCategory] = useState<'spectacles' | 'sunglasses'>('spectacles');
   const [billAmountInr, setBillAmountInr] = useState('');
   const [invoiceRef, setInvoiceRef] = useState('');
   const [redeemStoreId, setRedeemStoreId] = useState(
@@ -125,10 +125,9 @@ export function StaffVouchersAndCoinsModule({
     }
     setVoucherBusy(true);
     try {
-      const storeId = redeemStoreId.includes('mallathalli') ? 'mallathalli' : 'kengeri';
       const redeemed = await voucherApi.staffRedeemVoucher({
         codeOrToken: validatedVoucher.voucher.displayCode,
-        storeId,
+        storeId: redeemStoreId,
         purchaseCategory,
         eligibleBillPaise: Math.round(billInr * 100),
         invoiceReference: inv,
@@ -225,10 +224,10 @@ export function StaffVouchersAndCoinsModule({
             <div className="md:col-span-3">
               <select
                 value={purchaseCategory}
-                onChange={(e) => setPurchaseCategory(e.target.value as 'eyeglasses' | 'sunglasses')}
+                onChange={(e) => setPurchaseCategory(e.target.value as 'spectacles' | 'sunglasses')}
                 className="w-full px-3 py-2 text-xs bg-white border border-[#A7F3D0] rounded-lg"
               >
-                <option value="eyeglasses">Eyeglasses</option>
+                <option value="spectacles">Eyeglasses (Spectacles)</option>
                 <option value="sunglasses">Sunglasses</option>
               </select>
             </div>
@@ -441,10 +440,10 @@ export function StaffVouchersAndCoinsModule({
             <div className="md:col-span-3">
               <select
                 value={purchaseCategory}
-                onChange={(e) => setPurchaseCategory(e.target.value as 'eyeglasses' | 'sunglasses')}
+                onChange={(e) => setPurchaseCategory(e.target.value as 'spectacles' | 'sunglasses')}
                 className="w-full px-3 py-2 text-xs bg-white border border-[#A7F3D0] rounded-lg"
               >
-                <option value="eyeglasses">Eyeglasses</option>
+                <option value="spectacles">Eyeglasses (Spectacles)</option>
                 <option value="sunglasses">Sunglasses</option>
               </select>
             </div>
