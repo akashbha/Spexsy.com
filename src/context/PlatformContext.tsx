@@ -526,7 +526,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         totalEarned: 0,
         totalRedeemed: 0,
         currentStreak: 0,
-        lastCheckInDateIst: undefined,
+        lastCheckInDateIst: null,
         checkInHistory: [],
         transactions: [],
         redemptionRequests: [],
@@ -544,7 +544,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
           totalEarned: wallet.totalEarned,
           totalRedeemed: wallet.totalRedeemed,
           currentStreak: wallet.currentStreak,
-          lastCheckInDateIst: wallet.lastCheckInIstDate ?? undefined,
+          lastCheckInDateIst: wallet.lastCheckInIstDate ?? null,
         }));
       })
       .catch(() => {
