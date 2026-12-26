@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { assertStaffPermission } from '../../authorization/authorize.js';
 import type { ServerConfig } from '../../config/env.js';
 import { assertSameOriginCsrf, readJsonBody, sendSuccess } from '../../core/http.js';
-import { MethodNotAllowedError, UnauthorizedError } from '../../errors/AppError.js';
+import { ForbiddenError, MethodNotAllowedError, UnauthorizedError } from '../../errors/AppError.js';
 import { resolveAuthContext, resolveStaffAuthContext } from '../../middleware/auth.js';
 import type { RepositoryRegistry } from '../../repositories/interfaces/index.js';
 
