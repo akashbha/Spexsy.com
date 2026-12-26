@@ -189,11 +189,8 @@ export function StaffVouchersAndCoinsModule({
             </h2>
           </div>
           <span className="font-mono text-xs text-[#52524E]">
-            {voucherSummary ? voucherSummary.totalIssued : allIssuedVouchers.length} issued ·{' '}
-            {voucherSummary
-              ? voucherSummary.redeemedCount
-              : allIssuedVouchers.filter((v) => v.status === 'Redeemed').length}{' '}
-            redeemed
+            {voucherSummary ? voucherSummary.totalIssued : 0} issued ·{' '}
+            {voucherSummary ? voucherSummary.redeemedCount : 0} redeemed
           </span>
         </div>
 
@@ -296,28 +293,18 @@ export function StaffVouchersAndCoinsModule({
         )}
 
         <div className="space-y-2.5">
-          {allIssuedVouchers.map((v) => (
-            <div
-              key={v.id}
-              className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] flex flex-wrap items-center justify-between gap-3 text-xs"
-            >
-              <div>
-                <p className="font-mono font-bold text-[#151515]">
-                  {v.voucherCode}{' '}
-                  <span className="text-[#52524E] font-normal">
-                    (QR: {v.qrOpaqueToken})
-                  </span>
-                </p>
-                <p className="text-[#52524E]">
-                  ₹{v.amountInr} · Issued: {v.issuedAt} · Expires: {v.expiresAt}
-                </p>
-                {v.redeemedAt && (
-                  <p className="text-[#3448F5] font-semibold mt-0.5">
-                    Redeemed {v.redeemedAt} at {v.redeemedStoreName} by{' '}
-                    {v.verifiedByStaff}
-                  </p>
-                )}
-              </div>
+          {voucherSummary ? (
+            <div className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] text-xs text-[#52524E]">
+              Authoritative summary: <strong className="text-[#151515]">{voucherSummary.totalIssued}</strong> issued ·{' '}
+              <strong className="text-[#151515]">{voucherSummary.redeemedCount}</strong> redeemed ·{' '}
+              <strong className="text-[#151515]">₹{Math.round((voucherSummary.totalDiscountPaise ?? 0) / 100)}</strong> total discount granted. Use the lookup form above to validate or redeem a customer voucher.
+            </div>
+          ) : (
+            <div className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] text-xs text-[#52524E]">
+              Use the lookup form above to validate or redeem a customer welcome voucher.
+            </div>
+          )}
+        </div>
               <div className="flex items-center gap-2">
                 <span
                   className={`px-2.5 py-1 rounded font-mono text-[11px] font-bold ${
