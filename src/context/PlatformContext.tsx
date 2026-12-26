@@ -552,13 +552,13 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
             customerId: r.customerId,
             customerName: customer.name || 'Customer',
             coinsRequested: r.coins,
-            equivalentInr: Math.round((r.discountAmountPaise ?? 0) / 100),
-            rewardLabel: r.rewardType,
+            equivalentInr: r.coins,
+            rewardLabel: r.reference || 'SPEXSY Coins Redemption',
             storeId: r.storeId === 'mallathalli' ? 'spexsy-mallathalli' : 'spexsy-kengeri',
             storeName: r.storeId === 'mallathalli' ? 'SPEXSY Mallathalli' : 'SPEXSY Kengeri',
             status:
               r.status === 'APPROVED'
-                ? 'Approved'
+                ? 'Redeemed'
                 : r.status === 'REJECTED'
                   ? 'Rejected'
                   : r.status === 'CANCELLED'
