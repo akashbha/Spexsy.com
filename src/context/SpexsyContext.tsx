@@ -24,8 +24,8 @@ import {
   StudioService,
 } from '../types/spexsy';
 import { RequestFramePrefill } from '../types/platform';
-import { INITIAL_SAMPLE_PRODUCTS } from '../data/catalogData';
 import { INITIAL_STUDIOS, STUDIO_SERVICES } from '../data/storesData';
+import { spexsyApi } from '../services/spexsyApi';
 import {
   createInitialDemoAppointments,
   createInitialDemoEnquiries,
@@ -49,6 +49,9 @@ interface BookingPrefill {
 interface SpexsyContextValue {
   // Catalog & Studios
   products: Product[];
+  productsLoading: boolean;
+  productsError: string | null;
+  refreshProducts: () => Promise<void>;
   addSampleProduct: (product: Product) => void;
   updateProductPrice: (productId: string, priceInr: number) => void;
   studios: StudioBranch[];
@@ -112,7 +115,9 @@ interface SpexsyContextValue {
 const SpexsyContext = createContext<SpexsyContextValue | null>(null);
 
 export function SpexsyProvider({ children }: { children: ReactNode }) {
-  const [products, setProducts] = useState<Product[]>(INITIAL_SAMPLE_PRODUCTS);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [productsLoading, setProductsLoading] = useState<boolean>(typeof window !== 'undefined');
+  const [productsError, setProductsError] = useState<string | null>(null);
   const [studios, setStudios] = useState<StudioBranch[]>(INITIAL_STUDIOS);
   const [services, setServices] = useState<StudioService[]>(STUDIO_SERVICES);
 
@@ -529,6 +534,24 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
     [showToast]
   );
 
+  const refreshProducts = useCallback(async () => {
+    if (typeof window === 'undefined') return;
+    setProductsLoading(true);
+    setProductsError(null);
+    try {
+      const res = await spexsyApi.fetchProducts({ limit: 50 });
+      setProducts(res.products as unknown as Product[]);
+    } catch (err) {
+      setProductsError(err instanceof Error ? err.message : 'Unable to load spectacle catalog.');
+    } finally {
+      setProductsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshProducts();
+  }, [refreshProducts]);
+
   const openFrameRequestModal = useCallback((prefill?: RequestFramePrefill) => {
     setFrameRequestModalPrefill(prefill ?? {});
   }, []);
@@ -540,6 +563,9 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
   const value = useMemo<SpexsyContextValue>(
     () => ({
       products,
+      productsLoading,
+      productsError,
+      refreshProducts,
       addSampleProduct,
       updateProductPrice,
       studios,
