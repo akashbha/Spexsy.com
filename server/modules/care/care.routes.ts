@@ -43,6 +43,75 @@ export async function handleCareRoutes(
     return true;
   }
 
+  const custRemMatch = path.match(/^\/api\/v1\/customers\/me\/reminders\/([^/]+)$/);
+  if (custRemMatch) {
+    if (method !== 'PATCH') throw new MethodNotAllowedError(['PATCH']);
+    const ctx = await resolveAuthContext(req, config, repos);
+    if (ctx.identity.kind !== 'customer') throw new UnauthorizedError('Customer auth required.');
+    assertSameOriginCsrf(req, config);
+    const body = (await readJsonBody(req, 4096)) as {
+      enabled?: boolean;
+      dueDateIst?: string;
+      title?: string;
+    };
+    const reminder = await repos.care.updateReminder(
+      custRemMatch[1],
+      body,
+      ctx.identity.customerId
+    );
+    sendSuccess(res, 200, { reminder }, requestId);
+    return true;
+  }
+
+  if (path === '/api/v1/staff/reminders') {
+    if (method !== 'GET') throw new MethodNotAllowedError(['GET']);
+    const ctx = await resolveStaffAuthContext(req, config, repos);
+    if (ctx.identity.kind !== 'staff' && ctx.identity.kind !== 'admin') {
+      throw new UnauthorizedError('Staff authentication required.');
+    }
+    const staffRec = await repos.staff.findById(ctx.identity.staffId);
+    if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
+    assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'prescriptions:read');
+    const reminders = await repos.care.listReminders();
+    sendSuccess(res, 200, { reminders }, requestId);
+    return true;
+  }
+
+  const staffRemMatch = path.match(/^\/api\/v1\/staff\/reminders\/([^/]+)$/);
+  if (staffRemMatch) {
+    if (method !== 'PATCH') throw new MethodNotAllowedError(['PATCH']);
+    const ctx = await resolveStaffAuthContext(req, config, repos);
+    if (ctx.identity.kind !== 'staff' && ctx.identity.kind !== 'admin') {
+      throw new UnauthorizedError('Staff authentication required.');
+    }
+    const staffRec = await repos.staff.findById(ctx.identity.staffId);
+    if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
+    assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'prescriptions:read');
+    assertSameOriginCsrf(req, config);
+    const body = (await readJsonBody(req, 4096)) as {
+      enabled?: boolean;
+      dueDateIst?: string;
+      title?: string;
+    };
+    const reminder = await repos.care.updateReminder(staffRemMatch[1], body);
+    sendSuccess(res, 200, { reminder }, requestId);
+    return true;
+  }
+
+  if (path === '/api/v1/staff/prescriptions') {
+    if (method !== 'GET') throw new MethodNotAllowedError(['GET']);
+    const ctx = await resolveStaffAuthContext(req, config, repos);
+    if (ctx.identity.kind !== 'staff' && ctx.identity.kind !== 'admin') {
+      throw new UnauthorizedError('Staff authentication required.');
+    }
+    const staffRec = await repos.staff.findById(ctx.identity.staffId);
+    if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
+    assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'prescriptions:read');
+    const prescriptions = await repos.care.listPrescriptions();
+    sendSuccess(res, 200, { prescriptions }, requestId);
+    return true;
+  }
+
   if (path === '/api/v1/customers/me/prescriptions') {
     if (method !== 'GET' && method !== 'POST') throw new MethodNotAllowedError(['GET', 'POST']);
     const ctx = await resolveAuthContext(req, config, repos);

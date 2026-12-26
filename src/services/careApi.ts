@@ -23,6 +23,48 @@ export const careApi = {
     }).then((r) => r.data);
   },
 
+  updateReminder(
+    id: string,
+    patch: { enabled?: boolean; dueDateIst?: string; title?: string }
+  ): Promise<{ reminder: CustomerReminder }> {
+    return apiRequest<{ reminder: CustomerReminder }>(
+      `/api/v1/customers/me/reminders/${encodeURIComponent(id)}`,
+      { method: 'PATCH', body: patch }
+    ).then((r) => r.data);
+  },
+
+  staffListReminders(): Promise<{ reminders: CustomerReminder[] }> {
+    return apiRequest<{ reminders: CustomerReminder[] }>('/api/v1/staff/reminders').then(
+      (r) => r.data
+    );
+  },
+
+  staffUpdateReminder(
+    id: string,
+    patch: { enabled?: boolean; dueDateIst?: string; title?: string }
+  ): Promise<{ reminder: CustomerReminder }> {
+    return apiRequest<{ reminder: CustomerReminder }>(
+      `/api/v1/staff/reminders/${encodeURIComponent(id)}`,
+      { method: 'PATCH', body: patch }
+    ).then((r) => r.data);
+  },
+
+  staffListPrescriptions(): Promise<{ prescriptions: CustomerPrescription[] }> {
+    return apiRequest<{ prescriptions: CustomerPrescription[] }>('/api/v1/staff/prescriptions').then(
+      (r) => r.data
+    );
+  },
+
+  staffReviewPrescription(
+    id: string,
+    patch: { status?: CustomerPrescription['status']; reviewNote?: string }
+  ): Promise<{ prescription: CustomerPrescription }> {
+    return apiRequest<{ prescription: CustomerPrescription }>(
+      `/api/v1/staff/prescriptions/${encodeURIComponent(id)}`,
+      { method: 'PATCH', body: patch }
+    ).then((r) => r.data);
+  },
+
   listPrescriptions(): Promise<{ prescriptions: CustomerPrescription[] }> {
     return apiRequest<{ prescriptions: CustomerPrescription[] }>(
       '/api/v1/customers/me/prescriptions'

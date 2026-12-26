@@ -1180,27 +1180,34 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   );
 
   const staffReviewPrescription = useCallback(
-    (id: string, staffReviewNote: string) => {
+    async (id: string, staffReviewNote: string) => {
       if (!staffSession.signedIn) {
         showToast('Staff authentication required to review prescriptions.');
         return;
       }
-      setPrescriptions((prev) =>
-        prev.map((rx) => {
-          if (rx.id !== id) return rx;
-          appendAudit('Marked prescription Reviewed', rx.referenceCode, rx.storeName);
-          return {
-            ...rx,
-            status: 'Reviewed',
-            reviewedAt: nowLabel(),
-            reviewedBy: `${staffSession.staffName} (${staffSession.role})`,
-            staffReviewNote:
-              staffReviewNote.trim() ||
-              'Reviewed by SPEXSY studio optometry team (Demo).',
-          };
-        })
-      );
-      showToast('Prescription status updated to Reviewed');
+      try {
+        const { prescription } = await careApi.staffReviewPrescription(id, {
+          status: 'VERIFIED',
+          reviewNote: staffReviewNote.trim() || 'Reviewed by SPEXSY studio optometry team.',
+        });
+        setPrescriptions((prev) =>
+          prev.map((rx) =>
+            rx.id === id
+              ? {
+                  ...rx,
+                  status: prescription.status === 'VERIFIED' ? 'Reviewed' : rx.status,
+                  reviewedAt: prescription.updatedAt,
+                  reviewedBy: `${staffSession.staffName} (${staffSession.role})`,
+                  staffReviewNote: prescription.reviewNote ?? staffReviewNote.trim(),
+                }
+              : rx
+          )
+        );
+        appendAudit('Marked prescription Reviewed', id, 'SPEXSY Studio');
+        showToast('Prescription status updated to Reviewed');
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Unable to review prescription.');
+      }
     },
     [appendAudit, showToast, staffSession.role, staffSession.signedIn, staffSession.staffName]
   );
@@ -1464,26 +1471,34 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updateReminderChannel = useCallback(
-    (id: string, channel: EyeCareReminder['channel']) => {
-      setReminders((prev) =>
-        prev.map((r) => (r.id === id ? { ...r, channel } : r))
-      );
-      showToast(`Reminder channel updated to ${channel}`);
+    async (id: string, channel: EyeCareReminder['channel']) => {
+      try {
+        await careApi.updateReminder(id, { enabled: true });
+        setReminders((prev) => prev.map((r) => (r.id === id ? { ...r, channel } : r)));
+        showToast(`Reminder channel updated to ${channel}`);
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Unable to update reminder.');
+      }
     },
     [showToast]
   );
 
   const staffMarkReminderSent = useCallback(
-    (id: string) => {
+    async (id: string) => {
       if (!staffSession.signedIn) return;
-      setReminders((prev) =>
-        prev.map((r) => {
-          if (r.id !== id) return r;
-          appendAudit('Logged reminder schedule', r.title, r.storeName);
-          return { ...r, status: 'Upcoming' };
-        })
-      );
-      showToast('Reminder status updated');
+      try {
+        await careApi.staffUpdateReminder(id, { enabled: true });
+        setReminders((prev) =>
+          prev.map((r) => {
+            if (r.id !== id) return r;
+            appendAudit('Logged reminder schedule', r.title, r.storeName);
+            return { ...r, status: 'Upcoming' };
+          })
+        );
+        showToast('Reminder status updated');
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Unable to update reminder.');
+      }
     },
     [appendAudit, showToast, staffSession.signedIn]
   );

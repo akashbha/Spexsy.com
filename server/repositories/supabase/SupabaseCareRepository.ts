@@ -62,11 +62,11 @@ export class SupabaseCareRepository implements CareRepository {
     };
   }
 
-  async listReminders(customerId: string): Promise<CustomerReminder[]> {
-    const rows = await this.db.select<Record<string, unknown>>(
-      'customer_reminders',
-      `customer_id=eq.${encodeURIComponent(customerId)}&order=created_at.desc`
-    );
+  async listReminders(customerId?: string): Promise<CustomerReminder[]> {
+    const query = customerId
+      ? `customer_id=eq.${encodeURIComponent(customerId)}&order=created_at.desc`
+      : 'order=created_at.desc';
+    const rows = await this.db.select<Record<string, unknown>>('customer_reminders', query);
     return rows.map((r) => this.mapReminder(r));
   }
 
@@ -86,11 +86,28 @@ export class SupabaseCareRepository implements CareRepository {
     return this.mapReminder(rows[0]);
   }
 
-  async listPrescriptions(customerId: string): Promise<CustomerPrescription[]> {
-    const rows = await this.db.select<Record<string, unknown>>(
-      'customer_prescriptions',
-      `customer_id=eq.${encodeURIComponent(customerId)}&order=created_at.desc`
-    );
+  async updateReminder(
+    id: string,
+    patch: { enabled?: boolean; dueDateIst?: string; title?: string },
+    customerId?: string
+  ): Promise<CustomerReminder> {
+    const updatePayload: Record<string, unknown> = {};
+    if (patch.enabled !== undefined) updatePayload.enabled = patch.enabled;
+    if (patch.dueDateIst !== undefined) updatePayload.due_date_ist = patch.dueDateIst;
+    if (patch.title !== undefined) updatePayload.title = patch.title;
+    const filter = customerId
+      ? `id=eq.${encodeURIComponent(id)}&customer_id=eq.${encodeURIComponent(customerId)}`
+      : `id=eq.${encodeURIComponent(id)}`;
+    const rows = await this.db.update<Record<string, unknown>>('customer_reminders', filter, updatePayload);
+    if (!rows[0]) throw new NotFoundError('Reminder not found.');
+    return this.mapReminder(rows[0]);
+  }
+
+  async listPrescriptions(customerId?: string): Promise<CustomerPrescription[]> {
+    const query = customerId
+      ? `customer_id=eq.${encodeURIComponent(customerId)}&order=created_at.desc`
+      : 'order=created_at.desc';
+    const rows = await this.db.select<Record<string, unknown>>('customer_prescriptions', query);
     return rows.map((r) => this.mapPrescription(r));
   }
 
