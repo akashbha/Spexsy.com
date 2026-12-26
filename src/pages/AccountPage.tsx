@@ -142,6 +142,8 @@ export function AccountPage() {
   const [maskedTarget, setMaskedTarget] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [authLoading, setAuthLoading] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [emailOtpError, setEmailOtpError] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
@@ -661,25 +663,32 @@ export function AccountPage() {
 
                 <button
                   type="button"
+                  disabled={googleBusy}
                   onClick={async () => {
+                    if (googleBusy) return;
+                    setAuthError(null);
+                    setGoogleBusy(true);
                     try {
                       const data = await authApi.getGoogleAuthUrl();
                       if (data?.url) {
                         window.location.href = data.url;
+                        return;
                       }
+                      setAuthError('Unable to start Google Sign-In right now. Please try again.');
                     } catch {
                       setAuthError('Unable to start Google Sign-In right now. Please try again.');
                     }
+                    setGoogleBusy(false);
                   }}
-                  className="w-full py-2.5 px-4 bg-white border border-[#E4E0D5] hover:bg-[#F8F6EF] text-[#151515] font-semibold rounded-xl text-sm flex items-center justify-center gap-2 transition-colors"
+                  className="w-full py-2.5 px-4 bg-white border border-[#E4E0D5] hover:bg-[#F8F6EF] text-[#151515] font-semibold rounded-xl text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Continue with Google
+                  {googleBusy ? 'Connecting to Google...' : 'Continue with Google'}
                 </button>
 
                 <button
                   type="button"
                   onClick={() => {
-                    setAuthError(null);
+                    setEmailOtpError(null);
                     setEmailOtpOpen((prev) => !prev);
                   }}
                   className="w-full py-2.5 px-4 bg-white border border-[#E4E0D5] hover:bg-[#F8F6EF] text-[#151515] font-semibold rounded-xl text-sm flex items-center justify-center gap-2 transition-colors"
@@ -689,6 +698,11 @@ export function AccountPage() {
 
                 {emailOtpOpen && (
                   <div className="p-3.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-3">
+                    {emailOtpError && (
+                      <div className="p-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs font-medium text-[#991B1B]">
+                        {emailOtpError}
+                      </div>
+                    )}
                     <div>
                       <label htmlFor="acc-email-otp" className="block text-xs font-bold mb-1">
                         Email Address *
@@ -709,14 +723,14 @@ export function AccountPage() {
                         type="button"
                         disabled={emailOtpBusy}
                         onClick={async () => {
-                          setAuthError(null);
+                          setEmailOtpError(null);
                           setEmailOtpBusy(true);
                           try {
                             const res = await authApi.startEmailOtp(emailInput);
                             setEmailOtpSent(true);
                             setEmailOtpCooldown(res.cooldownSeconds || 60);
                           } catch (err) {
-                            setAuthError(
+                            setEmailOtpError(
                               err instanceof Error
                                 ? err.message
                                 : 'Unable to send email verification code.'

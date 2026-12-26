@@ -452,10 +452,14 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
     [customer.signedIn, prefs.wishlistIds]
   );
 
+  const sessionRequestSeqRef = useRef(0);
+
   const refreshSession = useCallback(async () => {
     if (typeof window === 'undefined') return;
+    const seq = ++sessionRequestSeqRef.current;
     try {
       const session = await authApi.getSession();
+      if (seq !== sessionRequestSeqRef.current) return;
       if (session.authenticated && session.customer) {
         applyAuthenticatedCustomer(session.customer);
       } else {
@@ -474,6 +478,7 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
         setAuthStatus('signed_out');
       }
     } catch (err) {
+      if (seq !== sessionRequestSeqRef.current) return;
       // Do not treat transient 429 or network/timeout errors as an unauthenticated session
       if (
         err instanceof ApiClientError &&

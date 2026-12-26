@@ -1,15 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { apiRequest } from '../services/apiClient';
+import { useSpexsy } from '../context/SpexsyContext';
 
 export function AuthCallbackPage() {
   const navigate = useNavigate();
+  const { refreshSession } = useSpexsy();
   const [error, setError] = useState<string | null>(null);
+  const exchangedRef = useRef(false);
 
   useEffect(() => {
+    if (exchangedRef.current) return;
+
     const params = new URLSearchParams(window.location.search);
-    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
     const oauthError = params.get('error_description') || params.get('error');
     if (oauthError) {
       setError(oauthError);
@@ -24,17 +28,31 @@ export function AuthCallbackPage() {
       return;
     }
 
-    apiRequest('/api/v1/auth/google/callback', {
-      method: 'POST',
-      body: { code, state },
-    })
-      .then(() => {
-        navigate('/account', { replace: true });
-      })
-      .catch((err) => {
-        setError(err instanceof Error ? err.message : 'Google sign-in failed.');
-      });
-  }, [navigate]);
+    exchangedRef.current = true;
+    let active = true;
+
+    (async () => {
+      try {
+        await apiRequest('/api/v1/auth/google/callback', {
+          method: 'POST',
+          body: { code, state },
+          timeoutMs: 15000,
+        });
+        await refreshSession();
+        if (active) {
+          navigate('/account', { replace: true });
+        }
+      } catch (err) {
+        if (active) {
+          setError(err instanceof Error ? err.message : 'Google sign-in failed.');
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [navigate, refreshSession]);
 
   return (
     <div className="min-h-screen bg-[#F8F6EF] flex items-center justify-center px-5">
