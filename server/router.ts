@@ -102,8 +102,18 @@ export async function handleApiRequest(
 
     if (pathname === '/api/v1/health/ready') {
       assertMethod(method, ['GET']);
-      const databaseConnected =
-        config.dataProvider === 'supabase' && config.supabaseConfigured;
+      let databaseConnected = false;
+      if (config.dataProvider === 'supabase' && config.supabaseConfigured) {
+        try {
+          await Promise.race([
+            getRepositories(config).stores.listStores(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('DB_HEALTH_TIMEOUT')), 2000)),
+          ]);
+          databaseConnected = true;
+        } catch {
+          databaseConnected = false;
+        }
+      }
       const ready =
         config.appEnv === 'production'
           ? databaseConnected && config.authConfigured
