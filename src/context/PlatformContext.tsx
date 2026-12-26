@@ -1400,11 +1400,11 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   // Tracked Repairs
   const createTrackedRepair = useCallback<PlatformContextValue['createTrackedRepair']>(
     (payload) => {
-      const referenceCode = `DEMO-REP-${Math.floor(300 + Math.random() * 699)}`;
+      const tempId = `rep-pending-${Date.now()}`;
       const timestamp = nowLabel();
       const record: TrackedRepair = {
-        id: `rep-track-${Date.now()}`,
-        referenceCode,
+        id: tempId,
+        referenceCode: 'PENDING',
         customerId: customer.customerId,
         customerName: payload.customerName,
         mobileNumber: payload.mobileNumber,
@@ -1415,23 +1415,49 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         photoName: payload.photoName,
         status: 'Received',
         lastUpdated: timestamp,
-        staffNote: 'Repair request received in preview mode; awaiting bench inspection.',
+        staffNote: 'Submitting repair request to studio...',
         timeline: [
           {
             stage: 'Received',
             timestamp,
             note: payload.photoName
               ? `Logged with attached photo (${payload.photoName}).`
-              : 'Repair request logged via SPEXSY portal.',
-            updatedBy: 'Online Intake (Demo)',
+              : 'Repair request submitted via SPEXSY portal.',
+            updatedBy: 'Online Intake',
           },
         ],
-        isDemoRecord: true,
+        isDemoRecord: false,
       };
       setTrackedRepairs((prev) => [record, ...prev]);
+
+      void careApi
+        .createRepair({
+          storeId: payload.storeId.includes('mallathalli') ? 'mallathalli' : 'kengeri',
+          issueDescription: payload.issueDescription,
+        })
+        .then(({ repair }) => {
+          setTrackedRepairs((prev) =>
+            prev.map((r) =>
+              r.id === tempId
+                ? {
+                    ...r,
+                    id: repair.id,
+                    referenceCode: repair.id,
+                    staffNote: 'Repair request received; awaiting bench inspection.',
+                  }
+                : r
+            )
+          );
+          showToast('Repair request submitted');
+        })
+        .catch((err) => {
+          setTrackedRepairs((prev) => prev.filter((r) => r.id !== tempId));
+          showToast(err instanceof Error ? err.message : 'Unable to submit repair request.');
+        });
+
       return record;
     },
-    [customer.customerId]
+    [customer.customerId, showToast]
   );
 
   const staffUpdateTrackedRepair = useCallback(
