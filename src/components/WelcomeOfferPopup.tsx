@@ -137,7 +137,7 @@ export function WelcomeOfferPopup() {
                 GET ₹500 OFF
               </h2>
               <p className="text-xs text-white/80 leading-relaxed">
-                Verify your mobile number and claim your exclusive ₹500 welcome voucher for eligible in-store spectacle purchases of ₹2,000 or more.
+                Verify your email or Google account and claim your exclusive ₹500 welcome voucher for eligible in-store spectacle purchases of ₹2,000 or more (30-day validity).
               </p>
               <p className="font-mono text-[11px] text-[#D7F542]">
                 Valid for 30 days · Kengeri • Mallathalli

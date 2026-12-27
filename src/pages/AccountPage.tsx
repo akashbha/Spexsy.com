@@ -143,6 +143,7 @@ export function AccountPage() {
   const [maskedTarget, setMaskedTarget] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [authLoading, setAuthLoading] = useState(false);
+  const [claimingVoucher, setClaimingVoucher] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [emailOtpError, setEmailOtpError] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -287,7 +288,6 @@ export function AccountPage() {
         otp: regOtpCode.trim(),
       });
       applyAuthenticatedCustomer(verified.customer);
-      issueOneTimeWelcomeVoucher(verified.customer.customerId);
       showToast(verified.message || 'Account registered — ₹500 Welcome Voucher unlocked for studio visit!');
       resetChallengeState();
       if (safeRedirect) navigate(safeRedirect);
@@ -1141,10 +1141,19 @@ export function AccountPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => void issueOneTimeWelcomeVoucher(customer.customerId)}
-                  className="shrink-0 px-5 py-2.5 rounded-xl bg-[#151515] text-white text-xs font-semibold hover:bg-[#2B2B2B] transition-colors"
+                  disabled={claimingVoucher}
+                  onClick={async () => {
+                    if (claimingVoucher) return;
+                    setClaimingVoucher(true);
+                    try {
+                      await issueOneTimeWelcomeVoucher(customer.customerId);
+                    } finally {
+                      setClaimingVoucher(false);
+                    }
+                  }}
+                  className="shrink-0 px-5 py-2.5 rounded-xl bg-[#151515] text-white text-xs font-semibold hover:bg-[#2B2B2B] disabled:opacity-60 transition-colors"
                 >
-                  Claim ₹500 Voucher
+                  {claimingVoucher ? 'Claiming...' : 'Claim ₹500 Voucher'}
                 </button>
               </div>
             )}

@@ -72,7 +72,7 @@ interface PlatformContextValue {
   allIssuedVouchers: WelcomeVoucher[];
   newlyIssuedVoucherModal: WelcomeVoucher | null;
   dismissWelcomeVoucherModal: () => void;
-  issueOneTimeWelcomeVoucher: (customerId: string) => WelcomeVoucher | null;
+  issueOneTimeWelcomeVoucher: (customerId: string) => Promise<WelcomeVoucher | null>;
   staffRedeemWelcomeVoucher: (
     voucherIdOrCode: string,
     storeId: string,
@@ -404,20 +404,44 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const issueOneTimeWelcomeVoucher = useCallback(
-    (customerId: string): WelcomeVoucher | null => {
-      const existing = allIssuedVouchers.find((v) => v.customerId === customerId);
-      if (existing) {
-        return null; // Strictly never re-issue for returning accounts
+    async (customerId: string): Promise<WelcomeVoucher | null> => {
+      try {
+        const { voucher } = await voucherApi.claimWelcomeVoucher();
+        const raw = voucher as unknown as Record<string, unknown>;
+        const mapped = {
+          id: String(raw.id),
+          voucherCode: String(raw.voucherCode ?? raw.code ?? ''),
+          qrOpaqueToken: String(raw.qrOpaqueToken ?? raw.qrToken ?? ''),
+          customerId: String(raw.customerId ?? customerId),
+          amountInr: Number(raw.amountInr ?? 500),
+          minPurchaseInr: Math.round(Number(raw.minBillPaise ?? raw.minPurchasePaise ?? 200000) / 100),
+          status:
+            raw.status === 'REDEEMED'
+              ? 'Redeemed'
+              : raw.status === 'EXPIRED'
+              ? 'Expired'
+              : 'Available',
+          issuedAt: String(raw.issuedAt ?? new Date().toISOString()),
+          expiresAt: String(raw.expiresAt ?? ''),
+          termsSummary: String(
+            raw.termsSummary ??
+              'Valid on eligible in-store spectacle purchases of ₹2,000 or more (30-day validity, one per customer).'
+          ),
+          isDemoRecord: false,
+        } as unknown as WelcomeVoucher;
+        setAllIssuedVouchers((prev) => [
+          mapped,
+          ...prev.filter((v) => v.customerId !== mapped.customerId && v.id !== mapped.id),
+        ]);
+        setNewlyIssuedVoucherModal(mapped);
+        showToast('₹500 Welcome Voucher claimed and saved to your account!');
+        return mapped;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Unable to claim welcome voucher right now.');
+        return null;
       }
-      const created = voucherAdapter.createOneTimeWelcomeVoucher(
-        customerId,
-        rewardConfig
-      );
-      setAllIssuedVouchers((prev) => [created, ...prev]);
-      setNewlyIssuedVoucherModal(created);
-      return created;
     },
-    [allIssuedVouchers, rewardConfig]
+    [showToast]
   );
 
   const staffRedeemWelcomeVoucher = useCallback(
