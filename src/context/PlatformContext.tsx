@@ -404,31 +404,11 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const issueOneTimeWelcomeVoucher = useCallback(
-    async (customerId: string): Promise<WelcomeVoucher | null> => {
+    async (_customerId: string): Promise<WelcomeVoucher | null> => {
       try {
         const { voucher } = await voucherApi.claimWelcomeVoucher();
-        const raw = voucher as unknown as Record<string, unknown>;
-        const mapped = {
-          id: String(raw.id),
-          voucherCode: String(raw.voucherCode ?? raw.code ?? ''),
-          qrOpaqueToken: String(raw.qrOpaqueToken ?? raw.qrToken ?? ''),
-          customerId: String(raw.customerId ?? customerId),
-          amountInr: Number(raw.amountInr ?? 500),
-          minPurchaseInr: Math.round(Number(raw.minBillPaise ?? raw.minPurchasePaise ?? 200000) / 100),
-          status:
-            raw.status === 'REDEEMED'
-              ? 'Redeemed'
-              : raw.status === 'EXPIRED'
-              ? 'Expired'
-              : 'Available',
-          issuedAt: String(raw.issuedAt ?? new Date().toISOString()),
-          expiresAt: String(raw.expiresAt ?? ''),
-          termsSummary: String(
-            raw.termsSummary ??
-              'Valid on eligible in-store spectacle purchases of ₹2,000 or more (30-day validity, one per customer).'
-          ),
-          isDemoRecord: false,
-        } as unknown as WelcomeVoucher;
+        const mapped = mapIssuedToWelcomeVoucher(voucher);
+        setServerWelcomeVoucher(mapped);
         setAllIssuedVouchers((prev) => [
           mapped,
           ...prev.filter((v) => v.customerId !== mapped.customerId && v.id !== mapped.id),
@@ -441,7 +421,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
         return null;
       }
     },
-    [showToast]
+    [mapIssuedToWelcomeVoucher, showToast]
   );
 
   const staffRedeemWelcomeVoucher = useCallback(
