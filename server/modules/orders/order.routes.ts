@@ -99,8 +99,13 @@ export async function handleOrderRoutes(
     let deliveryChargePaise = 0;
     let assignedStoreId = body.assignedStoreId;
 
-    if (body.fulfilmentMethod === 'LOCAL_DELIVERY' && !body.deliveryAddress?.trim()) {
-      throw new ValidationError('A delivery address is required.');
+    if (body.fulfilmentMethod === 'LOCAL_DELIVERY' || body.fulfilmentMethod === 'SPECIAL_DELIVERY') {
+      const addr = body.deliveryAddress?.trim() || '';
+      if (addr.length < 15 || !/\b\d{6}\b/.test(addr) || !/\b[6-9]\d{9}\b/.test(addr.replace(/\D/g, ' ').trim())) {
+        throw new ValidationError(
+          'Complete delivery address with recipient name, 10-digit contact number, street/locality, city, state, and 6-digit PIN code is required.'
+        );
+      }
     }
     if (body.fulfilmentMethod === 'LOCAL_DELIVERY') {
       if (typeof body.latitude !== 'number' || typeof body.longitude !== 'number') {
