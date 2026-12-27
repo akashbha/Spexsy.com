@@ -68,7 +68,7 @@ export function CheckoutPage() {
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
-              to="/account"
+              to="/account?tab=appointments"
               className="px-4 py-2 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold"
             >
               View in Account
@@ -163,7 +163,7 @@ export function CheckoutPage() {
               </div>
               <button
                 type="button"
-                disabled={submitting || cart.items.length === 0 || cart.hasUnavailableItems}
+                disabled={submitting || cart.items.length === 0 || cart.hasUnavailableItems || cart.hasPriceChanges}
                 onClick={async () => {
                   setSubmitting(true);
                   setError(null);

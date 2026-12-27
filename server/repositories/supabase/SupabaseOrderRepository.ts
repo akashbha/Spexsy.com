@@ -1,3 +1,4 @@
+import { ValidationError } from '../../errors/AppError.js';
 import crypto from 'node:crypto';
 import type { FulfilmentMethod } from '../../../shared/contracts/delivery.js';
 import type {
@@ -11,13 +12,15 @@ import type { CartRepository } from '../interfaces/CartRepository.js';
 import type { OrderRepository } from '../interfaces/OrderRepository.js';
 import type { SupabaseRestClient } from './supabaseClient.js';
 
+const details = 'select=*,contact_lens_order_items(*),contact_lens_order_history(*)&contact_lens_order_history.order=created_at.asc';
+
 export class SupabaseOrderRepository implements OrderRepository {
   constructor(
     private readonly db: SupabaseRestClient,
     private readonly cartRepo: CartRepository
   ) {}
 
-  private map(row: Record<string, unknown>, items: ContactLensOrder['items'] = []): ContactLensOrder {
+  private map(row: Record<string, unknown>): ContactLensOrder {
     return {
       id: String(row.id),
       reference: String(row.reference),
@@ -28,7 +31,13 @@ export class SupabaseOrderRepository implements OrderRepository {
       specialDeliveryRequestId: row.special_delivery_request_id
         ? String(row.special_delivery_request_id)
         : undefined,
-      items,
+      items: ((row.contact_lens_order_items ?? []) as Record<string, unknown>[]).map(i => ({
+        id: String(i.id), productId: String(i.product_id), variantId: String(i.variant_id),
+        sku: String(i.sku), productName: String(i.product_name), variantLabel: String(i.variant_label),
+        packSize: String(i.pack_size), eyeSelection: i.eye_selection as ContactLensOrder['items'][number]['eyeSelection'],
+        prescriptionSummary: i.prescription_summary ? String(i.prescription_summary) : undefined,
+        quantity: Number(i.quantity), unitPricePaise: Number(i.unit_price_paise), lineSubtotalPaise: Number(i.line_subtotal_paise),
+      })),
       subtotalPaise: Number(row.subtotal_paise),
       deliveryChargePaise: Number(row.delivery_charge_paise),
       totalPayablePaise: Number(row.total_payable_paise),
@@ -37,7 +46,10 @@ export class SupabaseOrderRepository implements OrderRepository {
       orderStatus: row.order_status as OrderStatus,
       providerOrderId: row.provider_order_id ? String(row.provider_order_id) : undefined,
       providerPaymentId: row.provider_payment_id ? String(row.provider_payment_id) : undefined,
-      statusHistory: [],
+      statusHistory: ((row.contact_lens_order_history ?? []) as Record<string, unknown>[]).map(h => ({
+        status: h.status as OrderStatus, at: String(h.created_at), actedBy: String(h.acted_by),
+        note: h.note ? String(h.note) : undefined,
+      })),
       createdAt: String(row.created_at),
       updatedAt: String(row.updated_at),
     };
@@ -55,11 +67,14 @@ export class SupabaseOrderRepository implements OrderRepository {
     }
   ): Promise<ContactLensOrder> {
     const cart = await this.cartRepo.validateCart(customerId);
+    if (!cart.items.length || cart.hasUnavailableItems || cart.hasPriceChanges) {
+      throw new ValidationError('Cart changed. Remove unavailable or repriced items and add them again.');
+    }
     const id = `ord-${crypto.randomUUID().slice(0, 8)}`;
     const reference = `SPX-ORD-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
-    const orderStatus: OrderStatus = 'CONFIRMED';
+    const orderStatus: OrderStatus = cart.items.some(i => i.eyeSelection !== 'none') ? 'PENDING_REVIEW' : 'CONFIRMED';
     const paymentStatus: PaymentStatus = input.paymentMethod === 'COD' ? 'COD_PENDING' : 'PENDING';
-    const orderRow = await this.db.rpc<Record<string, unknown>>('place_contact_lens_order_atomic', {
+    await this.db.rpc<Record<string, unknown>>('place_contact_lens_order_atomic', {
       p_customer_id: customerId,
       p_order_id: id,
       p_reference: reference,
@@ -71,13 +86,24 @@ export class SupabaseOrderRepository implements OrderRepository {
       p_payment_status: paymentStatus,
       p_order_status: orderStatus,
     });
-    return this.map(orderRow, cart.items);
+    return this.recordStatus(id, orderStatus, customerId);
+  }
+
+  private async recordStatus(orderId: string, status: OrderStatus, actor: string) {
+    await this.db.insert('contact_lens_order_history', { order_id: orderId, status, acted_by: actor });
+    return this.reload(orderId);
+  }
+
+  private async reload(orderId: string) {
+    const order = await this.findById(orderId);
+    if (!order) throw new NotFoundError('Order not found.');
+    return order;
   }
 
   async listByCustomer(customerId: string): Promise<ContactLensOrder[]> {
     const rows = await this.db.select<Record<string, unknown>>(
       'contact_lens_orders',
-      `customer_id=eq.${encodeURIComponent(customerId)}&order=created_at.desc`
+      `${details}&customer_id=eq.${encodeURIComponent(customerId)}&order=created_at.desc`
     );
     return rows.map((r) => this.map(r));
   }
@@ -85,7 +111,7 @@ export class SupabaseOrderRepository implements OrderRepository {
   async findById(id: string): Promise<ContactLensOrder | null> {
     const rows = await this.db.select<Record<string, unknown>>(
       'contact_lens_orders',
-      `id=eq.${encodeURIComponent(id)}&limit=1`
+      `${details}&id=eq.${encodeURIComponent(id)}&limit=1`
     );
     return rows[0] ? this.map(rows[0]) : null;
   }
@@ -93,7 +119,7 @@ export class SupabaseOrderRepository implements OrderRepository {
   async findByProviderOrderId(providerOrderId: string): Promise<ContactLensOrder | null> {
     const rows = await this.db.select<Record<string, unknown>>(
       'contact_lens_orders',
-      `provider_order_id=eq.${encodeURIComponent(providerOrderId)}&limit=1`
+      `${details}&provider_order_id=eq.${encodeURIComponent(providerOrderId)}&limit=1`
     );
     return rows[0] ? this.map(rows[0]) : null;
   }
@@ -102,7 +128,7 @@ export class SupabaseOrderRepository implements OrderRepository {
     const q = storeId
       ? `assigned_store_id=eq.${encodeURIComponent(storeId)}&order=created_at.desc`
       : 'order=created_at.desc';
-    const rows = await this.db.select<Record<string, unknown>>('contact_lens_orders', q);
+    const rows = await this.db.select<Record<string, unknown>>('contact_lens_orders', details + '&' + q);
     return rows.map((r) => this.map(r));
   }
 
@@ -131,14 +157,14 @@ export class SupabaseOrderRepository implements OrderRepository {
     return this.map(rows[0]);
   }
 
-  async cancelOrder(orderId: string): Promise<ContactLensOrder> {
+  async cancelOrder(orderId: string, actor?: string): Promise<ContactLensOrder> {
     const existing = await this.findById(orderId);
     if (!existing) throw new NotFoundError('Order not found.');
-    const row = await this.db.rpc<Record<string, unknown>>('cancel_contact_lens_order_atomic', {
+    await this.db.rpc<Record<string, unknown>>('cancel_contact_lens_order_atomic', {
       p_order_id: orderId,
       p_customer_id: existing.customerId,
     });
-    return this.map(row);
+    return this.recordStatus(orderId, 'CANCELLED', actor ?? existing.customerId);
   }
 
   async updateStatus(
@@ -147,7 +173,7 @@ export class SupabaseOrderRepository implements OrderRepository {
     patch: { orderStatus?: OrderStatus; paymentStatus?: PaymentStatus }
   ): Promise<ContactLensOrder> {
     if (patch.orderStatus === 'DELIVERED' || patch.orderStatus === 'COLLECTED') {
-      const row = await this.db.rpc<Record<string, unknown>>('complete_contact_lens_order_atomic', {
+      await this.db.rpc<Record<string, unknown>>('complete_contact_lens_order_atomic', {
         p_order_id: orderId,
         p_new_status: patch.orderStatus,
         p_staff_id: actedBy,
@@ -158,22 +184,27 @@ export class SupabaseOrderRepository implements OrderRepository {
           `id=eq.${encodeURIComponent(orderId)}`,
           { payment_status: patch.paymentStatus, updated_at: new Date().toISOString() }
         );
-        if (updated[0]) return this.map(updated[0]);
+        if (!updated[0]) throw new NotFoundError("Order not found.");
       }
-      return this.map(row);
+      return this.recordStatus(orderId, patch.orderStatus, actedBy);
     }
     if (patch.orderStatus === 'CANCELLED') {
-      return this.cancelOrder(orderId);
+      return this.cancelOrder(orderId, actedBy);
+    }
+    const current = await this.reload(orderId);
+    if (patch.orderStatus && ['CANCELLED', 'DELIVERED', 'COLLECTED'].includes(current.orderStatus)) {
+      throw new ValidationError('Order is already finalized.');
     }
     const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (patch.orderStatus) payload.order_status = patch.orderStatus;
     if (patch.paymentStatus) payload.payment_status = patch.paymentStatus;
     const rows = await this.db.update<Record<string, unknown>>(
       'contact_lens_orders',
-      `id=eq.${encodeURIComponent(orderId)}`,
+      `id=eq.${encodeURIComponent(orderId)}&order_status=eq.${current.orderStatus}`,
       payload
     );
     if (!rows[0]) throw new NotFoundError('Order not found.');
-    return this.map(rows[0]);
+    return patch.orderStatus && patch.orderStatus !== current.orderStatus
+      ? this.recordStatus(orderId, patch.orderStatus, actedBy) : this.reload(orderId);
   }
 }

@@ -66,7 +66,7 @@ export interface CustomerDeletionRequest {
 }
 
 export interface DashboardModuleAvailability {
-  status: 'no_records' | 'feature_unavailable';
+  status: 'available' | 'no_records' | 'feature_unavailable';
   count: number;
   message: string;
 }

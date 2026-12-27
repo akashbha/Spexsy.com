@@ -1,3 +1,4 @@
+import { ValidationError } from '../../errors/AppError.js';
 import crypto from 'node:crypto';
 import type { CartEyeSelection, CartSummary } from '../../../shared/contracts/cart.js';
 import type { CartRepository } from '../interfaces/CartRepository.js';
@@ -18,11 +19,17 @@ export class SupabaseCartRepository implements CartRepository {
     const products = await this.contactLenses.listProducts({ includeUnpublished: true });
     let totalQuantity = 0;
     let subtotalPaise = 0;
+    const demand = new Map<unknown, number>();
+    for (const row of rows) demand.set(row.variant_id, (demand.get(row.variant_id) ?? 0) + Number(row.quantity));
+    let hasPriceChanges = false;
     const items = rows.map((r) => {
       const p = products.find((x) => x.id === r.product_id);
       const v = p?.variants.find((x) => x.id === r.variant_id);
       const qty = Number(r.quantity);
       const unitPrice = v?.sellingPricePaise ?? Number(r.saved_unit_price_paise);
+      if (unitPrice !== Number(r.saved_unit_price_paise)) hasPriceChanges = true;
+      const isAvailable = Boolean(p && v && p.status === 'PUBLISHED' && v.active &&
+        !v.inventory.manualUnavailable && (demand.get(v.id) ?? 0) <= v.inventory.availableQuantity);
       const lineSub = unitPrice * qty;
       totalQuantity += qty;
       subtotalPaise += lineSub;
@@ -43,7 +50,10 @@ export class SupabaseCartRepository implements CartRepository {
         unitPricePaise: unitPrice,
         lineSubtotalPaise: lineSub,
         availableQuantity: v?.inventory.availableQuantity ?? 0,
-        isAvailable: Boolean(p && v && p.status === 'PUBLISHED' && v.active !== false),
+        isAvailable,
+        unavailableReason: isAvailable ? undefined : 'Unavailable in the requested quantity.',
+        priceChanged: unitPrice !== Number(r.saved_unit_price_paise),
+        previousUnitPricePaise: Number(r.saved_unit_price_paise),
       };
     });
     return {
@@ -52,7 +62,7 @@ export class SupabaseCartRepository implements CartRepository {
       totalQuantity,
       subtotalPaise,
       hasUnavailableItems: items.some((i) => !i.isAvailable),
-      hasPriceChanges: false,
+      hasPriceChanges,
       updatedAt: new Date().toISOString(),
     };
   }
@@ -71,7 +81,13 @@ export class SupabaseCartRepository implements CartRepository {
     const p = prods.find((x) => x.id === input.productId);
     const v = p?.variants.find((x) => x.id === input.variantId && x.active);
     if (!p || !v) {
-      throw new Error('Contact lens product or variant is unavailable.');
+      throw new ValidationError('Contact lens product or variant is unavailable.');
+    }
+    const previous = await this.getCart(customerId);
+    const requested = previous.items.filter(i => i.variantId === v.id).reduce((n,i) => n + i.quantity, input.quantity);
+    if (!Number.isInteger(input.quantity) || input.quantity < 1 || input.quantity > 20 ||
+        v.inventory.manualUnavailable || requested > v.inventory.availableQuantity) {
+      throw new ValidationError('Requested quantity unavailable.');
     }
     await this.db.insert('customer_cart_items', {
       id: `cart-${crypto.randomUUID().slice(0, 8)}`,
@@ -87,6 +103,18 @@ export class SupabaseCartRepository implements CartRepository {
   }
 
   async updateItem(customerId: string, itemId: string, quantity: number): Promise<CartSummary> {
+    const cart = await this.getCart(customerId);
+    const item = cart.items.find(i => i.id === itemId);
+    if (!item || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+      throw new ValidationError('Invalid cart item or quantity.');
+    }
+    const product = await this.contactLenses.findProductById(item.productId);
+    const variant = product?.variants.find(v => v.id === item.variantId && v.active);
+    const requested = cart.items.filter(i => i.id !== itemId && i.variantId === item.variantId)
+      .reduce((n,i) => n + i.quantity, quantity);
+    if (!variant || variant.inventory.manualUnavailable || requested > variant.inventory.availableQuantity) {
+      throw new ValidationError('Requested quantity unavailable.');
+    }
     await this.db.update(
       'customer_cart_items',
       `id=eq.${encodeURIComponent(itemId)}&customer_id=eq.${encodeURIComponent(customerId)}`,

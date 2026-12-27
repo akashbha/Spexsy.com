@@ -387,7 +387,7 @@ export function BookAppointmentPage() {
         customerNotes: [
           preferredShape ? `Preferred Frame Shape: ${preferredShape}` : '',
           notes.trim(),
-          repairPhotoFile ? `Repair photo attached (in-memory): ${repairPhotoFile.name}` : '',
+          isRepairService ? 'Frame: ' + repairFrameModel.trim() : '',
         ]
           .filter(Boolean)
           .join(' · ') || undefined,
@@ -396,6 +396,8 @@ export function BookAppointmentPage() {
       if(serviceId==="eye-checkup")track("eye_checkup_requested",true);
       if(serviceId==="frame-trial")track("frame_trial_requested",true);
       const created = submitAppointmentRequest({
+        id: appointment.id,
+        referenceCode: appointment.reference,
         serviceId: selectedService.id,
         serviceName: selectedService.name,
         storeId: selectedStudio.id,
@@ -409,14 +411,13 @@ export function BookAppointmentPage() {
         notes: [
           preferredShape ? `Preferred Frame Shape: ${preferredShape}` : '',
           notes.trim(),
-          repairPhotoFile ? `Repair photo attached (in-memory): ${repairPhotoFile.name}` : '',
+          isRepairService ? 'Frame: ' + repairFrameModel.trim() : '',
         ]
           .filter(Boolean)
           .join(' · ') || undefined,
         trialFrameIds,
       });
-      created.referenceCode = appointment.reference;
-      created.status = 'Pending';
+
 
     if (isRepairService) {
       const tracked = createTrackedRepair({
@@ -450,14 +451,14 @@ export function BookAppointmentPage() {
           <div className="inline-flex items-center gap-2.5">
             <SpexsyLogo variant="icon" theme="cobalt" size="xs" />
             <p className="font-mono text-xs text-[#3448F5] font-semibold">
-              BOOK · SPEXSY STUDIO APPOINTMENTS · PREVIEW MODE
+              BOOK · SPEXSY STUDIO APPOINTMENTS
             </p>
           </div>
           <h1 className="mt-2 font-display text-[clamp(2.1rem,4vw,3.5rem)] font-bold tracking-tight text-[#151515]">
             Book an Eye Checkup in Bengaluru
           </h1>
           <p className="mt-2 text-sm text-[#52524E] max-w-2xl">
-            Call a branch to book an eye checkup or ask about a frame trial. The online steps below are a preview only. Nothing is sent to the store. Use sample details only.
+            Sign in to request an appointment. Choose a studio and time, then check your account for confirmation.
           </p>
         </div>
 
@@ -502,7 +503,7 @@ export function BookAppointmentPage() {
                 <SpexsyLogo variant="full" theme="light" size="xs" />
                 <div>
                   <p className="font-mono text-xs font-bold text-[#3448F5]">
-                    PREVIEW SUMMARY · NOT SENT AUTOMATICALLY
+                    APPOINTMENT REQUEST
                   </p>
                   <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#151515]">
                     <Calendar className="sx-confirm inline mr-2" size={18}/>Request Reference: {submittedRecord.referenceCode}
@@ -517,7 +518,7 @@ export function BookAppointmentPage() {
             <div className="bg-[#FFF0E8] border border-[#FF794A]/35 rounded-xl p-4 flex items-start gap-3 text-xs text-[#151515]">
               <AlertCircle className="w-4 h-4 text-[#FF794A] shrink-0 mt-0.5" />
               <p className="leading-relaxed">
-                This preview stays in your browser. Contact the branch to request a time.
+                Your account shows the latest status. Please wait for studio confirmation before travelling.
               </p>
             </div>
 
@@ -527,7 +528,7 @@ export function BookAppointmentPage() {
                 <div className="flex items-center gap-2">
                   <Wrench className="w-4 h-4 text-[#151515]" />
                   <span>
-                    Repair ticket generated: <strong className="font-mono">{createdRepairRef}</strong>
+                    Check the repair tracker for a confirmed ticket number.
                   </span>
                 </div>
                 <Link
@@ -573,6 +574,7 @@ export function BookAppointmentPage() {
               </div>
             )}
 
+            {errorMsg && <p role="alert">{errorMsg}</p>}
             {rescheduleOpen && submittedRecord.status !== 'Cancelled' && (
               <div className="p-5 rounded-xl bg-[#F8F6EF] border border-[#3448F5]/30 space-y-3">
                 <p className="text-xs font-bold text-[#151515]">Choose a new available slot:</p>
@@ -588,8 +590,20 @@ export function BookAppointmentPage() {
                       <button
                         key={slot}
                         type="button"
-                        disabled={disabled}
-                        onClick={() => {
+                        disabled={disabled || submitting}
+                        onClick={async () => {
+                          setSubmitting(true);
+                          setErrorMsg(null);
+                          try {
+                            await appointmentApi.rescheduleMyAppointment(submittedRecord.id, {
+                              dateIst: submittedRecord.dateIso, timeSlot: slot,
+                            });
+                          } catch {
+                            setErrorMsg('Unable to confirm this change. Check the appointment in your account.');
+                            return;
+                          } finally {
+                            setSubmitting(false);
+                          }
                           rescheduleAppointment(
                             submittedRecord.id,
                             submittedRecord.dateIso,
@@ -627,7 +641,18 @@ export function BookAppointmentPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
+                    disabled={submitting}
+                    onClick={async () => {
+                      setSubmitting(true);
+                      setErrorMsg(null);
+                      try {
+                        await appointmentApi.cancelMyAppointment(submittedRecord.id);
+                      } catch {
+                        setErrorMsg('Unable to confirm cancellation. Check the appointment in your account.');
+                        return;
+                      } finally {
+                        setSubmitting(false);
+                      }
                       updateAppointmentStatus(submittedRecord.id, 'Cancelled');
                       setSubmittedRecord((prev) =>
                         prev ? { ...prev, status: 'Cancelled' } : prev
@@ -640,7 +665,7 @@ export function BookAppointmentPage() {
                 </>
               )}
               <Link
-                to="/account"
+                to="/account?tab=appointments"
                 className="px-4 py-2.5 text-xs font-bold bg-[#D7F542] text-[#151515] rounded-xl"
               >
                 View in Customer Account
@@ -1088,7 +1113,7 @@ export function BookAppointmentPage() {
                         className="mt-0.5 accent-[#3448F5] w-4 h-4"
                       />
                       <span>
-                        I consent to SPEXSY using these details strictly to coordinate my studio appointment request. (In preview mode, details remain in temporary memory only and are never saved to localStorage.)
+                        I consent to SPEXSY using these details strictly to coordinate my studio appointment request.
                       </span>
                     </label>
                   </motion.div>
@@ -1161,7 +1186,7 @@ export function BookAppointmentPage() {
                     </div>
 
                     <p className="text-xs text-[#52524E]">
-                      Online appointment slots are a preview summary prepared in your browser. Please call or send via WhatsApp above to confirm with the branch.
+                      Submitting sends your request to the studio for confirmation. Availability is checked when you submit.
                     </p>
                   </motion.div>
                 )}
@@ -1213,7 +1238,7 @@ export function BookAppointmentPage() {
                     ) : (
                       <>
                         <Calendar className="w-4 h-4" />
-                        Prepare Booking Request Summary
+                        Submit Appointment Request
                       </>
                     )}
                   </button>

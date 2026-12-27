@@ -71,9 +71,9 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
       : 'status=eq.PUBLISHED&order=created_at.desc';
     const prods = await this.db.select<Record<string, unknown>>('contact_lens_products', q);
     const vars = await this.db.select<Record<string, unknown>>('contact_lens_variants', '');
-    return prods.map((p) => {
+    const products = prods.map<ContactLensProduct>((p) => {
       const pVars = vars
-        .filter((v) => v.product_id === p.id)
+        .filter((v) => v.product_id === p.id && (filters?.includeUnpublished || v.active !== false))
         .map((v) => ({
           id: String(v.id),
           productId: String(v.product_id),
@@ -83,6 +83,8 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
           lensColour: v.lens_colour ? String(v.lens_colour) : undefined,
           spherePower: v.sphere_power ? String(v.sphere_power) : undefined,
           cylinderPower: v.cylinder_power ? String(v.cylinder_power) : undefined,
+          baseCurve: v.base_curve as string | undefined,
+          diameter: v.diameter as string | undefined,
           axis: v.axis ? String(v.axis) : undefined,
           addPower: v.add_power ? String(v.add_power) : undefined,
           sellingPricePaise: Number(v.selling_price_paise),
@@ -95,7 +97,7 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
             availableQuantity: Math.max(0, Number(v.stock_on_hand ?? 0) - Number(v.reserved_quantity ?? 0)),
             lowStockThreshold: Number(v.low_stock_threshold ?? 10),
             manualUnavailable: Boolean(v.manual_unavailable ?? false),
-            availability: (Number(v.stock_on_hand ?? 0) - Number(v.reserved_quantity ?? 0) <= 0
+            availability: (v.manual_unavailable || !v.active || Number(v.stock_on_hand ?? 0) - Number(v.reserved_quantity ?? 0) <= 0
               ? 'OUT_OF_STOCK'
               : 'IN_STOCK') as ContactLensAvailability,
             updatedAt: String(v.updated_at ?? new Date().toISOString()),
@@ -107,6 +109,7 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
         slug: String(p.slug),
         name: String(p.name),
         categoryId: String(p.category_id),
+        brandId: p.brand_id ? String(p.brand_id) : undefined,
         categoryIds: [String(p.category_id)],
         description: String(p.description),
         productType: p.product_type as ContactLensType,
@@ -123,6 +126,21 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
         updatedAt: String(p.updated_at),
       };
     });
+    const term = filters?.q?.trim().toLowerCase();
+    return products.filter(p =>
+      (!term || [p.name,p.description,p.brandId,...p.variants.map(v => v.sku)].join(' ').toLowerCase().includes(term)) &&
+      (!filters?.category || p.categoryId === filters.category) &&
+      (!filters?.schedule || p.replacementSchedule === filters.schedule) &&
+      (!filters?.lensType || p.productType === filters.lensType)
+    ).sort((a,b) => {
+      switch (filters?.sort) {
+        case 'name': return a.name.localeCompare(b.name);
+        case 'price-asc': return a.sellingPricePaise - b.sellingPricePaise;
+        case 'price-desc': return b.sellingPricePaise - a.sellingPricePaise;
+        case 'featured': return Number(b.featured) - Number(a.featured);
+        default: return 0;
+      }
+    });
   }
 
   async findProductBySlug(slug: string, includeUnpublished = false): Promise<ContactLensProduct | null> {
@@ -137,29 +155,22 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
 
   async createProduct(
     _staffId: string,
-    input: {
-      name: string;
-      slug: string;
-      categoryId: string;
-      description: string;
-      productType: ContactLensType;
-      replacementSchedule: ReplacementSchedule;
-      packSize: string;
-      sellingPricePaise: number;
-      mrpPaise?: number;
-      featured?: boolean;
-      status?: ContactLensProductStatus;
-      sku?: string;
-      initialStock?: number;
-    }
+    input: Parameters<ContactLensRepository['createProduct']>[1]
   ): Promise<ContactLensProduct> {
     const id = `cl-${crypto.randomUUID().slice(0, 8)}`;
     const sku = input.sku || `SPX-CL-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+    const categories = await this.listCategories();
+    if (!categories.some(c => c.id === input.categoryId)) throw new ValidationError('Select an active category.');
+    if ((await this.db.select('contact_lens_variants', 'select=id&sku=eq.' + encodeURIComponent(sku) + '&limit=1')).length) {
+      throw new ValidationError('SKU already exists.');
+    }
     await this.db.insert('contact_lens_products', {
       id,
       slug: input.slug,
       name: input.name,
       category_id: input.categoryId,
+      brand_id: input.brandId ?? null,
+      images: input.images?.map(i => ({...i,id:i.id ?? crypto.randomUUID()})) ?? [],
       description: input.description,
       product_type: input.productType,
       replacement_schedule: input.replacementSchedule,
@@ -167,7 +178,7 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
       selling_price_paise: input.sellingPricePaise,
       mrp_paise: input.mrpPaise ?? null,
       featured: Boolean(input.featured),
-      status: input.status ?? 'DRAFT',
+      status: 'DRAFT',
     });
     await this.db.insert('contact_lens_variants', {
       id: `${id}-var-1`,
@@ -176,8 +187,11 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
       label: input.packSize,
       pack_size: input.packSize,
       selling_price_paise: input.sellingPricePaise,
+      mrp_paise: input.mrpPaise ?? null,
+      low_stock_threshold: input.lowStockThreshold ?? 10,
       stock_on_hand: Math.max(0, input.initialStock ?? 0),
     });
+    if (input.status && input.status !== 'DRAFT') return this.updateProduct(id, {status: input.status});
     const created = await this.findProductBySlug(input.slug, true);
     if (!created) throw new NotFoundError('Created product not found.');
     return created;
@@ -185,17 +199,14 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
 
   async updateProduct(
     productId: string,
-    patch: {
-      name?: string;
-      description?: string;
-      sellingPricePaise?: number;
-      mrpPaise?: number;
-      featured?: boolean;
-      status?: ContactLensProductStatus;
-      packSize?: string;
-    }
+    patch: Parameters<ContactLensRepository['updateProduct']>[1]
   ): Promise<ContactLensProduct> {
     const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (patch.categoryId !== undefined) payload.category_id = patch.categoryId;
+    if (patch.brandId !== undefined) payload.brand_id = patch.brandId;
+    if (patch.productType !== undefined) payload.product_type = patch.productType;
+    if (patch.replacementSchedule !== undefined) payload.replacement_schedule = patch.replacementSchedule;
+    if (patch.images) payload.images = patch.images.map(i => ({...i,id:i.id ?? crypto.randomUUID()}));
     if (patch.name !== undefined) payload.name = patch.name;
     if (patch.description !== undefined) payload.description = patch.description;
     if (patch.sellingPricePaise !== undefined) payload.selling_price_paise = patch.sellingPricePaise;
@@ -209,6 +220,13 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
       payload
     );
     if (!rows[0]) throw new NotFoundError('Contact lens product not found.');
+    if ([patch.lowStockThreshold,patch.sellingPricePaise,patch.packSize,patch.mrpPaise].some(x => x !== undefined)) {
+      await this.db.update('contact_lens_variants', 'id=eq.' + encodeURIComponent(productId + '-var-1') +
+        '&product_id=eq.' + encodeURIComponent(productId), {
+        low_stock_threshold: patch.lowStockThreshold, selling_price_paise: patch.sellingPricePaise,
+        pack_size: patch.packSize, mrp_paise: patch.mrpPaise, updated_at: payload.updated_at,
+      });
+    }
     const found = await this.findProductBySlug(String(rows[0].slug), true);
     if (!found) throw new NotFoundError('Contact lens product not found.');
     return found;
@@ -300,9 +318,18 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
     };
   }
 
+  private mapBatch(row: Record<string, unknown>): ContactLensBatch {
+    const expiryDateIst = String(row.expiry_date_ist);
+    return {
+      id: String(row.id), sku: String(row.sku), batchNumber: String(row.batch_number),
+      expiryDateIst, quantity: Number(row.quantity), createdAt: String(row.created_at),
+      isExpired: expiryDateIst < new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Kolkata' }),
+    };
+  }
+
   async listBatches(sku?: string): Promise<ContactLensBatch[]> {
     const q = sku ? `sku=eq.${encodeURIComponent(sku)}` : '';
-    return this.db.select<ContactLensBatch>('contact_lens_batches', q);
+    return (await this.db.select<Record<string, unknown>>('contact_lens_batches', q)).map(row => this.mapBatch(row));
   }
 
   async addBatch(input: {
@@ -312,19 +339,28 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
     quantity: number;
   }): Promise<ContactLensBatch> {
     const id = `bat-${crypto.randomUUID().slice(0, 8)}`;
-    const rows = await this.db.insert<ContactLensBatch>('contact_lens_batches', {
+    const rows = await this.db.insert<Record<string, unknown>>('contact_lens_batches', {
       id,
       sku: input.sku,
       batch_number: input.batchNumber,
       expiry_date_ist: input.expiryDateIst,
       quantity: input.quantity,
     });
-    return rows[0];
+    return this.mapBatch(rows[0]);
   }
 
   async listMovements(sku?: string): Promise<ContactLensInventoryMovement[]> {
     const q = sku ? `sku=eq.${encodeURIComponent(sku)}&order=created_at.desc` : 'order=created_at.desc';
-    return this.db.select<ContactLensInventoryMovement>('contact_lens_inventory_movements', q);
+    const rows = await this.db.select<Record<string, unknown>>('contact_lens_inventory_movements', q);
+    const reasons: Record<string, ContactLensInventoryMovement['reason']> = {
+      ADD: 'STOCK_ADD', REDUCE: 'STOCK_REDUCE', CORRECT: 'STOCK_CORRECTION', order_fulfilled: 'ORDER_FULFILLED',
+    };
+    return rows.map(row => ({
+      id: String(row.id), sku: String(row.sku), delta: Number(row.delta),
+      reason: reasons[String(row.reason)] ?? row.reason as ContactLensInventoryMovement['reason'],
+      note: row.note ? String(row.note) : undefined, actedByStaffId: String(row.acted_by_staff_id),
+      createdAt: String(row.created_at),
+    }));
   }
 
   async getPublicAvailability(productId: string) {
@@ -333,7 +369,7 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
     if (!p) return null;
     return {
       productId: p.id,
-      availability: p.variants[0]?.inventory.availability ?? 'OUT_OF_STOCK',
+      availability: p.variants.find(v => v.inventory.availability === 'IN_STOCK')?.inventory.availability ?? 'OUT_OF_STOCK',
       variants: p.variants.map((v) => ({
         variantId: v.id,
         sku: v.sku,
@@ -354,6 +390,8 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
       spherePower?: string;
       cylinderPower?: string;
       axis?: string;
+      baseCurve?: string;
+      diameter?: string;
       addPower?: string;
       sellingPricePaise: number;
       mrpPaise?: number;
@@ -373,6 +411,8 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
       sphere_power: input.spherePower ?? null,
       cylinder_power: input.cylinderPower ?? null,
       axis: input.axis ?? null,
+      base_curve: input.baseCurve,
+      diameter: input.diameter,
       add_power: input.addPower ?? null,
       selling_price_paise: input.sellingPricePaise,
       mrp_paise: input.mrpPaise ?? null,
@@ -404,15 +444,12 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
 
   async updateVariant(
     variantId: string,
-    patch: {
-      label?: string;
-      packSize?: string;
-      sellingPricePaise?: number;
-      lowStockThreshold?: number;
-      active?: boolean;
-    }
+    patch: Parameters<ContactLensRepository['updateVariant']>[1]
   ): Promise<ContactLensVariant> {
     const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    Object.assign(payload, {lens_colour: patch.lensColour, sphere_power: patch.spherePower,
+      cylinder_power: patch.cylinderPower, axis: patch.axis, add_power: patch.addPower,
+      base_curve: patch.baseCurve, diameter: patch.diameter, mrp_paise: patch.mrpPaise});
     if (patch.label !== undefined) payload.label = patch.label;
     if (patch.packSize !== undefined) payload.pack_size = patch.packSize;
     if (patch.sellingPricePaise !== undefined) payload.selling_price_paise = patch.sellingPricePaise;
@@ -440,7 +477,7 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
         availableQuantity: Math.max(0, Number(v.stock_on_hand ?? 0) - Number(v.reserved_quantity ?? 0)),
         lowStockThreshold: Number(v.low_stock_threshold ?? 10),
         manualUnavailable: Boolean(v.manual_unavailable ?? false),
-        availability: 'IN_STOCK',
+        availability: v.active && !v.manual_unavailable && Number(v.stock_on_hand) > Number(v.reserved_quantity) ? 'IN_STOCK' : 'OUT_OF_STOCK',
         updatedAt: String(v.updated_at),
       },
       isDemoRecord: false,

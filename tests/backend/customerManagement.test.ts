@@ -212,7 +212,8 @@ describe('SPEXSY Phase 3.4 Customer Profile, Addresses, Wishlist, Preferences, D
     expect(dash.preferredStoreId).toBe('spexsy-mallathalli');
     expect(dash.wishlist.count).toBe(1);
     expect(dash.modules.appointments.status).toBe('no_records');
-    expect(dash.modules.coinWallet.status).toBe('feature_unavailable');
+    expect(dash.modules.coinWallet.status).toBe('no_records');
+    expect(dash.modules.contactLensRequests.count).toBe(0);
 
     // Deletion request + duplicate rejection
     const del1 = await fetch(`${baseUrl}/api/v1/customers/me/deletion-requests`, {

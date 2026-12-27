@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { assertStaffPermission } from '../../authorization/authorize.js';
 import type { ServerConfig } from '../../config/env.js';
 import { assertSameOriginCsrf, readJsonBody, sendSuccess } from '../../core/http.js';
-import { MethodNotAllowedError, UnauthorizedError, ValidationError } from '../../errors/AppError.js';
+import { ForbiddenError, MethodNotAllowedError, UnauthorizedError, ValidationError } from '../../errors/AppError.js';
 import { resolveAuthContext, resolveStaffAuthContext } from '../../middleware/auth.js';
 import type { RepositoryRegistry } from '../../repositories/interfaces/index.js';
 import {
@@ -136,6 +136,9 @@ export async function handleDeliveryRoutes(
     if (!staff || !staff.isActive) throw new UnauthorizedError('Staff account inactive.');
     assertStaffPermission(repos.staff.toPublicProfile(staff), 'system:configure');
     assertSameOriginCsrf(req, config);
+    if (!repos.staff.toPublicProfile(staff).assignedStoreIds.some(id => id === cfgMatch[1])) {
+      throw new ForbiddenError('Store assignment required.');
+    }
     const body = parseBody(updateStoreDeliveryConfigSchema, await readJsonBody(req, 8192));
     const store = await repos.delivery.updateStoreConfig(
       cfgMatch[1] as 'kengeri' | 'mallathalli',
@@ -154,7 +157,9 @@ export async function handleDeliveryRoutes(
     const staff = await repos.staff.findById(ctx.identity.staffId);
     if (!staff || !staff.isActive) throw new UnauthorizedError('Staff account inactive.');
     assertStaffPermission(repos.staff.toPublicProfile(staff), 'contact_lenses:manage');
-    const requests = await repos.delivery.listSpecialRequests();
+    const stores = repos.staff.toPublicProfile(staff).assignedStoreIds;
+    const requests = (await repos.delivery.listSpecialRequests())
+      .filter(r => stores.includes(r.assignedStoreId ?? r.preferredStoreId));
     sendSuccess(res, 200, { requests }, requestId);
     return true;
   }
@@ -171,6 +176,12 @@ export async function handleDeliveryRoutes(
     assertStaffPermission(repos.staff.toPublicProfile(staff), 'contact_lenses:manage');
     assertSameOriginCsrf(req, config);
     const body = parseBody(updateSpecialDeliveryStatusSchema, await readJsonBody(req, 8192));
+    const stores = repos.staff.toPublicProfile(staff).assignedStoreIds;
+    const existing = (await repos.delivery.listSpecialRequests()).find(r => r.id === sdrMatch[1]);
+    if (!existing || !stores.includes(existing.assignedStoreId ?? existing.preferredStoreId) ||
+        (body.assignedStoreId && !stores.includes(body.assignedStoreId))) {
+      throw new ForbiddenError('Store assignment required.');
+    }
     const request = await repos.delivery.updateSpecialRequest(sdrMatch[1], body);
     sendSuccess(res, 200, { request }, requestId);
     return true;

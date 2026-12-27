@@ -65,7 +65,7 @@ export interface ContactLensInventoryMovement {
   id: string;
   sku: string;
   delta: number;
-  reason: 'INITIAL_SEED' | 'STOCK_ADD' | 'STOCK_REDUCE' | 'STOCK_CORRECTION' | 'RESERVATION' | 'RELEASE';
+  reason: 'INITIAL_SEED' | 'STOCK_ADD' | 'STOCK_REDUCE' | 'STOCK_CORRECTION' | 'RESERVATION' | 'RELEASE' | 'ORDER_FULFILLED';
   note?: string;
   actedByStaffId: string;
   createdAt: string;

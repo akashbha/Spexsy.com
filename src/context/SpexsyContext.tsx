@@ -76,7 +76,7 @@ interface SpexsyContextValue {
   toggleSlotDisabled: (storeId: string, dateIso: string, timeSlot: string) => void;
   appointments: AppointmentRequest[];
   submitAppointmentRequest: (
-    payload: Omit<AppointmentRequest, 'id' | 'referenceCode' | 'isDemoRequest' | 'status' | 'createdAt'>
+    payload: Omit<AppointmentRequest, 'isDemoRequest' | 'status' | 'createdAt'>
   ) => AppointmentRequest;
   updateAppointmentStatus: (id: string, status: AppointmentStatus) => void;
   rescheduleAppointment: (id: string, dateIso: string, dateLabel: string, timeSlot: string) => void;
@@ -127,16 +127,16 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
 
   // In-memory demo operational state
   const [slotAvailability, setSlotAvailability] = useState<SlotAvailabilityRecord>(() =>
-    createInitialSlotAvailability()
+    import.meta.env.DEV ? createInitialSlotAvailability() : {}
   );
   const [appointments, setAppointments] = useState<AppointmentRequest[]>(() =>
-    createInitialDemoAppointments()
+    import.meta.env.DEV ? createInitialDemoAppointments() : []
   );
   const [repairs, setRepairs] = useState<RepairRequest[]>(() =>
-    createInitialDemoRepairs()
+    import.meta.env.DEV ? createInitialDemoRepairs() : []
   );
   const [enquiries, setEnquiries] = useState<CustomerEnquiry[]>(() =>
-    createInitialDemoEnquiries()
+    import.meta.env.DEV ? createInitialDemoEnquiries() : []
   );
 
   const [customer, setCustomer] = useState<CustomerProfile>({
@@ -272,15 +272,18 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  useEffect(() => {
+    setAppointments([]);
+    setSlotAvailability({});
+  }, [customer.customerId]);
+
   const submitAppointmentRequest = useCallback<
     SpexsyContextValue['submitAppointmentRequest']
   >(
     (payload) => {
       const record: AppointmentRequest = {
         ...payload,
-        id: `apt-${Date.now()}`,
-        referenceCode: `DEMO-SPX-${Math.floor(1000 + Math.random() * 9000)}`,
-        isDemoRequest: true,
+        isDemoRequest: false,
         status: 'Pending',
         createdAt: new Date().toLocaleDateString('en-IN', {
           day: 'numeric',
@@ -292,7 +295,7 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
       const slotKey = `${payload.storeId}__${payload.dateIso}__${payload.timeSlot}`;
       setSlotAvailability((prev) => ({ ...prev, [slotKey]: 'booked' }));
       setAppointments((prev) => [record, ...prev]);
-      showToast(`Demo request ${record.referenceCode} submitted (Pending store confirmation)`);
+      showToast(`Request ${record.referenceCode} submitted (Pending store confirmation)`);
       return record;
     },
     [showToast]
@@ -502,6 +505,7 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
   const signOutCustomer = useCallback(async () => {
     try {
       await authApi.logout();
+      sessionStorage.removeItem('spexsy_checkout_fulfilment');
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Unable to complete server sign-out. Please try again.';

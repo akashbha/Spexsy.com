@@ -39,6 +39,7 @@ export interface CoinRedemptionRequest {
 export interface ReferralSummary {
   customerId: string;
   referralCode: string;
+  membership?: { memberCode: string; joinedAt: string; hasVerifiedPurchase: boolean };
   referrals: Array<{
     id: string;
     referredName: string;

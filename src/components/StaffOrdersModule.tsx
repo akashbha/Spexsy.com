@@ -134,6 +134,7 @@ export function StaffOrdersModule() {
                 {o.items.map((item) => (
                   <p key={item.id}>
                     {item.productName} ({item.sku}) × {item.quantity}
+                    {item.prescriptionSummary && <span> · {item.prescriptionSummary}</span>}
                     {item.eyeSelection !== 'none' ? ` · ${item.eyeSelection.toUpperCase()}` : ''}
                   </p>
                 ))}
@@ -193,7 +194,7 @@ export function StaffOrdersModule() {
                     {o.fulfilmentMethod === 'STORE_PICKUP' ? 'Mark Collected' : 'Mark Delivered'}
                   </button>
                 )}
-                {o.paymentStatus !== 'PAID' && o.paymentMethod !== 'RAZORPAY' && (
+                {o.orderStatus !== 'CANCELLED' && o.paymentStatus !== 'PAID' && o.paymentMethod !== 'RAZORPAY' && (
                   <button
                     type="button"
                     disabled={busyId === o.id}

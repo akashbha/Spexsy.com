@@ -20,10 +20,11 @@ export function CartPage() {
   const [fulfilment, setFulfilment] = useState<FulfilmentMethod>('STORE_PICKUP');
   const [pickupStoreId, setPickupStoreId] = useState<'kengeri' | 'mallathalli'>('kengeri');
   const [deliveryAddress, setDeliveryAddress] = useState('');
-  const [latInput, setLatInput] = useState('12.9081');
-  const [lngInput, setLngInput] = useState('77.4820');
+  const [latInput, setLatInput] = useState('');
+  const [lngInput, setLngInput] = useState('');
   const [eligibility, setEligibility] = useState<DeliveryEligibilityResult | null>(null);
   const [specialReq, setSpecialReq] = useState<SpecialDeliveryRequest | null>(null);
+  const [approved, setApproved] = useState<SpecialDeliveryRequest[]>([]);
   const [checkingDelivery, setCheckingDelivery] = useState(false);
 
   const load = useCallback(async () => {
@@ -43,8 +44,14 @@ export function CartPage() {
 
   useEffect(() => {
     void load();
+    void deliveryApi.listMySpecialRequests().then(({requests}) =>
+      setApproved(requests.filter(r => r.status === 'APPROVED'))
+    ).catch(() => setError('Could not load special delivery approvals.'));
   }, [load]);
 
+  const selected = fulfilment === 'SPECIAL_DELIVERY' ? specialReq : null;
+  const charge = selected?.customDeliveryChargePaise ??
+    (fulfilment === 'LOCAL_DELIVERY' && eligibility?.eligibleForLocalDelivery ? eligibility.deliveryChargePaise : 0);
   if (loading) {
     return (
       <div className="min-h-screen bg-[#F8F6EF] flex items-center justify-center">
@@ -85,7 +92,7 @@ export function CartPage() {
 
         {cart && cart.hasPriceChanges && (
           <div className="rounded-xl bg-[#FEF3C7] border border-[#FDE68A] px-4 py-3 text-xs text-[#92400E]">
-            One or more item prices were updated to the latest catalog price.
+            Prices changed. Remove and re-add the affected items before checkout.
           </div>
         )}
 
@@ -245,6 +252,13 @@ export function CartPage() {
                 </button>
               </div>
 
+              {approved.map(r => (
+                <button key={r.id} type="button" className="block p-3 border rounded-xl text-sm"
+                  aria-pressed={fulfilment === 'SPECIAL_DELIVERY' && specialReq?.id === r.id}
+                  onClick={() => { setFulfilment('SPECIAL_DELIVERY'); setSpecialReq(r); }}>
+                  Use approved delivery to {r.deliveryAddress} · ₹{(r.customDeliveryChargePaise ?? 0) / 100}
+                </button>
+              ))}
               {fulfilment === 'STORE_PICKUP' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {stores.map((s) => (
@@ -270,7 +284,7 @@ export function CartPage() {
                 <div className="space-y-3">
                   <input
                     type="text"
-                    placeholder="Delivery address (house/flat, street, area)"
+                    aria-label="Delivery address (house/flat, street, area)" placeholder="Delivery address (house/flat, street, area)"
                     value={deliveryAddress}
                     onChange={(e) => setDeliveryAddress(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
@@ -278,21 +292,21 @@ export function CartPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="text"
-                      placeholder="Latitude"
+                      aria-label="Latitude" placeholder="Latitude"
                       value={latInput}
-                      onChange={(e) => setLatInput(e.target.value)}
+                      onChange={(e) => { setLatInput(e.target.value); setEligibility(null); }}
                       className="w-32 px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
                     />
                     <input
                       type="text"
-                      placeholder="Longitude"
+                      aria-label="Longitude" placeholder="Longitude"
                       value={lngInput}
-                      onChange={(e) => setLngInput(e.target.value)}
+                      onChange={(e) => { setLngInput(e.target.value); setEligibility(null); }}
                       className="w-32 px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
                     />
                     <button
                       type="button"
-                      disabled={checkingDelivery}
+                      disabled={checkingDelivery || !latInput.trim() || !lngInput.trim()}
                       onClick={async () => {
                         setCheckingDelivery(true);
                         setError(null);
@@ -331,8 +345,8 @@ export function CartPage() {
                               latitude: Number(latInput) || undefined,
                               longitude: Number(lngInput) || undefined,
                               preferredStoreId: pickupStoreId,
-                            });
-                            setSpecialReq(res.request);
+                            }).catch(() => setError('Could not submit special delivery request.'));
+                            if (res) setSpecialReq(res.request);
                           }}
                           className="px-3 py-1.5 rounded-lg bg-[#D7F542] text-[#151515] font-bold"
                         >
@@ -354,42 +368,41 @@ export function CartPage() {
               <div>
                 <p className="text-xs text-[#52524E]">
                   Subtotal: ₹{Math.round(cart.subtotalPaise / 100).toLocaleString('en-IN')} · Delivery:{' '}
-                  {fulfilment === 'LOCAL_DELIVERY' && eligibility?.eligibleForLocalDelivery
-                    ? `₹${Math.round(eligibility.deliveryChargePaise / 100).toLocaleString('en-IN')}`
-                    : '₹0'}
+                  ₹{charge / 100}
                 </p>
                 <p className="font-display text-2xl font-bold text-[#151515]" data-testid="cart-subtotal">
                   ₹
                   {Math.round(
-                    (cart.subtotalPaise +
-                      (fulfilment === 'LOCAL_DELIVERY' && eligibility?.eligibleForLocalDelivery
-                        ? eligibility.deliveryChargePaise
-                        : 0)) /
+                    (cart.subtotalPaise + charge) /
                       100
                   ).toLocaleString('en-IN')}
                 </p>
               </div>
               <Link
                 to="/checkout"
-                onClick={() => {
+                onClick={(event) => {
+                  if (cart.hasUnavailableItems || cart.hasPriceChanges ||
+                    (fulfilment === 'LOCAL_DELIVERY' && (!deliveryAddress.trim() || !eligibility?.eligibleForLocalDelivery))) {
+                    event.preventDefault();
+                    setError(cart.hasUnavailableItems || cart.hasPriceChanges
+                      ? 'Review unavailable items and price changes before checkout.'
+                      : 'Enter an address and confirm local delivery eligibility, or choose pickup.');
+                    return;
+                  }
                   sessionStorage.setItem(
                     'spexsy_checkout_fulfilment',
                     JSON.stringify({
-                      fulfilmentMethod: specialReq
-                        ? 'SPECIAL_DELIVERY'
-                        : fulfilment,
-                      assignedStoreId:
+                      fulfilmentMethod: fulfilment,
+                      specialDeliveryRequestId: selected?.id,
+                      assignedStoreId: selected ? selected.assignedStoreId ?? selected.preferredStoreId :
                         fulfilment === 'LOCAL_DELIVERY' && eligibility?.assignedStoreId
                           ? eligibility.assignedStoreId
                           : pickupStoreId,
-                      deliveryAddress: deliveryAddress.trim() || undefined,
+                      deliveryAddress: selected ? selected.deliveryAddress : fulfilment === 'LOCAL_DELIVERY' ? deliveryAddress.trim() : undefined,
                       latitude: Number(latInput) || undefined,
                       longitude: Number(lngInput) || undefined,
-                      deliveryChargePaise:
-                        fulfilment === 'LOCAL_DELIVERY' && eligibility?.eligibleForLocalDelivery
-                          ? eligibility.deliveryChargePaise
-                          : 0,
-                      specialDeliveryRequestId: specialReq?.id,
+                      deliveryChargePaise: charge,
+
                     })
                   );
                 }}

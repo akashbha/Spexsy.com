@@ -428,7 +428,7 @@ export function DashboardPage() {
             <SpexsyLogo variant="full" theme="dark" size="xs" />
             <div>
               <p className="font-mono text-[11px] text-[#D7F542] font-bold">
-                STORE OPERATIONS DASHBOARD · DEMO PREVIEW · 10 STAFF MODULES
+                STORE OPERATIONS DASHBOARD
               </p>
               <h1 className="font-display text-2xl sm:text-3xl font-bold mt-0.5">
                 Bengaluru Optical Operations
@@ -519,7 +519,7 @@ export function DashboardPage() {
           {/* Module Sidebar */}
           <aside className="lg:col-span-3 bg-white border border-[#E4E0D5] rounded-2xl p-3 space-y-1">
             {STAFF_MODULES.filter((mod) =>
-              staffPermissions.includes(mod.requiredPermission)
+              (import.meta.env.DEV || !['customers','rewards','referrals','feedback'].includes(mod.id)) && staffPermissions.includes(mod.requiredPermission)
             ).map((mod) => {
               const Icon = mod.icon;
               const active = mod.id === activeModule;

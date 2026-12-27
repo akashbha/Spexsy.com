@@ -142,7 +142,13 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
       'referrals',
       `referrer_customer_id=eq.${encodeURIComponent(customerId)}&order=created_at.desc`
     );
+    const [members,purchases] = await Promise.all([
+      this.db.select<{member_code:string; created_at:string}>('customers',
+        'select=member_code,created_at&id=eq.' + encodeURIComponent(customerId) + '&limit=1'),
+      this.db.select('verified_purchases','select=id&customer_id=eq.' + encodeURIComponent(customerId) + '&limit=1'),
+    ]);
     const statusMap: Record<string, ReferralSummary['referrals'][number]['status']> = {
+      invited: 'PENDING', visited_studio: 'REGISTERED', verified: 'QUALIFIED', rejected_abuse: 'REJECTED',
       pending: 'PENDING',
       registered: 'REGISTERED',
       qualified: 'QUALIFIED',
@@ -151,10 +157,12 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
     };
     return {
       customerId,
-      referralCode: `SPX-REF-${customerId.slice(-6).toUpperCase()}`,
+      membership: members[0] && {memberCode: members[0].member_code, joinedAt: members[0].created_at,
+        hasVerifiedPurchase: purchases.length > 0},
+      referralCode: String(rows[0]?.referral_code ?? ''),
       referrals: rows.map((r) => ({
         id: String(r.id),
-        referredName: String(r.referred_name ?? 'Invited Friend'),
+        referredName: String(r.friend_name ?? 'Invited Friend'),
         status: statusMap[String(r.status ?? 'pending').toLowerCase()] ?? 'PENDING',
         createdAt: String(r.created_at ?? new Date().toISOString()),
       })),
@@ -166,21 +174,9 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
       'customers',
       `id=eq.${encodeURIComponent(customerId)}&select=birth_month&limit=1`
     );
-    const birthMonth = rows[0]?.birth_month ? Number(rows[0].birth_month) : null;
-    const currentIstMonth = Number(
-      new Intl.DateTimeFormat('en-US', { month: 'numeric', timeZone: 'Asia/Kolkata' }).format(
-        new Date()
-      )
-    );
-    const eligible = Boolean(birthMonth && birthMonth === currentIstMonth);
     return {
-      customerId,
-      eligible,
-      claimed: false,
-      redeemed: false,
-      description: eligible
-        ? 'Your birth month studio privilege is active for in-store verification.'
-        : 'Add your birth month in your profile to unlock birthday studio privileges.',
+      customerId, eligible: false, claimed: false, redeemed: false,
+      description: rows[0]?.birth_month ? 'Birth month saved. Birthday benefits are not enabled.' : 'Birthday benefits are not enabled.',
     };
   }
 

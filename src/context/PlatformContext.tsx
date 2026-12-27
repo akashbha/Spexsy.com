@@ -231,9 +231,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   );
 
   // Welcome vouchers (1 per unique customerId — strictly enforced)
-  const [allIssuedVouchers, setAllIssuedVouchers] = useState<WelcomeVoucher[]>(() => [
-    createInitialWelcomeVoucher(),
-  ]);
+  const [allIssuedVouchers, setAllIssuedVouchers] = useState<WelcomeVoucher[]>(() => import.meta.env.DEV ? [createInitialWelcomeVoucher()] : []);
   const [serverWelcomeVoucher, setServerWelcomeVoucher] =
     useState<WelcomeVoucher | null>(null);
   const [newlyIssuedVoucherModal, setNewlyIssuedVoucherModal] =
@@ -246,7 +244,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
 
   // Frame Requests & Contact Lens Requests
   const [frameRequests, setFrameRequests] = useState<FrameRequest[]>(() =>
-    createInitialFrameRequests()
+    import.meta.env.DEV ? createInitialFrameRequests() : []
   );
   const [contactLensRequests, setContactLensRequests] = useState<ContactLensRequest[]>(() =>
     import.meta.env.DEV ? createInitialContactLensRequests() : []
@@ -254,48 +252,65 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
 
   // Preserved Existing Platform State
   const [prescriptions, setPrescriptions] = useState<PrescriptionSubmission[]>(() =>
-    createInitialPrescriptions()
+    import.meta.env.DEV ? createInitialPrescriptions() : []
   );
+  const emptyMembership: CustomerMembership = {
+    customerId: '', memberCode: 'Unavailable', tierLabel: 'SPEXSY account', joinedLabel: '',
+    homeStoreId: '', verifiedVisitsCount: 0, hasVerifiedPurchase: false, verifiedPurchases: [], rewards: [],
+  };
   const [membership, setMembership] = useState<CustomerMembership>(() =>
-    createInitialMembership()
+    import.meta.env.DEV && !customer.signedIn ? createInitialMembership() : emptyMembership
   );
   const [referrals, setReferrals] = useState<ReferralEntry[]>(() =>
-    createInitialReferrals()
+    import.meta.env.DEV ? createInitialReferrals() : []
   );
   const [careTasks, setCareTasks] = useState<CareTaskItem[]>(() =>
     createInitialCareTasks()
   );
   const [careLogs, setCareLogs] = useState<CareActivityLog[]>(() =>
-    createInitialCareLogs()
+    import.meta.env.DEV ? createInitialCareLogs() : []
   );
   const [reminders, setReminders] = useState<EyeCareReminder[]>(() =>
-    createInitialReminders()
+    import.meta.env.DEV ? createInitialReminders() : []
   );
   const [trackedRepairs, setTrackedRepairs] = useState<TrackedRepair[]>(() =>
-    createInitialTrackedRepairs()
+    import.meta.env.DEV ? createInitialTrackedRepairs() : []
   );
   const [challengeTasks, setChallengeTasks] = useState<ChallengeTask[]>(() =>
-    createInitialChallengeTasks()
+    import.meta.env.DEV ? createInitialChallengeTasks() : []
   );
 
   // Clear synthetic demo records whenever a real customer is signed in
   useEffect(() => {
-    if (!customer.signedIn || !customer.customerId) return;
+    if (!customer.signedIn || !customer.customerId) {
+      setMembership(emptyMembership);
+      setReferrals([]);
+      return;
+    }
     setPrescriptions([]);
     setReferrals([]);
     setReminders([]);
     setTrackedRepairs([]);
     setChallengeTasks([]);
-    setMembership((prev) => ({
-      ...prev,
-      memberId: customer.customerId,
-      verifiedVisits: 0,
-      isDemoRecord: false,
-    }));
+    let active = true;
+    setMembership(emptyMembership);
+    void loyaltyApi.getReferrals().then(({referral}) => {
+      if (!active || referral.customerId !== customer.customerId || !referral.membership) return;
+      const info = referral.membership;
+      setMembership({...emptyMembership,customerId: referral.customerId,memberCode: info.memberCode,
+        tierLabel: 'SPEXSY member',joinedLabel: 'Joined ' + new Date(info.joinedAt).toLocaleDateString('en-IN'),
+        hasVerifiedPurchase: info.hasVerifiedPurchase});
+      setReferrals(referral.referrals.map(r => ({
+        id:r.id,friendName:r.referredName,friendContactMasked:'',invitedAt:r.createdAt,
+        status:r.status === 'QUALIFIED' || r.status === 'REWARDED' ? 'Verified' : r.status === 'REGISTERED' ? 'Visited Studio' : 'Invited',
+        rewardNote:r.status,
+      })));
+    }).catch(() => { if (active) setMembership(emptyMembership); });
+    return () => { active = false; };
   }, [customer.signedIn, customer.customerId]);
   const [challengeStreakWeeks, setChallengeStreakWeeks] = useState(2);
   const [feedbackList, setFeedbackList] = useState<VisitFeedback[]>(() =>
-    createInitialFeedback()
+    import.meta.env.DEV ? createInitialFeedback() : []
   );
 
   // Staff Operations session starts signed out to enforce explicit staff auth gating
@@ -306,7 +321,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     assignedStoreId: 'all',
   });
   const [auditLog, setAuditLog] = useState<StaffAuditEntry[]>(() =>
-    createInitialAuditLog()
+    import.meta.env.DEV ? createInitialAuditLog() : []
   );
 
   const appendAudit = useCallback(
@@ -526,6 +541,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const seq = ++walletHydrationSeqRef.current;
+    setCoinWallet(createInitialCoinWallet());
     if (!customer.signedIn || !customer.customerId) {
       setCoinWallet((prev) => ({
         ...prev,
@@ -1231,6 +1247,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
   // Membership, Visits, Purchases & Rewards (Strictly Staff-Verified)
   const staffVerifyVisit = useCallback(
     (appointmentRef: string, storeName: string) => {
+      if (import.meta.env.PROD) return;
       if (!staffSession.signedIn) {
         showToast('Staff authentication required to verify visits.');
         return;
@@ -1247,6 +1264,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
 
   const staffVerifyPurchase = useCallback(
     (storeId: string, storeName: string, summary: string) => {
+      if (import.meta.env.PROD) return;
       if (!staffSession.signedIn) {
         showToast('Staff authentication required to verify purchases.');
         return;
@@ -1290,6 +1308,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
 
   const staffRedeemReward = useCallback(
     (rewardId: string, storeName: string) => {
+      if (import.meta.env.PROD) return;
       if (!staffSession.signedIn) {
         showToast('Staff authentication required to redeem rewards.');
         return;
@@ -1323,6 +1342,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       friendName: string,
       friendContactMasked: string
     ): { ok: boolean; message: string } => {
+      if (import.meta.env.PROD) return {ok:false,message:'Invitations are unavailable.'};
       if (!membership.hasVerifiedPurchase) {
         const msg = 'Refer a Friend unlocks after a staff-verified studio purchase.';
         showToast(msg);
@@ -1383,6 +1403,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
 
   const staffUpdateReferralStatus = useCallback(
     (id: string, status: ReferralStatus, storeName?: string) => {
+      if (import.meta.env.PROD) return;
       if (!staffSession.signedIn) return;
       setReferrals((prev) =>
         prev.map((ref) => {

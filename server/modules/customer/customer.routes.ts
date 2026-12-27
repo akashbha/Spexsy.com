@@ -275,6 +275,27 @@ export async function handleCustomerRoutes(params: {
       repos.customerAccount.getLatestDeletionRequest(customerId),
     ]);
 
+    async function count(label: string, records: Promise<unknown[]>): Promise<CustomerDashboardSummary['modules']['appointments']> {
+      try {
+        const total = (await records).length;
+        return { status: total ? 'available' : 'no_records', count: total, message: label + ': ' + total };
+      } catch {
+        return { status: 'feature_unavailable', count: 0, message: label + ' temporarily unavailable.' };
+      }
+    }
+    const [appointments, frameRequests, contactLensRequests, prescriptions, repairs, welcomeVoucher,
+      coinWallet, referrals, reminders] = await Promise.all([
+      count('Appointments', repos.appointments.listCustomerAppointments(customerId)),
+      count('Frame requests', repos.frameRequests.listByCustomerId(customerId)),
+      count('Contact lens orders', repos.orders.listByCustomer(customerId)),
+      count('Prescriptions', repos.care.listPrescriptions(customerId)),
+      count('Repairs', repos.care.listRepairs(customerId)),
+      count('Welcome vouchers', repos.vouchers.listByCustomerId(customerId)),
+      count('Coin transactions', repos.loyalty.getWallet(customerId).then(wallet => wallet.transactions)),
+      count('Referrals', repos.loyalty.getReferrals(customerId).then(summary => summary.referrals)),
+      count('Reminders', repos.care.listReminders(customerId)),
+    ]);
+
     const summary: CustomerDashboardSummary = {
       profile: repos.customers.toPublicProfile(record),
       preferredStoreId: record.preferredStoreId,
@@ -286,15 +307,8 @@ export async function handleCustomerRoutes(params: {
       preferences,
       deletionRequest,
       modules: {
-        appointments: { status: 'no_records', count: 0, message: 'No studio appointments recorded yet.' },
-        frameRequests: { status: 'no_records', count: 0, message: 'No frame requests submitted yet.' },
-        contactLensRequests: { status: 'no_records', count: 0, message: 'No contact lens requests submitted yet.' },
-        prescriptions: { status: 'no_records', count: 0, message: 'No prescription records uploaded yet.' },
-        repairs: { status: 'no_records', count: 0, message: 'No repair requests recorded yet.' },
-        welcomeVoucher: { status: 'feature_unavailable', count: 0, message: 'Voucher persistence will connect in a later phase.' },
-        coinWallet: { status: 'feature_unavailable', count: 0, message: 'SPEXSY Coins ledger will connect in a later phase.' },
-        referrals: { status: 'no_records', count: 0, message: 'No referrals recorded yet.' },
-        reminders: { status: 'no_records', count: 0, message: 'No eye-care reminders scheduled yet.' },
+        appointments, frameRequests, contactLensRequests, prescriptions, repairs,
+        welcomeVoucher, coinWallet, referrals, reminders,
       },
     };
 

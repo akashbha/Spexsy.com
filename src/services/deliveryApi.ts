@@ -18,6 +18,10 @@ export const deliveryApi = {
     }).then((r) => r.data);
   },
 
+  listMySpecialRequests() {
+    return apiRequest<{ requests: SpecialDeliveryRequest[] }>('/api/v1/customers/me/delivery/special-requests').then(r => r.data);
+  },
+
   createSpecialRequest(input: {
     deliveryAddress: string;
     latitude?: number;

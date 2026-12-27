@@ -163,6 +163,7 @@ export function AccountPage() {
   }, [searchParams]);
 
   const [backendAppointments, setBackendAppointments] = useState<PublicAppointment[]>([]);
+  const [orderError, setOrderError] = useState('');
   const [backendOrders, setBackendOrders] = useState<ContactLensOrder[]>([]);
   const [aptActionBusyId, setAptActionBusyId] = useState<string | null>(null);
   const [aptError, setAptError] = useState<string | null>(null);
@@ -176,18 +177,17 @@ export function AccountPage() {
     },
     {
       id: 'appointments',
-      label: `Appointments (${backendAppointments.length})`,
+      label: `Appointments & Orders (${backendAppointments.length + backendOrders.length})`,
     },
     { id: 'saved', label: `Saved Styles (${savedProducts.length})` },
     { id: 'profile', label: 'Profile & Settings' },
   ] as const;
 
   useEffect(() => {
-    if (authStatus !== 'authenticated') {
-      setBackendAppointments([]);
-      setBackendOrders([]);
-      return;
-    }
+    setOrderError('');
+    setBackendOrders([]);
+    setBackendAppointments([]);
+    if (authStatus !== 'authenticated') return;
     let active = true;
     appointmentApi
       .listMyAppointments()
@@ -203,12 +203,12 @@ export function AccountPage() {
         if (active) setBackendOrders(res.orders);
       })
       .catch(() => {
-        // Keep existing state on transient error
+        if (active) setOrderError('Order history unavailable. Please reload to retry.');
       });
     return () => {
       active = false;
     };
-  }, [authStatus]);
+  }, [authStatus, customer.customerId]);
 
   const upcoming = appointments.filter(
     (a) => a.status === 'Pending' || a.status === 'Confirmed'
@@ -561,7 +561,7 @@ export function AccountPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-bold mb-1">
-                      Birth Month (Optional — Birthday Privilege)
+                      Birth Month (Optional)
                     </label>
                     <select
                       value={regBirthMonth}
@@ -1067,7 +1067,7 @@ export function AccountPage() {
               to: '/referrals',
               icon: Users,
               label: 'Referrals',
-              meta: membership.hasVerifiedPurchase ? 'Unlocked' : 'Locked',
+              meta: 'View history',
             },
             {
               to: '/care?tab=tracker',
@@ -1201,11 +1201,10 @@ export function AccountPage() {
                     </div>
                     <div className="text-right">
                       <p className="text-[10px] font-mono tracking-[0.16em] text-white/50">
-                        VERIFIED VISITS
+                        MEMBERSHIP
                       </p>
                       <p className="font-mono font-bold text-[#D7F542] mt-0.5 tabular-nums">
-                        {membership.verifiedVisitsCount} Studio Visit
-                        {membership.verifiedVisitsCount === 1 ? '' : 's'}
+                        {membership.memberCode}
                       </p>
                     </div>
                   </div>
@@ -1225,7 +1224,7 @@ export function AccountPage() {
                           : 'bg-[#ECE9DF] text-[#52524E]'
                       }`}
                     >
-                      {membership.hasVerifiedPurchase
+                      {!membership.customerId ? 'Status unavailable' : membership.hasVerifiedPurchase
                         ? 'Purchase Verified'
                         : 'Awaiting Verified Purchase'}
                     </span>
@@ -1250,8 +1249,7 @@ export function AccountPage() {
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-[#3448F5] shrink-0 mt-0.5" />
                       <span>
-                        Verified studio purchases unlock your personal{' '}
-                        <strong>Refer a Friend</strong> programme.
+                        See your referral history in your account.
                       </span>
                     </li>
                   </ul>
@@ -1344,7 +1342,7 @@ export function AccountPage() {
                     Share SPEXSY &amp; Earn Eligible Rewards
                   </h3>
                   <p className="text-xs text-[#52524E] leading-relaxed">
-                    {rewardConfig.referralPolicyNote}
+                    New invitations and rewards are currently unavailable.
                   </p>
                 </div>
                 <Link
@@ -1562,6 +1560,7 @@ export function AccountPage() {
                 {aptError}
               </div>
             )}
+            {orderError && <p role="alert">{orderError}</p>}
             {backendOrders.length > 0 && (
               <div className="space-y-3 mb-6" data-testid="customer-contact-lens-orders">
                 <h4 className="font-display text-base font-bold text-[#151515]">
@@ -1581,6 +1580,7 @@ export function AccountPage() {
                       </span>
                     </div>
                     <div className="text-xs text-[#52524E]">
+                      {ord.statusHistory.length > 0 && <p>{ord.statusHistory.map(h => h.status.replace(/_/g, ' ')).join(' → ')}</p>}
                       {ord.items.map((item) => (
                         <p key={item.id}>
                           {item.productName} ({item.sku}) × {item.quantity}
@@ -1597,7 +1597,11 @@ export function AccountPage() {
                         <button
                           type="button"
                           onClick={async () => {
-                            const res = await orderApi.cancelCustomerOrder(ord.id);
+                            setOrderError('');
+                            const res = await orderApi.cancelCustomerOrder(ord.id).catch(() => {
+                              setOrderError('Could not confirm cancellation. Refresh your orders before retrying.');
+                            });
+                            if (!res) return;
                             setBackendOrders((prev) =>
                               prev.map((o) => (o.id === ord.id ? res.order : o))
                             );

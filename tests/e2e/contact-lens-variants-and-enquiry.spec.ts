@@ -17,8 +17,9 @@ test.describe('Contact Lens Multi-Variant & Customer Selection E2E', () => {
 
     const adminPage = await adminCtx.newPage();
     const custPage = await custCtx.newPage();
-    const newSku = `SPX-CL-VAR-${Date.now().toString().slice(-5)}`;
+    const newSku = `SPX-CL-VAR-${Date.now()}`;
 
+    const label = '-2.50 SPH ' + newSku;
     try {
       await loginStaffInBrowser(adminPage, 'admin.dev@spexsy.local');
       await adminPage.getByRole('button', { name: '04 Contact Lenses' }).click();
@@ -29,19 +30,19 @@ test.describe('Contact Lens Multi-Variant & Customer Selection E2E', () => {
       const varForm = adminPage.getByTestId('add-variant-form-daily-clear-30-pack');
       await expect(varForm).toBeVisible();
       await varForm.getByPlaceholder('Variant SKU').fill(newSku);
-      await varForm.getByPlaceholder('Variant Label (e.g. -2.00 SPH)').fill('-2.50 SPH');
+      await varForm.getByPlaceholder('Variant Label (e.g. -2.00 SPH)').fill(label);
       await varForm.getByPlaceholder('Variant Price (INR)').fill('2799');
       await varForm.getByPlaceholder('Sphere Power (e.g. -2.00)').fill('-2.50');
       await varForm.getByRole('button', { name: 'Save Variant' }).click();
 
       const varList = adminPage.getByTestId('staff-variants-daily-clear-30-pack');
       await expect(varList).toContainText(newSku, { timeout: 10000 });
-      await expect(varList).toContainText('-2.50 SPH');
+      await expect(varList).toContainText(label);
 
       // Customer selects the new variant and Left Eye Only
       await custPage.goto('/contact-lenses/product/daily-clear-30-pack');
-      await expect(custPage.getByRole('button', { name: /-2\.50 SPH/i })).toBeVisible({ timeout: 10000 });
-      await custPage.getByRole('button', { name: /-2\.50 SPH/i }).click();
+      await expect(custPage.getByRole('button', { name: label })).toBeVisible({ timeout: 10000 });
+      await custPage.getByRole('button', { name: label }).click();
       await custPage.getByLabel(/Eye Selection/i).selectOption('left');
       const reqLink = custPage.getByRole('link', { name: /Request Contact Lenses/i });
       const href = await reqLink.getAttribute('href');

@@ -99,6 +99,19 @@ export function ReferralsPage() {
     );
   }
 
+  if (import.meta.env.PROD) return (
+    <main className="min-h-screen bg-[#F8F6EF] py-16 px-5">
+      <section className="max-w-lg mx-auto rounded-2xl bg-white p-8 space-y-4">
+        <h1 className="font-display text-2xl font-bold">Referral history</h1>
+        <p>New invitations and reward issuance are currently unavailable.</p>
+        {membership.customerId === customer.customerId ? (
+          referrals.length ? referrals.map(r => <p key={r.id}>{r.friendName} · {r.rewardNote}</p>) : <p>No referrals recorded.</p>
+        ) : <p role="status">Referral history unavailable.</p>}
+        <Link className="inline-block font-bold text-[#3448F5]" to="/account">Return to account</Link>
+      </section>
+    </main>
+  );
+
   return (
     <div className="bg-[#F8F6EF] min-h-screen py-12 lg:py-16">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">

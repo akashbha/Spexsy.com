@@ -23,6 +23,7 @@ test.describe('Appointment Booking & Staff Approval', () => {
     // 3. Submit booking on /book
     await customerPage.goto('/book');
     await customerPage.getByRole('button', { name: /Continue/i }).click(); // Step 1 -> 2
+    await expect(customerPage.getByRole('heading', {name: /Choose a studio supporting/i})).toBeVisible();
     await customerPage.getByRole('button', { name: /Continue/i }).click(); // Step 2 -> 3
     // Ensure a time slot is selected on Step 3 if none is preselected
     await selectAvailableAppointmentSlot(customerPage, testInfo.repeatEachIndex);

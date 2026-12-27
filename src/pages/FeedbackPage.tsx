@@ -34,6 +34,16 @@ export function FeedbackPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
+  if (import.meta.env.PROD) return (
+    <main className="min-h-screen bg-[#F8F6EF] py-16 px-5">
+      <section className="max-w-lg mx-auto bg-white rounded-2xl p-8 space-y-4">
+        <h1 className="font-display text-2xl font-bold">Visit feedback</h1>
+        <p>Online feedback and callback requests are unavailable. Please contact your studio directly.</p>
+        <Link to="/stores" className="inline-block font-bold text-[#3448F5]">Find your studio</Link>
+      </section>
+    </main>
+  );
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);

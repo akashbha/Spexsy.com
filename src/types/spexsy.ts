@@ -107,7 +107,7 @@ export type AppointmentStatus = 'Pending' | 'Confirmed' | 'Completed' | 'Cancell
 export interface AppointmentRequest {
   id: string;
   referenceCode: string;
-  isDemoRequest: true;
+  isDemoRequest: boolean;
   serviceId: ServiceId;
   serviceName: string;
   storeId: string;

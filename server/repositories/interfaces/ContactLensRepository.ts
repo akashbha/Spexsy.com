@@ -51,12 +51,21 @@ export interface ContactLensRepository {
       featured?: boolean;
       status?: ContactLensProductStatus;
       sku?: string;
+      brandId?: string;
+      images?: (Omit<ContactLensProduct['images'][number], 'id'> & {id?: string})[];
+      lowStockThreshold?: number;
       initialStock?: number;
     }
   ): Promise<ContactLensProduct>;
   updateProduct(
     productId: string,
     patch: {
+      categoryId?: string;
+      brandId?: string;
+      productType?: ContactLensType;
+      replacementSchedule?: ReplacementSchedule;
+      lowStockThreshold?: number;
+      images?: (Omit<ContactLensProduct['images'][number], 'id'> & {id?: string})[];
       name?: string;
       description?: string;
       sellingPricePaise?: number;

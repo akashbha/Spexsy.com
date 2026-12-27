@@ -18,6 +18,12 @@ import {
   verifyRazorpayPaymentSchema,
 } from './order.schemas.js';
 
+function customerOrder(order: import('../../../shared/contracts/orders.js').ContactLensOrder) {
+  return {...order, statusHistory: order.statusHistory.map(h => ({
+    status: h.status, at: h.at, actedBy: h.actedBy === order.customerId ? 'Customer' : 'Studio',
+  }))};
+}
+
 function assertMethod(method: string, allowed: string[]) {
   if (!allowed.includes(method)) {
     throw new MethodNotAllowedError(allowed);
@@ -67,7 +73,7 @@ export async function handleOrderRoutes(
 
     if (method === 'GET') {
       const orders = await repos.orders.listByCustomer(ctx.identity.customerId);
-      sendSuccess(res, 200, { orders }, requestId);
+      sendSuccess(res, 200, { orders: orders.map(customerOrder) }, requestId);
       return true;
     }
 
@@ -83,6 +89,9 @@ export async function handleOrderRoutes(
     let deliveryChargePaise = 0;
     let assignedStoreId = body.assignedStoreId;
 
+    if (body.fulfilmentMethod === 'LOCAL_DELIVERY' && !body.deliveryAddress?.trim()) {
+      throw new ValidationError('A delivery address is required.');
+    }
     if (body.fulfilmentMethod === 'LOCAL_DELIVERY') {
       if (typeof body.latitude !== 'number' || typeof body.longitude !== 'number') {
         throw new ValidationError('Coordinates are required for local delivery.');
@@ -103,6 +112,7 @@ export async function handleOrderRoutes(
       if (!sdr || sdr.status !== 'APPROVED') {
         throw new ValidationError('Special delivery request is not approved.');
       }
+      body.deliveryAddress = sdr.deliveryAddress;
       assignedStoreId = sdr.assignedStoreId ?? sdr.preferredStoreId;
       deliveryChargePaise = sdr.customDeliveryChargePaise ?? 0;
     }
@@ -110,14 +120,14 @@ export async function handleOrderRoutes(
     const order = await repos.orders.createFromCart(ctx.identity.customerId, {
       fulfilmentMethod: body.fulfilmentMethod,
       assignedStoreId,
-      deliveryAddress: body.deliveryAddress,
+      deliveryAddress: body.fulfilmentMethod === 'STORE_PICKUP' ? undefined : body.deliveryAddress,
       deliveryChargePaise,
-      specialDeliveryRequestId: body.specialDeliveryRequestId,
+      specialDeliveryRequestId: body.fulfilmentMethod === 'SPECIAL_DELIVERY' ? body.specialDeliveryRequestId : undefined,
       paymentMethod: body.paymentMethod,
       idempotencyKey: body.idempotencyKey,
     });
 
-    sendSuccess(res, 201, { order, providerPayload: null }, requestId);
+    sendSuccess(res, 201, { order: customerOrder(order), providerPayload: null }, requestId);
     return true;
   }
 
@@ -135,7 +145,7 @@ export async function handleOrderRoutes(
       throw new NotFoundError('Order not found.');
     }
     const body = parseBody(verifyRazorpayPaymentSchema, await readJsonBody(req, 8192));
-    if (order.providerOrderId && order.providerOrderId !== body.providerOrderId) {
+    if (order.paymentMethod !== 'RAZORPAY' || !order.providerOrderId || order.providerOrderId !== body.providerOrderId) {
       throw new ValidationError('Provider order ID mismatch.');
     }
     const valid = paymentProvider.verifySignature(body);
@@ -143,7 +153,7 @@ export async function handleOrderRoutes(
       throw new ValidationError('Invalid payment signature.');
     }
     const updated = await repos.orders.markPaid(order.id, body.providerPaymentId, ctx.identity.customerId);
-    sendSuccess(res, 200, { order: updated }, requestId);
+    sendSuccess(res, 200, { order: customerOrder(updated) }, requestId);
     return true;
   }
 
@@ -161,7 +171,7 @@ export async function handleOrderRoutes(
       throw new NotFoundError('Order not found.');
     }
     const updated = await repos.orders.cancelOrder(order.id, ctx.identity.customerId, 'Customer requested cancellation');
-    sendSuccess(res, 200, { order: updated }, requestId);
+    sendSuccess(res, 200, { order: customerOrder(updated) }, requestId);
     return true;
   }
 
@@ -176,6 +186,10 @@ export async function handleOrderRoutes(
     if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff account inactive.');
     const staff = repos.staff.toPublicProfile(staffRec);
     assertStaffPermission(staff, 'contact_lenses:manage');
+    const requested = url.searchParams.get('storeId');
+    if (!staff.assignedStoreIds.length || (requested && !staff.assignedStoreIds.some(id => id === requested))) {
+      throw new ForbiddenError('Store assignment required.');
+    }
     const storeFilter =
       staff.assignedStoreIds.includes('kengeri') && staff.assignedStoreIds.includes('mallathalli')
         ? (url.searchParams.get('storeId') as 'kengeri' | 'mallathalli' | null) || undefined
@@ -206,6 +220,17 @@ export async function handleOrderRoutes(
     }
 
     const body = parseBody(updateOrderStatusSchema, await readJsonBody(req, 8192));
+    if (!body.orderStatus && !body.paymentStatus) throw new ValidationError('Select an order or payment status.');
+    const pickup = order.fulfilmentMethod === 'STORE_PICKUP';
+    const next: Record<string,string> = {
+      PENDING_REVIEW: 'CONFIRMED', CONFIRMED: 'PREPARING',
+      PREPARING: pickup ? 'READY_FOR_PICKUP' : 'OUT_FOR_DELIVERY',
+      READY_FOR_PICKUP: 'COLLECTED', OUT_FOR_DELIVERY: 'DELIVERED',
+    };
+    if (order.orderStatus === 'CANCELLED' ||
+        (body.orderStatus && body.orderStatus !== 'CANCELLED' && next[order.orderStatus] !== body.orderStatus)) {
+      throw new ValidationError('Invalid order transition.');
+    }
     const updated = await repos.orders.updateStatus(order.id, staff.staffId, body);
     sendSuccess(res, 200, { order: updated }, requestId);
     return true;
