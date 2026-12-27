@@ -234,12 +234,25 @@ export async function handleAppointmentRoutes(
     const dateIst = url.searchParams.get('dateIst') || undefined;
     const search = url.searchParams.get('search') || undefined;
 
-    const result = await repos.appointments.listStaffAppointments({
+    const page = Math.max(1, Number.parseInt(url.searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(url.searchParams.get('limit') || '25', 10) || 25));
+
+    const result = await (repos.appointments.listStaffAppointments as (opts: {
+      allowedStoreIds: string[];
+      storeId?: string;
+      status?: AppointmentStatus;
+      dateIst?: string;
+      search?: string;
+      page?: number;
+      limit?: number;
+    }) => Promise<unknown>)({
       allowedStoreIds,
       storeId: requestedStoreId,
       status,
       dateIst,
       search,
+      page,
+      limit,
     });
     sendSuccess(res, 200, result, requestId);
     return true;

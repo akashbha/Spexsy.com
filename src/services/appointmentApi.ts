@@ -67,12 +67,20 @@ export const appointmentApi = {
     status?: AppointmentStatus;
     dateIst?: string;
     search?: string;
-  }): Promise<{ items: StaffAppointment[]; summary: AppointmentSummary }> {
+    page?: number;
+    limit?: number;
+  }): Promise<{
+    items: StaffAppointment[];
+    summary: AppointmentSummary;
+    pagination?: { page: number; limit: number; total: number; totalPages: number };
+  }> {
     const qs = new URLSearchParams();
     if (params?.storeId) qs.set('storeId', params.storeId);
     if (params?.status) qs.set('status', params.status);
     if (params?.dateIst) qs.set('dateIst', params.dateIst);
     if (params?.search) qs.set('search', params.search);
+    if (params?.page) qs.set('page', String(params.page));
+    if (params?.limit) qs.set('limit', String(params.limit));
     const suffix = qs.toString() ? `?${qs.toString()}` : '';
     return apiClient.get(`/api/v1/staff/appointments${suffix}`);
   },

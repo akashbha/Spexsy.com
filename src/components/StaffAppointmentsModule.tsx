@@ -23,6 +23,8 @@ export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointm
     allowedStoreIds.length === 1 ? allowedStoreIds[0] : 'ALL'
   );
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, limit: 25, total: 0, totalPages: 1 });
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const [slotStoreId, setSlotStoreId] = useState<string>(allowedStoreIds[0] || 'spexsy-kengeri');
@@ -34,6 +36,10 @@ export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointm
   const [holidayDate, setHolidayDate] = useState('');
   const [holidayReason, setHolidayReason] = useState('');
 
+  useEffect(() => {
+    setPage(1);
+  }, [storeFilter, statusFilter, search]);
+
   const loadAppointments = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -42,15 +48,18 @@ export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointm
         storeId: storeFilter === 'ALL' ? undefined : storeFilter,
         status: statusFilter === 'ALL' ? undefined : (statusFilter as AppointmentStatus),
         search: search.trim() || undefined,
+        page,
+        limit: 25,
       });
       setAppointments(res.items);
       setSummary(res.summary);
+      setPagination(res.pagination ?? { page, limit: 25, total: res.items.length, totalPages: 1 });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load appointments.');
     } finally {
       setLoading(false);
     }
-  }, [storeFilter, statusFilter, search]);
+  }, [storeFilter, statusFilter, search, page]);
 
   const loadSlotConfig = useCallback(async () => {
     setLoading(true);
@@ -478,6 +487,31 @@ export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointm
               </div>
             );
           })}
+          {pagination.totalPages > 1 && (
+            <div className="flex items-center justify-between pt-2 text-xs text-[#52524E]">
+              <span>
+                Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={pagination.page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="px-3 py-1.5 rounded-lg border border-[#E4E0D5] font-semibold disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={pagination.page >= pagination.totalPages}
+                  onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+                  className="px-3 py-1.5 rounded-lg border border-[#E4E0D5] font-semibold disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

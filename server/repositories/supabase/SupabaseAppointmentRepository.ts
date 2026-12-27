@@ -285,40 +285,86 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     return this.mapAppointment(rows[0]);
   }
 
-  async listStaffAppointments(options: Parameters<AppointmentRepository['listStaffAppointments']>[0]) {
+  async listStaffAppointments(
+    options: Parameters<AppointmentRepository['listStaffAppointments']>[0] & {
+      page?: number;
+      limit?: number;
+    }
+  ) {
     const allowed = options.allowedStoreIds ?? [];
     if (allowed.length === 0) {
       throw new ForbiddenError('No store access assigned to this staff account.');
     }
-    let filter = 'order=created_at.desc&limit=100';
+    const page = Math.max(1, options.page ?? 1);
+    const limit = Math.min(100, Math.max(1, options.limit ?? 25));
+    const offset = (page - 1) * limit;
+
+    let baseFilter = 'order=created_at.desc';
     if (options.status) {
-      filter = `status=eq.${encodeURIComponent(String(options.status).toLowerCase())}&${filter}`;
+      baseFilter = `status=eq.${encodeURIComponent(String(options.status).toLowerCase())}&${baseFilter}`;
     }
     if (options.dateIst) {
-      filter = `appointment_date=eq.${encodeURIComponent(options.dateIst)}&${filter}`;
+      baseFilter = `appointment_date=eq.${encodeURIComponent(options.dateIst)}&${baseFilter}`;
     }
     if (options.storeId) {
       if (!allowed.includes(options.storeId)) {
         throw new ForbiddenError('Store-level permission denied.');
       }
-      filter = `store_id=eq.${encodeURIComponent(options.storeId)}&${filter}`;
+      baseFilter = `store_id=eq.${encodeURIComponent(options.storeId)}&${baseFilter}`;
     } else {
       const storeIn = allowed.map((s) => encodeURIComponent(s)).join(',');
-      filter = `store_id=in.(${storeIn})&${filter}`;
+      baseFilter = `store_id=in.(${storeIn})&${baseFilter}`;
     }
-    const rows = await this.db.select<Record<string, unknown>>('appointments', filter);
-    const search = options.search?.trim().toLowerCase();
-    const items = rows.map(r => this.mapStaffAppointment(r)).filter(a =>
-      (!options.status || a.status === options.status) && (!options.dateIst || a.dateIst === options.dateIst) &&
-      (!search || [a.reference, a.customerName, a.customerPhone].some(v => v.toLowerCase().includes(search))));
-    const count = (status: AppointmentStatus) => items.filter(a => a.status === status).length;
+    const search = options.search?.trim();
+    if (search) {
+      const esc = encodeURIComponent(`*${search}*`);
+      baseFilter = `or=(booking_reference.ilike.${esc},customer_name.ilike.${esc},customer_phone.ilike.${esc})&${baseFilter}`;
+    }
+
+    const [rows, countRows] = await Promise.all([
+      this.db.select<Record<string, unknown>>(
+        'appointments',
+        `${baseFilter}&limit=${limit}&offset=${offset}`
+      ),
+      this.db.select<{ status?: string; appointment_date?: string }>(
+        'appointments',
+        `select=status,appointment_date&${baseFilter}&limit=10000`
+      ),
+    ]);
+
+    const searchLower = search?.toLowerCase();
+    const items = rows
+      .map((r) => this.mapStaffAppointment(r))
+      .filter(
+        (a) =>
+          (!options.status || a.status === options.status) &&
+          (!options.dateIst || a.dateIst === options.dateIst) &&
+          (!searchLower ||
+            [a.reference, a.customerName, a.customerPhone].some((v) =>
+              v.toLowerCase().includes(searchLower)
+            ))
+      );
+    const total = countRows.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const count = (status: AppointmentStatus) =>
+      countRows.filter((a) => String(a.status || '').toUpperCase() === status).length;
     const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date());
-    return { items, summary: {
-      total: items.length, pending: count('PENDING'), confirmed: count('CONFIRMED'),
-      rescheduleProposed: count('RESCHEDULE_PROPOSED'), checkedIn: count('CHECKED_IN'),
-      completed: count('COMPLETED'), declined: count('DECLINED'), cancelled: count('CANCELLED'),
-      noShow: count('NO_SHOW'), todayCount: items.filter(a => a.dateIst === today).length,
-    } };
+    return {
+      items,
+      pagination: { page, limit, total, totalPages },
+      summary: {
+        total,
+        pending: count('PENDING'),
+        confirmed: count('CONFIRMED'),
+        rescheduleProposed: count('RESCHEDULE_PROPOSED'),
+        checkedIn: count('CHECKED_IN'),
+        completed: count('COMPLETED'),
+        declined: count('DECLINED'),
+        cancelled: count('CANCELLED'),
+        noShow: count('NO_SHOW'),
+        todayCount: countRows.filter((a) => a.appointment_date === today).length,
+      },
+    };
   }
 
   async findStaffAppointmentById(
