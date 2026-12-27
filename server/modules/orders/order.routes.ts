@@ -86,6 +86,12 @@ export async function handleOrderRoutes(
         'Online Razorpay payments are currently on hold. Please choose Cash on Delivery or Pay at Store.'
       );
     }
+    if (body.fulfilmentMethod === 'LOCAL_DELIVERY' && body.paymentMethod !== 'COD') {
+      throw new ValidationError('Home delivery orders must use Cash on Delivery (COD).');
+    }
+    if (body.fulfilmentMethod === 'STORE_PICKUP' && body.paymentMethod !== 'PAY_AT_STORE') {
+      throw new ValidationError('Studio pickup orders must use Pay at Store.');
+    }
 
     let deliveryChargePaise = 0;
     let assignedStoreId = body.assignedStoreId;

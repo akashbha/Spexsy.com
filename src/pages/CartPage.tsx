@@ -284,49 +284,56 @@ export function CartPage() {
                 <div className="space-y-3">
                   <input
                     type="text"
-                    aria-label="Delivery address (house/flat, street, area)" placeholder="Delivery address (house/flat, street, area)"
+                    aria-label="Delivery address (house/flat, street, locality, city, PIN)"
+                    placeholder="House/flat, street, locality, city, 6-digit PIN"
                     value={deliveryAddress}
-                    onChange={(e) => setDeliveryAddress(e.target.value)}
+                    onChange={(e) => {
+                      setDeliveryAddress(e.target.value);
+                      setEligibility(null);
+                    }}
                     className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
                   />
                   <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      type="text"
-                      aria-label="Latitude" placeholder="Latitude"
-                      value={latInput}
-                      onChange={(e) => { setLatInput(e.target.value); setEligibility(null); }}
-                      className="w-32 px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
-                    />
-                    <input
-                      type="text"
-                      aria-label="Longitude" placeholder="Longitude"
-                      value={lngInput}
-                      onChange={(e) => { setLngInput(e.target.value); setEligibility(null); }}
-                      className="w-32 px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
-                    />
                     <button
                       type="button"
-                      disabled={checkingDelivery || !latInput.trim() || !lngInput.trim()}
-                      onClick={async () => {
+                      disabled={checkingDelivery}
+                      onClick={() => {
+                        if (!navigator.geolocation) {
+                          setError('Location services are unavailable in this browser. Please request special delivery or choose Studio Pickup.');
+                          return;
+                        }
                         setCheckingDelivery(true);
                         setError(null);
-                        try {
-                          const res = await deliveryApi.checkEligibility(
-                            Number(latInput),
-                            Number(lngInput),
-                            cart.subtotalPaise
-                          );
-                          setEligibility(res.eligibility);
-                        } catch (err) {
-                          setError(err instanceof Error ? err.message : 'Eligibility check failed.');
-                        } finally {
-                          setCheckingDelivery(false);
-                        }
+                        navigator.geolocation.getCurrentPosition(
+                          async (pos) => {
+                            const lat = String(pos.coords.latitude);
+                            const lng = String(pos.coords.longitude);
+                            setLatInput(lat);
+                            setLngInput(lng);
+                            try {
+                              const res = await deliveryApi.checkEligibility(
+                                pos.coords.latitude,
+                                pos.coords.longitude,
+                                cart.subtotalPaise
+                              );
+                              setEligibility(res.eligibility);
+                            } catch (err) {
+                              setError(err instanceof Error ? err.message : 'Eligibility check failed.');
+                            } finally {
+                              setCheckingDelivery(false);
+                            }
+                          },
+                          () => {
+                            setCheckingDelivery(false);
+                            setError('Location permission denied. You can still choose Studio Pickup (Pay at Store).');
+                          },
+                          { timeout: 10000 }
+                        );
                       }}
                       className="px-3.5 py-2 rounded-xl bg-[#151515] text-white text-xs font-bold inline-flex items-center gap-1.5"
                     >
                       <MapPin className="w-3.5 h-3.5" />
-                      {checkingDelivery ? 'Checking...' : 'Check Radius Eligibility'}
+                      {checkingDelivery ? 'Checking...' : 'Verify Delivery Location (4 km Radius)'}
                     </button>
                   </div>
                   {eligibility && (
