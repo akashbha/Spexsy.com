@@ -1,6 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AppointmentStatus } from '../../../shared/contracts/appointments.js';
 import { assertStaffPermission } from '../../authorization/authorize.js';
+import {
+  dispatchAppointmentEmail,
+  getStaffNotificationEmail,
+} from '../../services/appointmentEmailService.js';
 import { assertStaffStoreAccess, resolvePermittedStores } from '../../authorization/storeAccess.js';
 import type { ServerConfig } from '../../config/env.js';
 import { assertSameOriginCsrf, readJsonBody, sendSuccess } from '../../core/http.js';
@@ -126,6 +130,16 @@ export async function handleAppointmentRoutes(
     );
 
     sendSuccess(res, 201, { appointment }, requestId);
+    void dispatchAppointmentEmail({
+      event: 'BOOKING_RECEIVED',
+      to: customer.normalizedEmail,
+      appointment,
+    });
+    void dispatchAppointmentEmail({
+      event: 'STAFF_NEW_BOOKING',
+      to: getStaffNotificationEmail(),
+      appointment,
+    });
     return true;
   }
 
