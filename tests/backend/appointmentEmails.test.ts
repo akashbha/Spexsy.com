@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   buildAppointmentEmailContent,
   dispatchAppointmentEmail,
@@ -11,7 +11,7 @@ const sampleAppointment: PublicAppointment = {
   reference: 'SPX-APT-1001',
   customerId: 'cust-1',
   serviceId: 'eye-checkup',
-  serviceName: 'Eye Checkup',
+  serviceName: 'Eye Checkup <Script>',
   durationMins: 30,
   storeId: 'spexsy-kengeri',
   storeName: 'SPEXSY Kengeri',
@@ -25,10 +25,14 @@ const sampleAppointment: PublicAppointment = {
 };
 
 describe('Appointment Transactional Email Service', () => {
-  it('builds HTML and plain-text templates with all required booking fields', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('builds escaped HTML and plain-text templates with all required booking fields', () => {
     const content = buildAppointmentEmailContent('BOOKING_RECEIVED', sampleAppointment);
     expect(content.subject).toContain('SPX-APT-1001');
-    expect(content.html).toContain('Eye Checkup');
+    expect(content.html).toContain('Eye Checkup &lt;Script&gt;');
     expect(content.html).toContain('SPEXSY Kengeri');
     expect(content.html).toContain('30 mins');
     expect(content.text).toContain('2027-04-01');
@@ -57,6 +61,37 @@ describe('Appointment Transactional Email Service', () => {
       expect(getStaffNotificationEmail()).toBe('spexsy.support@gmail.com');
     } finally {
       if (prev !== undefined) process.env.RESEND_API_KEY = prev;
+    }
+  });
+
+  it('retries once on 5xx, records providerMessageId, and suppresses duplicates', async () => {
+    const prev = process.env.RESEND_API_KEY;
+    process.env.RESEND_API_KEY = 're_test_dummy';
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 502 })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: 're_msg_123' }) });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const r1 = await dispatchAppointmentEmail({
+        event: 'BOOKING_CONFIRMED',
+        to: 'verified@example.com',
+        appointment: { ...sampleAppointment, status: 'CONFIRMED' },
+      });
+      expect(r1.sent).toBe(true);
+      expect(r1.providerMessageId).toBe('re_msg_123');
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      const dup = await dispatchAppointmentEmail({
+        event: 'BOOKING_CONFIRMED',
+        to: 'verified@example.com',
+        appointment: { ...sampleAppointment, status: 'CONFIRMED' },
+      });
+      expect(dup.sent).toBe(false);
+      expect(dup.skippedReason).toBe('duplicate_suppressed');
+    } finally {
+      if (prev === undefined) delete process.env.RESEND_API_KEY;
+      else process.env.RESEND_API_KEY = prev;
     }
   });
 });

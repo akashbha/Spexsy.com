@@ -9,6 +9,15 @@ export type AppointmentEmailEvent =
 
 const sentKeys = new Set<string>();
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function buildAppointmentEmailContent(
   event: AppointmentEmailEvent,
   appointment: PublicAppointment
@@ -35,15 +44,15 @@ export function buildAppointmentEmailContent(
 
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#F8F6EF;color:#151515;">
-      <h2 style="margin:0 0 12px;">${subject}</h2>
+      <h2 style="margin:0 0 12px;">${escapeHtml(subject)}</h2>
       <table style="width:100%;border-collapse:collapse;background:#FFFFFF;border:1px solid #E4E0D5;border-radius:8px;">
-        <tr><td style="padding:8px 12px;font-weight:bold;">Reference</td><td style="padding:8px 12px;">${appointment.reference}</td></tr>
-        <tr><td style="padding:8px 12px;font-weight:bold;">Service</td><td style="padding:8px 12px;">${appointment.serviceName}</td></tr>
-        <tr><td style="padding:8px 12px;font-weight:bold;">Studio</td><td style="padding:8px 12px;">${studioName}</td></tr>
-        <tr><td style="padding:8px 12px;font-weight:bold;">Date</td><td style="padding:8px 12px;">${appointment.dateIst}</td></tr>
-        <tr><td style="padding:8px 12px;font-weight:bold;">Time</td><td style="padding:8px 12px;">${appointment.timeSlot}</td></tr>
-        <tr><td style="padding:8px 12px;font-weight:bold;">Duration</td><td style="padding:8px 12px;">${appointment.durationMins} mins</td></tr>
-        <tr><td style="padding:8px 12px;font-weight:bold;">Status</td><td style="padding:8px 12px;">${appointment.status}</td></tr>
+        <tr><td style="padding:8px 12px;font-weight:bold;">Reference</td><td style="padding:8px 12px;">${escapeHtml(appointment.reference)}</td></tr>
+        <tr><td style="padding:8px 12px;font-weight:bold;">Service</td><td style="padding:8px 12px;">${escapeHtml(appointment.serviceName)}</td></tr>
+        <tr><td style="padding:8px 12px;font-weight:bold;">Studio</td><td style="padding:8px 12px;">${escapeHtml(studioName)}</td></tr>
+        <tr><td style="padding:8px 12px;font-weight:bold;">Date</td><td style="padding:8px 12px;">${escapeHtml(appointment.dateIst)}</td></tr>
+        <tr><td style="padding:8px 12px;font-weight:bold;">Time</td><td style="padding:8px 12px;">${escapeHtml(appointment.timeSlot)}</td></tr>
+        <tr><td style="padding:8px 12px;font-weight:bold;">Duration</td><td style="padding:8px 12px;">${escapeHtml(String(appointment.durationMins))} mins</td></tr>
+        <tr><td style="padding:8px 12px;font-weight:bold;">Status</td><td style="padding:8px 12px;">${escapeHtml(appointment.status)}</td></tr>
       </table>
     </div>
   `.trim();
@@ -55,11 +64,13 @@ export async function dispatchAppointmentEmail(params: {
   event: AppointmentEmailEvent;
   to: string | null | undefined;
   appointment: PublicAppointment;
-}): Promise<{ sent: boolean; skippedReason?: string }> {
+  changeVersion?: string;
+}): Promise<{ sent: boolean; providerMessageId?: string; skippedReason?: string }> {
   const to = params.to?.trim();
   if (!to) return { sent: false, skippedReason: 'missing_recipient' };
 
-  const dedupeKey = `${params.appointment.id}:${params.event}:${to.toLowerCase()}`;
+  const version = params.changeVersion ?? `${params.appointment.dateIst}:${params.appointment.timeSlot}:${params.appointment.status}`;
+  const dedupeKey = `${params.appointment.id}:${params.event}:${version}:${to.toLowerCase()}`;
   if (sentKeys.has(dedupeKey)) {
     return { sent: false, skippedReason: 'duplicate_suppressed' };
   }
@@ -72,23 +83,31 @@ export async function dispatchAppointmentEmail(params: {
   const from = process.env.RESEND_FROM_EMAIL?.trim() || 'SPEXSY <bookings@spexsy.in>';
   const { subject, html, text } = buildAppointmentEmailContent(params.event, params.appointment);
 
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ from, to: [to], subject, html, text }),
-    });
-    if (!res.ok) {
-      return { sent: false, skippedReason: `http_${res.status}` };
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ from, to: [to], subject, html, text }),
+      });
+      if (res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { id?: string };
+        sentKeys.add(dedupeKey);
+        return { sent: true, providerMessageId: data.id };
+      }
+      if (res.status < 500 || attempt === 2) {
+        return { sent: false, skippedReason: `http_${res.status}` };
+      }
+    } catch {
+      if (attempt === 2) {
+        return { sent: false, skippedReason: 'network_error' };
+      }
     }
-    sentKeys.add(dedupeKey);
-    return { sent: true };
-  } catch {
-    return { sent: false, skippedReason: 'network_error' };
   }
+  return { sent: false, skippedReason: 'unknown_error' };
 }
 
 export function getStaffNotificationEmail(): string {

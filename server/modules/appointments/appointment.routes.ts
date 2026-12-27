@@ -129,17 +129,19 @@ export async function handleAppointmentRoutes(
       body
     );
 
+    await Promise.allSettled([
+      dispatchAppointmentEmail({
+        event: 'BOOKING_RECEIVED',
+        to: customer.normalizedEmail,
+        appointment,
+      }),
+      dispatchAppointmentEmail({
+        event: 'STAFF_NEW_BOOKING',
+        to: getStaffNotificationEmail(),
+        appointment,
+      }),
+    ]);
     sendSuccess(res, 201, { appointment }, requestId);
-    void dispatchAppointmentEmail({
-      event: 'BOOKING_RECEIVED',
-      to: customer.normalizedEmail,
-      appointment,
-    });
-    void dispatchAppointmentEmail({
-      event: 'STAFF_NEW_BOOKING',
-      to: getStaffNotificationEmail(),
-      appointment,
-    });
     return true;
   }
 
