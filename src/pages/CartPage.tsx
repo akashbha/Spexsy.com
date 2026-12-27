@@ -20,6 +20,14 @@ export function CartPage() {
   const [fulfilment, setFulfilment] = useState<FulfilmentMethod>('STORE_PICKUP');
   const [pickupStoreId, setPickupStoreId] = useState<'kengeri' | 'mallathalli'>('kengeri');
   const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [recipientName, setRecipientName] = useState('');
+  const [deliveryPhone, setDeliveryPhone] = useState('');
+  const [houseFlat, setHouseFlat] = useState('');
+  const [streetLocality, setStreetLocality] = useState('');
+  const [landmark, setLandmark] = useState('');
+  const [deliveryCity, setDeliveryCity] = useState('Bengaluru');
+  const [deliveryState, setDeliveryState] = useState('Karnataka');
+  const [deliveryPincode, setDeliveryPincode] = useState('');
   const [latInput, setLatInput] = useState('');
   const [lngInput, setLngInput] = useState('');
   const [eligibility, setEligibility] = useState<DeliveryEligibilityResult | null>(null);
@@ -282,17 +290,113 @@ export function CartPage() {
 
               {fulfilment === 'LOCAL_DELIVERY' && (
                 <div className="space-y-3">
-                  <input
-                    type="text"
-                    aria-label="Delivery address (house/flat, street, locality, city, PIN)"
-                    placeholder="House/flat, street, locality, city, 6-digit PIN"
-                    value={deliveryAddress}
-                    onChange={(e) => {
-                      setDeliveryAddress(e.target.value);
-                      setEligibility(null);
-                    }}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
-                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      aria-label="Recipient full name"
+                      placeholder="Recipient full name *"
+                      value={recipientName}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setRecipientName(v);
+                        setDeliveryAddress([v, deliveryPhone, houseFlat, streetLocality, landmark, deliveryCity, deliveryState, deliveryPincode].filter(Boolean).join(', '));
+                        setEligibility(null);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                    />
+                    <input
+                      type="tel"
+                      aria-label="Delivery contact number"
+                      placeholder="10-digit delivery contact number *"
+                      value={deliveryPhone}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setDeliveryPhone(v);
+                        setDeliveryAddress([recipientName, v, houseFlat, streetLocality, landmark, deliveryCity, deliveryState, deliveryPincode].filter(Boolean).join(', '));
+                        setEligibility(null);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                    />
+                    <input
+                      type="text"
+                      aria-label="House or flat number"
+                      placeholder="House / Flat / Building No. *"
+                      value={houseFlat}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setHouseFlat(v);
+                        setDeliveryAddress([recipientName, deliveryPhone, v, streetLocality, landmark, deliveryCity, deliveryState, deliveryPincode].filter(Boolean).join(', '));
+                        setEligibility(null);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                    />
+                    <input
+                      type="text"
+                      aria-label="Street and locality"
+                      placeholder="Street & Locality *"
+                      value={streetLocality}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setStreetLocality(v);
+                        setDeliveryAddress([recipientName, deliveryPhone, houseFlat, v, landmark, deliveryCity, deliveryState, deliveryPincode].filter(Boolean).join(', '));
+                        setEligibility(null);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                    />
+                    <input
+                      type="text"
+                      aria-label="Landmark (optional)"
+                      placeholder="Landmark (optional)"
+                      value={landmark}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setLandmark(v);
+                        setDeliveryAddress([recipientName, deliveryPhone, houseFlat, streetLocality, v, deliveryCity, deliveryState, deliveryPincode].filter(Boolean).join(', '));
+                        setEligibility(null);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                    />
+                    <input
+                      type="text"
+                      aria-label="6-digit PIN code"
+                      placeholder="6-digit PIN code *"
+                      maxLength={6}
+                      value={deliveryPincode}
+                      onChange={(e) => {
+                        const v = e.target.value.replace(/\D/g, '').slice(0, 6);
+                        setDeliveryPincode(v);
+                        setDeliveryAddress([recipientName, deliveryPhone, houseFlat, streetLocality, landmark, deliveryCity, deliveryState, v].filter(Boolean).join(', '));
+                        setEligibility(null);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                    />
+                    <input
+                      type="text"
+                      aria-label="City"
+                      placeholder="City *"
+                      value={deliveryCity}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setDeliveryCity(v);
+                        setDeliveryAddress([recipientName, deliveryPhone, houseFlat, streetLocality, landmark, v, deliveryState, deliveryPincode].filter(Boolean).join(', '));
+                        setEligibility(null);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                    />
+                    <input
+                      type="text"
+                      aria-label="State"
+                      placeholder="State *"
+                      value={deliveryState}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setDeliveryState(v);
+                        setDeliveryAddress([recipientName, deliveryPhone, houseFlat, streetLocality, landmark, deliveryCity, v, deliveryPincode].filter(Boolean).join(', '));
+                        setEligibility(null);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                    />
+                  </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
