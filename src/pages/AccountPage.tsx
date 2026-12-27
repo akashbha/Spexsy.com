@@ -1031,7 +1031,7 @@ export function AccountPage() {
             </Link>
             <button
               type="button"
-              onClick={() => void signOutCustomer()}
+              onClick={() => { void signOutCustomer().then(() => navigate('/', { replace: true })); }}
               className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2.5 text-xs font-semibold bg-white border border-[#E4E0D5] hover:border-[#151515] rounded-xl cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
