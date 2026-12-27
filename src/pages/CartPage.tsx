@@ -429,7 +429,11 @@ export function CartPage() {
                           },
                           () => {
                             setCheckingDelivery(false);
-                            setError('Location permission denied. You can still choose Studio Pickup (Pay at Store).');
+                            setEligibility({
+                              eligibleForLocalDelivery: false,
+                              reason: 'Location permission denied. You can request staff-assisted Special Delivery below or choose Studio Pickup (Pay at Store).',
+                            } as DeliveryEligibilityResult);
+                            setError('Location permission denied. You can request staff-assisted Special Delivery or choose Studio Pickup (Pay at Store).');
                           },
                           { timeout: 10000 }
                         );
@@ -447,8 +451,16 @@ export function CartPage() {
                         <button
                           type="button"
                           onClick={async () => {
-                            if (!deliveryAddress.trim()) {
-                              setError('Please enter a delivery address for Special Delivery.');
+                            if (
+                              recipientName.trim().length < 2 ||
+                              !/^[6-9]\d{9}$/.test(deliveryPhone.trim()) ||
+                              houseFlat.trim().length < 1 ||
+                              streetLocality.trim().length < 3 ||
+                              deliveryCity.trim().length < 2 ||
+                              deliveryState.trim().length < 2 ||
+                              !/^\d{6}$/.test(deliveryPincode.trim())
+                            ) {
+                              setError('Please complete all required delivery address fields before requesting Special Delivery.');
                               return;
                             }
                             const res = await deliveryApi.createSpecialRequest({
