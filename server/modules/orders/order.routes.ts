@@ -99,7 +99,7 @@ export async function handleOrderRoutes(
     let deliveryChargePaise = 0;
     let assignedStoreId = body.assignedStoreId;
 
-    let serializedAddress = body.deliveryAddress?.trim() || undefined;
+    let serializedAddress: string | undefined = undefined;
     if (body.fulfilmentMethod === 'LOCAL_DELIVERY') {
       if (!body.deliveryAddressDetails) {
         throw new ValidationError(
@@ -140,7 +140,10 @@ export async function handleOrderRoutes(
       if (!sdr || sdr.status !== 'APPROVED') {
         throw new ValidationError('Special delivery request is not approved.');
       }
-      body.deliveryAddress = sdr.deliveryAddress;
+      serializedAddress = sdr.deliveryAddress?.trim() || undefined;
+      if (!serializedAddress) {
+        throw new ValidationError('Approved special delivery request is missing a delivery address.');
+      }
       assignedStoreId = sdr.assignedStoreId ?? sdr.preferredStoreId;
       deliveryChargePaise = sdr.customDeliveryChargePaise ?? 0;
     }
@@ -148,7 +151,7 @@ export async function handleOrderRoutes(
     const order = await repos.orders.createFromCart(ctx.identity.customerId, {
       fulfilmentMethod: body.fulfilmentMethod,
       assignedStoreId,
-      deliveryAddress: body.fulfilmentMethod === 'STORE_PICKUP' ? undefined : body.deliveryAddress,
+      deliveryAddress: serializedAddress,
       deliveryChargePaise,
       specialDeliveryRequestId: body.fulfilmentMethod === 'SPECIAL_DELIVERY' ? body.specialDeliveryRequestId : undefined,
       paymentMethod: body.paymentMethod,
