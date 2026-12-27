@@ -93,16 +93,21 @@ export class SupabaseCustomerRepository implements CustomerRepository {
   }
 
   toPublicProfile(record: StoredCustomerRecord): PublicCustomerProfile {
+    const rawMob = record.normalizedMobile || '';
+    const mobileMasked =
+      rawMob.length >= 4
+        ? `${rawMob.slice(0, Math.max(0, rawMob.length - 4)).replace(/\d/g, '*')}${rawMob.slice(-4)}`
+        : '';
     return {
       customerId: record.customerId,
       fullName: record.fullName,
-      mobileNumber: record.normalizedMobile,
-      email: record.normalizedEmail,
+      mobileMasked,
+      email: record.normalizedEmail ?? '',
       preferredStoreId: record.preferredStoreId,
       birthMonth: record.birthMonth,
       mobileVerified: record.mobileVerified,
       emailVerified: record.emailVerified,
-      createdAt: record.createdAtIso,
-    } as unknown as PublicCustomerProfile;
+      registeredAt: record.createdAtIso,
+    };
   }
 }

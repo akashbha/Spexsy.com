@@ -274,7 +274,7 @@ export function ContinueJourney({
     !journeyService.isAreaDismissed(store, 'savedFrames');
 
   // Genuine profile & rewards eligibility when signed in
-  const missingEmail = customer.signedIn && !customer.email.trim();
+  const missingEmail = customer.signedIn && !(customer.email ?? '').trim();
   const hasActiveVoucher = Boolean(customer.signedIn && welcomeVoucher?.status === 'Available');
   const canClaimDailyCoin = Boolean(customer.signedIn && !hasCheckedInTodayIst);
   const canShowProfile =
@@ -464,9 +464,9 @@ export function ContinueJourney({
 
   if (canShowProfile) {
     const completedItems = [
-      Boolean(customer.name.trim()),
-      Boolean(customer.mobileNumber.trim()),
-      Boolean(customer.email.trim()),
+      Boolean((customer.name ?? '').trim()),
+      Boolean((customer.mobileNumber ?? '').trim() || customer.emailVerified),
+      Boolean((customer.email ?? '').trim()),
       Boolean(customer.preferredStoreId),
     ].filter(Boolean).length;
     const profilePct = Math.round((completedItems / 4) * 100);
