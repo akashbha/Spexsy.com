@@ -1,199 +1,306 @@
-# SPEXSY — Beyond Vision
+# SPEXSY — Eyewear & Optical Studio Management Platform
 
-**SPEXSY** is an eyewear discovery, optical-care, customer loyalty, and offline store engagement web platform built for SPEXSY's flagship Bengaluru optical studios (**SPEXSY Studio — Kengeri** and **SPEXSY Studio — Mallathalli**). Frame purchases take place exclusively at physical SPEXSY stores—the platform attracts online visitors, encourages account registration, rewards repeat visits, and converts digital discovery into in-store visits and local contact-lens fulfilment.
+**SPEXSY** is a full-stack optical studio and eyewear commerce platform built for customer-facing discovery, studio appointment booking, contact lens ordering, and multi-store staff operations.
+
+- **Production Website:** [https://www.spexsy.in](https://www.spexsy.in)
+- **Repository:** [https://github.com/akashbha/Spexsy.com](https://github.com/akashbha/Spexsy.com)
+
+[![React](https://img.shields.io/badge/React-19-151515?style=flat-square&logo=react)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite)](https://vite.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss)](https://tailwindcss.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_%26_Auth-3ECF8E?style=flat-square&logo=supabase)](https://supabase.com/)
+[![Vercel](https://img.shields.io/badge/Vercel-Serverless-000000?style=flat-square&logo=vercel)](https://vercel.com/)
+
+---
+
+## Table of Contents
+
+- [Key Features](#key-features)
+- [Technology Stack](#technology-stack)
+- [System Architecture](#system-architecture)
+- [Project Structure](#project-structure)
+- [Authentication and Security Architecture](#authentication-and-security-architecture)
+- [Database Architecture](#database-architecture)
+- [Important Business Workflows](#important-business-workflows)
+- [Local Development Setup](#local-development-setup)
+- [Environment Variables](#environment-variables)
+- [API Design](#api-design)
+- [Testing and Quality Assurance](#testing-and-quality-assurance)
+- [Build and Deployment](#build-and-deployment)
+- [SEO, Accessibility and Responsive Design](#seo-accessibility-and-responsive-design)
+- [Development and Release Status](#development-and-release-status)
+- [Maintenance, Contribution and License](#maintenance-contribution-and-license)
 
 ---
 
 ## Key Features
 
-### 1. Editorial Discovery & Frame Requests (Offline-First)
-- **Geometric Vision X Brand Identity**: Scalable vector logo system (`SpexsyLogo` + 8 standalone SVG variants in `public/brand/`) pairing angular chamfered eyewear lenses with a central interlocking **X** and custom geometric wordmark.
-- **Find Your Shape (Eyeglasses & Sunglasses)**: Editorial silhouette discovery across 10 Eyeglasses shapes and 10 Sunglasses shapes with smooth tab switching, photorealistic studio photography, and direct **Request This Frame** / **Try In-Store** triggers.
-- **SPEXSY Perspective Rail (`DepthCarousel`)**: Physics-driven 3D spatial carousel with Y-axis perspective rotation, mouse drag & touch swipe inertia, spring snapping, keyboard navigation, and auto-advance pause/resume controls.
-- **Frame Request Flow (`RequestFrameModal`)**: Customers can request any discovered silhouette or submit custom shape/colour/material preferences (with optional reference photo) routed to Kengeri or Mallathalli—without online pricing, carts, checkout, or fake stock reservation claims.
-- **Smart Store Locator & Studio Fly-Throughs**: Dedicated Bengaluru studio profiles featuring viewport-aware studio fly-through video tours (`StudioVideoPlayer`), directions, service menus, and direct booking links.
+### Customer Platform
+- Spectacle and eyewear catalog with product search, filtering, and variant availability
+- Contact lens product discovery with pack sizes and prescription attributes
+- Saved products / wishlist and customer account management
+- Passwordless customer authentication via Google OAuth and Email OTP
+- Customer appointment history, order history, and studio discovery
+- Responsive interface across mobile, tablet, and desktop viewports
 
-### 2. Customer Loyalty & Engagement Platform
-- **Registration & ₹500 Welcome Voucher**: Guided account registration with mobile/email verification preview issuing a single-use **₹500 Welcome Voucher** (`WelcomeVoucherCard` + `WelcomeVoucherRevealModal`) featuring an opaque QR token redeemable exclusively in-store by verified SPEXSY staff.
-- **SPEXSY Coins & Daily Check-In (`/rewards/wallet`)**: Daily login reward (`1 Coin = ₹1` in-store value) anchored to `Asia/Kolkata` (IST) calendar dates with double-claim prevention, 7-day visual calendar, streak tracking, IST midnight countdown, custom animated Geometric Vision X coin visual (`SpexsyCoinVisual`), staff-verified coin redemption requests, and an auditable transaction ledger.
-- **Referral Programme (`/referrals`)**: Personal referral code, real WhatsApp share link, anti-self-referral and duplicate-contact safeguards, and configurable reward status tracking.
+### Appointment Management
+- Seven studio service types: Eye Checkup, Eyewear Consultation, In-Store Frame Trial, Lens Consultation, Frame Fitting & Adjustment, Eyewear Repair, and Contact Lens Consultation
+- Studio selection and real-time slot availability
+- Staff confirmation, rescheduling, cancellation, check-in, completion, and no-show handling
+- Persisted appointment status history and transactional email notifications (initial booking acknowledgment and staff alerts are live-verified; lifecycle confirmation, reschedule, and cancellation handlers are implemented and subject to ongoing live acceptance)
 
-### 3. Contact Lenses & 3 km Local Delivery (`/contact-lenses`)
-- **8 Contact Lens Categories**: Daily Disposable, Monthly, Bi-Weekly, Toric (Astigmatism), Multifocal, Coloured, Silicone Hydrogel, and Lens Solutions & Care Accessories with safe non-clinical hygiene notes and **Book Contact Lens Consultation** CTAs.
-- **3 km Delivery Radius Checker**: Interactive Bengaluru distance check (Haversine distance from Kengeri and Mallathalli studio coordinates, locality presets, and optional browser geolocation) routing eligible requests to **Local Home Delivery** and addresses beyond 3 km to **Collect From Store**.
-- **Request & Fulfilment Tracking**: Supports optional prescription attachment, live status lifecycle (`Submitted` -> `Confirmed` -> `Preparing` -> `Out for Delivery` / `Ready for Store Pickup` -> `Delivered` / `Collected`), and customer tracking inside `/account`.
+### Contact Lens Commerce
+- Product and variant management with server-side stock and pricing validation
+- Shopping cart with quantity updates and availability checks
+- Structured delivery address collection and 4 km local delivery radius eligibility
+- Staff-assisted Special Delivery request and approval workflow when outside radius or when browser geolocation is unavailable
+- **Payment methods:** Cash on Delivery (COD) for home delivery and Pay at Store for studio pickup (**online payment gateway integration is intentionally not enabled**)
+- Idempotent checkout protection, atomic inventory reservation, staff fulfillment, physical stock deduction on completion, and reservation release on cancellation
 
-### 4. Interactive Optical Care, Clinical Tools & Store Operations (`/dashboard`)
-- **Interactive Tools**: Face Shape Frame Finder, Vision Profile Quiz, Lens Comparison & Finder Lab (`VisionLabSimulator`, `LensLabWidget`), Care Hub, and 20-20-20 Eye Break Timer.
-- **Clinical Workflows**: Multi-service studio appointment booking (Eye Checkup, In-Store Frame Trial, Contact Lens Consultation, Frame Adjustment), Prescription Vault, and Authorised 5-stage Repair Tracker.
-- **14-Module Store Operations Dashboard (`/dashboard`)**: Staff workspace managing appointments, slot availability, prescription reviews, repair jobs, customer enquiries, **Welcome Vouchers & SPEXSY Coins** (code lookup, atomic staff redemption, pending coin approvals, audited adjustments, configurable reward rules), **Frame Requests**, **Contact Lens Requests**, referrals, feedback, and **Loyalty & Store Analytics** (15 operational KPIs).
+### Loyalty and Customer Benefits
+- Welcome voucher issuance with unique voucher codes and QR verification
+- Staff voucher verification and redemption
+- Loyalty coin wallet, daily check-in, and reward transaction history
+- Membership and referral tracking where configured (unapproved commercial reward rules remain disabled pending client sign-off)
+
+### Staff Operations
+The staff dashboard provides nine role- and store-scoped operational modules:
+
+| Module | Operational Purpose |
+| --- | --- |
+| **Overview** | Studio summary metrics and quick operational status |
+| **Vouchers & Coins** | Customer voucher verification, redemption queue, and audited coin adjustments |
+| **Frame Requests** | Customer frame trial/availability requests, status updates, and internal notes |
+| **Contact Lenses** | Contact lens order queue, fulfillment transitions, and COD collection |
+| **Appointments** | Studio appointment queue with database-level pagination, search, and status actions |
+| **Slot Calendar** | Studio capacity configuration, slot blocking, and holiday closures |
+| **Prescriptions** | Customer-uploaded prescription review and verification |
+| **Repairs Workshop** | Eyewear repair intake, estimates, status history, and collection notes |
+| **Catalog & Availability** | Product publishing, variant management, and store-level stock availability |
 
 ---
 
 ## Technology Stack
 
-| Layer | Technology |
+| Layer | Technologies |
 | --- | --- |
-| **Framework** | React 19 + TypeScript 7 (strict mode) |
-| **Build Tool** | Vite 8 (`@vitejs/plugin-react`) |
-| **Routing** | React Router v7 with route-level `React.lazy` code splitting |
-| **Styling** | Tailwind CSS v4 (`@tailwindcss/vite`) |
-| **Motion** | Motion for React (`motion/react`) with viewport & reduced-motion quality scaling |
-| **Icons** | Lucide React |
-| **Database Blueprint** | Production PostgreSQL / Supabase SQL migration (`db/migrations/001_spexsy_loyalty_and_requests.sql`) |
-| **Media** | Responsive WebP + JPEG pairs (`ResilientImage`) & lazy viewport-aware MP4 video (`StudioVideoPlayer`) |
+| **Frontend** | React 19, TypeScript, Vite 8, Tailwind CSS 4, React Router 7, Motion, Lucide React, QRCode |
+| **Backend** | Node.js, TypeScript, REST API architecture, Zod validation |
+| **Database & Auth** | PostgreSQL (Supabase), Supabase Auth (Google OAuth, Email OTP), Row-Level Security (RLS), PostgreSQL RPC functions, SQL migrations |
+| **Infrastructure** | Vercel (Serverless Functions & static hosting), Resend (transactional email), GitHub |
+| **Testing & QA** | Vitest, Playwright, TypeScript type checking (`tsc`), static DB/RLS audit script, `npm audit` |
 
 ---
 
-## Architecture Overview
+## System Architecture
 
-SPEXSY maintains a clean separation between presentation, state contexts, domain data, configuration, utilities, SQL schema blueprints, and backend service adapters:
+```mermaid
+flowchart TD
+  Browser["Customer Browser / Staff Browser"] --> Frontend["React + TypeScript Frontend (Vite)"]
+  Frontend -->|"HTTPS /api/*"| API["REST API / Vercel Serverless Backend"]
+  API --> Auth["Authentication & Store/RBAC Authorization"]
+  Auth --> Logic["Business Logic & Repository Layer"]
+  Logic --> Supabase["Supabase PostgreSQL / Auth (RLS + Atomic RPCs)"]
+  Logic --> Resend["Resend Transactional Email"]
+```
 
-- **UI & Pages (`src/components/`, `src/pages/`)**: Pure presentation and interactive experiences across 24 routes, with secondary routes and global modals lazy-loaded for fast initial paint.
-- **State Contexts (`src/context/`)**:
-  - `SpexsyContext`: Non-sensitive storefront preferences (wishlist, compare, search), auth session preview, appointments, enquiries, and global `RequestFrameModal` state.
-  - `PlatformContext`: Clinical, loyalty, and store workflows (welcome vouchers, SPEXSY Coins & IST check-ins, configurable reward rules, frame requests, contact lens requests, prescriptions, authorised repairs, referrals, challenges, feedback, and staff actions).
-- **Service & Backend Adapter Layer (`src/services/`)**:
-  - `spexsyServices.ts`: Privacy-first `localStorage` preference persistence (strictly non-sensitive IDs and UI state only).
-  - `spexsyPlatformAdapter.ts`: Typed adapter contracts (`voucherAdapter`, `coinWalletAdapter`, `frameRequestAdapter`, `deliveryAdapter`, `referralAdapter`, `prescriptionAdapter`, `repairAdapter`) ready to connect to a production REST/RPC backend without refactoring UI components.
-- **Privacy & Integrity Guarantee**: Sensitive customer records, prescriptions, voucher states, coin balances, and credentials are **never** written to `localStorage`.
-
-For full architectural details, route maps, database tables, and backend integration contracts, see [`ARCHITECTURE.md`](./ARCHITECTURE.md).
+- **Frontend:** Handles routing, responsive UI, form validation, and authenticated API calls.
+- **Backend:** Validates payloads with Zod, enforces customer/staff session cookies, CSRF origin checks, and store-level RBAC, and delegates persistence to repository interfaces.
+- **Shared Contracts:** `shared/contracts/` defines request/response types shared between frontend and backend.
+- **Database & RPCs:** Atomic PostgreSQL functions handle inventory reservation, order creation, and loyalty ledger updates.
 
 ---
 
-## Folder Structure
+## Project Structure
 
 ```text
-.
+spexsy/
+├── api/                 # Serverless API entrypoints for Vercel
 ├── db/
-│   └── migrations/
-│       └── 001_spexsy_loyalty_and_requests.sql  # PostgreSQL/Supabase loyalty & request schema
-├── public/
-│   ├── assets/
-│   │   └── aistudio/              # Studio fly-through video clips (Kengeri & Mallathalli)
-│   ├── brand/                     # 8 Geometric Vision X SVG logo variants
-│   ├── manifest.webmanifest
-│   └── og-spexsy-brand.png        # Social OpenGraph share card
+│   ├── migrations/      # Version-controlled forward-only SQL migrations
+│   └── tests/           # Database-level SQL verification scripts
+├── docs/                # Project documentation
+├── public/              # Static public assets
+├── scripts/             # Build, SSR/SEO generation, dev runner, and DB static checks
+├── server/
+│   ├── authorization/   # RBAC and store-access guards
+│   ├── config/          # Environment and server configuration loader
+│   ├── core/            # HTTP helpers, error handling, CSRF, rate limiting
+│   ├── modules/         # Domain route handlers and Zod schemas
+│   ├── repositories/    # Memory and Supabase repository implementations
+│   └── services/        # Email dispatch and domain services
+├── shared/
+│   └── contracts/       # Shared TypeScript API contracts
 ├── src/
-│   ├── assets/
-│   │   └── images/                # Optimized WebP + JPEG editorial, frame & contact-lens pairs
-│   ├── components/                # Reusable UI, 3D motion, QR, voucher, coin, modal & staff panels
-│   ├── config/
-│   │   └── siteConfig.ts          # Brand palette, branches, and public VITE_ env configuration
-│   ├── context/
-│   │   ├── PlatformContext.tsx    # Loyalty, vouchers, coins, requests, clinical & ops state
-│   │   └── SpexsyContext.tsx      # Catalog preferences, auth preview, modals & booking state
-│   ├── data/
-│   │   ├── catalogData.ts         # Eyewear collections, frames, lenses, and editorial specs
-│   │   ├── contactLensData.ts     # 8 contact lens categories & Bengaluru 3 km test localities
-│   │   ├── findYourShapeData.ts   # Eyeglasses & Sunglasses Find Your Shape gallery datasets
-│   │   ├── perspectiveRailData.ts # 3D Perspective Rail showcase cards
-│   │   ├── platformData.ts        # Care guides, loyalty rules, challenges, and preview seeds
-│   │   └── storesData.ts          # Kengeri & Mallathalli studio profiles, coordinates & media
-│   ├── hooks/
-│   │   ├── useMotionQuality.ts    # Hardware/reduced-motion adaptive animation settings
-│   │   └── usePageMeta.ts         # Per-route document title and meta description sync
-│   ├── pages/                     # 24 route-level pages across discovery, loyalty, care & ops
-│   ├── services/
-│   │   ├── spexsyPlatformAdapter.ts # Typed IST, Haversine 3 km & backend-ready domain adapters
-│   │   └── spexsyServices.ts      # Non-sensitive preference persistence & preview seeds
-│   ├── styles/
-│   │   └── globals.css            # Tailwind v4 setup, editorial typography, and GPU keyframes
-│   ├── types/
-│   │   ├── platform.ts            # Vouchers, coins, requests, clinical & operations interfaces
-│   │   └── spexsy.ts              # Catalog, store, appointment, customer & preference interfaces
-│   ├── utils/
-│   │   └── formatters.ts          # INR currency formatting and appointment date helpers
-│   ├── App.tsx                    # Router shell, lazy route chunks, and global overlays
-│   └── main.tsx                   # React root bootstrap
-├── .env.example                   # Environment variable template (safe placeholders only)
-├── .gitignore                     # Git ignore rules for secrets, builds, and local artifacts
-├── ARCHITECTURE.md                # System design, SQL model, privacy & backend contract guide
-├── README.md
-├── index.html                     # HTML entry point with SEO, OG tags, and brand favicons
-├── metadata.json                  # Application metadata manifest
+│   ├── assets/          # Frontend visual assets
+│   ├── components/      # Reusable UI and staff dashboard modules
+│   ├── context/         # React state providers
+│   ├── pages/           # Route-level page components
+│   ├── seo/             # SSR and metadata generation
+│   └── services/        # Typed frontend API clients
+├── supabase/            # Supabase CLI configuration and synced migrations
+├── tests/               # Backend Vitest suites and Playwright E2E tests
 ├── package.json
-├── tsconfig.json
-└── vite.config.ts
+├── vite.config.ts
+└── README.md
 ```
 
 ---
 
-## Getting Started
+## Authentication and Security Architecture
+
+- **Passwordless Authentication:** Google OAuth (PKCE) and Email OTP via Supabase Auth.
+- **Session Separation:** Separate `HttpOnly`, `SameSite=Lax` session cookies for customers and staff.
+- **Authorization:** Server-side role-based access control (RBAC) and store-level access checks (`kengeri`, `mallathalli`) on all staff endpoints.
+- **Database Protection:** PostgreSQL Row-Level Security (RLS) enabled across tables, with restricted execution privileges on atomic RPC functions.
+- **Request Hardening:** Zod schema validation, same-origin CSRF checks on state-changing routes, rate limiting, server-controlled pricing/stock validation, and idempotency keys for checkout and loyalty adjustments.
+
+> Security controls are actively tested in development; unrestricted commercial launch remains subject to final acceptance gates.
+
+---
+
+## Database Architecture
+
+The PostgreSQL schema models:
+- **Identity & Access:** Customers, staff users, and store assignments
+- **Catalog & Inventory:** Spectacles, contact lens products, variants, and store availability
+- **Commerce:** Shopping carts, orders, order items, order status history, and special delivery requests
+- **Studio Care:** Appointments, slot configuration, prescriptions, repairs, and frame requests
+- **Loyalty & Audit:** Vouchers, coin wallets, immutable coin transactions, memberships, and staff activity logs
+
+```mermaid
+erDiagram
+  CUSTOMERS ||--o{ APPOINTMENTS : books
+  CUSTOMERS ||--o{ CONTACT_LENS_ORDERS : places
+  CUSTOMERS ||--o{ VOUCHERS : owns
+  STORES ||--o{ APPOINTMENTS : hosts
+  STORES ||--o{ CONTACT_LENS_ORDERS : fulfills
+  CONTACT_LENS_PRODUCTS ||--o{ CONTACT_LENS_VARIANTS : has
+  CONTACT_LENS_ORDERS ||--|{ CONTACT_LENS_ORDER_ITEMS : contains
+```
+
+- All schema changes are managed via additive, version-controlled SQL migrations in `db/migrations/`.
+- Atomic RPCs coordinate stock reservation, order creation, cancellation stock release, and wallet ledger entries.
+
+---
+
+## Important Business Workflows
+
+- **Customer Authentication:** `Customer -> Google OAuth / Email OTP -> Verified Session -> Customer Account`
+- **Appointment Booking:** `Service Selection -> Studio -> Available Slot -> Authentication -> Appointment Request -> Staff Review -> Confirmation -> Completion`
+- **Contact Lens Ordering:** `Product -> Cart -> Delivery Selection -> Address & Eligibility Validation -> Checkout -> Inventory Reservation -> Staff Fulfillment -> Collection/Delivery`
+- **Payment Rules:** Home Delivery uses **Cash on Delivery (COD)**; Studio Pickup uses **Pay at Store**. Online payment gateways are not enabled.
+- **Special Delivery:** `Manual Delivery Request -> Staff Review -> Approved Address & Delivery Charge -> COD Checkout`
+- **Inventory Lifecycle:** `Available Stock -> Reservation (Checkout) -> Stock Deduction (Delivered)` or `Reservation Release (Cancelled)`
+- **Voucher Redemption:** `Verified Customer -> Eligible Voucher Claim -> Unique Voucher -> Staff Verification -> Authorized Redemption`
+
+---
+
+## Local Development Setup
 
 ### Prerequisites
-- **Node.js** `>= 20.x`
-- **npm** `>= 10.x` (or **Bun** / **pnpm**)
+- Node.js (LTS) and npm
+- Git
+- Authorized non-production Supabase development project credentials
 
-### Installation
-
-```bash
-# 1. Clone the repository
-git clone https://github.com/Tinexit/spexy.com.git
-cd spexy.com
-
-# 2. Install dependencies
-npm install
-
-# 3. Configure environment variables
-cp .env.example .env.local
-```
-
-### Local Development
+### Setup Commands
 
 ```bash
-# Start Vite dev server on http://localhost:3000
-npm run dev
+git clone https://github.com/akashbha/Spexsy.com.git
+cd Spexsy.com
+npm ci
 ```
 
-### Available Scripts
+Create a local `.env.local` file (gitignored) pointing **only** to your authorized development Supabase project. Never connect local test scripts to production.
 
-| Script | Description |
-| --- | --- |
-| `npm run dev` | Starts the Vite development server on port `3000` |
-| `npm run build` | Builds the optimized production bundle into `dist/` |
-| `npm run preview` | Serves the production build locally for verification |
-| `npm run typecheck` | Runs TypeScript static type checking (`tsc --noEmit`) |
-| `npm run lint` | Runs TypeScript validation (`tsc --noEmit`) |
-| `npm run clean` | Removes the `dist/` build output directory |
+### Running Locally
+
+- **Frontend (Vite):** `npm run dev` → `http://localhost:3000` (proxies `/api` to `http://127.0.0.1:3001`)
+- **Backend API:** `npm run dev:api` → `http://127.0.0.1:3001`
+- **Combined:** `npm run dev:full`
 
 ---
 
-## Environment Setup
+## Environment Variables
 
-Copy `.env.example` to `.env.local` and configure optional public values:
+| Category | Variable Name | Purpose |
+| --- | --- | --- |
+| **Application** | `NODE_ENV` | Runtime environment (`development` / `production`) |
+| **Database** | `SUPABASE_URL` | URL of the authorized Supabase project |
+| **Database** | `SUPABASE_PUBLISHABLE_KEY` | Client-compatible Supabase key |
+| **Database (Server-Only)** | `SUPABASE_SECRET_KEY` | Server-only privileged key (never expose to client) |
+| **Database (Server-Only)** | `SUPABASE_SERVICE_ROLE_KEY` | Fallback server-only key if `SUPABASE_SECRET_KEY` is unset |
+| **Session Security** | `JWT_SECRET` | Server-only application signing secret |
+| **Transactional Email** | `RESEND_API_KEY` | Server-only Resend API credential |
+| **Transactional Email** | `RESEND_FROM_EMAIL` | Verified sender address |
+| **Transactional Email** | `STAFF_NOTIFICATION_EMAIL` | Staff alert recipient address |
+
+Example `.env.local` placeholders:
 
 ```env
-VITE_APP_URL="http://localhost:3000"
-VITE_API_BASE_URL=""
-VITE_WHATSAPP_NUMBER=""
+SUPABASE_URL=https://your-dev-project.supabase.co
+SUPABASE_PUBLISHABLE_KEY=<your-development-publishable-key>
+SUPABASE_SECRET_KEY=<server-only-development-secret>
+JWT_SECRET=<your-development-jwt-secret>
+RESEND_API_KEY=<your-email-provider-key>
 ```
 
-- Leave `VITE_API_BASE_URL` blank to run in self-contained **Demo Preview** mode with in-memory clinical workflows and zero external dependencies.
-- Never place private API keys, database URLs, or JWT secrets into `VITE_*` variables.
+> Server-only secrets must never use `VITE_` prefixes, enter frontend bundles, or be committed to Git.
 
 ---
 
-## Deployment
+## API Design
 
-SPEXSY builds to a static Single-Page Application (`dist/`) compatible with any modern edge or static host.
+- **Domains:** `/api/v1/auth/*`, `/api/v1/products/*`, `/api/v1/contact-lenses/*`, `/api/v1/customers/me/*`, `/api/v1/appointments/*`, `/api/v1/vouchers/*`, `/api/v1/loyalty/*`, `/api/v1/staff/*`.
+- **Conventions:** JSON REST endpoints with Zod request validation, standard `{ data, error, requestId }` envelopes, `HttpOnly` cookie authentication, and server-side pagination/filtering on staff queues.
 
-### Build for Production
+---
+
+## Testing and Quality Assurance
 
 ```bash
-npm run typecheck && npm run build
+npm run typecheck                  # Frontend TypeScript check
+npm run typecheck:api              # Backend TypeScript check
+npm run test:api                   # Vitest backend & integration suite
+npm run test:e2e                   # Playwright browser E2E suite
+npm run build                      # Production client + SSR + SEO build
+npm audit --omit=dev               # Production dependency vulnerability check
+node scripts/db-static-check.mjs   # Migration & RLS static verification
 ```
-
-### Hosting Configuration (SPA Fallback)
-Because SPEXSY uses client-side routing via React Router (`BrowserRouter`), configure your hosting provider to rewrite unknown routes to `/index.html`:
-
-- **Vercel**: Auto-detected as a Vite project. Add a rewrite from `/(.*)` to `/index.html` in `vercel.json` if custom routing is required.
-- **Netlify**: Publish directory `dist`, build command `npm run build`, and add `/* /index.html 200` to `public/_redirects`.
-- **Cloudflare Pages / Nginx / S3 + CloudFront**: Point the document root to `dist/` and configure 404 fallback to `/index.html`.
 
 ---
 
-## License
+## Build and Deployment
 
-All rights reserved. SPEXSY — Beyond Vision.
+```bash
+npm run build
+```
+
+1. Builds the Vite client bundle (`dist/`).
+2. Builds the SSR bundle (`dist-ssr/`) and generates static SEO pages (`scripts/generate.mjs`).
+3. Deploys frontend assets and `api/` serverless functions to Vercel.
+4. Production database migrations require explicit review and authorization before deployment.
+
+---
+
+## SEO, Accessibility and Responsive Design
+
+- Pre-rendered static SEO pages, `sitemap.xml`, `robots.txt`, and structured metadata via `src/seo/`.
+- Responsive layouts, mobile bottom navigation, and semantic form/button controls tested across mobile, tablet, and desktop viewports.
+
+---
+
+## Development and Release Status
+
+- **Implemented & Development-Verified:** Passwordless Google OAuth and Email OTP, structured COD & Pay-at-Store contact lens checkout, denied-geolocation Special Delivery requests, loyalty wallet & welcome voucher claim, and database-level staff appointment pagination.
+- **Subject to Client Configuration & Final Acceptance:** Production catalog publishing (client product data/pricing/images), referral & birthday reward policy rules, live Resend appointment lifecycle delivery proof, and isolated backup restoration drill.
+
+---
+
+## Maintenance, Contribution and License
+
+- Follow existing TypeScript, Zod, and repository patterns; preserve shared contracts in `shared/contracts/`.
+- Keep SQL migrations additive in `db/migrations/` and run `npm run db:sync` when adding migrations.
+- Run `npm run typecheck`, `npm run typecheck:api`, `npm run test:api`, and `git diff --check` before committing.
+- **License:** This repository is marked `"private": true` in `package.json`; no open-source license is granted.
