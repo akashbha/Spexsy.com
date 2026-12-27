@@ -47,7 +47,7 @@
 ### Appointment Management
 - Seven studio service types: Eye Checkup, Eyewear Consultation, In-Store Frame Trial, Lens Consultation, Frame Fitting & Adjustment, Eyewear Repair, and Contact Lens Consultation
 - Studio selection and real-time slot availability
-- Staff confirmation, rescheduling, cancellation, check-in, completion, and no-show handling
+- Staff confirmation, rescheduling, cancellation, completion, and no-show handling (in-browser staff check-in is gated to development mode, and staff-proposed rescheduling remains subject to full live verification)
 - Persisted appointment status history and transactional email notifications (initial booking acknowledgment and staff alerts are live-verified; lifecycle confirmation, reschedule, and cancellation handlers are implemented and subject to ongoing live acceptance)
 
 ### Contact Lens Commerce
@@ -59,8 +59,8 @@
 - Idempotent checkout protection, atomic inventory reservation, staff fulfillment, physical stock deduction on completion, and reservation release on cancellation
 
 ### Loyalty and Customer Benefits
-- Welcome voucher issuance with unique voucher codes and QR verification
-- Staff voucher verification and redemption
+- Welcome voucher issuance with unique voucher codes and QR display (end-to-end camera QR scanning/verification remains subject to live operational acceptance)
+- Staff voucher lookup and redemption
 - Loyalty coin wallet, daily check-in, and reward transaction history
 - Membership and referral tracking where configured (unapproved commercial reward rules remain disabled pending client sign-off)
 
@@ -74,7 +74,7 @@ The staff dashboard provides nine role- and store-scoped operational modules:
 | **Frame Requests** | Customer frame trial/availability requests, status updates, and internal notes |
 | **Contact Lenses** | Contact lens order queue, fulfillment transitions, and COD collection |
 | **Appointments** | Studio appointment queue with database-level pagination, search, and status actions |
-| **Slot Calendar** | Studio capacity configuration, slot blocking, and holiday closures |
+| **Slot Calendar** | Read-only slot visibility in production (capacity/closure edits are restricted unless management operations are enabled) |
 | **Prescriptions** | Customer-uploaded prescription review and verification |
 | **Repairs Workshop** | Eyewear repair intake, estimates, status history, and collection notes |
 | **Catalog & Availability** | Product publishing, variant management, and store-level stock availability |
@@ -226,7 +226,10 @@ Create a local `.env.local` file (gitignored) pointing **only** to your authoriz
 
 | Category | Variable Name | Purpose |
 | --- | --- | --- |
-| **Application** | `NODE_ENV` | Runtime environment (`development` / `production`) |
+| **Application** | `APP_ENV` | Application environment mode (`development`, `staging`, `production`) |
+| **Application** | `NODE_ENV` | Node runtime environment (`development` / `production`) |
+| **Application** | `DATA_PROVIDER` | Repository provider selection (`memory` / `supabase`) |
+| **Application** | `AUTH_PROVIDER` | Authentication provider selection (`memory` / `supabase`) |
 | **Database** | `SUPABASE_URL` | URL of the authorized Supabase project |
 | **Database** | `SUPABASE_PUBLISHABLE_KEY` | Client-compatible Supabase key |
 | **Database (Server-Only)** | `SUPABASE_SECRET_KEY` | Server-only privileged key (never expose to client) |
@@ -239,6 +242,9 @@ Create a local `.env.local` file (gitignored) pointing **only** to your authoriz
 Example `.env.local` placeholders:
 
 ```env
+APP_ENV=development
+DATA_PROVIDER=supabase
+AUTH_PROVIDER=supabase
 SUPABASE_URL=https://your-dev-project.supabase.co
 SUPABASE_PUBLISHABLE_KEY=<your-development-publishable-key>
 SUPABASE_SECRET_KEY=<server-only-development-secret>
@@ -253,7 +259,7 @@ RESEND_API_KEY=<your-email-provider-key>
 ## API Design
 
 - **Domains:** `/api/v1/auth/*`, `/api/v1/products/*`, `/api/v1/contact-lenses/*`, `/api/v1/customers/me/*`, `/api/v1/appointments/*`, `/api/v1/vouchers/*`, `/api/v1/loyalty/*`, `/api/v1/staff/*`.
-- **Conventions:** JSON REST endpoints with Zod request validation, standard `{ data, error, requestId }` envelopes, `HttpOnly` cookie authentication, and server-side pagination/filtering on staff queues.
+- **Conventions:** JSON REST endpoints with Zod request validation, standard `{ success, data, meta: { requestId } }` / `{ success, error, meta: { requestId } }` envelopes, `HttpOnly` cookie authentication, and server-side pagination/filtering on staff queues.
 
 ---
 
@@ -277,10 +283,9 @@ node scripts/db-static-check.mjs   # Migration & RLS static verification
 npm run build
 ```
 
-1. Builds the Vite client bundle (`dist/`).
-2. Builds the SSR bundle (`dist-ssr/`) and generates static SEO pages (`scripts/generate.mjs`).
-3. Deploys frontend assets and `api/` serverless functions to Vercel.
-4. Production database migrations require explicit review and authorization before deployment.
+1. `npm run build` generates the Vite client bundle (`dist/`), SSR bundle (`dist-ssr/`), and static SEO pages (`scripts/generate.mjs`).
+2. Vercel performs deployment of the frontend assets and `api/` serverless functions separately.
+3. Production database migrations require explicit review and authorization before deployment.
 
 ---
 
@@ -303,4 +308,4 @@ npm run build
 - Follow existing TypeScript, Zod, and repository patterns; preserve shared contracts in `shared/contracts/`.
 - Keep SQL migrations additive in `db/migrations/` and run `npm run db:sync` when adding migrations.
 - Run `npm run typecheck`, `npm run typecheck:api`, `npm run test:api`, and `git diff --check` before committing.
-- **License:** This repository is marked `"private": true` in `package.json`; no open-source license is granted.
+- **License:** No open-source license is specified or granted; all rights remain reserved by the repository owner unless explicitly licensed.
