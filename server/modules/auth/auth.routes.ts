@@ -447,7 +447,13 @@ export async function handleAuthRoutes(params: {
     }
 
     const normalizedEmail = verified.email.toLowerCase();
-    let customer = await repos.customers.findByAuthUserId?.(verified.authUserId) ?? null;
+    let customer = (await repos.customers.findByAuthUserId?.(verified.authUserId)) ?? null;
+    if (!customer) {
+      const byEmail = (await repos.customers.findByEmail?.(normalizedEmail)) ?? null;
+      if (byEmail) {
+        customer = byEmail;
+      }
+    }
     if (!customer) {
       customer = await repos.customers.createVerifiedCustomer({
         authUserId: verified.authUserId,

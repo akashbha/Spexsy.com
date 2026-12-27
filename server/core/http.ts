@@ -159,6 +159,11 @@ export function sendError(
   err: unknown,
   requestId: string
 ): void {
+  if (!(err instanceof AppError)) {
+    const errName = err instanceof Error ? err.name : typeof err;
+    const errMsg = err instanceof Error ? err.message : String(err);
+    console.error(`[INTERNAL_ERROR] requestId=${requestId} name=${errName} message=${errMsg}`);
+  }
   const appErr =
     err instanceof AppError
       ? err
