@@ -247,6 +247,13 @@ export async function handleAppointmentRoutes(
         'approve',
         { staffNotes: body.staffNotes }
       );
+      if (appointment.customerEmail) {
+        void dispatchAppointmentEmail({
+          event: 'BOOKING_CONFIRMED',
+          to: appointment.customerEmail,
+          appointment,
+        });
+      }
       sendSuccess(res, 200, { appointment }, requestId);
       return true;
     }
@@ -273,6 +280,13 @@ export async function handleAppointmentRoutes(
         'propose_reschedule',
         { reschedule: body, staffNotes: body.staffNotes }
       );
+      if (appointment.customerEmail) {
+        void dispatchAppointmentEmail({
+          event: 'BOOKING_RESCHEDULED',
+          to: appointment.customerEmail,
+          appointment,
+        });
+      }
       sendSuccess(res, 200, { appointment }, requestId);
       return true;
     }
@@ -291,6 +305,13 @@ export async function handleAppointmentRoutes(
       actionMap[rawAction],
       { staffNotes: body.staffNotes, cancelReason: body.cancelReason }
     );
+    if (rawAction === 'cancel' && appointment.customerEmail) {
+      void dispatchAppointmentEmail({
+        event: 'BOOKING_CANCELLED',
+        to: appointment.customerEmail,
+        appointment,
+      });
+    }
     sendSuccess(res, 200, { appointment }, requestId);
     return true;
   }
