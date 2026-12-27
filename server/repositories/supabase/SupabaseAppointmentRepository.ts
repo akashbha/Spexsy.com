@@ -290,7 +290,13 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     if (allowed.length === 0) {
       throw new ForbiddenError('No store access assigned to this staff account.');
     }
-    let filter = 'order=created_at.desc';
+    let filter = 'order=created_at.desc&limit=100';
+    if (options.status) {
+      filter = `status=eq.${encodeURIComponent(String(options.status).toLowerCase())}&${filter}`;
+    }
+    if (options.dateIst) {
+      filter = `appointment_date=eq.${encodeURIComponent(options.dateIst)}&${filter}`;
+    }
     if (options.storeId) {
       if (!allowed.includes(options.storeId)) {
         throw new ForbiddenError('Store-level permission denied.');
