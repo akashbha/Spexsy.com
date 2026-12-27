@@ -346,6 +346,26 @@ function LazyGlobalOverlays() {
   );
 }
 
+function CustomerCartRoute({ checkout = false }: { checkout?: boolean }) {
+  const { authStatus, customer } = useSpexsy();
+  if (authStatus === 'authenticated') {
+    return checkout ? <CheckoutPage key={customer.customerId} /> : <CartPage key={customer.customerId} />;
+  }
+  return (
+    <section className="min-h-screen bg-[#F8F6EF] px-5 py-16">
+      <div className="mx-auto max-w-lg rounded-2xl bg-white p-8 space-y-4">
+        <h1 className="font-display text-2xl font-bold">Contact Lens {checkout ? 'Checkout' : 'Cart'}</h1>
+        {authStatus === 'checking' ? <p role="status">Checking your session…</p> : (
+          <Link to={checkout ? '/account?redirect=/checkout' : '/account?redirect=/cart'}
+            className="inline-flex px-4 py-3 rounded-xl bg-[#D7F542] text-[#151515] text-sm font-bold">
+            Sign In to Continue
+          </Link>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function LazyRoute({ children }: { children: ReactNode }) {
   return <Suspense fallback={<RouteFallback />}>{children}</Suspense>;
 }
@@ -387,9 +407,10 @@ function SpexsyShell() {
               <Route path="/lens-finder" element={<LazyRoute><LensFinderPage /></LazyRoute>} />
 
               {/* Contact Lenses & Delivery */}
-              <Route path="/contact-lenses" element={<LazyRoute><ContactLensesPage /></LazyRoute>} />`n              <Route path="/contact-lenses/product/:slug" element={<ContactLensDetailPage />} />
-              <Route path="/cart" element={<CartPage />} />
-              <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/contact-lenses" element={<LazyRoute><ContactLensesPage /></LazyRoute>} />
+              <Route path="/contact-lenses/product/:slug" element={<ContactLensDetailPage />} />
+              <Route path="/cart" element={<CustomerCartRoute />} />
+              <Route path="/checkout" element={<CustomerCartRoute checkout />} />
               <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
               {/* Book */}

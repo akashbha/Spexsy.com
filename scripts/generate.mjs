@@ -62,7 +62,7 @@ writeFileSync(
     ';export const shell=' +
     JSON.stringify(shell('/account')),
 );
-for (const spaPath of ['/dashboard', '/auth/callback']) {
+for (const spaPath of ['/dashboard', '/auth/callback', '/catalog-view']) {
   const spaFile = 'dist' + spaPath + '.html';
   mkdirSync(dirname(spaFile), { recursive: true });
   writeFileSync(spaFile, shell('/account'));

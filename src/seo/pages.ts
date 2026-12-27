@@ -115,6 +115,8 @@ add(
   undefined,
   '/eye-care',
 );
+add('/cart', 'Contact Lens Cart | SPEXSY', 'Sign in to review your contact lens cart.', false);
+add('/checkout', 'Contact Lens Checkout | SPEXSY', 'Sign in to review delivery or store pickup.', false);
 add(
   '/account',
   'Member Account & Benefits | SPEXSY',
