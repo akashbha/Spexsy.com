@@ -82,6 +82,23 @@ async function requireStaffProfile(
   return repos.staff.toPublicProfile(rec);
 }
 
+async function notifyCustomerAppointment(
+  repos: RepositoryRegistry,
+  appointment: { customerId: string; customerEmail?: string | null } & Parameters<typeof dispatchAppointmentEmail>[0]['appointment'] | null,
+  event: 'BOOKING_CONFIRMED' | 'BOOKING_RESCHEDULED' | 'BOOKING_CANCELLED'
+): Promise<void> {
+  if (!appointment) return;
+  try {
+    const recipient =
+      appointment.customerEmail ||
+      (await repos.customers.findById(appointment.customerId))?.normalizedEmail;
+    if (!recipient) return;
+    await dispatchAppointmentEmail({ event, to: recipient, appointment });
+  } catch {
+    // Email delivery failure must not roll back a committed appointment mutation
+  }
+}
+
 export async function handleAppointmentRoutes(
   req: IncomingMessage,
   res: ServerResponse,
@@ -174,6 +191,7 @@ export async function handleAppointmentRoutes(
         store,
         body
       );
+      await notifyCustomerAppointment(repos, appointment, 'BOOKING_RESCHEDULED');
       sendSuccess(res, 200, { appointment }, requestId);
       return true;
     }
@@ -184,6 +202,7 @@ export async function handleAppointmentRoutes(
         appointmentId,
         store
       );
+      await notifyCustomerAppointment(repos, appointment, 'BOOKING_CONFIRMED');
       sendSuccess(res, 200, { appointment }, requestId);
       return true;
     }
@@ -194,6 +213,7 @@ export async function handleAppointmentRoutes(
       appointmentId,
       body.reason
     );
+    await notifyCustomerAppointment(repos, appointment, 'BOOKING_CANCELLED');
     sendSuccess(res, 200, { appointment }, requestId);
     return true;
   }
@@ -247,13 +267,7 @@ export async function handleAppointmentRoutes(
         'approve',
         { staffNotes: body.staffNotes }
       );
-      if (appointment.customerEmail) {
-        void dispatchAppointmentEmail({
-          event: 'BOOKING_CONFIRMED',
-          to: appointment.customerEmail,
-          appointment,
-        });
-      }
+      await notifyCustomerAppointment(repos, appointment, 'BOOKING_CONFIRMED');
       sendSuccess(res, 200, { appointment }, requestId);
       return true;
     }
@@ -280,13 +294,7 @@ export async function handleAppointmentRoutes(
         'propose_reschedule',
         { reschedule: body, staffNotes: body.staffNotes }
       );
-      if (appointment.customerEmail) {
-        void dispatchAppointmentEmail({
-          event: 'BOOKING_RESCHEDULED',
-          to: appointment.customerEmail,
-          appointment,
-        });
-      }
+      await notifyCustomerAppointment(repos, appointment, 'BOOKING_RESCHEDULED');
       sendSuccess(res, 200, { appointment }, requestId);
       return true;
     }
@@ -305,12 +313,8 @@ export async function handleAppointmentRoutes(
       actionMap[rawAction],
       { staffNotes: body.staffNotes, cancelReason: body.cancelReason }
     );
-    if (rawAction === 'cancel' && appointment.customerEmail) {
-      void dispatchAppointmentEmail({
-        event: 'BOOKING_CANCELLED',
-        to: appointment.customerEmail,
-        appointment,
-      });
+    if (rawAction === 'cancel') {
+      await notifyCustomerAppointment(repos, appointment, 'BOOKING_CANCELLED');
     }
     sendSuccess(res, 200, { appointment }, requestId);
     return true;
