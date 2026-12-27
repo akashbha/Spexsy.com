@@ -39,14 +39,6 @@
     {
       "source": "/contact-lenses/product/:slug",
       "destination": "/catalog-view"
-    },
-    {
-      "source": "/product/:slug",
-      "destination": "/catalog-view"
-    },
-    {
-      "source": "/((?!api/).*)",
-      "destination": "/index.html"
     }
   ],
   "headers": [
@@ -81,6 +73,24 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/catalog-view",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/contact-lenses/product/:slug",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
         }
       ]
     },

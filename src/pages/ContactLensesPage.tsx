@@ -337,28 +337,40 @@ export function ContactLensesPage() {
 
         <section
           id="delivery-check"
-          className="rounded-3xl bg-white border border-[#E4E0D5] p-6 sm:p-9 space-y-5"
+          className="rounded-3xl bg-white border border-[#E4E0D5] p-6 sm:p-9 space-y-6"
         >
-          <h2 className="font-display text-3xl font-bold">
-            Is contact lens delivery available in my area?
-          </h2>
-          <p>
-            Delivery typically covers about 5–6 km. Check the straight-line distance from your location
-            or call a branch to confirm your address. The online request form is a preview.
-          </p>
-          <button
-            type="button"
-            className="bg-[#3448F5] text-white rounded-xl p-4 font-bold"
-            onClick={handleUseCurrentLocation}
-          >
-            Use My Location
-          </button>
-          <label htmlFor="cl-landmark-select" className="block">
+          <div className="space-y-2 max-w-3xl">
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#3448F5] font-semibold">
+              LOCAL DELIVERY &amp; STORE PICKUP · KENGERI &amp; MALLATHALLI
+            </p>
+            <h2 className="font-display text-3xl font-bold text-[#151515]">
+              Is contact lens delivery available in my area?
+            </h2>
+            <p className="text-sm text-[#52524E] leading-relaxed">
+              Local delivery covers nearby neighbourhoods around SPEXSY Kengeri (560060) and SPEXSY Mallathalli (560056), subject to branch confirmation and stock availability. Check your straight-line distance below—addresses within 5 km show initial eligibility, 5–6 km requires phone or WhatsApp confirmation, and checkout applies the active store delivery radius (default 4 km, with special delivery approval for extended requests). Free store pickup is available at both branches.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 items-center">
+            <button
+              type="button"
+              className="bg-[#3448F5] hover:bg-[#2334D6] text-white rounded-xl px-5 py-3.5 text-xs sm:text-sm font-bold cursor-pointer transition-colors"
+              onClick={handleUseCurrentLocation}
+            >
+              Use My Location
+            </button>
+            <Link
+              to="/book?service=contact-lens-consultation"
+              className="px-5 py-3.5 rounded-xl border border-[#E4E0D5] hover:border-[#151515] text-xs sm:text-sm font-bold text-[#151515]"
+            >
+              Book Contact Lens Fitting
+            </Link>
+          </div>
+          <label htmlFor="cl-landmark-select" className="block text-sm font-semibold text-[#151515]">
             Or choose a nearby landmark for an estimate
             <select
               id="cl-landmark-select"
               name="landmark"
-              className="block w-full max-w-lg border rounded-xl p-3 mt-2"
+              className="block w-full max-w-lg border border-[#E4E0D5] rounded-xl p-3 mt-2 bg-[#F8F6EF] text-sm font-normal"
               value={point}
               onChange={(e) => {
                 const value = e.target.value;
@@ -379,9 +391,37 @@ export function ContactLensesPage() {
               ))}
             </select>
           </label>
-          <p role="status">
+          <p role="status" className="text-sm font-medium text-[#151515]">
             {geoMessage} {eligibility.nearestStoreName} {eligibility.message}
           </p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-[#F2EFE7] text-xs text-[#52524E]">
+            <div className="p-4 rounded-2xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-1.5">
+              <h3 className="font-display text-sm font-bold text-[#151515]">Prescription &amp; fitting check</h3>
+              <p className="leading-relaxed">
+                Powered daily, bi-weekly, monthly, toric (astigmatism), multifocal, and coloured lenses require valid prescription or optometrist verification before dispatch or pickup.
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-1.5">
+              <h3 className="font-display text-sm font-bold text-[#151515]">Availability &amp; enquiry process</h3>
+              <p className="leading-relaxed">
+                Call or WhatsApp your nearest SPEXSY branch to verify lens power and pack availability, or sign in to submit an order for store review and status tracking.
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-1.5">
+              <h3 className="font-display text-sm font-bold text-[#151515]">Pickup in Kengeri or Mallathalli</h3>
+              <p className="leading-relaxed">
+                Prefer to collect in person? Choose store pickup at{' '}
+                <Link to="/stores/bengaluru-kengeri" className="underline font-semibold text-[#151515]">
+                  SPEXSY Kengeri
+                </Link>{' '}
+                or{' '}
+                <Link to="/stores/bengaluru-mallathalli" className="underline font-semibold text-[#151515]">
+                  SPEXSY Mallathalli
+                </Link>{' '}
+                once confirmed ready.
+              </p>
+            </div>
+          </div>
           <StoreLinks />
         </section>
 

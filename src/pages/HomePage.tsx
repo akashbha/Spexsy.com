@@ -5,8 +5,11 @@ import {
   Calendar,
   ChevronDown,
   MapPin,
+  MessageCircle,
+  Phone,
   Sparkles,
 } from 'lucide-react';
+import { track } from '../seo/analytics';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import {
   SPEXSY_TRANSITIONS,
@@ -560,103 +563,169 @@ export function HomePage() {
       </section>
 
       {/* 9. SPEXSY PHYSICAL STUDIO SHOWCASE (Bengaluru Kengeri & Mallathalli) */}
-      <section className="py-20 lg:py-28 bg-[#151515] text-[#F8F6EF]">
+      <section aria-labelledby="home-stores-heading" className="py-20 lg:py-28 bg-[#151515] text-[#F8F6EF]">
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-            <div>
+            <div className="max-w-3xl">
               <p className="font-mono text-xs text-[#D7F542] font-semibold">
-                FIND A SPEXSY STUDIO · BENGALURU
+                FIND A SPEXSY STORE NEAR YOU · BENGALURU
               </p>
-              <h2 className="mt-2 font-display text-[clamp(2rem,3.8vw,3.3rem)] font-bold tracking-tight leading-[1.04] text-balance">
-                Visit SPEXSY in Kengeri and Mallathalli.
+              <h2
+                id="home-stores-heading"
+                className="mt-2 font-display text-[clamp(2rem,3.8vw,3.3rem)] font-bold tracking-tight leading-[1.04] text-balance"
+              >
+                SPEXSY Optical Stores in Kengeri &amp; Mallathalli, Bengaluru.
               </h2>
+              <p className="mt-3 text-sm sm:text-base text-white/75 leading-relaxed">
+                SPEXSY is an official Bengaluru eyewear studio offering{' '}
+                <Link to="/eyeglasses" className="text-[#D7F542] underline underline-offset-4 hover:text-white">
+                  prescription eyeglasses
+                </Link>
+                ,{' '}
+                <Link to="/sunglasses" className="text-[#D7F542] underline underline-offset-4 hover:text-white">
+                  sunglasses &amp; cooling glasses
+                </Link>
+                ,{' '}
+                <Link to="/computer-glasses" className="text-[#D7F542] underline underline-offset-4 hover:text-white">
+                  computer glasses
+                </Link>
+                ,{' '}
+                <Link to="/contact-lenses" className="text-[#D7F542] underline underline-offset-4 hover:text-white">
+                  contact lenses
+                </Link>{' '}
+                and in-store{' '}
+                <Link to="/book" className="text-[#D7F542] underline underline-offset-4 hover:text-white">
+                  eye checkups &amp; frame fittings
+                </Link>
+                . Visit either branch below for hands-on optical care.
+              </p>
             </div>
             <Link
               to="/stores"
-              className="inline-flex items-center gap-2 text-xs font-bold text-[#D7F542] hover:underline whitespace-nowrap"
+              className="inline-flex items-center gap-2 text-xs font-bold text-[#D7F542] hover:underline whitespace-nowrap shrink-0"
             >
-              Explore All Studios
+              Find Nearest Store
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {studios.map((studio) => (
-              <div
-                key={studio.id}
-                className="bg-white/5 border border-white/12 rounded-2xl overflow-hidden flex flex-col justify-between"
-              >
-                <div>
-                  <div className="relative aspect-[16/9] overflow-hidden bg-black/30">
-                    {studio.tourVideoUrl ? (
-                      <StudioVideoPlayer
-                        src={studio.tourVideoUrl}
-                        poster={studio.heroImage}
-                        title={studio.name}
-                        label={studio.tourVideoLabel || 'Studio Fly-Through Tour'}
-                      />
-                    ) : (
-                      <ResilientImage
-                        src={studio.heroImage}
-                        alt={`${studio.name} studio concept`}
-                        fallbackTitle={studio.name}
-                        className="w-full h-full object-cover"
-                      />
+            {studios.map((studio) => {
+              const whatsappHref = studio.whatsapp
+                ? `https://wa.me/${studio.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(
+                    `Hello ${studio.name}, I would like to enquire about eyewear or an appointment.`,
+                  )}`
+                : null;
+              return (
+                <div
+                  key={studio.id}
+                  className="bg-white/5 border border-white/12 rounded-2xl overflow-hidden flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="relative aspect-[16/9] overflow-hidden bg-black/30">
+                      {studio.tourVideoUrl ? (
+                        <StudioVideoPlayer
+                          src={studio.tourVideoUrl}
+                          poster={studio.heroImage}
+                          title={studio.name}
+                          label={studio.tourVideoLabel || 'Studio Fly-Through Tour'}
+                        />
+                      ) : (
+                        <ResilientImage
+                          src={studio.heroImage}
+                          alt={`${studio.name} studio concept`}
+                          fallbackTitle={studio.name}
+                          className="w-full h-full object-cover"
+                        />
+                      )}
+                      <div className="pointer-events-none absolute top-3 left-3 bg-[#151515]/85 text-[#F8F6EF] px-3 py-1 rounded-md text-[11px] font-mono">
+                        {studio.tourVideoUrl
+                          ? `${studio.locality} · Studio concept film`
+                          : 'Illustrative studio concept'}
+                      </div>
+                    </div>
+
+                    <div className="p-6 sm:p-7 space-y-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <h3 className="font-display text-2xl font-bold">
+                          <Link to={`/stores/${studio.slug}`} className="hover:underline">
+                            {studio.name}
+                          </Link>
+                        </h3>
+                        <span className="font-mono text-[11px] text-[#D7F542]">
+                          {studio.verificationStatus === 'verified' ? 'Verified' : 'Provisional'}
+                        </span>
+                      </div>
+                      <p className="text-sm text-white/80 leading-relaxed">
+                        {studio.optometryNote}
+                      </p>
+                      <p className="text-sm text-white/75 flex items-start gap-2">
+                        <MapPin className="w-4 h-4 text-[#FF794A] shrink-0 mt-0.5" />
+                        <span>{studio.addressText}</span>
+                      </p>
+                      <p className="text-xs text-white/70">
+                        Hours: {studio.hoursText} · Phone:{' '}
+                        <a
+                          href={`tel:${studio.phoneText}`}
+                          onClick={() => track('phone_call_click')}
+                          className="text-[#D7F542] underline underline-offset-2"
+                        >
+                          {studio.phoneText}
+                        </a>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="px-6 sm:px-7 pb-6 pt-3 border-t border-white/10 flex flex-wrap gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBookingPrefill({ storeId: studio.id, serviceId: 'eye-checkup' });
+                        navigate(`/book?store=${studio.id}`);
+                      }}
+                      className="min-h-[40px] px-4 py-2 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-lg cursor-pointer"
+                    >
+                      Book at {studio.locality}
+                    </button>
+                    <Link
+                      to={`/stores/${studio.slug}`}
+                      className="min-h-[40px] inline-flex items-center px-4 py-2 text-xs font-semibold text-[#F8F6EF] border border-white/20 hover:border-white rounded-lg"
+                    >
+                      View Store Details
+                    </Link>
+                    <a
+                      href={`tel:${studio.phoneText}`}
+                      onClick={() => track('phone_call_click')}
+                      className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#F8F6EF] border border-white/20 hover:border-white rounded-lg"
+                    >
+                      <Phone className="w-3.5 h-3.5 text-[#D7F542]" />
+                      Call
+                    </a>
+                    {whatsappHref && (
+                      <a
+                        href={whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => track('whatsapp_click')}
+                        className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#F8F6EF] border border-white/20 hover:border-white rounded-lg"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5 text-[#D7F542]" />
+                        WhatsApp
+                      </a>
                     )}
-                    <div className="pointer-events-none absolute top-3 left-3 bg-[#151515]/85 text-[#F8F6EF] px-3 py-1 rounded-md text-[11px] font-mono">
-                      {studio.tourVideoUrl
-                        ? `${studio.locality} · Studio concept film`
-                        : 'Illustrative studio concept'}
-                    </div>
-                  </div>
-
-                  <div className="p-6 sm:p-7 space-y-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <h3 className="font-display text-2xl font-bold">
-                        <Link to={`/stores/${studio.slug}`} className="hover:underline">{studio.name}</Link>
-                      </h3>
-                      <span className="font-mono text-[11px] text-[#D7F542]">
-                        {studio.verificationStatus === 'verified' ? 'Verified' : 'Provisional'}
-                      </span>
-                    </div>
-                    <p className="text-sm text-white/75 flex items-start gap-2">
-                      <MapPin className="w-4 h-4 text-[#FF794A] shrink-0 mt-0.5" />
-                      <span>{studio.addressText}</span>
-                    </p>
-                    <p className="text-xs text-white/60">
-                      Hours: {studio.hoursText} · Contact: {studio.phoneText}
-                    </p>
+                    <a
+                      href={studio.directionsNote || buildGoogleDirectionsUrl(studio)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => track('get_directions_click')}
+                      className="min-h-[40px] inline-flex items-center px-3.5 py-2 text-xs font-semibold text-[#D7F542] border border-[#D7F542]/40 hover:border-[#D7F542] rounded-lg"
+                    >
+                      Google Maps ↗
+                    </a>
                   </div>
                 </div>
-
-                <div className="px-6 sm:px-7 pb-6 pt-3 border-t border-white/10 flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBookingPrefill({ storeId: studio.id, serviceId: 'eye-checkup' });
-                      navigate('/book');
-                    }}
-                    className="px-4 py-2.5 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-lg cursor-pointer"
-                  >
-                    Book at {studio.locality}
-                  </button>
-                  <Link
-                    to={`/stores/${studio.slug}`}
-                    className="px-4 py-2.5 text-xs font-semibold text-[#F8F6EF] border border-white/20 hover:border-white rounded-lg"
-                  >
-                    Studio Details
-                  </Link>
-                  <a
-                    href={studio.directionsNote || buildGoogleDirectionsUrl(studio)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2.5 text-xs font-semibold text-[#D7F542] border border-[#D7F542]/40 hover:border-[#D7F542] rounded-lg"
-                  >
-                    Google Maps ↗
-                  </a>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {activeMapStudio && (

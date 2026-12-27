@@ -43,7 +43,7 @@ export function StudioDetailPage() {
         </Link>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-7 space-y-6 order-2 lg:order-1">
             <div className="aspect-[16/10] rounded-2xl overflow-hidden bg-[#ECE9DF] border border-[#E4E0D5]">
               {studio.tourVideoUrl ? (
                 <StudioVideoPlayer
@@ -85,7 +85,7 @@ export function StudioDetailPage() {
             />
           </div>
 
-          <div className="lg:col-span-5 bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="lg:col-span-5 bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-8 space-y-6 order-1 lg:order-2">
             <div>
               <p className="font-mono text-xs text-[#3448F5] font-semibold">
                 {studio.city.toUpperCase()} · {studio.verificationStatus.toUpperCase()} STUDIO
@@ -109,7 +109,9 @@ export function StudioDetailPage() {
               </p>
               <p className="flex items-start gap-2.5">
                 <Phone className="w-4 h-4 text-[#151515] shrink-0 mt-1" />
-                <span>{studio.phoneText}</span>
+                <a href={`tel:${studio.phoneText}`} className="underline hover:text-[#3448F5]">
+                  {studio.phoneText}
+                </a>
               </p>
             </div>
 
@@ -143,9 +145,13 @@ export function StudioDetailPage() {
                 <Calendar className="w-4 h-4" />
                 Book Eye Checkup at {studio.locality}
               </button>
-              <StoreLinks id={studio.id}/><BranchInfo id={studio.id}/>
+              <StoreLinks id={studio.id}/>
             </div>
           </div>
+        </div>
+
+        <div className="mt-10">
+          <BranchInfo id={studio.id}/>
         </div>
       </div>
     </div>

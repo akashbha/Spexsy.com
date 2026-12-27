@@ -123,7 +123,9 @@ export function StoresPage() {
                 </p>
                 <p className="flex items-start gap-2.5">
                   <Phone className="w-4 h-4 text-[#151515] shrink-0 mt-1" />
-                  <span>{activeStudio.phoneText}</span>
+                  <a href={`tel:${activeStudio.phoneText}`} className="underline hover:text-[#3448F5]">
+                    {activeStudio.phoneText}
+                  </a>
                 </p>
               </div>
 
@@ -257,7 +259,9 @@ export function StoresPage() {
                       </p>
                       <p className="flex items-start gap-2.5">
                         <Phone className="w-4 h-4 text-[#151515] shrink-0 mt-1" />
-                        <span>{studio.phoneText}</span>
+                        <a href={`tel:${studio.phoneText}`} className="underline hover:text-[#3448F5]" onClick={(e) => e.stopPropagation()}>
+                          {studio.phoneText}
+                        </a>
                       </p>
                     </div>
                   </div>

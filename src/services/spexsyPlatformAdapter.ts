@@ -333,7 +333,7 @@ export const frameRequestAdapter = {
 };
 
 // ---------------------------------------------------------------------------
-// Contact Lenses 3 km Local Delivery Eligibility Adapter (Haversine)
+// Contact Lenses Local Delivery Eligibility Adapter (Haversine)
 // ---------------------------------------------------------------------------
 export const OUTSIDE_DELIVERY_MESSAGE =
   "You're outside our current delivery area. You can still request your contact lenses and collect them from your nearest SPEXSY store.";

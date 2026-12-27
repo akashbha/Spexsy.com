@@ -339,7 +339,7 @@ export interface RequestFramePrefill {
 }
 
 // ---------------------------------------------------------------------------
-// Contact Lenses & 3 km Local Delivery / Store Pickup Fulfilment
+// Contact Lenses & Local Delivery / Store Pickup Fulfilment
 // ---------------------------------------------------------------------------
 export type ContactLensFulfilmentMode = 'local_delivery' | 'store_pickup';
 

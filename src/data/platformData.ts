@@ -793,7 +793,7 @@ export function createInitialContactLensRequests(): ContactLensRequest[] {
         {
           status: 'Submitted',
           timestamp: 'Demo Seed · 09:40 AM',
-          note: 'Contact lens request received (Local delivery within 3 km of Kengeri).',
+          note: 'Contact lens request received (Local delivery near Kengeri).',
           updatedBy: 'Customer Portal (Demo)',
         },
         {

@@ -117,6 +117,8 @@ export interface Store {
   parking?: string;
   collections: string[];
   description: string;
+  visitGuide?: { heading: string; body: string }[];
+  faqs?: [string, string][];
   video?: string;
   reviews?: { author: string; text: string; source: string }[];
 }
@@ -158,10 +160,46 @@ const directory: Store[] = [
     longitude: 77.4855825,
     phone: '+918553336722',
     googleMapsUrl: 'https://maps.app.goo.gl/nqEu73VuY1JJ6qxd6',
-    nearbyLandmarks: ['Giriyas'],
+    nearbyLandmarks: ['Giriyas', 'Hoysala Circle', 'Paragon Showroom'],
     video: '/assets/aistudio/fly_through_air_28be92c1_1080p_7380f3fb.mp4',
     description:
       'Visit SPEXSY Kengeri next to Giriyas in Kengeri Satellite Town. Explore eyeglasses and sunglasses, request an eye checkup or get directions to the shop.',
+    visitGuide: [
+      {
+        heading: 'Eyewear categories available to explore',
+        body: 'Browse prescription eyeglasses, everyday spectacles, sunglasses (cooling glasses), computer glasses for study and desk work, and flexible TR-90 kids’ frames. Shortlist shapes in our lookbook and call +91 85533 36722 to confirm style availability before visiting; frame purchases take place in store.',
+      },
+      {
+        heading: 'Prescription spectacles, frame fitting and eye checkups',
+        body: 'Bring your current glasses or prescription for bridge calibration and lens thickness advice, or request an in-store eye checkup and optical consultation. Wait for direct branch confirmation of your appointment slot and any applicable checkup fee before travelling.',
+      },
+      {
+        heading: 'Sunglasses, cooling glasses and contact lens enquiries',
+        body: 'Compare outdoor tints and polarised sun lenses in daylight, or ask our Kengeri team about daily, bi-weekly, monthly, toric, and coloured contact lenses. Verified contact lens requests can be collected at the store or checked for local delivery eligibility.',
+      },
+      {
+        heading: 'Landmarks and reaching Kengeri Satellite Town',
+        body: 'Find us at 23/1, 1st Main Road near Hoysala Circle, opposite Paragon Showroom and next to Giriyas (PIN 560060). Coming by Namma Metro Purple Line? Use Kengeri Bus Terminal or Pattanagere (near RV College of Engineering) as your starting point in Google Maps for onward routes.',
+      },
+    ],
+    faqs: [
+      [
+        'Where is SPEXSY Kengeri located near Hoysala Circle?',
+        'SPEXSY Kengeri is at 23/1, 1st Main Rd, near Hoysala Circle, opposite Paragon Showroom and next to Giriyas in Kengeri Satellite Town, Bengaluru 560060. Open the Google Maps directions link for exact turn-by-turn navigation.',
+      ],
+      [
+        'Can I book an eye checkup or frame trial in Kengeri?',
+        'Yes. Call +91 85533 36722 or message us on WhatsApp to request a slot during daily hours (11:00 AM to 9:30 PM IST). Please wait for branch confirmation and check whether any examination fee applies before travelling.',
+      ],
+      [
+        'Which eyeglasses and cooling glasses can I try at SPEXSY Kengeri?',
+        'You can shortlist prescription spectacles, sunglasses (cooling glasses), computer frames, and kids’ eyewear online, then share your list with our Kengeri team to check availability across our collections.',
+      ],
+      [
+        'Does SPEXSY Kengeri support contact lens pickup and repairs?',
+        'Yes. Verified contact lens requests can be collected at the Kengeri studio, and our team also inspects loose screws, nose pads, and bent temples for in-store adjustment or repair assessment.',
+      ],
+    ],
   },
   {
     ...shared,
@@ -182,10 +220,46 @@ const directory: Store[] = [
     longitude: 77.4920756,
     phone: '+917204258824',
     googleMapsUrl: 'https://maps.app.goo.gl/SemwNX9PxNDSTTdc9',
-    nearbyLandmarks: ['Krishna Hardware'],
+    nearbyLandmarks: ['Krishna Hardware', 'NGEF Layout', 'Jnananjyothinagar', 'Kengunte'],
     video: '/assets/aistudio/fly_through_air_dc1d0b26_1080p_f291e075.mp4',
     description:
       'Find SPEXSY Mallathalli near Krishna Hardware on Mallathalli Main Road, NGEF Layout. Call about spectacles, cooling glasses or an eye test.',
+    visitGuide: [
+      {
+        heading: 'Spectacles and desk eyewear for Mallathalli & NGEF Layout',
+        body: 'Serving NGEF Layout, Jnananjyothinagar, Kengunte, and nearby Bangalore University commuters, our Mallathalli studio lets you compare acetate, beta-titanium, and TR-90 frames in person. Bring your monitor distance or current glasses to discuss single-vision, computer, and multifocal lens pairings.',
+      },
+      {
+        heading: 'Optical consultations, eye checkups and frame adjustments',
+        body: 'The Mallathalli store opens daily at 10:30 AM IST. Call +91 72042 58824 or message on WhatsApp to request an eye checkup, prescription review, or hinge and nose-pad adjustment. All spectacle orders are completed in person after fitting.',
+      },
+      {
+        heading: 'Cooling glasses, sunglasses and contact lens fulfilment',
+        body: 'Explore sunglasses and cooling glasses for daily rides and outdoor walks, or ask our team about daily, bi-weekly, monthly, toric, and coloured contact lenses. Verified lens orders can be picked up along Mallathalli Main Road or checked for local radius delivery.',
+      },
+      {
+        heading: 'Landmarks and transit near Mallathalli Main Road',
+        body: 'Look for Krishna Hardware on Mallathalli Main Road in Jnananjyothinagar, Kengunte, NGEF Layout (PIN 560056). If you are coming from Bangalore University, Jnanabharathi metro station, or Nagarbhavi, use the nearby starting points below to check live routes.',
+      },
+    ],
+    faqs: [
+      [
+        'How do I find SPEXSY Mallathalli in NGEF Layout?',
+        'SPEXSY Mallathalli is located on Mallathalli Main Road in Jnananjyothinagar, Kengunte, near Krishna Hardware, NGEF Layout, Bengaluru 560056. Use the Google Maps link on this page for directions to the storefront.',
+      ],
+      [
+        'What are SPEXSY Mallathalli’s opening hours and phone number?',
+        'The Mallathalli studio is open daily from 10:30 AM to 9:00 PM IST (holiday hours may vary). Call or WhatsApp +91 72042 58824 to confirm slot timings or frame availability.',
+      ],
+      [
+        'Can I visit Mallathalli for an eye test, spectacles or cooling glasses?',
+        'Yes. Contact +91 72042 58824 to schedule an in-store eye checkup or frame fitting. You can explore prescription eyeglasses, sunglasses (cooling glasses), computer frames, and kids’ eyewear in person.',
+      ],
+      [
+        'Are contact lens collection and frame repairs available at Mallathalli?',
+        'Yes. Select SPEXSY Mallathalli for store pickup when submitting a verified contact lens request, or bring misaligned frames to the store for a repair and screw-tightening assessment.',
+      ],
+    ],
   },
 ];
 
@@ -214,6 +288,7 @@ export const INITIAL_STUDIOS: StudioBranch[] = stores.length
           : s.openingHours?.map((h) => h.day + ' ' + h.opens + '–' + h.closes).join(', ') ||
             'Call to confirm hours',
       phoneText: s.phone,
+      whatsapp: s.whatsapp,
       directionsNote: s.googleMapsUrl,
       coordinates: { lat: s.latitude, lng: s.longitude, provisional: false },
       deliveryRadiusKm: s.deliveryRadius ?? 0,
@@ -223,5 +298,8 @@ export const INITIAL_STUDIOS: StudioBranch[] = stores.length
       tourVideoLabel: 'Studio concept film',
       availableServiceIds: s.services,
       optometryNote: s.description,
+      nearbyLandmarks: s.nearbyLandmarks,
+      transportNote: s.transport,
+      visitGuide: s.visitGuide,
     }))
   : [];

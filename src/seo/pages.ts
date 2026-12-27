@@ -23,8 +23,8 @@ function add(
 }
 add(
   '/',
-  'SPEXSY Bengaluru | Official Site for Kengeri & Mallathalli',
-  'Visit SPEXSY optical stores in Kengeri and Mallathalli, Bengaluru. Explore eyeglasses, sunglasses and contact lenses, get directions or request an eye checkup.',
+  'SPEXSY Optical Stores in Kengeri & Mallathalli, Bengaluru',
+  'Discover SPEXSY optical stores in Kengeri and Mallathalli, Bengaluru. Explore eyeglasses, sunglasses, computer glasses, contact lenses and eye checkups.',
 );
 add(
   '/shop',
@@ -38,13 +38,13 @@ add(
 );
 add(
   '/contact-lenses',
-  'Contact Lenses in Bengaluru | SPEXSY',
-  'Compare daily, monthly, toric and coloured contact lenses. See care options and check whether local delivery is available.',
+  'Contact Lenses & Local Delivery in Bengaluru | SPEXSY',
+  'Explore daily, monthly, toric and coloured contact lenses at SPEXSY Kengeri and Mallathalli. Check local delivery eligibility or collect in-store.',
 );
 add(
   '/stores',
   'Find a SPEXSY Optical Shop Near You in Bengaluru',
-  'Find your nearest SPEXSY in Kengeri or Mallathalli using your location, a landmark or PIN code. Check opening hours, call the shop or get directions.',
+  'Find your nearest SPEXSY optical store in Kengeri (near Hoysala Circle) or Mallathalli (NGEF Layout), Bengaluru. Check opening hours, call or get directions.',
   stores.length > 0,
 );
 add(
@@ -212,25 +212,86 @@ export function crumbs(path: string) {
 }
 export function metadata(path: string, filter = false) {
   const page = pages[path];
+  const isDynamicContactLens = path.startsWith('/contact-lenses/product/');
   const url = origin + path;
   const title =
-    page?.title ?? (privatePaths.includes(path) ? 'Private area | SPEXSY' : 'Page not found | SPEXSY');
-  const description = page?.description ?? 'Return to SPEXSY eyewear discovery.';
+    page?.title ??
+    (isDynamicContactLens
+      ? 'Contact Lens Product | SPEXSY'
+      : privatePaths.includes(path)
+        ? 'Private area | SPEXSY'
+        : 'Page not found | SPEXSY');
+  const description =
+    page?.description ??
+    (isDynamicContactLens
+      ? 'View SPEXSY contact lens specifications, pack options, and Bengaluru store pickup or local delivery details.'
+      : 'Return to SPEXSY eyewear discovery.');
   const image = new URL(page?.image || '/og-spexsy-brand.png', origin).href;
   const org = { '@id': origin + '/#organization' };
+  const s = stores.find((store) => path === '/stores/' + store.slug);
+  const serviceDescriptions: Record<string, { name: string; serviceType: string; description: string }> = {
+    '/eyeglasses': {
+      name: 'Prescription Eyeglasses & Spectacle Fitting',
+      serviceType: 'Optical Eyewear & Prescription Fitting',
+      description: 'In-store prescription spectacles, frame sizing and bridge calibration at SPEXSY Kengeri and Mallathalli.',
+    },
+    '/sunglasses': {
+      name: 'Sunglasses & Cooling Glasses',
+      serviceType: 'Sunglasses & Prescription Sun Lenses',
+      description: 'Outdoor, polarised and prescription sunglasses available to explore and fit at SPEXSY Bengaluru stores.',
+    },
+    '/computer-glasses': {
+      name: 'Computer Glasses & Screen Lens Fitting',
+      serviceType: 'Computer & Desk Eyewear Consultation',
+      description: 'Lightweight frames and anti-reflective lens consultations tailored to desk and study distances in Bengaluru.',
+    },
+    '/kids-eyewear': {
+      name: 'Children’s Spectacles & Junior Frame Fitting',
+      serviceType: 'Kids Eyewear & Growth Adjustments',
+      description: 'Flexible TR-90 frames and guided sizing for children at SPEXSY Kengeri and Mallathalli.',
+    },
+    '/contact-lenses': {
+      name: 'Contact Lenses, Fitting & Local Fulfilment',
+      serviceType: 'Contact Lens Consultation & Local Delivery',
+      description: 'Daily, bi-weekly, monthly, toric, multifocal and coloured contact lenses with store pickup and radius-checked local delivery in Bengaluru.',
+    },
+    '/book': {
+      name: 'In-Store Eye Checkup & Frame Trial Appointments',
+      serviceType: 'Eye Checkup & Optical Consultation',
+      description: 'Request an eye checkup, contact lens consultation, frame trial or repair assessment at SPEXSY Kengeri or Mallathalli.',
+    },
+    '/frame-repair': {
+      name: 'Spectacle Frame Repair & Alignment',
+      serviceType: 'Eyewear Repair & Adjustment',
+      description: 'Hinge screw replacement, nose-pad tuning and frame alignment assessment at SPEXSY Bengaluru stores.',
+    },
+  };
+  const pageService = serviceDescriptions[path];
   const graph: object[] = [
     {
       ...org,
       '@type': 'Organization',
       name: 'SPEXSY',
       slogan: 'Beyond Vision',
-      description: 'Eyewear and optical stores in Bengaluru, Karnataka, India.',
+      description: 'Eyewear and optical stores in Kengeri and Mallathalli, Bengaluru, Karnataka, India.',
+      email: 'spexsy.support@gmail.com',
+      areaServed: { '@type': 'City', name: 'Bengaluru' },
       department: path === '/' || path === '/about' || path === '/stores'
         ? stores.map(store => ({
-            '@type': 'Organization',
+            '@type': 'Optician',
             '@id': origin + '/#' + store.storeId,
             name: store.storeName,
             url: origin + '/stores/' + store.slug,
+            telephone: store.phone,
+            hasMap: store.googleMapsUrl,
+            address: {
+              '@type': 'PostalAddress',
+              streetAddress: store.streetAddress + ', ' + store.locality,
+              addressLocality: store.city,
+              addressRegion: store.state,
+              postalCode: store.postalCode || undefined,
+              addressCountry: 'IN',
+            },
           }))
         : undefined,
       url: origin + '/',
@@ -240,7 +301,7 @@ export function metadata(path: string, filter = false) {
       '@type': 'WebSite',
       '@id': origin + '/#website',
       name: 'SPEXSY',
-      alternateName: ['SPEXSY Bengaluru', 'spexsy.in'],
+      alternateName: ['SPEXSY Bengaluru', 'SPEXSY Opticals', 'spexsy.in'],
       url: origin + '/',
       publisher: org,
       inLanguage: 'en-IN',
@@ -249,6 +310,7 @@ export function metadata(path: string, filter = false) {
       '@type': 'WebPage',
       '@id': url + '#page',
       about: path === '/' || path === '/about' ? org : undefined,
+      mainEntity: s ? { '@id': origin + '/#' + s.storeId } : undefined,
       url,
       name: title,
       description,
@@ -256,6 +318,17 @@ export function metadata(path: string, filter = false) {
       inLanguage: 'en-IN',
     },
   ];
+  if (pageService)
+    graph.push({
+      '@type': 'Service',
+      '@id': url + '#service',
+      name: pageService.name,
+      serviceType: pageService.serviceType,
+      description: pageService.description,
+      provider: org,
+      areaServed: { '@type': 'City', name: 'Bengaluru' },
+      url,
+    });
   if (page && path !== '/')
     graph.push({
       '@type': 'BreadcrumbList',
@@ -293,7 +366,6 @@ export function metadata(path: string, filter = false) {
       weight: { '@type': 'QuantitativeValue', value: p.weightGrams, unitCode: 'GRM' },
       brand: { '@type': 'Brand', name: 'SPEXSY' },
     });
-  const s = stores.find((s) => path === '/stores/' + s.slug);
   if (s)
     graph.push({
       '@type': 'FAQPage',
@@ -307,13 +379,20 @@ export function metadata(path: string, filter = false) {
     graph.push({
       '@type': 'Optician',
       '@id': origin + '/#' + s.storeId,
+      branchCode: s.storeId,
       name: s.storeName,
+      description: s.description,
       url,
       parentOrganization: org,
       image: s.images.length ? s.images.map((i) => new URL(i, origin).href) : undefined,
       telephone: s.phone,
       email: s.email,
       hasMap: s.googleMapsUrl,
+      sameAs: s.googleMapsUrl,
+      areaServed: [
+        { '@type': 'Place', name: s.locality + ', ' + s.city },
+        { '@type': 'City', name: s.city },
+      ],
       address: {
         '@type': 'PostalAddress',
         streetAddress: s.streetAddress + ', ' + s.locality,
@@ -358,4 +437,4 @@ export function metadata(path: string, filter = false) {
       : '',
   };
 }
-export const published = '2026-12-21T20:00:48+05:30';
+export const published = '2026-12-27T21:50:00+05:30';

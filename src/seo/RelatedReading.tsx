@@ -22,6 +22,13 @@ const reading: Record<string, string[]> = {
   '/frame-repair': ['replace-or-repair', 'cleaning-spectacles'],
   '/learn/childrens-frame-fit': ['frame-size', 'replace-or-repair'],
   '/learn/lightweight-eyeglasses': ['college-glasses', 'desk-fitting'],
+  '/learn/kengeri-eye-checkup': ['choose-an-optical-store', 'eye-checkup-visit'],
+  '/learn/choose-an-optical-store': ['kengeri-eye-checkup', 'frame-size'],
+  '/learn/frame-size': ['face-shape', 'lightweight-eyeglasses'],
+  '/learn/contacts-or-glasses': ['eye-checkup-visit', 'cleaning-spectacles'],
+  '/learn/eye-checkup-visit': ['spectacle-prescription', 'kengeri-eye-checkup'],
+  '/learn/travel-sunglasses': ['cleaning-spectacles', 'face-shape'],
+  '/learn/cleaning-spectacles': ['replace-or-repair', 'frame-size'],
 };
 
 export function RelatedReading() {
@@ -43,6 +50,22 @@ export function RelatedReading() {
           );
         })}
       </ul>
+      {pathname.startsWith('/learn/') && (
+        <div className="mt-5 pt-4 border-t border-[#E4E0D5] flex flex-wrap gap-x-6 gap-y-2 text-xs font-semibold text-[#52524E]">
+          <Link className="underline text-[#151515]" to="/stores/bengaluru-kengeri">
+            SPEXSY Kengeri Store
+          </Link>
+          <Link className="underline text-[#151515]" to="/stores/bengaluru-mallathalli">
+            SPEXSY Mallathalli Store
+          </Link>
+          <Link className="underline text-[#151515]" to="/book">
+            Book an Eye Checkup
+          </Link>
+          <Link className="underline text-[#151515]" to="/stores">
+            Find Nearest Optical Store
+          </Link>
+        </div>
+      )}
     </nav>
   );
 }

@@ -110,7 +110,7 @@ interface PlatformContextValue {
     staffNote: string
   ) => void;
 
-  // Contact Lens Requests & 3 km Local Delivery / Store Pickup
+  // Contact Lens Requests & Local Delivery / Store Pickup
   contactLensRequests: ContactLensRequest[];
   submitContactLensRequest: (
     payload: Omit<

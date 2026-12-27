@@ -41,7 +41,7 @@ export default function Editorial() {
         <p className="text-lg">{t.summary}</p>
         {t.article && (
           <p className="text-xs">
-            By SPEXSY · Published and updated <time dateTime={published}>21 December 2026</time>
+            By SPEXSY · Published and updated <time dateTime={published}>27 December 2026</time>
           </p>
         )}
         {t.sections.map(([heading, body]) => (
@@ -55,7 +55,7 @@ export default function Editorial() {
             Further reading from {new URL(t.source).hostname}
           </a>
         )}
-        {!t.article && pathname !== '/about' && <StoreLinks />}
+        {pathname !== '/about' && <StoreLinks />}
         {(pathname === '/computer-glasses' ||
           pathname === '/kids-eyewear' ||
           pathname === '/sunglasses' ||

@@ -62,9 +62,13 @@ writeFileSync(
     ';export const shell=' +
     JSON.stringify(shell('/account')),
 );
-for (const spaPath of ['/dashboard', '/auth/callback', '/catalog-view']) {
+for (const spaPath of ['/dashboard', '/auth/callback']) {
   const spaFile = 'dist' + spaPath + '.html';
   mkdirSync(dirname(spaFile), { recursive: true });
   writeFileSync(spaFile, shell('/account'));
 }
+writeFileSync(
+  'dist/catalog-view.html',
+  shell('/contact-lenses/product/catalog'),
+);
 console.log(Object.keys(pages).length, 'pages,', urls.length, 'indexable');

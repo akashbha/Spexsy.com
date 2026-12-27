@@ -87,6 +87,7 @@ export interface StudioBranch {
   addressText: string;
   hoursText: string;
   phoneText: string;
+  whatsapp?: string;
   directionsNote: string;
   coordinates: {
     lat: number;
@@ -100,6 +101,9 @@ export interface StudioBranch {
   galleryImages: string[];
   availableServiceIds: ServiceId[];
   optometryNote: string;
+  nearbyLandmarks?: string[];
+  transportNote?: string;
+  visitGuide?: { heading: string; body: string }[];
 }
 
 export type AppointmentStatus = 'Pending' | 'Confirmed' | 'Completed' | 'Cancelled';

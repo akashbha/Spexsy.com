@@ -1381,7 +1381,7 @@ export function DashboardPage() {
               ) : <StaffQueue key={"frames-" + storeFilter} kind="frames" storeFilter={storeFilter} />
             )}
 
-            {/* NEW MODULE: CONTACT LENS REQUESTS & 3 KM DELIVERY */}
+            {/* NEW MODULE: CONTACT LENS REQUESTS & DELIVERY */}
             {activeModule === 'contact_lenses' && (
               <div className="space-y-6">
                 <StaffContactLensModule storeFilter={storeFilter} />
