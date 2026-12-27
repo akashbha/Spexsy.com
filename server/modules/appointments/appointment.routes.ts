@@ -234,6 +234,9 @@ export async function handleAppointmentRoutes(
     const dateIst = url.searchParams.get('dateIst') || undefined;
     const search = url.searchParams.get('search') || undefined;
 
+    const page = Math.max(1, Number.parseInt(url.searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(url.searchParams.get('limit') || '25', 10) || 25));
+
     const result = await repos.appointments.listStaffAppointments({
       allowedStoreIds,
       storeId: requestedStoreId,
@@ -241,7 +244,20 @@ export async function handleAppointmentRoutes(
       dateIst,
       search,
     });
-    sendSuccess(res, 200, result, requestId);
+    const total = result.items.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const offset = (page - 1) * limit;
+    const paginatedItems = result.items.slice(offset, offset + limit);
+    sendSuccess(
+      res,
+      200,
+      {
+        ...result,
+        items: paginatedItems,
+        pagination: { page, limit, total, totalPages },
+      },
+      requestId
+    );
     return true;
   }
 
