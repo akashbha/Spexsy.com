@@ -92,6 +92,7 @@ export async function dispatchAppointmentEmail(params: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ from, to: [to], subject, html, text }),
+        signal: AbortSignal.timeout(8000),
       });
       if (res.ok) {
         const data = (await res.json().catch(() => ({}))) as { id?: string };
