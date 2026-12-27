@@ -9,6 +9,21 @@ export function AuthCallbackPage() {
   const { refreshSession } = useSpexsy();
   const [error, setError] = useState<string | null>(null);
   const exchangedRef = useRef(false);
+  const refreshSessionRef = useRef(refreshSession);
+  refreshSessionRef.current = refreshSession;
+
+  const resolveRedirectTarget = () => {
+    try {
+      const stored = sessionStorage.getItem('spexsy_post_auth_redirect');
+      if (stored && stored.startsWith('/')) {
+        sessionStorage.removeItem('spexsy_post_auth_redirect');
+        return stored;
+      }
+    } catch {
+      // ignore storage access errors
+    }
+    return '/account';
+  };
 
   useEffect(() => {
     if (exchangedRef.current) return;
@@ -29,7 +44,9 @@ export function AuthCallbackPage() {
     }
 
     exchangedRef.current = true;
-    let active = true;
+    const timeoutId = window.setTimeout(() => {
+      setError('Google sign-in timed out. Please try signing in again.');
+    }, 20000);
 
     (async () => {
       try {
@@ -38,21 +55,19 @@ export function AuthCallbackPage() {
           body: { code, state },
           timeoutMs: 15000,
         });
-        await refreshSession();
-        if (active) {
-          navigate('/account', { replace: true });
-        }
+        await refreshSessionRef.current();
+        window.clearTimeout(timeoutId);
+        navigate(resolveRedirectTarget(), { replace: true });
       } catch (err) {
-        if (active) {
-          setError(err instanceof Error ? err.message : 'Google sign-in failed.');
-        }
+        window.clearTimeout(timeoutId);
+        setError(err instanceof Error ? err.message : 'Google sign-in failed.');
       }
     })();
 
     return () => {
-      active = false;
+      window.clearTimeout(timeoutId);
     };
-  }, [navigate, refreshSession]);
+  }, [navigate]);
 
   return (
     <div className="min-h-screen bg-[#F8F6EF] flex items-center justify-center px-5">

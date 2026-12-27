@@ -6,7 +6,7 @@ import { voucherApi } from '../services/voucherApi';
 import { SpexsyLogo } from './SpexsyLogo';
 
 const DISMISS_KEY = 'spexsy_welcome_dismissed_at';
-const EXCLUDED_PREFIXES = ['/dashboard', '/account', '/prescriptions', '/rewards'];
+const EXCLUDED_PREFIXES = ['/dashboard', '/account', '/prescriptions', '/rewards', '/auth'];
 
 export function WelcomeOfferPopup() {
   const { customer, showToast } = useSpexsy();

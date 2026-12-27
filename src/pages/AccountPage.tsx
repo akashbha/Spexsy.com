@@ -1131,10 +1131,21 @@ export function AccountPage() {
         {tab === 'rewards' && (
           <div className="space-y-8">
             {/* Priority 1: ₹500 Welcome Voucher */}
-            {!welcomeVoucher && voucherStatus && (
-              <div className="rounded-2xl bg-white border border-[#E4E0D5] p-5" role="status">
-                <h2 className="font-display font-bold">Welcome voucher</h2>
-                <p className="text-sm mt-1">{voucherStatus}</p>
+            {!welcomeVoucher && (
+              <div className="rounded-2xl bg-white border border-[#E4E0D5] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4" role="status">
+                <div>
+                  <h2 className="font-display font-bold text-[#151515]">₹500 Welcome Voucher</h2>
+                  <p className="text-xs text-[#52524E] mt-1">
+                    {voucherStatus || 'Valid on eligible in-store spectacle purchases of ₹2,000 or more (30-day validity, one per customer).'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void issueOneTimeWelcomeVoucher(customer.customerId)}
+                  className="shrink-0 px-5 py-2.5 rounded-xl bg-[#151515] text-white text-xs font-semibold hover:bg-[#2B2B2B] transition-colors"
+                >
+                  Claim ₹500 Voucher
+                </button>
               </div>
             )}
             {welcomeVoucher && <WelcomeVoucherCard voucher={welcomeVoucher} />}
