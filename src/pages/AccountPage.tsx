@@ -75,6 +75,7 @@ export function AccountPage() {
 
   const {
     welcomeVoucher,
+    voucherStatus,
     issueOneTimeWelcomeVoucher,
     coinWallet,
     rewardConfig,
@@ -657,7 +658,7 @@ export function AccountPage() {
                     Welcome Back to SPEXSY
                   </h2>
                   <p className="mt-1 text-xs text-[#52524E]">
-                    Sign in with your registered mobile number to access your vouchers, coin wallet, and studio requests.
+                    Sign in with Google or email to access your vouchers, coin wallet and studio requests.
                   </p>
                 </div>
 
@@ -1055,7 +1056,7 @@ export function AccountPage() {
               to: '/prescriptions',
               icon: FileText,
               label: 'Prescriptions',
-              meta: `${prescriptions.length} file${prescriptions.length === 1 ? '' : 's'}`,
+              meta: 'View history',
             },
             {
               to: '/repairs',
@@ -1130,6 +1131,12 @@ export function AccountPage() {
         {tab === 'rewards' && (
           <div className="space-y-8">
             {/* Priority 1: ₹500 Welcome Voucher */}
+            {!welcomeVoucher && voucherStatus && (
+              <div className="rounded-2xl bg-white border border-[#E4E0D5] p-5" role="status">
+                <h2 className="font-display font-bold">Welcome voucher</h2>
+                <p className="text-sm mt-1">{voucherStatus}</p>
+              </div>
+            )}
             {welcomeVoucher && <WelcomeVoucherCard voucher={welcomeVoucher} />}
 
             {/* Priority 2: SPEXSY Coins & Daily Check-In */}
@@ -1339,7 +1346,7 @@ export function AccountPage() {
                     REFER A FRIEND
                   </p>
                   <h3 className="font-display text-2xl font-bold text-[#151515]">
-                    Share SPEXSY &amp; Earn Eligible Rewards
+                    Referral history
                   </h3>
                   <p className="text-xs text-[#52524E] leading-relaxed">
                     New invitations and rewards are currently unavailable.

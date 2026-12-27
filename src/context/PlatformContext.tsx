@@ -68,6 +68,7 @@ interface PlatformContextValue {
 
   // ₹500 Welcome Voucher (Issued once on first eligible registration; Staff-redeemed only)
   welcomeVoucher: WelcomeVoucher | null;
+  voucherStatus: string;
   allIssuedVouchers: WelcomeVoucher[];
   newlyIssuedVoucherModal: WelcomeVoucher | null;
   dismissWelcomeVoucherModal: () => void;
@@ -370,34 +371,28 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const refreshWelcomeVoucher = useCallback(async () => {
-    if (!customer.signedIn || !customer.customerId) {
-      setServerWelcomeVoucher(null);
-      return;
-    }
-    try {
-      const res = (await voucherApi.getWelcomeEligibility()) as {
-        existingVoucher?: IssuedVoucher;
-      };
-      if (res.existingVoucher) {
-        setServerWelcomeVoucher(mapIssuedToWelcomeVoucher(res.existingVoucher));
-      } else {
-        setServerWelcomeVoucher(null);
-      }
-    } catch {
-      // Keep existing state on transient error
-    }
-  }, [customer.signedIn, customer.customerId, mapIssuedToWelcomeVoucher]);
-
+  const [voucherStatus, setVoucherStatus] = useState('');
   useEffect(() => {
-    void refreshWelcomeVoucher();
-  }, [refreshWelcomeVoucher]);
+    let active = true;
+    setServerWelcomeVoucher(null);
+    setVoucherStatus('');
+    if (!customer.signedIn || !customer.customerId) return;
+    void voucherApi.getWelcomeEligibility().then(result => {
+      if (!active) return;
+      if (result.existingVoucher) {
+        setServerWelcomeVoucher(mapIssuedToWelcomeVoucher(result.existingVoucher));
+      } else {
+        setVoucherStatus(result.eligible ? 'Eligible · No voucher issued yet' : 'No active voucher');
+      }
+    }).catch(() => { if (active) setVoucherStatus('Status unavailable'); });
+    return () => { active = false; };
+  }, [customer.signedIn, customer.customerId, mapIssuedToWelcomeVoucher]);
 
   // Active customer's welcome voucher (never fall back to another customer's record when signed out)
   const welcomeVoucher = useMemo(
     () =>
       customer.signedIn && customer.customerId
-        ? serverWelcomeVoucher ??
+        ? (serverWelcomeVoucher?.customerId === customer.customerId ? serverWelcomeVoucher : null) ??
           allIssuedVouchers.find((v) => v.customerId === customer.customerId) ??
           null
         : null,
@@ -1828,6 +1823,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       rewardConfig,
       staffUpdateRewardConfig,
       welcomeVoucher,
+      voucherStatus,
       allIssuedVouchers,
       newlyIssuedVoucherModal,
       dismissWelcomeVoucherModal,
@@ -1889,6 +1885,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       rewardConfig,
       staffUpdateRewardConfig,
       welcomeVoucher,
+      voucherStatus,
       allIssuedVouchers,
       newlyIssuedVoucherModal,
       dismissWelcomeVoucherModal,

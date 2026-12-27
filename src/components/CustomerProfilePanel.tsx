@@ -24,6 +24,7 @@ export function CustomerProfilePanel() {
   const [prefsSaving, setPrefsSaving] = useState(false);
 
   // Addresses state
+  const [loadError, setLoadError] = useState(false);
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
   const [showAddrForm, setShowAddrForm] = useState(false);
   const [editingAddrId, setEditingAddrId] = useState<string | null>(null);
@@ -54,6 +55,10 @@ export function CustomerProfilePanel() {
   useEffect(() => {
     if (!customer.signedIn) return;
     let cancelled = false;
+    setLoadError(false);
+    setAddresses([]);
+    setPrefs(null);
+    setDeletionReq(null);
     void (async () => {
       try {
         const [addrRes, prefRes, delRes] = await Promise.all([
@@ -66,13 +71,13 @@ export function CustomerProfilePanel() {
         setPrefs(prefRes.preferences);
         setDeletionReq(delRes.deletionRequest);
       } catch {
-        // Ignore initial load errors
+        if (!cancelled) setLoadError(true);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [customer.signedIn]);
+  }, [customer.signedIn,customer.customerId]);
 
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
@@ -287,7 +292,7 @@ export function CustomerProfilePanel() {
         <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-3">
           <h2 className="font-display text-xl font-bold">Communication Preferences</h2>
           {!prefs ? (
-            <p className="text-xs text-[#52524E]">Loading preferences...</p>
+            <p className="text-xs text-[#52524E]">{loadError ? 'Profile settings unavailable. Reload to retry.' : 'Loading preferences…'}</p>
           ) : (
             <div className="space-y-2">
               {(
@@ -299,7 +304,7 @@ export function CustomerProfilePanel() {
                   { key: 'promotionalEmail', label: 'Studio Care & Lookbook Emails (Marketing)' },
                   { key: 'whatsappUpdates', label: 'WhatsApp Studio Updates (Marketing)' },
                 ] as const
-              ).map((item) => (
+              ).filter(item => import.meta.env.DEV || ['appointmentReminders','whatsappUpdates'].includes(item.key)).map((item) => (
                 <label
                   key={item.key}
                   className="flex items-center justify-between py-1.5 text-sm cursor-pointer"
@@ -324,9 +329,9 @@ export function CustomerProfilePanel() {
           <div className="flex items-center justify-between">
             <h2 className="font-display text-xl font-bold inline-flex items-center gap-2">
               <MapPin className="w-4 h-4 text-[#3448F5]" />
-              Saved Delivery Addresses ({addresses.length})
+              Delivery Addresses ({addresses.length})
             </h2>
-            <button
+            {import.meta.env.DEV && <button
               type="button"
               onClick={() => {
                 resetAddrForm();
@@ -335,7 +340,7 @@ export function CustomerProfilePanel() {
               className="px-3 py-1.5 rounded-lg bg-[#151515] text-[#D7F542] text-xs font-bold cursor-pointer"
             >
               + Add Address
-            </button>
+            </button>}
           </div>
 
           {showAddrForm && (
@@ -428,7 +433,8 @@ export function CustomerProfilePanel() {
             </form>
           )}
 
-          {addresses.length === 0 ? (
+          {import.meta.env.PROD && <p className="text-xs">Enter new delivery addresses in the cart.</p>}
+          {loadError ? <p role="alert">Address history unavailable.</p> : addresses.length === 0 ? (
             <p className="text-xs text-[#52524E]">No saved addresses yet.</p>
           ) : (
             <div className="space-y-2.5">
@@ -450,7 +456,7 @@ export function CustomerProfilePanel() {
                       {addr.addressLine}, {addr.locality}, {addr.city} - {addr.pinCode}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 text-[11px]">
+                  {import.meta.env.DEV && <div className="flex items-center gap-2 text-[11px]">
                     {!addr.isDefault && (
                       <button
                         type="button"
@@ -496,7 +502,7 @@ export function CustomerProfilePanel() {
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
-                  </div>
+                  </div>}
                 </div>
               ))}
             </div>
@@ -510,7 +516,7 @@ export function CustomerProfilePanel() {
               PRIVACY &amp; ACCOUNT DELETION
             </p>
           </div>
-          {deletionReq ? (
+          {loadError ? <p role="alert">Request status unavailable.</p> : deletionReq ? (
             <p className="text-xs text-[#D7F542]">
               Deletion request <strong>{deletionReq.referenceCode}</strong> is currently{' '}
               <strong>{deletionReq.status}</strong>.

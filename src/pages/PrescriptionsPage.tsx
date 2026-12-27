@@ -15,9 +15,37 @@ import { usePlatform } from '../context/PlatformContext';
 import { prescriptionAdapter } from '../services/spexsyPlatformAdapter';
 import { SpexsyLogo } from '../components/SpexsyLogo';
 
+import { careApi } from '../services/careApi';
+import type { CustomerPrescription } from '../../shared/contracts/care';
+
+function PrescriptionHistory() {
+  const [rows, setRows] = useState<CustomerPrescription[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void careApi.listPrescriptions().then(result => {
+      if (active) setRows(result.prescriptions);
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, []);
+  return (
+    <main className="min-h-screen bg-[#F8F6EF] py-12 px-5">
+      <section className="max-w-2xl mx-auto bg-white rounded-2xl p-7 space-y-5">
+        <h1 className="font-display font-bold text-2xl">Prescription history</h1>
+        {failed ? <p role="alert">Could not load your history. Reload to retry.</p> :
+          !rows ? <p role="status">Loading history…</p> :
+          !rows.length ? <p>No prescriptions recorded.</p> :
+          rows.map(row => <p key={row.id}>{new Date(row.createdAt).toLocaleDateString('en-IN')} · {row.status.replace(/_/g,' ')}</p>)}
+        <p>Online file upload is unavailable. Please bring your prescription to your studio.</p>
+        <Link to="/stores" className="inline-block text-[#3448F5] font-bold">Find a studio</Link>
+      </section>
+    </main>
+  );
+}
+
 export function PrescriptionsPage() {
 
-  const { customer, studios } = useSpexsy();
+  const { customer, studios, authStatus } = useSpexsy();
   const { prescriptions, addPrescriptionSubmission } = usePlatform();
 
   const [storeId, setStoreId] = useState(studios[0]?.id || 'spexsy-kengeri');
@@ -93,6 +121,8 @@ export function PrescriptionsPage() {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
+  if (authStatus === 'checking') return <p role="status">Checking your session…</p>;
+  if (import.meta.env.PROD && customer.signedIn) return <PrescriptionHistory key={customer.customerId} />;
   if (!customer.signedIn) {
     return (
       <div className="bg-[#F8F6EF] min-h-screen py-16">
@@ -107,7 +137,7 @@ export function PrescriptionsPage() {
               Customer Sign-In Required
             </h1>
             <p className="text-xs text-[#52524E] leading-relaxed">
-              Prescription uploads and submission history are restricted to authorised customer accounts. Please sign in through the Customer Account portal first.
+              Sign in to view your prescription history. Bring new prescriptions to your studio.
             </p>
               <Link
               to="/account?redirect=/prescriptions"

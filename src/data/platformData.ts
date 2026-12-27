@@ -675,7 +675,7 @@ export function createInitialRewardConfig(): RewardConfig {
     coinInrValue: 1,
     minCoinsToRedeem: 1,
     maxCoinsPerVisitLabel: 'Configurable per official SPEXSY store policy',
-    coinExpiryPolicyLabel: 'Configurable — no fixed expiry active in preview',
+    coinExpiryPolicyLabel: 'Contact your studio for current expiry terms',
     stackingPolicyLabel: 'Voucher & coin stacking governed by in-store verification policy',
     referralPolicyNote:
       'Eligible referral reward credited after referred friend completes a staff-verified purchase per official SPEXSY policy.',
