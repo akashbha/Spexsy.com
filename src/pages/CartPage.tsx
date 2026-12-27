@@ -492,13 +492,30 @@ export function CartPage() {
               <Link
                 to="/checkout"
                 onClick={(event) => {
-                  if (cart.hasUnavailableItems || cart.hasPriceChanges ||
-                    (fulfilment === 'LOCAL_DELIVERY' && (!deliveryAddress.trim() || !eligibility?.eligibleForLocalDelivery))) {
+                  if (cart.hasUnavailableItems || cart.hasPriceChanges) {
                     event.preventDefault();
-                    setError(cart.hasUnavailableItems || cart.hasPriceChanges
-                      ? 'Review unavailable items and price changes before checkout.'
-                      : 'Enter an address and confirm local delivery eligibility, or choose pickup.');
+                    setError('Review unavailable items and price changes before checkout.');
                     return;
+                  }
+                  if (fulfilment === 'LOCAL_DELIVERY') {
+                    if (
+                      recipientName.trim().length < 2 ||
+                      !/^[6-9]\d{9}$/.test(deliveryPhone.trim()) ||
+                      houseFlat.trim().length < 1 ||
+                      streetLocality.trim().length < 3 ||
+                      deliveryCity.trim().length < 2 ||
+                      deliveryState.trim().length < 2 ||
+                      !/^\d{6}$/.test(deliveryPincode.trim())
+                    ) {
+                      event.preventDefault();
+                      setError('Please complete all required delivery address fields (recipient name, 10-digit mobile, house/flat, street/locality, city, state, and 6-digit PIN).');
+                      return;
+                    }
+                    if (!eligibility?.eligibleForLocalDelivery) {
+                      event.preventDefault();
+                      setError('Confirm local delivery eligibility, or choose pickup.');
+                      return;
+                    }
                   }
                   sessionStorage.setItem(
                     'spexsy_checkout_fulfilment',
@@ -510,6 +527,16 @@ export function CartPage() {
                           ? eligibility.assignedStoreId
                           : pickupStoreId,
                       deliveryAddress: selected ? selected.deliveryAddress : fulfilment === 'LOCAL_DELIVERY' ? deliveryAddress.trim() : undefined,
+                      deliveryAddressDetails: fulfilment === 'LOCAL_DELIVERY' ? {
+                        recipientName: recipientName.trim(),
+                        deliveryPhone: deliveryPhone.trim(),
+                        houseFlat: houseFlat.trim(),
+                        streetLocality: streetLocality.trim(),
+                        landmark: landmark.trim() || undefined,
+                        city: deliveryCity.trim(),
+                        state: deliveryState.trim(),
+                        pincode: deliveryPincode.trim(),
+                      } : undefined,
                       latitude: Number(latInput) || undefined,
                       longitude: Number(lngInput) || undefined,
                       deliveryChargePaise: charge,

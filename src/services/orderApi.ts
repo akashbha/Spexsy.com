@@ -12,6 +12,17 @@ export const orderApi = {
     fulfilmentMethod: FulfilmentMethod;
     assignedStoreId: 'kengeri' | 'mallathalli';
     deliveryAddress?: string;
+    deliveryAddressDetails?: {
+      recipientName: string;
+      deliveryPhone: string;
+      houseFlat: string;
+      streetLocality: string;
+      landmark?: string;
+      city: string;
+      state: string;
+      pincode: string;
+      instructions?: string;
+    };
     latitude?: number;
     longitude?: number;
     specialDeliveryRequestId?: string;

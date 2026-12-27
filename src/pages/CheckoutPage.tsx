@@ -11,6 +11,16 @@ interface SavedFulfilment {
   fulfilmentMethod: FulfilmentMethod;
   assignedStoreId: 'kengeri' | 'mallathalli';
   deliveryAddress?: string;
+  deliveryAddressDetails?: {
+    recipientName: string;
+    deliveryPhone: string;
+    houseFlat: string;
+    streetLocality: string;
+    landmark?: string;
+    city: string;
+    state: string;
+    pincode: string;
+  };
   latitude?: number;
   longitude?: number;
   deliveryChargePaise?: number;
@@ -173,6 +183,7 @@ export function CheckoutPage() {
                       fulfilmentMethod: savedFulfilment.fulfilmentMethod,
                       assignedStoreId: storeId,
                       deliveryAddress: savedFulfilment.deliveryAddress,
+                      deliveryAddressDetails: savedFulfilment.deliveryAddressDetails,
                       latitude: savedFulfilment.latitude,
                       longitude: savedFulfilment.longitude,
                       specialDeliveryRequestId: savedFulfilment.specialDeliveryRequestId,

@@ -99,13 +99,26 @@ export async function handleOrderRoutes(
     let deliveryChargePaise = 0;
     let assignedStoreId = body.assignedStoreId;
 
-    if (body.fulfilmentMethod === 'LOCAL_DELIVERY' || body.fulfilmentMethod === 'SPECIAL_DELIVERY') {
-      const addr = body.deliveryAddress?.trim() || '';
-      if (addr.length < 15 || !/\b\d{6}\b/.test(addr) || !/\b[6-9]\d{9}\b/.test(addr.replace(/\D/g, ' ').trim())) {
+    let serializedAddress = body.deliveryAddress?.trim() || undefined;
+    if (body.fulfilmentMethod === 'LOCAL_DELIVERY') {
+      if (!body.deliveryAddressDetails) {
         throw new ValidationError(
-          'Complete delivery address with recipient name, 10-digit contact number, street/locality, city, state, and 6-digit PIN code is required.'
+          'Structured delivery address details (recipient name, 10-digit phone, house/flat, street/locality, city, state, 6-digit PIN) are required for local delivery.'
         );
       }
+      const d = body.deliveryAddressDetails;
+      serializedAddress = [
+        d.recipientName,
+        d.deliveryPhone,
+        d.houseFlat,
+        d.streetLocality,
+        d.landmark,
+        d.city,
+        d.state,
+        d.pincode,
+      ]
+        .filter(Boolean)
+        .join(', ');
     }
     if (body.fulfilmentMethod === 'LOCAL_DELIVERY') {
       if (typeof body.latitude !== 'number' || typeof body.longitude !== 'number') {
