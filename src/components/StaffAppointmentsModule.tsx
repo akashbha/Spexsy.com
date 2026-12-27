@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Calendar, Check, Clock, Loader2, RefreshCw, X } from 'lucide-react';
 import type {
   AppointmentStatus,
@@ -26,6 +26,7 @@ export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointm
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ page: 1, limit: 25, total: 0, totalPages: 1 });
   const [busyId, setBusyId] = useState<string | null>(null);
+  const requestSeqRef = useRef(0);
 
   const [slotStoreId, setSlotStoreId] = useState<string>(allowedStoreIds[0] || 'spexsy-kengeri');
   const [slotConfig, setSlotConfig] = useState<SlotConfig | null>(null);
@@ -41,6 +42,7 @@ export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointm
   }, [storeFilter, statusFilter, search]);
 
   const loadAppointments = useCallback(async () => {
+    const seq = ++requestSeqRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -51,13 +53,17 @@ export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointm
         page,
         limit: 25,
       });
+      if (seq !== requestSeqRef.current) return;
       setAppointments(res.items);
       setSummary(res.summary);
       setPagination(res.pagination ?? { page, limit: 25, total: res.items.length, totalPages: 1 });
     } catch (err) {
+      if (seq !== requestSeqRef.current) return;
       setError(err instanceof Error ? err.message : 'Failed to load appointments.');
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [storeFilter, statusFilter, search, page]);
 

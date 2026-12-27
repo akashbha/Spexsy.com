@@ -299,7 +299,7 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     const limit = Math.min(100, Math.max(1, options.limit ?? 25));
     const offset = (page - 1) * limit;
 
-    let baseFilter = 'order=created_at.desc';
+    let baseFilter = 'order=created_at.desc,id.desc';
     if (options.status) {
       baseFilter = `status=eq.${encodeURIComponent(String(options.status).toLowerCase())}&${baseFilter}`;
     }
@@ -318,7 +318,7 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     const search = options.search?.trim();
     if (search) {
       const esc = encodeURIComponent(`*${search}*`);
-      baseFilter = `or=(booking_reference.ilike.${esc},customer_name.ilike.${esc},customer_phone.ilike.${esc})&${baseFilter}`;
+      baseFilter = `or=(reference_code.ilike.${esc},customer_name.ilike.${esc},mobile_number.ilike.${esc})&${baseFilter}`;
     }
 
     const [rows, countRows] = await Promise.all([
