@@ -451,6 +451,9 @@ export async function handleAuthRoutes(params: {
     if (!customer) {
       const byEmail = (await repos.customers.findByEmail?.(normalizedEmail)) ?? null;
       if (byEmail) {
+        if (byEmail.authUserId && byEmail.authUserId !== verified.authUserId) {
+          throw new ForbiddenError('An account with this email is already linked to a different identity.');
+        }
         customer = byEmail;
       }
     }
