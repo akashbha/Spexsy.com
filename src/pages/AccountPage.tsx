@@ -35,6 +35,7 @@ import { orderApi } from '../services/orderApi';
 import type { ContactLensOrder } from '../../shared/contracts/orders';
 import type { PublicAppointment } from '../../shared/contracts/appointments';
 import { authApi } from '../services/authApi';
+import { customerApi } from '../services/customerApi';
 import { ApiClientError } from '../services/apiClient';
 import { useMotionQuality } from '../hooks/useMotionQuality';
 import { ProductCard } from '../components/ProductCard';
@@ -123,7 +124,6 @@ export function AccountPage() {
   }, [emailOtpCooldown]);
 
   const [regName, setRegName] = useState('');
-  const [regPhone, setRegPhone] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regStoreId, setRegStoreId] = useState(
     studios[0]?.id || 'spexsy-kengeri'
@@ -277,7 +277,20 @@ export function AccountPage() {
       }
 
       const verified = await authApi.verifyEmailOtp(regEmail.trim(), regOtpCode.trim());
-      applyAuthenticatedCustomer(verified.customer);
+      let finalCustomer = verified.customer;
+      if (regName.trim()) {
+        try {
+          const updated = await customerApi.updateProfile({
+            fullName: regName.trim(),
+            preferredStoreId: regStoreId,
+            birthMonth: regBirthMonth,
+          });
+          finalCustomer = updated.customer;
+        } catch {
+          // keep verified customer if profile update fails
+        }
+      }
+      applyAuthenticatedCustomer(finalCustomer);
       showToast('Account verified via Email OTP!');
       resetChallengeState();
       if (safeRedirect) navigate(safeRedirect);
@@ -373,6 +386,19 @@ export function AccountPage() {
   };
 
   const handleResendCode = async (mode: AuthMode) => {
+    if (mode === 'register' && regChallengeId === 'email-otp') {
+      setAuthLoading(true);
+      try {
+        const res = await authApi.startEmailOtp(regEmail.trim());
+        setResendCooldown(res.cooldownSeconds || 30);
+        setAuthNotice(`A fresh 6-digit code was sent to ${regEmail.trim()}.`);
+      } catch (err) {
+        setAuthError(formatAuthError(err, 'Unable to resend code right now.'));
+      } finally {
+        setAuthLoading(false);
+      }
+      return;
+    }
     const activeId =
       mode === 'register'
         ? regChallengeId
@@ -508,20 +534,7 @@ export function AccountPage() {
                       className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-bold mb-1">
-                      Mobile Number *
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      value={regPhone}
-                      onChange={(e) => setRegPhone(e.target.value)}
-                      placeholder="98450 12345"
-                      className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
-                    />
-                  </div>
-                  <div>
+                    <div>
                     <label className="block text-xs font-bold mb-1">
                       Email Address *
                     </label>

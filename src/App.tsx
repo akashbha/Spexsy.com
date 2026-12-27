@@ -221,6 +221,16 @@ class RouteErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    const msg = (arguments[0] as Error)?.message || '';
+    if (msg.includes('Failed to fetch dynamically imported module') || msg.includes('Importing a module script failed') || msg.includes('Loading chunk')) {
+      try {
+        if (!sessionStorage.getItem('spexsy_chunk_reload')) {
+          sessionStorage.setItem('spexsy_chunk_reload', '1');
+          window.location.reload();
+          return;
+        }
+      } catch {}
+    }
     if (import.meta.env.DEV) console.error('Route load error:', error, info);
   }
 
