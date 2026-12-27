@@ -254,27 +254,20 @@ export function AccountPage() {
     setAuthError(null);
     setAuthNotice(null);
 
-    if (regName.trim().length < 2 || regPhone.replace(/\D/g, '').length < 10 || !regEmail.includes('@')) {
-      setAuthError('Please enter your full name, a 10-digit Indian mobile number, and a valid email address.');
+    if (regName.trim().length < 2 || !regEmail.includes('@')) {
+      setAuthError('Please enter your full name and a valid email address.');
       return;
     }
 
     setAuthLoading(true);
     try {
       if (!regChallengeId) {
-        const res = await authApi.startRegister({
-          fullName: regName.trim(),
-          mobileNumber: regPhone.trim(),
-          email: regEmail.trim(),
-          preferredStoreId: regStoreId,
-          birthMonth: regBirthMonth,
-          consentGiven: true,
-        });
-        setRegChallengeId(res.challengeId);
-        setMaskedTarget(res.maskedDestination);
-        setResendCooldown(res.resendCooldownSeconds);
+        const res = await authApi.startEmailOtp(regEmail.trim());
+        setRegChallengeId('email-otp');
+        setMaskedTarget(regEmail.trim());
+        setResendCooldown(res.cooldownSeconds || 30);
         setRegOtpCode('');
-        setAuthNotice(`Enter the 6-digit verification code sent to ${res.maskedDestination}.`);
+        setAuthNotice(`Enter the 6-digit verification code sent to ${regEmail.trim()}.`);
         return;
       }
 
@@ -283,12 +276,9 @@ export function AccountPage() {
         return;
       }
 
-      const verified = await authApi.verifyRegister({
-        challengeId: regChallengeId,
-        otp: regOtpCode.trim(),
-      });
+      const verified = await authApi.verifyEmailOtp(regEmail.trim(), regOtpCode.trim());
       applyAuthenticatedCustomer(verified.customer);
-      showToast(verified.message || 'Account registered — ₹500 Welcome Voucher unlocked for studio visit!');
+      showToast('Account verified via Email OTP!');
       resetChallengeState();
       if (safeRedirect) navigate(safeRedirect);
     } catch (err) {
