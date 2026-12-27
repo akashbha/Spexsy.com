@@ -1,3 +1,4 @@
+import { ConfigurationError, ValidationError } from '../../errors/AppError.js';
 import crypto from 'node:crypto';
 import type {
   AvailabilitySlotItem,
@@ -66,8 +67,8 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
       timeSlot: String(row.time_slot ?? ''),
       status: mapAppointmentStatus(row.status),
       customerName: String(row.customer_name ?? ''),
-      mobileMasked: String(row.mobile_number ?? ''),
-      customerNote: row.notes ? String(row.notes) : undefined,
+
+      customerNotes: row.notes ? String(row.notes) : undefined,
       proposedDateIst: row.proposed_date ? String(row.proposed_date) : undefined,
       proposedTimeSlot: row.proposed_time_slot ? String(row.proposed_time_slot) : undefined,
       cancellationReason: row.cancellation_reason ? String(row.cancellation_reason) : undefined,
@@ -105,10 +106,11 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     dateIst: string,
     serviceId: string | null
   ): Promise<StoreAvailabilityResult> {
+    const weekday = new Date(dateIst).getUTCDay();
     const [slotConfigs, blockedRows, holidayRows, bookedRows] = await Promise.all([
       this.db.select<Record<string, unknown>>(
         'store_slot_configs',
-        `store_id=eq.${encodeURIComponent(store.id)}&is_active=eq.true`
+        `store_id=eq.${encodeURIComponent(store.id)}&is_active=eq.true&or=(day_of_week.is.null,day_of_week.eq.${weekday})&order=day_of_week.asc.nullsfirst`
       ),
       this.db.select<Record<string, unknown>>(
         'store_blocked_slots',
@@ -116,11 +118,11 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
       ),
       this.db.select<Record<string, unknown>>(
         'store_holidays_and_closures',
-        `store_id=eq.${encodeURIComponent(store.id)}&closure_date=eq.${encodeURIComponent(dateIst)}`
+        `store_id=eq.${encodeURIComponent(store.id)}&is_active=eq.true&closure_date=lte.${dateIst}&or=(end_date.gte.${dateIst},and(end_date.is.null,closure_date.eq.${dateIst}))`
       ),
       this.db.select<Record<string, unknown>>(
         'appointments',
-        `store_id=eq.${encodeURIComponent(store.id)}&appointment_date=eq.${encodeURIComponent(dateIst)}&status=not.in.(cancelled,declined)`
+        `store_id=eq.${encodeURIComponent(store.id)}&appointment_date=eq.${encodeURIComponent(dateIst)}&status=in.(pending,confirmed)`
       ),
     ]);
 
@@ -150,6 +152,7 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
       return {
         timeSlot,
         available: !blocked && remaining > 0,
+        capacity: maxCap,
         remainingCapacity: blocked ? 0 : remaining,
         reason: isHoliday
           ? 'Store closed on selected date'
@@ -183,7 +186,7 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
       p_customer_name: customer.name,
       p_mobile_number: customer.phone,
       p_email: customer.email ?? null,
-      p_notes: (input as { customerNote?: string }).customerNote ?? null,
+      p_notes: input.customerNotes ?? null,
       p_trial_frame_ids: (input as { trialFrameIds?: string[] }).trialFrameIds ?? [],
     });
     const rows = await this.db.select<Record<string, unknown>>(
@@ -216,12 +219,16 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
   async rescheduleCustomerAppointment(
     customerId: string,
     appointmentId: string,
-    _store: unknown,
-    input: { dateIst?: string; timeSlot?: string }
+    store: { id: string },
+    input: { dateIst: string; timeSlot: string }
   ): Promise<PublicAppointment> {
+    const availability = await this.getSyntheticAvailability(store, input.dateIst, null);
+    if (!availability.slots.some(slot => slot.timeSlot === input.timeSlot && slot.available)) {
+      throw new ValidationError('Select an available slot.');
+    }
     const rows = await this.db.update<Record<string, unknown>>(
       'appointments',
-      `id=eq.${encodeURIComponent(appointmentId)}&customer_id=eq.${encodeURIComponent(customerId)}`,
+      `id=eq.${encodeURIComponent(appointmentId)}&customer_id=eq.${encodeURIComponent(customerId)}&status=in.(pending,confirmed)`,
       {
         ...(input.dateIst ? { appointment_date: input.dateIst } : {}),
         ...(input.timeSlot ? { time_slot: input.timeSlot } : {}),
@@ -246,7 +253,7 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     if (!existing) throw new NotFoundError('Appointment not found.');
     const rows = await this.db.update<Record<string, unknown>>(
       'appointments',
-      `id=eq.${encodeURIComponent(appointmentId)}&customer_id=eq.${encodeURIComponent(customerId)}`,
+      `id=eq.${encodeURIComponent(appointmentId)}&customer_id=eq.${encodeURIComponent(customerId)}&status=in.(pending,confirmed)`,
       {
         appointment_date: existing.proposed_date ?? existing.appointment_date,
         time_slot: existing.proposed_time_slot ?? existing.time_slot,
@@ -267,7 +274,7 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
   ): Promise<PublicAppointment> {
     const rows = await this.db.update<Record<string, unknown>>(
       'appointments',
-      `id=eq.${encodeURIComponent(appointmentId)}&customer_id=eq.${encodeURIComponent(customerId)}`,
+      `id=eq.${encodeURIComponent(appointmentId)}&customer_id=eq.${encodeURIComponent(customerId)}&status=in.(pending,confirmed)`,
       {
         status: 'cancelled',
         cancellation_reason: reason ?? null,
@@ -278,7 +285,7 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     return this.mapAppointment(rows[0]);
   }
 
-  async listStaffAppointments(options: { storeId?: string; allowedStoreIds?: string[] }) {
+  async listStaffAppointments(options: Parameters<AppointmentRepository['listStaffAppointments']>[0]) {
     const allowed = options.allowedStoreIds ?? [];
     if (allowed.length === 0) {
       throw new ForbiddenError('No store access assigned to this staff account.');
@@ -294,8 +301,18 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
       filter = `store_id=in.(${storeIn})&${filter}`;
     }
     const rows = await this.db.select<Record<string, unknown>>('appointments', filter);
-    const items = rows.map((r) => this.mapAppointment(r));
-    return { items, summary: { total: items.length } } as never;
+    const search = options.search?.trim().toLowerCase();
+    const items = rows.map(r => this.mapStaffAppointment(r)).filter(a =>
+      (!options.status || a.status === options.status) && (!options.dateIst || a.dateIst === options.dateIst) &&
+      (!search || [a.reference, a.customerName, a.customerPhone].some(v => v.toLowerCase().includes(search))));
+    const count = (status: AppointmentStatus) => items.filter(a => a.status === status).length;
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    return { items, summary: {
+      total: items.length, pending: count('PENDING'), confirmed: count('CONFIRMED'),
+      rescheduleProposed: count('RESCHEDULE_PROPOSED'), checkedIn: count('CHECKED_IN'),
+      completed: count('COMPLETED'), declined: count('DECLINED'), cancelled: count('CANCELLED'),
+      noShow: count('NO_SHOW'), todayCount: items.filter(a => a.dateIst === today).length,
+    } };
   }
 
   async findStaffAppointmentById(
@@ -326,23 +343,26 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     const statusMap: Record<string, string> = {
       approve: 'confirmed',
       decline: 'cancelled',
-      propose_reschedule: 'pending',
-      check_in: 'confirmed',
       complete: 'completed',
-      no_show: 'cancelled',
+      no_show: 'no_show',
       cancel: 'cancelled',
     };
     const nextStatus = statusMap[action];
-    if (!nextStatus) {
+    const allowed = existing.status === 'PENDING' ? ['approve', 'decline', 'cancel']
+      : existing.status === 'CONFIRMED' ? ['complete', 'no_show', 'cancel'] : [];
+    if (!nextStatus || !allowed.includes(action)) {
       throw new ForbiddenError(`Invalid appointment action: ${action}`);
     }
     const rows = await this.db.update<Record<string, unknown>>(
       'appointments',
-      `id=eq.${encodeURIComponent(appointmentId)}`,
+      `id=eq.${encodeURIComponent(appointmentId)}&status=eq.${existing.status.toLowerCase()}`,
       {
+        updated_by_staff_id: staffId,
+        updated_at: new Date().toISOString(),
         status: nextStatus,
       }
     );
+    if (!rows[0]) throw new ValidationError('Appointment changed. Refresh and retry.');
     await this.db.insert('staff_activity_logs', {
       staff_id: staffId,
       store_id: existing.storeId,
@@ -350,15 +370,15 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
       summary: `Appointment ${appointmentId} transitioned to ${nextStatus}`,
       metadata: { appointmentId, action, nextStatus },
     });
-    return rows[0] ? this.mapStaffAppointment(rows[0]) : existing;
+    return this.mapStaffAppointment(rows[0]);
   }
 
-  async getSlotConfig(_storeId: string) {
-    return {} as never;
+  async getSlotConfig(_storeId: string): Promise<never> {
+    throw new ConfigurationError('Slot configuration is unavailable.');
   }
 
-  async updateSlotConfig(_storeId: string, _patch: unknown) {
-    return {} as never;
+  async updateSlotConfig(_storeId: string, _patch: unknown): Promise<never> {
+    throw new ConfigurationError('Slot configuration is unavailable.');
   }
 
   async getStaffSlotRules(storeId: string) {

@@ -449,10 +449,10 @@ export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointm
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() => handleAction(apt.id, () => appointmentApi.checkInAppointment(apt.id))}
+                        onClick={() => handleAction(apt.id, () => import.meta.env.DEV ? appointmentApi.checkInAppointment(apt.id) : appointmentApi.completeAppointment(apt.id))}
                         className="px-3 py-1.5 rounded-lg bg-[#3448F5] text-white text-xs font-bold"
                       >
-                        Check In
+                        {import.meta.env.DEV ? 'Check In' : 'Complete visit'}
                       </button>
                       <button
                         type="button"

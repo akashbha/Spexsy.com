@@ -3,7 +3,7 @@ import { Loader2, RefreshCw } from 'lucide-react';
 import type { ContactLensOrder, OrderStatus } from '../../shared/contracts/orders';
 import { orderApi } from '../services/orderApi';
 
-export function StaffOrdersModule() {
+export function StaffOrdersModule({ storeId }: { storeId?: 'kengeri' | 'mallathalli' }) {
   const [orders, setOrders] = useState<ContactLensOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -15,14 +15,14 @@ export function StaffOrdersModule() {
     setLoading(true);
     setError(null);
     try {
-      const res = await orderApi.listStaffOrders();
+      const res = await orderApi.listStaffOrders(storeId);
       setOrders(res.orders);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load contact lens orders.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [storeId]);
 
   useEffect(() => {
     void load();

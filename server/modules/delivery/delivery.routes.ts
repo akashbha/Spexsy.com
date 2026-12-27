@@ -1,3 +1,4 @@
+import { checkoutStores } from '../../authorization/storeAccess.js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { assertStaffPermission } from '../../authorization/authorize.js';
 import type { ServerConfig } from '../../config/env.js';
@@ -136,7 +137,7 @@ export async function handleDeliveryRoutes(
     if (!staff || !staff.isActive) throw new UnauthorizedError('Staff account inactive.');
     assertStaffPermission(repos.staff.toPublicProfile(staff), 'system:configure');
     assertSameOriginCsrf(req, config);
-    if (!repos.staff.toPublicProfile(staff).assignedStoreIds.some(id => id === cfgMatch[1])) {
+    if (!checkoutStores(repos.staff.toPublicProfile(staff)).some(id => id === cfgMatch[1])) {
       throw new ForbiddenError('Store assignment required.');
     }
     const body = parseBody(updateStoreDeliveryConfigSchema, await readJsonBody(req, 8192));
@@ -157,7 +158,7 @@ export async function handleDeliveryRoutes(
     const staff = await repos.staff.findById(ctx.identity.staffId);
     if (!staff || !staff.isActive) throw new UnauthorizedError('Staff account inactive.');
     assertStaffPermission(repos.staff.toPublicProfile(staff), 'contact_lenses:manage');
-    const stores = repos.staff.toPublicProfile(staff).assignedStoreIds;
+    const stores = checkoutStores(repos.staff.toPublicProfile(staff));
     const requests = (await repos.delivery.listSpecialRequests())
       .filter(r => stores.includes(r.assignedStoreId ?? r.preferredStoreId));
     sendSuccess(res, 200, { requests }, requestId);
@@ -176,7 +177,7 @@ export async function handleDeliveryRoutes(
     assertStaffPermission(repos.staff.toPublicProfile(staff), 'contact_lenses:manage');
     assertSameOriginCsrf(req, config);
     const body = parseBody(updateSpecialDeliveryStatusSchema, await readJsonBody(req, 8192));
-    const stores = repos.staff.toPublicProfile(staff).assignedStoreIds;
+    const stores = checkoutStores(repos.staff.toPublicProfile(staff));
     const existing = (await repos.delivery.listSpecialRequests()).find(r => r.id === sdrMatch[1]);
     if (!existing || !stores.includes(existing.assignedStoreId ?? existing.preferredStoreId) ||
         (body.assignedStoreId && !stores.includes(body.assignedStoreId))) {

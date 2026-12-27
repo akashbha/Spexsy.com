@@ -1,3 +1,4 @@
+import { AvailabilityCalendar, StaffQueue } from '../components/LiveStaffPanels';
 import { FormEvent, useEffect, useState } from 'react';
 import { StaffAppointmentsModule } from '../components/StaffAppointmentsModule';
 import { StaffContactLensModule } from '../components/StaffContactLensModule';
@@ -67,7 +68,7 @@ const STAFF_MODULES: {
   icon: typeof LayoutDashboard;
   requiredPermission: StaffPermission;
 }[] = [
-  { id: 'overview', label: '01 Overview & Visits', icon: LayoutDashboard, requiredPermission: 'dashboard:access' },
+  { id: 'overview', label: '01 Overview', icon: LayoutDashboard, requiredPermission: 'dashboard:access' },
   { id: 'vouchers_coins', label: '02 Vouchers & Coins', icon: Coins, requiredPermission: 'vouchers:redeem' },
   { id: 'frame_requests', label: '03 Frame Requests', icon: Glasses, requiredPermission: 'frame_requests:manage' },
   { id: 'contact_lenses', label: '04 Contact Lenses', icon: Eye, requiredPermission: 'contact_lenses:manage' },
@@ -377,6 +378,7 @@ export function DashboardPage() {
   }
 
   const q = debouncedSearchTerm.trim().toLowerCase();
+  const visibleStores = permittedStores.filter(id => storeFilter === 'all' || id === storeFilter);
   const matchStore = (id: string) => storeFilter === 'all' || id === storeFilter;
 
   const filteredAppointments = appointments.filter(
@@ -460,6 +462,7 @@ export function DashboardPage() {
                 ))}
             </select>
 
+            {import.meta.env.DEV && (
             <div className="relative flex-1 sm:flex-none">
               <Search className="w-3.5 h-3.5 text-white/50 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -471,6 +474,7 @@ export function DashboardPage() {
                 className="w-full sm:w-56 pl-8 pr-3 py-2.5 sm:py-2 text-xs bg-white/10 border border-white/20 rounded-xl text-[#F8F6EF] placeholder:text-white/45"
               />
             </div>
+            )}
 
             <button
               type="button"
@@ -483,7 +487,7 @@ export function DashboardPage() {
           </div>
         </div>
 
-        {/* Operational KPI Row */}
+            {import.meta.env.DEV && (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {[
             { label: 'Appointments', val: filteredAppointments.length },
@@ -513,13 +517,15 @@ export function DashboardPage() {
             </div>
           ))}
         </div>
+            )}
 
         {/* Main 10-Module Sidebar + Workspace Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Module Sidebar */}
           <aside className="lg:col-span-3 bg-white border border-[#E4E0D5] rounded-2xl p-3 space-y-1">
             {STAFF_MODULES.filter((mod) =>
-              (import.meta.env.DEV || !['customers','rewards','referrals','feedback'].includes(mod.id)) && staffPermissions.includes(mod.requiredPermission)
+              (import.meta.env.DEV || !['analytics','operations','customers','rewards','referrals','feedback'].includes(mod.id)) &&
+              (mod.id !== 'prescriptions' || permittedStores.length > 1) && staffPermissions.includes(mod.requiredPermission)
             ).map((mod) => {
               const Icon = mod.icon;
               const active = mod.id === activeModule;
@@ -545,6 +551,7 @@ export function DashboardPage() {
           <section className="lg:col-span-9 space-y-6">
             {/* MODULE 01: OVERVIEW & IN-STORE VISIT VERIFICATION */}
             {activeModule === 'overview' && (
+              import.meta.env.DEV ? (
               <div className="space-y-5">
                 <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -625,6 +632,13 @@ export function DashboardPage() {
                   </div>
                 </div>
               </div>
+) : (
+              <div className="bg-white rounded-2xl p-6 space-y-3">
+                <h2 className="text-xl font-bold">Assigned studios</h2>
+                <p>{permittedStores.join(' · ') || 'No store assigned'}</p>
+                <p>Select an operation from the menu to load current records.</p>
+              </div>
+            )
             )}
 
             {/* MODULE 02: APPOINTMENTS MANAGEMENT */}
@@ -632,12 +646,9 @@ export function DashboardPage() {
               <div className="space-y-6">
                 <StaffAppointmentsModule
                   mode="appointments"
-                  allowedStoreIds={
-                    permittedStores.length
-                      ? permittedStores
-                      : ['spexsy-kengeri', 'spexsy-mallathalli']
-                  }
+                  key={storeFilter} allowedStoreIds={visibleStores}
                 />
+            {import.meta.env.DEV && (
                 <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-display text-xl font-bold">
@@ -720,19 +731,17 @@ export function DashboardPage() {
                   </table>
                 </div>
               </div>
+            )}
               </div>
             )}
 
             {/* MODULE 03: TIME SLOT CALENDAR */}
             {activeModule === 'slots' && (
+              import.meta.env.DEV ? (
               <div className="space-y-6">
                 <StaffAppointmentsModule
                   mode="slots"
-                  allowedStoreIds={
-                    permittedStores.length
-                      ? permittedStores
-                      : ['spexsy-kengeri', 'spexsy-mallathalli']
-                  }
+                  key={storeFilter} allowedStoreIds={visibleStores}
                 />
                 <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
                 <h2 className="font-display text-xl font-bold">
@@ -798,10 +807,12 @@ export function DashboardPage() {
                 </div>
               </div>
               </div>
+              ) : <AvailabilityCalendar key={storeFilter} stores={visibleStores} />
             )}
 
             {/* MODULE 04: PRESCRIPTION REVIEW (Submitted -> Reviewed) */}
             {activeModule === 'prescriptions' && (
+              import.meta.env.DEV ? (
               <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
                 <div>
                   <h2 className="font-display text-xl font-bold">
@@ -879,10 +890,12 @@ export function DashboardPage() {
                   ))}
                 </div>
               </div>
+              ) : <StaffQueue key={"prescriptions-" + storeFilter} kind="prescriptions" storeFilter={storeFilter} />
             )}
 
             {/* MODULE 05: REPAIRS WORKSHOP */}
             {activeModule === 'repairs' && (
+              import.meta.env.DEV ? (
               <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
                 <h2 className="font-display text-xl font-bold">
                   Eyewear Repairs Workshop ({filteredRepairs.length})
@@ -952,6 +965,7 @@ export function DashboardPage() {
                   ))}
                 </div>
               </div>
+              ) : <StaffQueue key={"repairs-" + storeFilter} kind="repairs" storeFilter={storeFilter} />
             )}
 
             {/* MODULE 06: CUSTOMERS & PURCHASE VERIFICATION (Unlocks Refer a Friend) */}
@@ -1362,14 +1376,18 @@ export function DashboardPage() {
 
             {/* NEW MODULE: EYEWEAR FRAME REQUESTS */}
             {activeModule === 'frame_requests' && (
+              import.meta.env.DEV ? (
               <StaffFrameRequestsModule storeFilter={storeFilter} />
+              ) : <StaffQueue key={"frames-" + storeFilter} kind="frames" storeFilter={storeFilter} />
             )}
 
             {/* NEW MODULE: CONTACT LENS REQUESTS & 3 KM DELIVERY */}
             {activeModule === 'contact_lenses' && (
               <div className="space-y-6">
-                <StaffContactLensModule />
+                <StaffContactLensModule storeFilter={storeFilter} />
+            {import.meta.env.DEV && (
                 <StaffContactLensRequestsModule storeFilter={storeFilter} />
+            )}
               </div>
             )}
 

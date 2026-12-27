@@ -1,3 +1,4 @@
+import { ROLE_DISPLAY_NAMES } from '../../authorization/rolePermissions.js';
 import crypto from 'node:crypto';
 import type {
   PublicStaffProfile,
@@ -240,9 +241,11 @@ export class SupabaseStaffRepository implements StaffRepository {
       fullName: record.fullName,
       email: record.email,
       roleId: record.roleId,
+      roleDisplayName: ROLE_DISPLAY_NAMES[record.roleId],
       assignedStoreIds: record.assignedStoreIds,
       allStoresAccess: record.allStoresAccess,
       isActive: record.isActive,
-    } as unknown as PublicStaffProfile;
+      createdAt: record.createdAt,
+    };
   }
 }

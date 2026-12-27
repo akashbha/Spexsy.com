@@ -118,8 +118,8 @@ export async function handleAppointmentRoutes(
       {
         id: customer.customerId,
         name: customer.fullName,
-        phone: (customer as { mobile?: string; mobileNumber?: string }).mobile || (customer as { mobileNumber?: string }).mobileNumber || '',
-        email: (customer as { email?: string }).email,
+        phone: customer.normalizedMobile,
+        email: customer.normalizedEmail,
       },
       store,
       body

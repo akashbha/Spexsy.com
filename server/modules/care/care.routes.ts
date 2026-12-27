@@ -1,3 +1,4 @@
+import { checkoutStores, assertAllStoreAccess } from '../../authorization/storeAccess.js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type {
   CustomerPrescription,
@@ -7,7 +8,7 @@ import type {
 import { assertStaffPermission } from '../../authorization/authorize.js';
 import type { ServerConfig } from '../../config/env.js';
 import { assertSameOriginCsrf, readJsonBody, sendSuccess } from '../../core/http.js';
-import { MethodNotAllowedError, UnauthorizedError } from '../../errors/AppError.js';
+import { ForbiddenError, MethodNotAllowedError, UnauthorizedError } from '../../errors/AppError.js';
 import { resolveAuthContext, resolveStaffAuthContext } from '../../middleware/auth.js';
 import type { RepositoryRegistry } from '../../repositories/interfaces/index.js';
 
@@ -72,6 +73,7 @@ export async function handleCareRoutes(
     const staffRec = await repos.staff.findById(ctx.identity.staffId);
     if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
     assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'appointments:manage');
+    assertAllStoreAccess(repos.staff.toPublicProfile(staffRec));
     const reminders = await repos.care.listReminders();
     sendSuccess(res, 200, { reminders }, requestId);
     return true;
@@ -87,6 +89,7 @@ export async function handleCareRoutes(
     const staffRec = await repos.staff.findById(ctx.identity.staffId);
     if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
     assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'appointments:manage');
+    assertAllStoreAccess(repos.staff.toPublicProfile(staffRec));
     assertSameOriginCsrf(req, config);
     const body = (await readJsonBody(req, 4096)) as {
       enabled?: boolean;
@@ -107,6 +110,7 @@ export async function handleCareRoutes(
     const staffRec = await repos.staff.findById(ctx.identity.staffId);
     if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
     assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'prescriptions:read');
+    assertAllStoreAccess(repos.staff.toPublicProfile(staffRec));
     const prescriptions = await repos.care.listPrescriptions();
     sendSuccess(res, 200, { prescriptions }, requestId);
     return true;
@@ -138,6 +142,7 @@ export async function handleCareRoutes(
     const staffRec = await repos.staff.findById(ctx.identity.staffId);
     if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
     assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'prescriptions:manage');
+    assertAllStoreAccess(repos.staff.toPublicProfile(staffRec));
     assertSameOriginCsrf(req, config);
 
     const body = (await readJsonBody(req, 4096)) as {
@@ -182,7 +187,7 @@ export async function handleCareRoutes(
     const publicStaff = repos.staff.toPublicProfile(staffRec);
     assertStaffPermission(publicStaff, 'repairs:manage');
     const allRepairs = await repos.care.listRepairs();
-    const assigned = new Set(publicStaff.assignedStoreIds ?? []);
+    const assigned = new Set(checkoutStores(publicStaff));
     const repairs = allRepairs.filter((r) => assigned.has(r.storeId));
     sendSuccess(res, 200, { repairs }, requestId);
     return true;
@@ -204,6 +209,9 @@ export async function handleCareRoutes(
       status?: RepairRequest['status'];
       estimatePaise?: number;
     };
+    const stores = checkoutStores(repos.staff.toPublicProfile(staffRec));
+    const existing = (await repos.care.listRepairs()).find(r => r.id === staffRepMatch[1]);
+    if (!existing || !stores.includes(existing.storeId)) throw new ForbiddenError('Store assignment required.');
     const repair = await repos.care.updateRepair(staffRepMatch[1], body);
     sendSuccess(res, 200, { repair }, requestId);
     return true;

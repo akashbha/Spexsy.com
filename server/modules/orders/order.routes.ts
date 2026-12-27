@@ -1,3 +1,4 @@
+import { checkoutStores, orderStoreFilter } from '../../authorization/storeAccess.js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { assertStaffPermission } from '../../authorization/authorize.js';
 import type { ServerConfig } from '../../config/env.js';
@@ -187,13 +188,7 @@ export async function handleOrderRoutes(
     const staff = repos.staff.toPublicProfile(staffRec);
     assertStaffPermission(staff, 'contact_lenses:manage');
     const requested = url.searchParams.get('storeId');
-    if (!staff.assignedStoreIds.length || (requested && !staff.assignedStoreIds.some(id => id === requested))) {
-      throw new ForbiddenError('Store assignment required.');
-    }
-    const storeFilter =
-      staff.assignedStoreIds.includes('kengeri') && staff.assignedStoreIds.includes('mallathalli')
-        ? (url.searchParams.get('storeId') as 'kengeri' | 'mallathalli' | null) || undefined
-        : (staff.assignedStoreIds[0] as 'kengeri' | 'mallathalli' | undefined);
+    const storeFilter = orderStoreFilter(staff, requested);
     const orders = await repos.orders.listForStaff(storeFilter);
     sendSuccess(res, 200, { orders }, requestId);
     return true;
@@ -215,7 +210,7 @@ export async function handleOrderRoutes(
 
     const order = await repos.orders.findById(staffStatusMatch[1]);
     if (!order) throw new NotFoundError('Order not found.');
-    if (!staff.assignedStoreIds.includes(order.assignedStoreId)) {
+    if (!checkoutStores(staff).includes(order.assignedStoreId)) {
       throw new ForbiddenError('Store isolation: cannot manage another store order.');
     }
 

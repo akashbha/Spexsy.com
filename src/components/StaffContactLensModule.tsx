@@ -46,7 +46,7 @@ interface EditableImage {
   isPrimary: boolean;
 }
 
-export function StaffContactLensModule() {
+export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }) {
   const [products, setProducts] = useState<ContactLensProduct[]>([]);
   const [activeSubTab, setActiveSubTab] = useState<'catalog' | 'orders' | 'delivery'>('catalog');
   const [categories, setCategories] = useState<ContactLensCategory[]>([]);
@@ -326,7 +326,7 @@ export function StaffContactLensModule() {
         ))}
       </div>
 
-      {activeSubTab === 'orders' && <StaffOrdersModule />}
+      {activeSubTab === 'orders' && <StaffOrdersModule key={storeFilter} storeId={storeFilter === 'spexsy-kengeri' ? 'kengeri' : storeFilter === 'spexsy-mallathalli' ? 'mallathalli' : undefined} />}
       {activeSubTab === 'delivery' && <StaffDeliveryModule />}
 
       {activeSubTab === 'catalog' && (
