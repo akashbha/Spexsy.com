@@ -34,6 +34,7 @@ export function CheckoutPage() {
     savedFulfilment.fulfilmentMethod === 'STORE_PICKUP' ? 'PAY_AT_STORE' : 'COD'
   );
   const [storeId, setStoreId] = useState<'kengeri' | 'mallathalli'>(savedFulfilment.assignedStoreId);
+  const [checkoutKey] = useState(() => crypto.randomUUID());
   const [submitting, setSubmitting] = useState(false);
   const [placedOrder, setPlacedOrder] = useState<ContactLensOrder | null>(null);
 
@@ -176,7 +177,7 @@ export function CheckoutPage() {
                       longitude: savedFulfilment.longitude,
                       specialDeliveryRequestId: savedFulfilment.specialDeliveryRequestId,
                       paymentMethod,
-                      idempotencyKey: crypto.randomUUID(),
+                      idempotencyKey: checkoutKey,
                     });
                     sessionStorage.removeItem('spexsy_checkout_fulfilment');
                     setPlacedOrder(res.order);

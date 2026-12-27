@@ -64,17 +64,22 @@ export class SupabaseOrderRepository implements OrderRepository {
       deliveryChargePaise: number;
       specialDeliveryRequestId?: string;
       paymentMethod: PaymentMethod;
+      idempotencyKey?: string;
     }
   ): Promise<ContactLensOrder> {
+    if (input.idempotencyKey) {
+      const previous = await this.db.select<{id:string}>('contact_lens_orders',
+        'select=id&customer_id=eq.' + encodeURIComponent(customerId) +
+        '&checkout_key=eq.' + encodeURIComponent(input.idempotencyKey) + '&limit=1');
+      if (previous.length) return this.reload(previous[0].id);
+    }
     const cart = await this.cartRepo.validateCart(customerId);
     if (!cart.items.length || cart.hasUnavailableItems || cart.hasPriceChanges) {
       throw new ValidationError('Cart changed. Remove unavailable or repriced items and add them again.');
     }
     const id = `ord-${crypto.randomUUID().slice(0, 8)}`;
     const reference = `SPX-ORD-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
-    const orderStatus: OrderStatus = cart.items.some(i => i.eyeSelection !== 'none') ? 'PENDING_REVIEW' : 'CONFIRMED';
-    const paymentStatus: PaymentStatus = input.paymentMethod === 'COD' ? 'COD_PENDING' : 'PENDING';
-    await this.db.rpc<Record<string, unknown>>('place_contact_lens_order_atomic', {
+    const placedId = await this.db.rpc<string>('place_lens_order_v2', {
       p_customer_id: customerId,
       p_order_id: id,
       p_reference: reference,
@@ -83,15 +88,12 @@ export class SupabaseOrderRepository implements OrderRepository {
       p_delivery_address: input.deliveryAddress ?? null,
       p_special_delivery_request_id: input.specialDeliveryRequestId ?? null,
       p_payment_method: input.paymentMethod,
-      p_payment_status: paymentStatus,
-      p_order_status: orderStatus,
+      p_expected_charge: input.deliveryChargePaise,
+      p_checkout_key: input.idempotencyKey || null,
+      p_expected_cart: Object.fromEntries(cart.items.map(item =>
+        [item.id, [item.variantId, item.quantity, item.unitPricePaise]])),
     });
-    return this.recordStatus(id, orderStatus, customerId);
-  }
-
-  private async recordStatus(orderId: string, status: OrderStatus, actor: string) {
-    await this.db.insert('contact_lens_order_history', { order_id: orderId, status, acted_by: actor });
-    return this.reload(orderId);
+    return this.reload(placedId);
   }
 
   private async reload(orderId: string) {
@@ -157,54 +159,21 @@ export class SupabaseOrderRepository implements OrderRepository {
     return this.map(rows[0]);
   }
 
-  async cancelOrder(orderId: string, actor?: string): Promise<ContactLensOrder> {
-    const existing = await this.findById(orderId);
-    if (!existing) throw new NotFoundError('Order not found.');
-    await this.db.rpc<Record<string, unknown>>('cancel_contact_lens_order_atomic', {
-      p_order_id: orderId,
-      p_customer_id: existing.customerId,
-    });
-    return this.recordStatus(orderId, 'CANCELLED', actor ?? existing.customerId);
+  async cancelOrder(orderId: string, customerId: string, reason?: string) {
+    return this.transition(orderId, customerId, {orderStatus: 'CANCELLED', note: reason}, customerId);
   }
 
-  async updateStatus(
-    orderId: string,
-    actedBy: string,
-    patch: { orderStatus?: OrderStatus; paymentStatus?: PaymentStatus }
-  ): Promise<ContactLensOrder> {
-    if (patch.orderStatus === 'DELIVERED' || patch.orderStatus === 'COLLECTED') {
-      await this.db.rpc<Record<string, unknown>>('complete_contact_lens_order_atomic', {
-        p_order_id: orderId,
-        p_new_status: patch.orderStatus,
-        p_staff_id: actedBy,
-      });
-      if (patch.paymentStatus) {
-        const updated = await this.db.update<Record<string, unknown>>(
-          'contact_lens_orders',
-          `id=eq.${encodeURIComponent(orderId)}`,
-          { payment_status: patch.paymentStatus, updated_at: new Date().toISOString() }
-        );
-        if (!updated[0]) throw new NotFoundError("Order not found.");
-      }
-      return this.recordStatus(orderId, patch.orderStatus, actedBy);
-    }
-    if (patch.orderStatus === 'CANCELLED') {
-      return this.cancelOrder(orderId, actedBy);
-    }
-    const current = await this.reload(orderId);
-    if (patch.orderStatus && ['CANCELLED', 'DELIVERED', 'COLLECTED'].includes(current.orderStatus)) {
-      throw new ValidationError('Order is already finalized.');
-    }
-    const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
-    if (patch.orderStatus) payload.order_status = patch.orderStatus;
-    if (patch.paymentStatus) payload.payment_status = patch.paymentStatus;
-    const rows = await this.db.update<Record<string, unknown>>(
-      'contact_lens_orders',
-      `id=eq.${encodeURIComponent(orderId)}&order_status=eq.${current.orderStatus}`,
-      payload
-    );
-    if (!rows[0]) throw new NotFoundError('Order not found.');
-    return patch.orderStatus && patch.orderStatus !== current.orderStatus
-      ? this.recordStatus(orderId, patch.orderStatus, actedBy) : this.reload(orderId);
+  async updateStatus(orderId: string, actedBy: string, patch: Parameters<OrderRepository['updateStatus']>[2]) {
+    return this.transition(orderId, actedBy, patch, null);
+  }
+
+  private async transition(
+    id: string, actor: string, patch: Parameters<OrderRepository['updateStatus']>[2], customer: string | null
+  ) {
+    await this.db.rpc('transition_lens_order_v2', {
+      p_id: id, p_actor: actor, p_status: patch.orderStatus ?? null,
+      p_payment: patch.paymentStatus ?? null, p_note: patch.note ?? null, p_customer: customer,
+    });
+    return this.reload(id);
   }
 }

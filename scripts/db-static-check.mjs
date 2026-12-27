@@ -32,9 +32,10 @@ const expected = [
   '024_loyalty_atomic_ledger_and_adjustments.sql',
   '025_frame_requests_data_model_finalization.sql',
   '026_frame_requests_atomic_rpcs.sql',
+  '027_lens_order_transactions.sql',
 ];
 
-assert.deepEqual(files, expected, 'Migration files must match sequential 001..010 order');
+assert.deepEqual(files, expected, 'Migration files must match sequential 001..027 order');
 
 const createdTables = new Set();
 const rlsEnabledTables = new Set();
