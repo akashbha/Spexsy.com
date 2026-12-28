@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ArrowRight, ChevronDown, Eye, Heart } from 'lucide-react';
+import { ArrowRight, Eye, Heart } from 'lucide-react';
 import { SPEXSY_TRANSITIONS } from '../config/motion';
 import { Product } from '../types/spexsy';
 import { useSpexsy } from '../context/SpexsyContext';
@@ -25,7 +25,6 @@ export const ProductCard = memo(function ProductCard({
     openFrameRequestModal,
   } = useSpexsy();
   const [variantIdx, setVariantIdx] = useState(0);
-  const [specsOpen, setSpecsOpen] = useState(false);
 
   const activeVariant = product.variants[variantIdx] || product.variants[0];
   const isSaved = wishlistIds.includes(product.id);
@@ -121,32 +120,10 @@ export const ProductCard = memo(function ProductCard({
             </Link>
           </h3>
 
-          {/* 5. Fit & Material Information + Progressive Disclosure */}
-          <div className="mt-1 flex items-center justify-between gap-2">
-            <p className="text-xs sm:text-[13px] text-[#52524E] truncate">
-              {product.material}
-            </p>
-            <button
-              type="button"
-              aria-expanded={specsOpen}
-              onClick={() => setSpecsOpen((v) => !v)}
-              className="min-h-[38px] inline-flex items-center gap-1 px-2 -my-1.5 text-[11px] font-semibold text-[#52524E] hover:text-[#151515] shrink-0 cursor-pointer rounded-lg"
-            >
-              <span>Specs</span>
-              <ChevronDown
-                className={`w-3 h-3 transition-transform duration-200 ${specsOpen ? 'rotate-180' : ''}`}
-              />
-            </button>
-          </div>
-
-          {specsOpen && (
-            <div className="mt-2 p-2.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] text-[11px] text-[#52524E] space-y-1">
-              <p className="font-mono text-[#151515] font-semibold tabular-nums">
-                {product.dimensions.lensMm}–{product.dimensions.bridgeMm}–{product.dimensions.templeMm} mm
-              </p>
-              <p>Lenses: {product.lensCompatibility.slice(0, 3).join(', ')}</p>
-            </div>
-          )}
+          {/* 5. Essential Fit & Material Information */}
+          <p className="mt-1 text-xs sm:text-[13px] text-[#52524E] truncate">
+            {product.material}
+          </p>
         </div>
 
         {/* 4. Colour Options + Compare Toggle */}

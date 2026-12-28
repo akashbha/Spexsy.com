@@ -30,7 +30,6 @@ import {
 } from '../data/frameShapesData';
 import { useSpexsy } from '../context/SpexsyContext';
 import { useInViewport, useMotionQuality } from '../hooks/useMotionQuality';
-import { MagneticButton } from './MagneticButton';
 import { ResilientImage } from './ResilientImage';
 
 interface ShapeCardProps {
@@ -598,7 +597,8 @@ export function FindYourShape({
             {/* Interactive Action Footer */}
             <div className="mt-8 pt-6 border-t border-[#151515]/10 space-y-3">
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                <MagneticButton
+                <button
+                  type="button"
                   onClick={() =>
                     openFrameRequestModal({
                       frameName: isSunglasses
@@ -610,10 +610,10 @@ export function FindYourShape({
                       notes: `Selected from Find Your Shape: ${activeShape.tagline}`,
                     })
                   }
-                  className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3.5 text-xs sm:text-sm font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl transition-colors whitespace-nowrap cursor-pointer"
+                  className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3.5 text-xs sm:text-sm font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] active:scale-[0.98] rounded-xl transition-all whitespace-nowrap cursor-pointer"
                 >
                   <span>Request This Frame</span>
-                </MagneticButton>
+                </button>
 
                 <button
                   type="button"
@@ -695,45 +695,24 @@ export function FindYourShape({
               </span>
             </div>
 
-            {/* Minimal Magnetic Arrow Controls */}
+            {/* Clean Arrow Controls */}
             <div className="flex items-center gap-2 shrink-0">
-              {isFull ? (
-                <>
-                  <MagneticButton
-                    onClick={() => handleStep(-1)}
-                    aria-label={`Previous ${category} shape`}
-                    className="w-11 h-11 rounded-xl bg-white/90 hover:bg-[#151515] text-[#151515] hover:text-[#F8F6EF] border border-[#151515]/12 flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                  </MagneticButton>
-                  <MagneticButton
-                    onClick={() => handleStep(1)}
-                    aria-label={`Next ${category} shape`}
-                    className="w-11 h-11 rounded-xl bg-white/90 hover:bg-[#151515] text-[#151515] hover:text-[#F8F6EF] border border-[#151515]/12 flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <ArrowRight className="w-4 h-4" />
-                  </MagneticButton>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => handleStep(-1)}
-                    aria-label={`Previous ${category} shape`}
-                    className="w-11 h-11 rounded-xl bg-white/90 active:scale-95 text-[#151515] border border-[#151515]/12 flex items-center justify-center cursor-pointer"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleStep(1)}
-                    aria-label={`Next ${category} shape`}
-                    className="w-11 h-11 rounded-xl bg-white/90 active:scale-95 text-[#151515] border border-[#151515]/12 flex items-center justify-center cursor-pointer"
-                  >
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </>
-              )}
+              <button
+                type="button"
+                onClick={() => handleStep(-1)}
+                aria-label={`Previous ${category} shape`}
+                className="w-11 h-11 rounded-xl bg-white/90 hover:bg-[#151515] text-[#151515] hover:text-[#F8F6EF] active:scale-95 border border-[#151515]/12 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleStep(1)}
+                aria-label={`Next ${category} shape`}
+                className="w-11 h-11 rounded-xl bg-white/90 hover:bg-[#151515] text-[#151515] hover:text-[#F8F6EF] active:scale-95 border border-[#151515]/12 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <ArrowRight className="w-4 h-4" />
+              </button>
             </div>
           </div>
 

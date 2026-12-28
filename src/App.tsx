@@ -27,11 +27,6 @@ const AssistanceWidget = lazy(() =>
     default: mod.AssistanceWidget,
   })),
 );
-const WelcomeOfferPopup = lazy(() =>
-  import('./components/WelcomeOfferPopup').then((mod) => ({
-    default: mod.WelcomeOfferPopup,
-  })),
-);
 const RequestFrameModal = lazy(() =>
   import('./components/RequestFrameModal').then((mod) => ({
     default: mod.RequestFrameModal,
@@ -191,7 +186,7 @@ function RouteFallback() {
     <div
       role="status"
       aria-live="polite"
-      className="max-w-[1440px] mx-auto min-h-[60vh] px-5 sm:px-8 lg:px-12 py-12 lg:py-16 space-y-6 motion-safe:animate-pulse"
+      className="max-w-[1440px] mx-auto min-h-[60vh] px-5 sm:px-8 lg:px-12 py-12 lg:py-16 space-y-6"
     >
       <div className="flex items-center gap-3">
         <SpexsyLogo variant="icon" theme="cobalt" size="xs" />
@@ -350,7 +345,6 @@ function LazyGlobalOverlays() {
       </Suspense>
       <Suspense fallback={null}>
         <AssistanceWidget />
-      <WelcomeOfferPopup />
       </Suspense>
     </>
   );

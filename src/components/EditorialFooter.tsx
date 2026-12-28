@@ -44,6 +44,7 @@ export function EditorialFooter() {
               <li><Link to="/learn" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Lens Knowledge Centre</Link></li>
               <li><Link to="/quiz" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Vision Profile Quiz</Link></li>
               <li><Link to="/lens-finder" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">What’s My Lens?</Link></li>
+              <li><Link to="/lens-lab" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">SPEXSY Lens Lab</Link></li>
               <li><Link to="/book" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Book Eye Checkup</Link></li>
               <li><Link to="/prescriptions" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Submit Prescription</Link></li>
               <li><Link to="/repairs" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Track Repair</Link></li>

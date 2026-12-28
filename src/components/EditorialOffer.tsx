@@ -15,7 +15,7 @@ import { SpexsyCoinBadge } from './SpexsyCoinVisual';
  */
 export function EditorialOffer() {
   const { customer } = useSpexsy();
-  const { welcomeVoucher } = usePlatform();
+  const { welcomeVoucher, coinWallet, rewardConfig } = usePlatform();
   const [termsOpen, setTermsOpen] = useState(false);
 
   const hasActiveVoucher = customer.signedIn && welcomeVoucher?.status === 'Available';
@@ -64,8 +64,20 @@ export function EditorialOffer() {
               </Link>
 
               <Link
-                to="/stores"
+                to={customer.signedIn ? '/rewards/wallet' : '/account?redirect=/rewards/wallet'}
                 className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-3 rounded-xl bg-[#F8F6EF] border border-[#151515]/20 hover:border-[#151515] text-[#151515] text-sm font-bold transition-colors"
+              >
+                <Coins className="w-4 h-4 text-[#3448F5]" />
+                <span>
+                  {customer.signedIn
+                    ? `Rewards (${coinWallet.balance} Coins · ₹${coinWallet.balance * rewardConfig.coinInrValue})`
+                    : 'SPEXSY Rewards Wallet'}
+                </span>
+              </Link>
+
+              <Link
+                to="/stores"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[46px] px-4 py-3 text-sm font-bold text-[#151515] hover:text-[#3448F5] underline underline-offset-4 transition-colors"
               >
                 <MapPin className="w-4 h-4 text-[#3448F5]" />
                 <span>Find a Store</span>

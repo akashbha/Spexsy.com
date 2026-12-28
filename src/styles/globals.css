@@ -95,25 +95,6 @@
   scrollbar-width: none;
 }
 
-/* GPU-composited marquee track */
-@keyframes spexsy-marquee-scroll {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-.spexsy-marquee-track {
-  animation: spexsy-marquee-scroll 26s linear infinite;
-  will-change: transform;
-}
-
-.spexsy-marquee-paused {
-  animation-play-state: paused;
-}
-
 /* ============================================================================
  * SPEXSY Brand Signature Animations ("From Frame to Vision") & Micro-Motion
  * ============================================================================ */

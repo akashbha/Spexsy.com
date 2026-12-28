@@ -34,7 +34,7 @@ const COLOR_FAMILIES = ['All', 'Cobalt', 'Amber', 'Coral', 'Mint', 'Gold'] as co
 const FIT_SIZES = ['All', 'Narrow', 'Medium', 'Wide', 'Kids'] as const;
 
 export function ShopPage() {
-  const { products, productsLoading, productsError, refreshProducts } = useSpexsy();
+  const { products, productsLoading, productsError, refreshProducts, openFrameRequestModal } = useSpexsy();
   const [searchParams, setSearchParams] = useSearchParams();
   const { panel, open, close } = usePanel();
   const defaults = {
@@ -406,13 +406,22 @@ export function ShopPage() {
               <div className="py-16 text-center text-sm text-[#52524E]">
                 Loading studio frames...
               </div>
-            ) : productsError && products.length === 0 ? (
+            ) : products.length === 0 ? (
               <EmptyState
                 variant="filter"
-                eyebrow="CATALOGUE UNAVAILABLE"
-                title="Unable to load studio frames right now."
-                description={productsError}
-                primaryAction={{ label: 'Retry', onClick: () => void refreshProducts() }}
+                eyebrow="CATALOGUE AVAILABILITY"
+                title={
+                  productsError
+                    ? 'Unable to load studio frames right now.'
+                    : 'No studio frames are currently published online.'
+                }
+                description={
+                  productsError ||
+                  'Contact our Kengeri or Mallathalli branches directly or submit a frame enquiry for in-person availability.'
+                }
+                primaryAction={{ label: 'Retry Loading', onClick: () => void refreshProducts() }}
+                secondaryAction={{ label: 'Request a Frame', onClick: () => openFrameRequestModal() }}
+                tertiaryAction={{ label: 'Contact Bengaluru Stores', to: '/stores' }}
               />
             ) : filtered.length === 0 ? (
               <EmptyState
