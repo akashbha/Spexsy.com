@@ -44,20 +44,77 @@ const CL_STATUS_OPTIONS: ContactLensFulfilmentStatus[] = [
   'Unavailable',
 ];
 
+function LoyaltySetting({ kind }: { kind: 'coins' | 'validity' }) {
+  const coins = kind === 'coins';
+  const label = coins ? 'Daily Check-In Coins' : 'Voucher Validity (Days)';
+  const [current, setCurrent] = useState<number>();
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const load = coins
+      ? loyaltyApi.getRewardConfig().then(r => Number(r.rewardConfig.dailyCheckinCoins))
+      : voucherApi.getPublicConfig().then(r => r.config.validityDays);
+    void load.then(value => {
+      if (!Number.isInteger(value)) throw new Error();
+      if (active) {
+        setCurrent(value);
+        setDraft(String(value));
+      }
+    }).catch(() => { if (active) setMessage('Could not load ' + label + '.'); });
+    return () => { active = false; };
+  }, [coins, label]);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (busy || current === undefined) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const value = Number(draft);
+      const saved = coins
+        ? Number((await loyaltyApi.staffUpdateRewardConfig({ dailyCheckinCoins: value })).rewardConfig.dailyCheckinCoins)
+        : (await voucherApi.adminUpdateConfig({ validityDays: value })).config.validityDays;
+      if (saved !== value) throw new Error();
+      setCurrent(saved);
+      setMessage('Saved');
+    } catch {
+      setMessage('Save could not be confirmed. Reload before retrying.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-1">
+      <label className="block font-bold">{label}
+        <input type="number" required min={coins ? 1 : 7} max={coins ? 10 : 365}
+          disabled={busy || current === undefined} value={draft}
+          onChange={e => { setDraft(e.target.value); setMessage(''); }}
+          className="mt-1 w-full rounded-lg border bg-[#F8F6EF] px-3 py-2" />
+      </label>
+      <button type="submit" aria-label={'Save ' + label}
+        disabled={busy || current === undefined || Number(draft) === current}
+        className="rounded-lg bg-[#151515] px-3 py-2 text-white disabled:opacity-40">
+        {busy ? 'Saving…' : 'Save'}
+      </button>
+      <span role="status" className="ml-2">{message}</span>
+    </form>
+  );
+}
+
 export function StaffVouchersAndCoinsModule({
-  storeFilter,
+  stores, canApproveCoins, canConfigure,
 }: {
-  storeFilter: string;
+  stores: string[];
+  canApproveCoins: boolean;
+  canConfigure: boolean;
 }) {
   const { studios } = useSpexsy();
   const {
-    allIssuedVouchers,
-    staffRedeemWelcomeVoucher,
     rewardConfig,
-    staffUpdateRewardConfig,
-    coinWallet,
-    staffApproveCoinRedemption,
-    staffRejectCoinRedemption,
     staffAdjustCoins,
   } = usePlatform();
 
@@ -73,7 +130,7 @@ export function StaffVouchersAndCoinsModule({
     setRedemptionsError(null);
     try {
       const { redemptions } = await loyaltyApi.staffListRedemptions();
-      setStaffRedemptions(redemptions);
+      setStaffRedemptions(redemptions.filter(item => stores.includes('spexsy-' + item.storeId.replace(/^spexsy-/, ''))));
     } catch (err) {
       setRedemptionsError(err instanceof Error ? err.message : 'Unable to load redemption queue.');
     } finally {
@@ -91,18 +148,16 @@ export function StaffVouchersAndCoinsModule({
       .catch(() => {
         // Keep fallback null if summary unavailable
       });
-    void refreshStaffRedemptions();
+    if (canApproveCoins) void refreshStaffRedemptions();
     return () => {
       active = false;
     };
-  }, []);
+  }, [canApproveCoins]);
   const [validatedVoucher, setValidatedVoucher] = useState<StaffVoucherValidationResult | null>(null);
   const [purchaseCategory, setPurchaseCategory] = useState<'spectacles' | 'sunglasses'>('spectacles');
   const [billAmountInr, setBillAmountInr] = useState('');
   const [invoiceRef, setInvoiceRef] = useState('');
-  const [redeemStoreId, setRedeemStoreId] = useState(
-    storeFilter !== 'all' ? storeFilter : studios[0]?.id || 'spexsy-kengeri'
-  );
+  const [redeemStoreId, setRedeemStoreId] = useState(stores[0] ?? '');
   const [voucherResult, setVoucherResult] = useState<{
     ok: boolean;
     message: string;
@@ -149,7 +204,7 @@ export function StaffVouchersAndCoinsModule({
 
   const handleConfirmRedeem = async (e: FormEvent) => {
     e.preventDefault();
-    if (!validatedVoucher?.voucher) return;
+    if (!validatedVoucher?.voucher || !stores.includes(redeemStoreId)) return;
     const billInr = Number(billAmountInr);
     if (!Number.isFinite(billInr) || billInr <= 0) {
       setVoucherResult({ ok: false, message: 'Please enter a valid bill amount in ₹.' });
@@ -190,7 +245,8 @@ export function StaffVouchersAndCoinsModule({
 
   const handleCoinAdjustment = async (e: FormEvent) => {
     e.preventDefault();
-    const st = studios.find((s) => s.id === redeemStoreId) || studios[0];
+    const st = studios.find((s) => s.id === redeemStoreId);
+    if (!st || !stores.includes(st.id)) return;
     if (!adjustIdemKeyRef.current) {
       adjustIdemKeyRef.current = `ADJ-${crypto.randomUUID()}`;
     }
@@ -236,7 +292,8 @@ export function StaffVouchersAndCoinsModule({
               type="text"
               required
               value={lookupCode}
-              onChange={(e) => setLookupCode(e.target.value)}
+              disabled={voucherBusy || !redeemStoreId}
+              onChange={(e) => { setLookupCode(e.target.value); setValidatedVoucher(null); setVoucherResult(null); }}
               placeholder="Enter voucher code (e.g., SPX500-...) or opaque QR token"
               className="w-full px-3 py-2 text-xs font-mono bg-white border border-[#E4E0D5] rounded-lg"
             />
@@ -244,10 +301,12 @@ export function StaffVouchersAndCoinsModule({
           <div className="md:col-span-4">
             <select
               value={redeemStoreId}
+              aria-label="Transaction studio"
+              disabled={voucherBusy}
               onChange={(e) => setRedeemStoreId(e.target.value)}
               className="w-full px-3 py-2 text-xs bg-white border border-[#E4E0D5] rounded-lg"
             >
-              {studios.map((s) => (
+              {studios.filter((s) => stores.includes(s.id)).map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>
@@ -257,10 +316,11 @@ export function StaffVouchersAndCoinsModule({
           <div className="md:col-span-3">
             <button
               type="submit"
+              disabled={voucherBusy || !redeemStoreId}
               className="w-full py-2 px-3 rounded-lg bg-[#151515] hover:bg-[#3448F5] text-[#D7F542] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <QrCode className="w-4 h-4" />
-              Verify &amp; Redeem
+              Verify Voucher
             </button>
           </div>
         </form>
@@ -341,6 +401,7 @@ export function StaffVouchersAndCoinsModule({
       </div>
 
       {/* 2. SPEXSY Coins Pending Redemptions + Audited Staff Adjustments */}
+      {canApproveCoins && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7 bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between">
@@ -391,6 +452,8 @@ export function StaffVouchersAndCoinsModule({
                           try {
                             await loyaltyApi.staffProcessRedemption(req.id, 'APPROVE');
                             await refreshStaffRedemptions();
+                          } catch {
+                            setRedemptionsError('Decision could not be confirmed. Refresh before retrying.');
                           } finally {
                             setVoucherBusy(false);
                           }
@@ -408,6 +471,8 @@ export function StaffVouchersAndCoinsModule({
                           try {
                             await loyaltyApi.staffProcessRedemption(req.id, 'REJECT');
                             await refreshStaffRedemptions();
+                          } catch {
+                            setRedemptionsError('Decision could not be confirmed. Refresh before retrying.');
                           } finally {
                             setVoucherBusy(false);
                           }
@@ -472,102 +537,18 @@ export function StaffVouchersAndCoinsModule({
             </button>
           </form>
 
-        {validatedVoucher?.valid && validatedVoucher.voucher && (
-          <form
-            onSubmit={handleConfirmRedeem}
-            className="grid grid-cols-1 md:grid-cols-12 gap-3 p-4 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0]"
-          >
-            <div className="md:col-span-3">
-              <select
-                value={purchaseCategory}
-                onChange={(e) => setPurchaseCategory(e.target.value as 'spectacles' | 'sunglasses')}
-                className="w-full px-3 py-2 text-xs bg-white border border-[#A7F3D0] rounded-lg"
-              >
-                <option value="spectacles">Eyeglasses (Spectacles)</option>
-                <option value="sunglasses">Sunglasses</option>
-              </select>
-            </div>
-            <div className="md:col-span-3">
-              <input
-                type="number"
-                min={1}
-                required
-                value={billAmountInr}
-                onChange={(e) => setBillAmountInr(e.target.value)}
-                placeholder="Eligible bill (₹)"
-                className="w-full px-3 py-2 text-xs bg-white border border-[#A7F3D0] rounded-lg"
-              />
-            </div>
-            <div className="md:col-span-3">
-              <input
-                type="text"
-                required
-                value={invoiceRef}
-                onChange={(e) => setInvoiceRef(e.target.value)}
-                placeholder="Invoice ref (e.g., INV-101)"
-                className="w-full px-3 py-2 text-xs font-mono bg-white border border-[#A7F3D0] rounded-lg"
-              />
-            </div>
-            <div className="md:col-span-3">
-              <button
-                type="submit"
-                disabled={voucherBusy}
-                className="w-full py-2 px-4 bg-[#15803D] text-white text-xs font-bold rounded-lg hover:bg-[#166534] disabled:opacity-60"
-              >
-                {voucherBusy ? 'Redeeming...' : 'Confirm Redemption'}
-              </button>
-            </div>
-          </form>
-        )}
-
           {/* Configurable Loyalty Parameters */}
           <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-3 text-xs">
             <h3 className="font-display text-lg font-bold flex items-center gap-2">
               <Sliders className="w-4 h-4 text-[#3448F5]" />
               Configurable Loyalty Rules
             </h3>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block font-bold mb-1">
-                  Daily Check-In Coins
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={10}
-                  value={rewardConfig.dailyCheckInCoins}
-                  onChange={(e) =>
-                    staffUpdateRewardConfig({
-                      dailyCheckInCoins: Math.max(1, Number(e.target.value) || 1),
-                    })
-                  }
-                  className="w-full px-3 py-2 font-mono bg-[#F8F6EF] border border-[#E4E0D5] rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block font-bold mb-1">
-                  Voucher Validity (Days)
-                </label>
-                <input
-                  type="number"
-                  min={7}
-                  max={365}
-                  value={rewardConfig.welcomeVoucherValidityDays}
-                  onChange={(e) =>
-                    staffUpdateRewardConfig({
-                      welcomeVoucherValidityDays: Math.max(
-                        7,
-                        Number(e.target.value) || 90
-                      ),
-                    })
-                  }
-                  className="w-full px-3 py-2 font-mono bg-[#F8F6EF] border border-[#E4E0D5] rounded-lg"
-                />
-              </div>
-            </div>
+            <LoyaltySetting kind="coins" />
+            {canConfigure && <LoyaltySetting kind="validity" />}
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

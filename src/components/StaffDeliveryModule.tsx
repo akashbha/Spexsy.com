@@ -3,12 +3,15 @@ import { Loader2, RefreshCw } from 'lucide-react';
 import type { SpecialDeliveryRequest, StoreDeliveryConfig } from '../../shared/contracts/delivery';
 import { deliveryApi } from '../services/deliveryApi';
 
-export function StaffDeliveryModule() {
-  const [stores, setStores] = useState<StoreDeliveryConfig[]>([]);
-  const [requests, setRequests] = useState<SpecialDeliveryRequest[]>([]);
+export function StaffDeliveryModule({ storesFilter, canConfigure }: { storesFilter: string[]; canConfigure: boolean }) {
+  const [allStores, setStores] = useState<StoreDeliveryConfig[]>([]);
+  const [allRequests, setRequests] = useState<SpecialDeliveryRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  const stores = allStores.filter(s => storesFilter.includes('spexsy-' + s.storeId));
+  const requests = allRequests.filter(r => storesFilter.includes('spexsy-' + (r.assignedStoreId ?? r.preferredStoreId)));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -74,6 +77,7 @@ export function StaffDeliveryModule() {
               {s.pickupEnabled ? 'Enabled' : 'Disabled'} · Fee: ₹
               {Math.round(s.deliveryChargePaise / 100)}
             </p>
+            {canConfigure && (
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -116,6 +120,7 @@ export function StaffDeliveryModule() {
                 Toggle Radius ({s.radiusKm === 4 ? 'Set 6 km' : 'Reset 4 km'})
               </button>
             </div>
+            )}
           </div>
         ))}
       </div>
@@ -140,6 +145,7 @@ export function StaffDeliveryModule() {
                 </span>
               </div>
               <p className="text-xs text-[#52524E]">{r.deliveryAddress}</p>
+              {(r.status === 'REQUESTED' || r.status === 'UNDER_REVIEW') && (
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -149,10 +155,12 @@ export function StaffDeliveryModule() {
                     try {
                       await deliveryApi.updateStaffSpecialRequest(r.id, {
                         status: 'APPROVED',
-                        assignedStoreId: r.preferredStoreId,
+                        assignedStoreId: r.assignedStoreId ?? r.preferredStoreId,
                         customDeliveryChargePaise: 9900,
                       });
                       await load();
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : "Could not update delivery request.");
                     } finally {
                       setBusyId(null);
                     }
@@ -169,6 +177,8 @@ export function StaffDeliveryModule() {
                     try {
                       await deliveryApi.updateStaffSpecialRequest(r.id, { status: 'DECLINED' });
                       await load();
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : "Could not update delivery request.");
                     } finally {
                       setBusyId(null);
                     }
@@ -178,6 +188,7 @@ export function StaffDeliveryModule() {
                   Decline
                 </button>
               </div>
+              )}
             </div>
           ))
         )}

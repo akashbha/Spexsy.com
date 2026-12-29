@@ -11,8 +11,8 @@ import type {
 import { apiRequest } from './apiClient';
 
 export const catalogApi = {
-  async listSpectacles(includeArchived = false): Promise<{ products: StaffSpectacleProduct[] }> {
-    const res = await apiRequest<{ products: StaffSpectacleProduct[] }>(
+  async listSpectacles(includeArchived = false): Promise<{ products: StaffSpectacleProduct[]; supportsProductEditing: boolean }> {
+    const res = await apiRequest<{ products: StaffSpectacleProduct[]; supportsProductEditing: boolean }>(
       `/api/v1/staff/products?includeArchived=${includeArchived ? 'true' : 'false'}`
     );
     return res.data;

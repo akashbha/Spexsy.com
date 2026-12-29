@@ -123,7 +123,8 @@ export async function handleCatalogStaffRoutes(
       assertStaffPermission(staff, 'products:read');
       const includeArchived = url.searchParams.get('includeArchived') === 'true';
       const products = await repos.catalogManagement.listSpectacles(includeArchived);
-      sendSuccess(res, 200, { products }, requestId);
+      // The current SQL schema has no draft/archive or SKU fields.
+      sendSuccess(res, 200, { products, supportsProductEditing: config.dataProvider === 'memory' }, requestId);
       return true;
     }
     assertStaffPermission(staff, 'products:manage');

@@ -1,3 +1,4 @@
+import { SupabaseProductRepository } from './SupabaseProductRepository.js';
 import crypto from 'node:crypto';
 import type { PublicCollection, PublicProduct, PublicProductVariant } from '../../../shared/contracts/api.js';
 import type {
@@ -20,15 +21,41 @@ export class SupabaseCatalogManagementRepository implements CatalogManagementRep
 
   async listSpectacles(includeArchived = false): Promise<StaffSpectacleProduct[]> {
     const q = includeArchived ? 'order=created_at.desc' : 'is_active=eq.true&order=created_at.desc';
-    return this.db.select<StaffSpectacleProduct>('products', q);
+    return this.hydrate(await this.db.select<Record<string, unknown>>('products', q));
+  }
+
+  private async hydrate(rows: Record<string, unknown>[]): Promise<StaffSpectacleProduct[]> {
+    if (!rows.length) return [];
+    const products = await new SupabaseProductRepository(this.db).hydrateProducts(rows);
+    const availability = await this.db.select<{
+      product_id: string; store_id: string; variant_id: string; availability_status: string;
+    }>('store_product_availability', 'variant_id=not.is.null&product_id=in.(' +
+      products.map(p => encodeURIComponent(p.id)).join(',') + ')');
+    return products.map((p, i) => {
+      const row = rows[i];
+      const storeAvailability: StaffSpectacleProduct['storeAvailability'] = Object.create(null);
+      for (const item of availability) {
+        if (item.product_id !== p.id) continue;
+        const store = storeAvailability[item.store_id] ??= Object.create(null);
+        store[item.variant_id] = item.availability_status === 'in_store' ? 'available'
+          : item.availability_status === 'out_of_stock' ? 'unavailable' : 'unknown';
+      }
+      return {
+        ...p, storeAvailability, sku: String(row.sku ?? p.id), brand: String(row.brand_id ?? ''),
+        isActive: Boolean(row.is_active), isArchived: Boolean(row.is_archived),
+        publicationStatus: row.is_active ? 'published' : 'inactive',
+        images: p.variants.map(v => v.image).filter(Boolean),
+        createdAt: String(row.created_at), updatedAt: String(row.updated_at),
+      };
+    });
   }
 
   async findSpectacleById(idOrSlug: string): Promise<StaffSpectacleProduct | null> {
-    const rows = await this.db.select<StaffSpectacleProduct>(
+    const rows = await this.db.select<Record<string, unknown>>(
       'products',
       `or=(id.eq.${encodeURIComponent(idOrSlug)},slug.eq.${encodeURIComponent(idOrSlug)})&limit=1`
     );
-    return rows[0] ?? null;
+    return (await this.hydrate(rows))[0] ?? null;
   }
 
   async createSpectacle(input: CreateSpectacleProductInput): Promise<StaffSpectacleProduct> {
@@ -71,11 +98,20 @@ export class SupabaseCatalogManagementRepository implements CatalogManagementRep
 
   async setSpectacleAvailability(
     idOrSlug: string,
-    _storeId: string,
-    _variantId: string,
-    _status: 'available' | 'unavailable'
+    storeId: string,
+    variantId: string,
+    status: 'available' | 'unavailable'
   ): Promise<StaffSpectacleProduct | null> {
-    return this.findSpectacleById(idOrSlug);
+    const product = await this.findSpectacleById(idOrSlug);
+    if (!product?.variants.some(v => v.id === variantId)) return null;
+    const saved = await this.db.insert('store_product_availability', {
+      store_id: storeId, product_id: product.id, variant_id: variantId,
+      availability_status: status === 'available' ? 'in_store' : 'out_of_stock',
+      updated_at: new Date().toISOString(),
+    }, 'store_id,product_id,variant_id');
+    if (!saved.length) throw new Error('Availability update was not confirmed.');
+    (product.storeAvailability[storeId] ??= Object.create(null))[variantId] = status;
+    return product;
   }
 
   getPublicSpectacles(): PublicProduct[] {

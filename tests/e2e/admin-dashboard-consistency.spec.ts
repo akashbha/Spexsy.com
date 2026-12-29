@@ -3,7 +3,7 @@ import {
   DEV_STAFF_ACCOUNTS,
   createIsolatedContext,
   loginStaffInBrowser,
-  registerCustomerInBrowser,
+  registerTestCustomer,
   selectAvailableAppointmentSlot,
 } from './helpers';
 
@@ -15,7 +15,7 @@ test.describe('Admin Dashboard & Two-Store Isolation E2E', () => {
     const ctxA = await createIsolatedContext(browser, testInfo, { viewport: { width: 1440, height: 900 } });
     const pageA = await ctxA.newPage();
     const mobileA = `98${Math.floor(10000000 + Math.random() * 89999999)}`;
-    await registerCustomerInBrowser(pageA, {
+    await registerTestCustomer(pageA, {
       fullName: 'Kengeri Customer A',
       mobileNumber: mobileA,
       email: `kengeri.a.${mobileA}@example.com`,
@@ -44,7 +44,7 @@ test.describe('Admin Dashboard & Two-Store Isolation E2E', () => {
     const ctxB = await createIsolatedContext(browser, testInfo, { viewport: { width: 1440, height: 900 } });
     const pageB = await ctxB.newPage();
     const mobileB = `98${Math.floor(10000000 + Math.random() * 89999999)}`;
-    await registerCustomerInBrowser(pageB, {
+    await registerTestCustomer(pageB, {
       fullName: 'Mallathalli Customer B',
       mobileNumber: mobileB,
       email: `mallathalli.b.${mobileB}@example.com`,

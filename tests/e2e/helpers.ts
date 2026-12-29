@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Browser, BrowserContext, BrowserContextOptions, Page, TestInfo } from '@playwright/test';
+import { expect, type Browser, type BrowserContext, type BrowserContextOptions, type Page, type TestInfo } from '@playwright/test';
 
 export const REVIEW_DIR = 'D:\\Spexsy-review\\phase-3-8-2';
 
@@ -14,6 +14,23 @@ export const DEV_STAFF_ACCOUNTS = {
 export async function saveReviewScreenshot(page: Page, filename: string): Promise<void> {
   fs.mkdirSync(REVIEW_DIR, { recursive: true });
   await page.screenshot({ path: path.join(REVIEW_DIR, filename), fullPage: false });
+}
+
+
+// Keep the staff test independent of the customer email provider in memory mode.
+export async function registerTestCustomer(page: Page,
+  customer: { fullName: string; mobileNumber: string; email: string }) {
+  const start = await page.request.post('/api/v1/auth/register/start', {
+    data: { ...customer, preferredStoreId: 'spexsy-kengeri', birthMonth: 'October', consentGiven: true },
+  });
+  expect(start.status()).toBe(200);
+  const { challengeId } = (await start.json()).data;
+  const code = await page.request.get('/api/v1/auth/dev/last-otp', { params: { challengeId } });
+  expect(code.ok()).toBeTruthy();
+  const verified = await page.request.post('/api/v1/auth/register/verify', {
+    data: { challengeId, otp: (await code.json()).data.otp },
+  });
+  expect(verified.status()).toBe(201);
 }
 
 export async function registerCustomerInBrowser(

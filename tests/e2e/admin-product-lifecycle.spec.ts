@@ -25,6 +25,12 @@ test.describe('Admin Product Lifecycle E2E', () => {
 
     await expect(adminPage.getByText(prodName).first()).toBeVisible();
 
+    const availability = adminPage.getByLabel('Midnight Black / kengeri').first();
+    await availability.selectOption('available');
+    await expect(availability).toHaveValue('available');
+    await availability.selectOption('unavailable');
+    await expect(availability).toHaveValue('unavailable');
+
     // Draft hidden publicly
     const custCtx = await browser.newContext();
     const custPage = await custCtx.newPage();

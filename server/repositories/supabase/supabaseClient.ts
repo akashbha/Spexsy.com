@@ -53,10 +53,14 @@ export class SupabaseRestClient {
     return (await res.json()) as T[];
   }
 
-  async insert<T>(table: string, payload: unknown): Promise<T[]> {
-    const res = await fetch(`${this.baseUrl}/${table}`, {
+  async insert<T>(table: string, payload: unknown, conflictColumns?: string): Promise<T[]> {
+    const url = new URL(`${this.baseUrl}/${table}`);
+    if (conflictColumns) url.searchParams.set('on_conflict', conflictColumns);
+    const res = await fetch(url, {
       method: 'POST',
-      headers: this.headers,
+      headers: conflictColumns
+        ? { ...this.headers, Prefer: 'resolution=merge-duplicates,return=representation' }
+        : this.headers,
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(10000),
     });

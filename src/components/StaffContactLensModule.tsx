@@ -46,9 +46,16 @@ interface EditableImage {
   isPrimary: boolean;
 }
 
-export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }) {
+export function StaffContactLensModule({ storeFilter, stores, permissions }: {
+  storeFilter: string;
+  stores: string[];
+  permissions: readonly string[];
+}) {
+  const canRead = permissions.includes('contact_lens_catalog:read');
+  const canEdit = permissions.includes('contact_lens_catalog:manage');
+  const canViewHistory = permissions.includes('contact_lens_history:read');
   const [products, setProducts] = useState<ContactLensProduct[]>([]);
-  const [activeSubTab, setActiveSubTab] = useState<'catalog' | 'orders' | 'delivery'>('catalog');
+  const [activeSubTab, setActiveSubTab] = useState<'catalog' | 'orders' | 'delivery'>(canRead ? 'catalog' : 'orders');
   const [categories, setCategories] = useState<ContactLensCategory[]>([]);
   const [movements, setMovements] = useState<ContactLensInventoryMovement[]>([]);
   const [loading, setLoading] = useState(true);
@@ -109,7 +116,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
       const [prodRes, catRes, movRes] = await Promise.all([
         contactLensApi.listStaffProducts(),
         contactLensApi.listCategories(),
-        contactLensApi.listMovements().catch(() => ({ movements: [] })),
+        canViewHistory ? contactLensApi.listMovements().catch(() => ({ movements: [] })) : { movements: [] },
       ]);
       setProducts(prodRes.items);
       setCategories(catRes.categories);
@@ -119,11 +126,11 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [canViewHistory]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (canRead) void load();
+  }, [load, canRead]);
 
   useEffect(() => {
     if (!successMsg) return;
@@ -310,7 +317,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
             ['orders', 'Orders'],
             ['delivery', 'Delivery & Pickup'],
           ] as const
-        ).map(([key, label]) => (
+        ).filter(([key]) => key !== 'catalog' || canRead).map(([key, label]) => (
           <button
             key={key}
             type="button"
@@ -327,7 +334,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
       </div>
 
       {activeSubTab === 'orders' && <StaffOrdersModule key={storeFilter} storeId={storeFilter === 'spexsy-kengeri' ? 'kengeri' : storeFilter === 'spexsy-mallathalli' ? 'mallathalli' : undefined} />}
-      {activeSubTab === 'delivery' && <StaffDeliveryModule />}
+      {activeSubTab === 'delivery' && <StaffDeliveryModule storesFilter={stores} canConfigure={permissions.includes('system:configure')} />}
 
       {activeSubTab === 'catalog' && (
         <>
@@ -341,6 +348,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
           </p>
         </div>
         <div className="flex items-center gap-2">
+          {canEdit && (
           <button
             type="button"
             onClick={openCreateForm}
@@ -349,6 +357,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
             <Plus className="w-4 h-4" />
             Add Contact Lens Product
           </button>
+          )}
           <button
             type="button"
             onClick={() => void load()}
@@ -735,7 +744,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
       ) : (
         <div className="space-y-3">
           {products.map((p) => {
-            const v = p.variants[0];
+            const v = p.variants.find(item => item.sku === adjustSku) ?? p.variants[0];
             const inv = v?.inventory;
             const primaryImg = p.images.find((i) => i.isPrimary) ?? p.images[0];
             return (
@@ -777,6 +786,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {canEdit && (<>
                     <button
                       type="button"
                       disabled={busyId === p.id}
@@ -836,7 +846,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
                       }}
                       className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold"
                     >
-                      {p.status === 'PUBLISHED' ? 'Unpublish' : p.status === 'ARCHIVED' ? 'Restore' : 'Publish'}
+                      {p.status === 'PUBLISHED' ? 'Unpublish' : p.status === 'ARCHIVED' ? 'Restore & Publish' : 'Publish'}
                     </button>
                     {p.status !== 'ARCHIVED' && (
                       <button
@@ -859,7 +869,8 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
                         Archive
                       </button>
                     )}
-                    {v && (
+                    </>)}
+                    {v && permissions.includes('contact_lens_inventory:manage') && (
                       <button
                         type="button"
                         disabled={busyId === p.id}
@@ -877,6 +888,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
                         Manage Stock
                       </button>
                     )}
+                    {canEdit && (
                     <button
                       type="button"
                       disabled={busyId === p.id}
@@ -892,6 +904,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
                       <Plus className="w-4 h-4" />
                       Add Variant
                     </button>
+                    )}
                   </div>
                 </div>
 
@@ -937,6 +950,20 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
 
                 {adjustSku === v?.sku && (
                   <div className="pt-2 border-t border-[#E4E0D5] flex flex-wrap items-center gap-2">
+                    <select
+                      aria-label="Stock variant"
+                      value={v.sku}
+                      disabled={busyId === p.id}
+                      onChange={e => {
+                        setAdjustSku(e.target.value);
+                        setAdjustQty('');
+                        setAdjustNote('');
+                        setAdjustIdempotencyKey(crypto.randomUUID());
+                      }}
+                      className="rounded-lg border bg-white p-2 text-xs"
+                    >
+                      {p.variants.map(item => <option key={item.id} value={item.sku}>{item.sku} ({item.inventory.availableQuantity} available)</option>)}
+                    </select>
                     <select
                       aria-label="Adjustment mode"
                       value={adjustMode}
@@ -1015,6 +1042,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
                           <strong>{variant.label}</strong> · {variant.sku} · ₹{Math.round(variant.sellingPricePaise / 100)} · Avail: {variant.inventory.availableQuantity}
                           {variant.active === false ? ' (INACTIVE)' : ''}
                         </span>
+                        {canEdit && (
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
@@ -1038,6 +1066,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
                             {variant.active === false ? 'Activate' : 'Deactivate'}
                           </button>
                         </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -1164,7 +1193,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
         </div>
       )}
 
-      {movements.length > 0 && (
+      {activeSubTab === 'catalog' && movements.length > 0 && (
         <div className="bg-white rounded-2xl border border-[#E4E0D5] p-4">
           <h4 className="font-display text-sm font-bold text-[#151515] flex items-center gap-2 mb-3">
             <History className="w-4 h-4" />

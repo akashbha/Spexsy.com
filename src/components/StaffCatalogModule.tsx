@@ -5,7 +5,9 @@ import { catalogApi } from '../services/catalogApi';
 import { ApiClientError } from '../services/apiClient';
 import { apiRequest } from '../services/apiClient';
 
-export function StaffCatalogModule({ canManage }: { canManage: boolean }) {
+export function StaffCatalogModule({ canManage, stores }: { canManage: boolean; stores: string[] }) {
+  const [supportsProductEditing, setSupportsProductEditing] = useState(false);
+  const canEditProducts = canManage && supportsProductEditing;
   const [products, setProducts] = useState<StaffSpectacleProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
@@ -29,6 +31,7 @@ export function StaffCatalogModule({ canManage }: { canManage: boolean }) {
     try {
       const res = await catalogApi.listSpectacles(true);
       setProducts(res.products);
+      setSupportsProductEditing(res.supportsProductEditing);
     } catch {
       setError('Could not load products.');
     } finally {
@@ -116,11 +119,15 @@ export function StaffCatalogModule({ canManage }: { canManage: boolean }) {
   ) => {
     setError(null);
     try {
+      setSaving(true);
+      setNotice(null);
       await catalogApi.setSpectacleAvailability(productId, { storeId, variantId, status });
       setNotice(`Updated ${storeId} availability to ${status}.`);
       await loadProducts();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Failed to update availability.');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -140,10 +147,10 @@ export function StaffCatalogModule({ canManage }: { canManage: boolean }) {
             Spectacle Catalog &amp; Store Availability ({products.length})
           </h2>
           <p className="text-xs text-[#52524E]">
-            Manage spectacle designs, publication status, and Kengeri / Mallathalli availability.
+            Store availability by frame and colour.
           </p>
         </div>
-        {canManage && (
+        {canEditProducts && (
           <button
             type="button"
             onClick={() => setShowAdd((v) => !v)}
@@ -163,7 +170,7 @@ export function StaffCatalogModule({ canManage }: { canManage: boolean }) {
       )}
       {error && <p className="text-xs font-semibold text-[#DC2626]">{error}</p>}
 
-      {showAdd && canManage && (
+      {showAdd && canEditProducts && (
         <form onSubmit={handleCreate} className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <input
@@ -249,7 +256,6 @@ export function StaffCatalogModule({ canManage }: { canManage: boolean }) {
       ) : (
         <div className="space-y-2.5">
           {filtered.slice(0, 12).map((p) => {
-            const firstVariantId = p.variants[0]?.id;
             return (
               <div
                 key={p.id}
@@ -266,29 +272,32 @@ export function StaffCatalogModule({ canManage }: { canManage: boolean }) {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                  {firstVariantId && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void handleAvailability(p.id, firstVariantId, 'spexsy-kengeri', 'available')
-                        }
-                        className="px-2.5 py-1 rounded-lg bg-white border border-[#E4E0D5] font-semibold cursor-pointer"
-                      >
-                        Kengeri: Available
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void handleAvailability(p.id, firstVariantId, 'spexsy-mallathalli', 'unavailable')
-                        }
-                        className="px-2.5 py-1 rounded-lg bg-white border border-[#E4E0D5] font-semibold cursor-pointer"
-                      >
-                        Mallathalli: Unavailable
-                      </button>
-                    </>
-                  )}
-                  {canManage && p.publicationStatus !== 'published' && (
+                  {p.variants.map(variant => stores.map(storeId => {
+                    const current = p.storeAvailability[storeId]?.[variant.id] ?? 'unknown';
+                    return (
+                      <label key={storeId + ':' + variant.id} className="flex items-center gap-2">
+                        {variant.name} / {storeId.replace('spexsy-', '')}
+                        {canManage ? (
+                          <select
+                            className="rounded-lg border bg-white p-2"
+                            value={current}
+                            disabled={saving}
+                            onChange={e => {
+                              const status = e.target.value;
+                              if (status === 'available' || status === 'unavailable') {
+                                void handleAvailability(p.id, variant.id, storeId, status);
+                              }
+                            }}
+                          >
+                            <option value="unknown" disabled>Unconfirmed</option>
+                            <option value="available">Available</option>
+                            <option value="unavailable">Unavailable</option>
+                          </select>
+                        ) : <strong>{current}</strong>}
+                      </label>
+                    );
+                  }))}
+                  {canEditProducts && p.publicationStatus !== 'published' && (
                     <button
                       type="button"
                       onClick={() => void handleStatusChange(p.id, 'published')}
@@ -297,7 +306,7 @@ export function StaffCatalogModule({ canManage }: { canManage: boolean }) {
                       Publish
                     </button>
                   )}
-                  {canManage && !p.isArchived && (
+                  {canEditProducts && !p.isArchived && (
                     <button
                       type="button"
                       onClick={() => void handleStatusChange(p.id, 'archived')}

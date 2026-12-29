@@ -24,6 +24,12 @@ test.describe('Contact Lens Admin & Shared Inventory E2E', () => {
     await expect(staffCard).toContainText('₹999');
     await expect(staffCard).toContainText('Available: 50');
 
+    await staffCard.getByRole('button', { name: 'Manage Stock' }).click();
+    await expect(staffCard.getByLabel('Stock variant')).toContainText('50 available');
+    await staffCard.getByLabel('Adjustment quantity').fill('3');
+    await staffCard.getByRole('button', { name: 'Apply Adjustment' }).click();
+    await expect(staffCard).toContainText('Available: 53');
+
     // Customer sees published product on /contact-lenses
     const custCtx = await createIsolatedContext(browser, testInfo);
     const custPage = await custCtx.newPage();

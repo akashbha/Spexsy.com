@@ -259,6 +259,7 @@ export function DashboardPage() {
     } catch {
       // Clear local state even if network fails
     }
+    setActiveModule('overview');
     setServerStaff(null);
     setStaffPermissions([]);
     setPermittedStores([]);
@@ -1371,7 +1372,9 @@ export function DashboardPage() {
 
             {/* NEW MODULE: ₹500 WELCOME VOUCHERS & SPEXSY COINS */}
             {activeModule === 'vouchers_coins' && (
-              <StaffVouchersAndCoinsModule storeFilter={storeFilter} />
+              <StaffVouchersAndCoinsModule key={storeFilter} stores={visibleStores}
+                canConfigure={staffPermissions.includes('system:configure')}
+                canApproveCoins={staffPermissions.includes('coins:approve')} />
             )}
 
             {/* NEW MODULE: EYEWEAR FRAME REQUESTS */}
@@ -1384,7 +1387,7 @@ export function DashboardPage() {
             {/* NEW MODULE: CONTACT LENS REQUESTS & DELIVERY */}
             {activeModule === 'contact_lenses' && (
               <div className="space-y-6">
-                <StaffContactLensModule storeFilter={storeFilter} />
+                <StaffContactLensModule permissions={staffPermissions} stores={visibleStores} storeFilter={storeFilter} />
             {import.meta.env.DEV && (
                 <StaffContactLensRequestsModule storeFilter={storeFilter} />
             )}
@@ -1398,7 +1401,7 @@ export function DashboardPage() {
 
             {/* NEW MODULE: SPECTACLE CATALOG & AVAILABILITY */}
             {activeModule === 'catalog' && (
-              <StaffCatalogModule canManage={staffPermissions.includes('products:manage')} />
+              <StaffCatalogModule stores={visibleStores} canManage={staffPermissions.includes('products:manage')} />
             )}
           </section>
         </div>

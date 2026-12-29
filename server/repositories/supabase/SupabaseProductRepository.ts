@@ -49,7 +49,7 @@ export class SupabaseProductRepository implements ProductRepository {
     };
   }
 
-  private async hydrateProducts(rows: Record<string, unknown>[]): Promise<PublicProduct[]> {
+  async hydrateProducts(rows: Record<string, unknown>[]): Promise<PublicProduct[]> {
     if (rows.length === 0) return [];
     const ids = rows.map((r) => String(r.id));
     const idFilter = `product_id=in.(${ids.map((id) => encodeURIComponent(id)).join(',')})`;
