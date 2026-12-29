@@ -2,7 +2,6 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 're
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
-  Calendar,
   CheckCircle2,
   Eye,
   FileUp,
@@ -20,6 +19,7 @@ import type {
   ContactLensCategory,
   ContactLensProduct,
   ContactLensType,
+  ReplacementSchedule,
 } from '../../shared/contracts/contactLenses';
 import type {
   SpecialDeliveryRequest,
@@ -60,6 +60,7 @@ export function ContactLensesPage() {
   const [liveCategories, setLiveCategories] = useState<ContactLensCategory[]>([]);
   const [liveProducts, setLiveProducts] = useState<ContactLensProduct[]>([]);
   const [catalogCategoryFilter, setCatalogCategoryFilter] = useState<string>('');
+  const [catalogScheduleFilter, setCatalogScheduleFilter] = useState<'' | ReplacementSchedule>('');
   const [catalogTypeFilter, setCatalogTypeFilter] = useState<'' | ContactLensType>('');
 
   const [storeConfigs, setStoreConfigs] = useState<StoreDeliveryConfig[]>([]);
@@ -555,19 +556,19 @@ export function ContactLensesPage() {
     (activeProduct.productType !== 'solution' && activeProduct.productType !== 'accessory');
 
   return (
-    <div className="bg-[#F8F6EF] min-h-screen pb-20">
-      {/* SECTION 1: Editorial Intro Hero (Immediate paint visibility, no LCP block) */}
+    <div className="bg-[#F8F6EF] min-h-screen pb-24">
+      {/* 1. Contact Lens Introduction */}
       <section className="bg-[#111111] text-[#F8F6EF] spx-section border-b border-[#F8F6EF]/10">
         <div className="spx-shell grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           <div className="lg:col-span-6 space-y-5">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#D7F542] font-semibold">
-              SECTION 1 · SPEXSY CONTACT LENSES · BENGALURU DELIVERY &amp; PICKUP
+              SPEXSY CONTACT LENSES · BENGALURU HOME DELIVERY &amp; PICKUP
             </p>
             <h1 className="font-display text-[clamp(2.2rem,4.5vw,3.9rem)] font-bold tracking-tight leading-[1.03]">
               Contact Lens Home Delivery &amp; Studio Pickup
             </h1>
             <p className="text-sm sm:text-base text-[#F8F6EF]/80 max-w-xl leading-relaxed">
-              Browse verified daily, two-week, monthly, coloured, toric, and multifocal lenses
+              Browse verified daily, bi-weekly, monthly, coloured, toric, and multifocal lenses
               plus care solutions from SPEXSY Kengeri (560060) and SPEXSY Mallathalli (560056).
               Check Bengaluru PIN coverage, share prescription details safely, or collect in store.
             </p>
@@ -589,11 +590,11 @@ export function ContactLensesPage() {
                 Check Delivery Area
               </button>
               <Link
-                to="/book?service=contact-lens-consultation"
+                to="/cart"
                 className="min-h-[44px] px-5 py-3 rounded-xl border border-white/20 hover:border-[#D7F542] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors"
               >
-                <Calendar className="w-4 h-4" />
-                Book Fitting Consultation
+                <ShoppingBag className="w-4 h-4" />
+                Open Cart
               </Link>
             </div>
           </div>
@@ -612,29 +613,7 @@ export function ContactLensesPage() {
       </section>
 
       <div className="spx-shell mt-10 sm:mt-14 space-y-12 sm:space-y-16">
-        {/* SECTION 2: Find the Right Lens Type */}
-        <ContactLensTypeGuide
-          liveCategories={liveCategories}
-          onFilterCatalog={({ categoryId, lensType }) => {
-            setCatalogCategoryFilter(categoryId ?? '');
-            setCatalogTypeFilter(lensType ?? '');
-            if (categoryId) setSelectedCategoryId(categoryId);
-          }}
-        />
-
-        {/* SECTION 3: Verified Product Categories & Published Catalog */}
-        <ContactLensCatalogSection
-          selectedCategoryId={catalogCategoryFilter}
-          onSelectedCategoryChange={(catId) => {
-            setCatalogCategoryFilter(catId);
-            if (catId) setSelectedCategoryId(catId);
-          }}
-          selectedLensType={catalogTypeFilter}
-          onSelectedLensTypeChange={setCatalogTypeFilter}
-          onSelectForRequest={handleSelectProductForRequest}
-        />
-
-        {/* SECTION 4: Bengaluru Delivery Area Checker */}
+        {/* 2. Bengaluru Delivery Availability Checker */}
         <DeliveryCheckerSection
           stores={storeConfigs}
           storesLoading={storesLoading}
@@ -674,25 +653,53 @@ export function ContactLensesPage() {
           }}
         />
 
-        {/* SECTIONS 5, 6 & 7: Fulfilment Choice, Rx Information & Request / Checkout Action */}
+        {/* 3. Product Categories & Schedule Guide */}
+        <ContactLensTypeGuide
+          liveCategories={liveCategories}
+          onFilterCatalog={({ categoryId, schedule, lensType }) => {
+            setCatalogCategoryFilter(categoryId ?? '');
+            setCatalogScheduleFilter(schedule ?? '');
+            setCatalogTypeFilter(lensType ?? '');
+            if (categoryId) setSelectedCategoryId(categoryId);
+          }}
+        />
+
+        {/* 4 & 5. Search, Filters & Published Product Catalogue */}
+        <ContactLensCatalogSection
+          selectedCategoryId={catalogCategoryFilter}
+          onSelectedCategoryChange={(catId) => {
+            setCatalogCategoryFilter(catId);
+            if (catId) setSelectedCategoryId(catId);
+          }}
+          selectedSchedule={catalogScheduleFilter}
+          onSelectedScheduleChange={setCatalogScheduleFilter}
+          selectedLensType={catalogTypeFilter}
+          onSelectedLensTypeChange={setCatalogTypeFilter}
+          onSelectForRequest={handleSelectProductForRequest}
+        />
+
+        {/* 6. Prescription Assistance, Request & Order Tracking */}
         <section
           id="request-lenses"
           aria-label="Request Contact Lenses and Track Fulfilment"
           className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
         >
           {/* Left 7 Columns: Request / Fulfilment & Rx Workflow */}
-          <div className="lg:col-span-7 bg-white border border-[#E4E0D5] rounded-2xl p-5 sm:p-8 space-y-6">
+          <div
+            id="prescription-assistance"
+            className="scroll-mt-24 lg:col-span-7 bg-white border border-[#E4E0D5] rounded-2xl p-5 sm:p-8 space-y-6"
+          >
             <div className="space-y-1.5">
               <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#3448F5] font-semibold">
-                SECTIONS 5–7 · FULFILMENT, PRESCRIPTION &amp; REQUEST
+                PRESCRIPTION ASSISTANCE &amp; STUDIO REQUEST
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#151515]">
                 Request Lenses or Order via Cart
               </h2>
               <p className="text-xs text-[#52524E] leading-relaxed">
                 For instant cart checkout with stock reservation, open a product above and click{' '}
-                <strong>Add to Cart</strong>. Use the form below to submit a Bengaluru studio
-                verification enquiry or extended delivery request.
+                <strong>Add to Cart</strong>. Need fitting help or submitting an enquiry? Configure
+                your prescription &amp; Bengaluru fulfilment preference below.
               </p>
             </div>
 
@@ -1523,10 +1530,10 @@ export function ContactLensesPage() {
           </div>
         </section>
 
-        {/* SECTION 8: Lens-Care Guidance & Consultation CTA */}
+        {/* 7. Delivery, Pickup & Optical Care Guidance */}
         <LensCareGuidanceSection />
 
-        {/* SECTION 9: Frequently Asked Questions */}
+        {/* 8. Frequently Asked Questions */}
         <ContactLensFaqSection />
       </div>
     </div>

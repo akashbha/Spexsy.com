@@ -23,23 +23,23 @@ function add(
 }
 add(
   '/',
-  'SPEXSY Optical Stores in Kengeri & Mallathalli, Bengaluru',
-  'Discover SPEXSY optical stores in Kengeri and Mallathalli, Bengaluru. Explore eyeglasses, sunglasses, computer glasses, contact lenses and eye checkups.',
+  'Contact Lens Home Delivery & Optical Studios in Bengaluru | SPEXSY',
+  'Order daily, bi-weekly, monthly, toric and coloured contact lenses with Bengaluru home delivery around Kengeri and Mallathalli or free store pickup. Explore eyeglasses and sunglasses in store.',
 );
 add(
   '/shop',
-  'Eyewear Lookbook | SPEXSY Bengaluru',
-  'Compare sample eyewear by frame shape, colour, size and material. Save favourites and plan an in-store trial.',
+  'In-Store Eyewear Lookbook | SPEXSY Bengaluru',
+  'Explore eyeglasses, sunglasses, computer eyewear and kids frames to try in person at SPEXSY Kengeri and Mallathalli, Bengaluru.',
 );
 add(
   '/book',
   'Book an Eye Checkup in Bengaluru | SPEXSY',
-  'Call SPEXSY Kengeri or Mallathalli to arrange a visit. Preview checkup, fitting and frame trial requests online.',
+  'Book an eye checkup, contact lens fitting or in-store frame trial at SPEXSY Kengeri or Mallathalli.',
 );
 add(
   '/contact-lenses',
-  'Contact Lenses & Local Delivery in Bengaluru | SPEXSY',
-  'Explore daily, monthly, toric and coloured contact lenses at SPEXSY Kengeri and Mallathalli. Check local delivery eligibility or collect in-store.',
+  'Contact Lenses & Home Delivery in Bengaluru | SPEXSY',
+  'Shop daily, monthly, bi-weekly, toric, multifocal and coloured contact lenses with home delivery in eligible Bengaluru areas or store pickup at Kengeri and Mallathalli.',
 );
 add(
   '/stores',

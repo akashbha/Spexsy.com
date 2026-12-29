@@ -133,7 +133,11 @@ const LENS_GUIDE_ENTRIES: readonly LensGuideEntry[] = [
 
 interface ContactLensTypeGuideProps {
   liveCategories: ContactLensCategory[];
-  onFilterCatalog: (opts: { categoryId?: string; lensType?: '' | ContactLensType }) => void;
+  onFilterCatalog: (opts: {
+    categoryId?: string;
+    schedule?: '' | import('../../../shared/contracts/contactLenses').ReplacementSchedule;
+    lensType?: '' | ContactLensType;
+  }) => void;
 }
 
 export function ContactLensTypeGuide({
@@ -147,11 +151,11 @@ export function ContactLensTypeGuide({
     : undefined;
 
   return (
-    <section id="lens-guide" className="scroll-mt-24 space-y-6">
+    <section id="lens-categories" className="scroll-mt-24 space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#3448F5] font-semibold">
-            SECTION 2 · FIND THE RIGHT LENS TYPE
+            FIND THE RIGHT LENS TYPE &amp; SCHEDULE
           </p>
           <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#151515]">
             Compare schedules &amp; optical lens designs
@@ -283,7 +287,7 @@ export function LensCareGuidanceSection() {
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="space-y-2 max-w-2xl">
           <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#D7F542] font-semibold">
-            SECTION 8 · LENS CARE &amp; PROFESSIONAL FITTING
+            DELIVERY, PICKUP &amp; LENS HYGIENE CARE
           </p>
           <h2 className="font-display text-2xl sm:text-3xl font-bold">
             Wear comfortably with optician-verified care
@@ -364,7 +368,7 @@ export function ContactLensFaqSection() {
     <section aria-label="Contact Lens Frequently Asked Questions" className="space-y-5">
       <div>
         <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#3448F5] font-semibold">
-          SECTION 9 · FREQUENTLY ASKED QUESTIONS
+          FREQUENTLY ASKED QUESTIONS
         </p>
         <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#151515]">
           Answers about Bengaluru delivery, Rx &amp; studio pickup

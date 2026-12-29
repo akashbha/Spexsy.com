@@ -12,10 +12,12 @@ import {
   LogOut,
   MapPin,
   Search,
+  ShoppingBag,
   UserRound,
 } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
+import { cartApi } from '../services/cartApi';
 import { SpexsyLogo } from './SpexsyLogo';
 import { ResilientImage } from './ResilientImage';
 import {
@@ -35,8 +37,8 @@ import '../styles/navigation.css';
 
 const SearchPanel = lazy(() => import('./FullscreenSearch'));
 const book = DESTINATIONS.bookEyeCheckup.to;
-const actions = ['Home', 'Explore', 'Search', 'Saved', 'Account'];
-const icons = [House, Compass, Search, Heart, UserRound];
+const actions = ['Home', 'Lenses', 'Search', 'Cart', 'Account'];
+const icons = [House, Compass, Search, ShoppingBag, UserRound];
 
 function useShortcuts() {
   const { open } = usePanel();
@@ -147,7 +149,8 @@ export function NavigationBar() {
   const [compact, setCompact] = useState(false),
     [down, setDown] = useState(false);
   const [menu, setMenu] = useState<ActiveDesktopMenu>('');
-  const [expandedMobile, setExpandedMobile] = useState<string>('eyewear');
+  const [expandedMobile, setExpandedMobile] = useState<string>('contact-lenses');
+  const [cartQty, setCartQty] = useState<number>(0);
   const header = useRef<HTMLElement>(null),
     intent = useRef<number>(undefined);
   const hold = useShortcuts();
@@ -170,19 +173,40 @@ export function NavigationBar() {
 
   const pinned = useRef<ActiveDesktopMenu>('');
   const dedicated =
-    path === '/book' || path.startsWith('/product/') || ['/dashboard', '/admin'].includes(path);
+    path === '/book' ||
+    path.startsWith('/product/') ||
+    ['/dashboard', '/admin', '/checkout'].includes(path);
   const active =
     panel === 'search'
       ? 2
-      : panel === 'saved'
+      : path === '/cart' || path === '/checkout'
         ? 3
         : path === '/'
           ? 0
-          : path === '/wishlist'
-            ? 3
+          : path.startsWith('/contact-lenses')
+            ? 1
             : /^\/(account|rewards|referrals|reminders|challenges)/.test(path)
               ? 4
               : 1;
+
+  useEffect(() => {
+    if (!customer.signedIn) {
+      setCartQty(0);
+      return;
+    }
+    let activeReq = true;
+    cartApi
+      .getCart()
+      .then((res) => {
+        if (activeReq) setCartQty(res.cart.totalQuantity);
+      })
+      .catch(() => {
+        if (activeReq) setCartQty(0);
+      });
+    return () => {
+      activeReq = false;
+    };
+  }, [customer.signedIn, path]);
 
   useEffect(() => {
     let last = scrollY,
@@ -330,7 +354,7 @@ export function NavigationBar() {
             />
           </Link>
 
-          {/* Centered Desktop Primary Navigation: Eyewear · Contact Lenses · Discover · Services · Find a Store */}
+          {/* Centered Desktop Primary Navigation: Contact Lenses · Eyewear · Services · Discover · Find a Store */}
           <nav aria-label="Primary navigation" className="sx-desktop">
             {DESKTOP_MENU_KEYS.map((label) => {
               const isOpen = menu === label;
@@ -400,6 +424,21 @@ export function NavigationBar() {
             >
               <Heart fill={wishlistIds.length ? 'currentColor' : 'none'} />
             </button>
+
+            <Link
+              to="/cart"
+              className="sx-icon sx-wide relative"
+              aria-label={cartQty > 0 ? `Contact lens cart (${cartQty})` : 'Contact lens cart'}
+              onMouseEnter={hide}
+              onFocus={hide}
+            >
+              <ShoppingBag />
+              {cartQty > 0 && (
+                <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#3448F5] text-white text-[10px] font-bold flex items-center justify-center leading-none">
+                  {cartQty}
+                </span>
+              )}
+            </Link>
 
             {/* Account Dropdown Trigger (replaces top-level Rewards menu cleanly) */}
             <div
@@ -623,7 +662,7 @@ export function NavigationBar() {
         <CompactTitle compact={compact} />
       </header>
 
-      {/* Mobile Floating Dock (Home · Explore · Search · Saved · Account) */}
+      {/* Mobile Floating Dock (Home · Lenses · Search · Cart · Account) */}
       {!dedicated && (
         <nav className={'sx-dock' + (down ? ' minimized' : '')} aria-label="Mobile navigation">
           <span style={{ transform: 'translateX(' + active * 100 + '%)' }} />
@@ -639,10 +678,17 @@ export function NavigationBar() {
               key: label,
               'aria-current': active === i ? ('page' as const) : undefined,
             };
-            const to = ['/', '/shop', '', '', '/account'][i];
+            const to = ['/', '/contact-lenses', '', '/cart', '/account'][i];
+            const holdKey = i === 1 ? 'Contact Lenses' : label;
             const { key: itemKey, ...rest } = props;
             return to ? (
-              <Link key={itemKey} {...rest} {...(i ? hold(label) : {})} to={to}>
+              <Link
+                key={itemKey}
+                {...rest}
+                {...(i ? hold(holdKey) : {})}
+                to={to}
+                aria-label={label === 'Cart' ? 'Contact lens cart' : label === 'Lenses' ? 'Contact Lenses' : label}
+              >
                 {content}
               </Link>
             ) : (
@@ -650,8 +696,7 @@ export function NavigationBar() {
                 type="button"
                 key={itemKey}
                 {...rest}
-                {...(i === 3 ? hold(label) : {})}
-                onClick={() => open(i === 2 ? 'search' : 'saved')}
+                onClick={() => open('search')}
               >
                 {content}
               </button>

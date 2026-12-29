@@ -1,5 +1,6 @@
 import type {
   ContactLensBatch,
+  ContactLensBrand,
   ContactLensCategory,
   ContactLensInventory,
   ContactLensInventoryMovement,
@@ -13,6 +14,12 @@ import { apiRequest } from './apiClient';
 export const contactLensApi = {
   listCategories(): Promise<{ categories: ContactLensCategory[] }> {
     return apiRequest<{ categories: ContactLensCategory[] }>('/api/v1/contact-lenses/categories').then(
+      (r) => r.data
+    );
+  },
+
+  listBrands(): Promise<{ brands: ContactLensBrand[] }> {
+    return apiRequest<{ brands: ContactLensBrand[] }>('/api/v1/contact-lenses/brands').then(
       (r) => r.data
     );
   },

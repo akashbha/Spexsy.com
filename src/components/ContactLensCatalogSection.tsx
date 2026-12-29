@@ -1,13 +1,26 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, Eye, Loader2, RefreshCw, Search, ShieldCheck } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  ArrowRight,
+  Check,
+  Eye,
+  Loader2,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import type {
   ContactLensAvailability,
+  ContactLensBrand,
   ContactLensCategory,
   ContactLensProduct,
   ContactLensType,
   ReplacementSchedule,
 } from '../../shared/contracts/contactLenses';
+import { cartApi } from '../services/cartApi';
 import { contactLensApi } from '../services/contactLensApi';
 import { EmptyState } from './EmptyState';
 
@@ -35,7 +48,7 @@ function formatScheduleBadge(schedule: ReplacementSchedule): string {
     case 'daily':
       return 'Daily Disposable';
     case 'two-week':
-      return 'Two-Week';
+      return 'Bi-Weekly';
     case 'monthly':
       return 'Monthly';
     case 'solution-accessory':
@@ -46,16 +59,27 @@ function formatScheduleBadge(schedule: ReplacementSchedule): string {
 function resolveProductAvailability(product: ContactLensProduct): ContactLensAvailability {
   if (product.status === 'ARCHIVED') return 'ARCHIVED';
   if (!product.variants.length) return 'TEMPORARILY_UNAVAILABLE';
-  const states = product.variants.map((v) => v.inventory?.availability ?? 'TEMPORARILY_UNAVAILABLE');
+  const activeVariants = product.variants.filter((v) => v.active !== false);
+  const states = (activeVariants.length ? activeVariants : product.variants).map(
+    (v) => v.inventory?.availability ?? 'TEMPORARILY_UNAVAILABLE'
+  );
   if (states.includes('IN_STOCK')) return 'IN_STOCK';
   if (states.includes('LOW_STOCK')) return 'LOW_STOCK';
   if (states.includes('OUT_OF_STOCK')) return 'OUT_OF_STOCK';
   return 'TEMPORARILY_UNAVAILABLE';
 }
 
-const LENS_TYPE_OPTIONS: Array<{ value: '' | ContactLensType; label: string }> = [
-  { value: '', label: 'All Types' },
-  { value: 'clear', label: 'Clear Spherical' },
+const SCHEDULE_OPTIONS: Array<{ value: '' | ReplacementSchedule; label: string }> = [
+  { value: '', label: 'All Schedules' },
+  { value: 'daily', label: 'Daily Disposable' },
+  { value: 'two-week', label: 'Bi-Weekly' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'solution-accessory', label: 'Solutions & Care' },
+];
+
+const LENS_DESIGN_OPTIONS: Array<{ value: '' | ContactLensType; label: string }> = [
+  { value: '', label: 'All Designs' },
+  { value: 'clear', label: 'Spherical Clear' },
   { value: 'toric', label: 'Toric (Astigmatism)' },
   { value: 'multifocal', label: 'Multifocal' },
   { value: 'coloured', label: 'Coloured' },
@@ -66,6 +90,8 @@ const LENS_TYPE_OPTIONS: Array<{ value: '' | ContactLensType; label: string }> =
 export interface ContactLensCatalogSectionProps {
   selectedCategoryId?: string;
   onSelectedCategoryChange?: (categoryId: string) => void;
+  selectedSchedule?: '' | ReplacementSchedule;
+  onSelectedScheduleChange?: (schedule: '' | ReplacementSchedule) => void;
   selectedLensType?: '' | ContactLensType;
   onSelectedLensTypeChange?: (lensType: '' | ContactLensType) => void;
   onSelectForRequest?: (product: ContactLensProduct) => void;
@@ -74,23 +100,42 @@ export interface ContactLensCatalogSectionProps {
 export function ContactLensCatalogSection({
   selectedCategoryId,
   onSelectedCategoryChange,
+  selectedSchedule,
+  onSelectedScheduleChange,
   selectedLensType,
   onSelectedLensTypeChange,
   onSelectForRequest,
 }: ContactLensCatalogSectionProps) {
+  const navigate = useNavigate();
+
   const [categories, setCategories] = useState<ContactLensCategory[]>([]);
+  const [brands, setBrands] = useState<ContactLensBrand[]>([]);
   const [products, setProducts] = useState<ContactLensProduct[]>([]);
+
   const [internalCategory, setInternalCategory] = useState<string>('');
+  const [internalSchedule, setInternalSchedule] = useState<'' | ReplacementSchedule>('');
   const [internalLensType, setInternalLensType] = useState<'' | ContactLensType>('');
+  const [selectedBrandId, setSelectedBrandId] = useState<string>('');
+  const [selectedMaterial, setSelectedMaterial] = useState<string>('');
   const [search, setSearch] = useState<string>('');
   const [sort, setSort] = useState<'featured' | 'price-asc' | 'price-desc' | 'name'>('featured');
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+
+  const [addingProductId, setAddingProductId] = useState<string | null>(null);
+  const [addedProductId, setAddedProductId] = useState<string | null>(null);
 
   const activeCategory = selectedCategoryId !== undefined ? selectedCategoryId : internalCategory;
   const setActiveCategory = (id: string) => {
     if (onSelectedCategoryChange) onSelectedCategoryChange(id);
     else setInternalCategory(id);
+  };
+
+  const activeSchedule = selectedSchedule !== undefined ? selectedSchedule : internalSchedule;
+  const setActiveSchedule = (val: '' | ReplacementSchedule) => {
+    if (onSelectedScheduleChange) onSelectedScheduleChange(val);
+    else setInternalSchedule(val);
   };
 
   const activeLensType = selectedLensType !== undefined ? selectedLensType : internalLensType;
@@ -103,36 +148,94 @@ export function ContactLensCatalogSection({
     setLoading(true);
     setError(null);
     try {
-      const [catRes, prodRes] = await Promise.all([
+      const [catRes, brandRes, prodRes] = await Promise.all([
         contactLensApi.listCategories(),
+        contactLensApi.listBrands().catch(() => ({ brands: [] as ContactLensBrand[] })),
         contactLensApi.listProducts({
           q: search.trim() || undefined,
           category: activeCategory || undefined,
+          schedule: activeSchedule || undefined,
           lensType: activeLensType || undefined,
           sort,
         }),
       ]);
       setCategories(catRes.categories);
+      setBrands(brandRes.brands);
       setProducts(prodRes.items);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load contact lens catalog.');
     } finally {
       setLoading(false);
     }
-  }, [activeCategory, activeLensType, search, sort]);
+  }, [activeCategory, activeLensType, activeSchedule, search, sort]);
 
   useEffect(() => {
     void loadCatalog();
   }, [loadCatalog]);
 
+  const brandById = useMemo(
+    () => new Map(brands.map((b) => [b.id, b.name])),
+    [brands]
+  );
+
+  const availableMaterials = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of products) {
+      if (p.material && p.material.trim()) set.add(p.material.trim());
+    }
+    return Array.from(set);
+  }, [products]);
+
+  const visibleProducts = useMemo(() => {
+    return products.filter((p) => {
+      if (selectedBrandId && p.brandId !== selectedBrandId) return false;
+      if (selectedMaterial && p.material?.trim() !== selectedMaterial) return false;
+      return true;
+    });
+  }, [products, selectedBrandId, selectedMaterial]);
+
   const hasDemoItems = useMemo(() => products.some((p) => p.isDemoRecord), [products]);
-  const hasFilters = Boolean(search.trim() || activeCategory || activeLensType);
+  const activeFilterCount =
+    (activeCategory ? 1 : 0) +
+    (activeSchedule ? 1 : 0) +
+    (activeLensType ? 1 : 0) +
+    (selectedBrandId ? 1 : 0) +
+    (selectedMaterial ? 1 : 0);
+  const hasFilters = Boolean(search.trim() || activeFilterCount > 0);
   const selectedCategoryObj = categories.find((c) => c.id === activeCategory);
 
   const clearAllFilters = () => {
     setActiveCategory('');
+    setActiveSchedule('');
     setActiveLensType('');
+    setSelectedBrandId('');
+    setSelectedMaterial('');
     setSearch('');
+  };
+
+  const handleQuickAddNoRx = async (product: ContactLensProduct) => {
+    const variant = product.variants.find((v) => v.active !== false) ?? product.variants[0];
+    if (!variant || addingProductId) return;
+    setAddingProductId(product.id);
+    try {
+      await cartApi.addItem({
+        productId: product.id,
+        variantId: variant.id,
+        eyeSelection: 'none',
+        quantity: 1,
+        idempotencyKey: crypto.randomUUID(),
+      });
+      setAddedProductId(product.id);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (/auth|sign in|unauthorized/i.test(msg)) {
+        navigate('/account?redirect=/contact-lenses');
+      } else {
+        navigate(`/contact-lenses/product/${product.slug}`);
+      }
+    } finally {
+      setAddingProductId(null);
+    }
   };
 
   return (
@@ -152,8 +255,8 @@ export function ContactLensCatalogSection({
             Browse Contact Lenses &amp; Care Solutions
           </h2>
           <p className="mt-1.5 text-xs text-[#52524E] max-w-2xl">
-            Live availability, pack sizes, and variants from SPEXSY studio inventory. Powered
-            lenses require prescription verification before dispatch or store pickup.
+            Live availability, pack sizes, and prices from SPEXSY Bengaluru studio inventory.
+            Powered lenses require parameter selection &amp; verification before dispatch or pickup.
           </p>
         </div>
 
@@ -169,6 +272,16 @@ export function ContactLensCatalogSection({
               className="pl-9 pr-3 py-2.5 min-h-[44px] rounded-xl border border-[#E4E0D5] bg-white text-xs text-[#151515] w-full sm:min-w-[220px]"
             />
           </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileFilterOpen(true)}
+            className="lg:hidden min-h-[44px] px-3.5 py-2 rounded-xl border border-[#E4E0D5] bg-white text-xs font-bold text-[#151515] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <SlidersHorizontal className="w-4 h-4 text-[#3448F5]" />
+            Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+          </button>
+
           <select
             aria-label="Sort contact lenses"
             value={sort}
@@ -183,7 +296,7 @@ export function ContactLensCatalogSection({
         </div>
       </div>
 
-      {/* Category Filter Pills */}
+      {/* Category & Independent Schedule / Design / Brand / Material Filters */}
       <div className="space-y-3 mb-7">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
           <button
@@ -215,28 +328,211 @@ export function ContactLensCatalogSection({
           ))}
         </div>
 
-        {/* Lens Design / Type Filter Pills */}
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by lens type">
-          <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#52524E] mr-1">
-            Lens Type:
-          </span>
-          {LENS_TYPE_OPTIONS.map((opt) => (
-            <button
-              key={opt.value || 'all-types'}
-              type="button"
-              onClick={() => setActiveLensType(opt.value)}
-              aria-pressed={activeLensType === opt.value}
-              className={`px-3 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
-                activeLensType === opt.value
-                  ? 'bg-[#D7F542] text-[#151515] border-[#151515]'
-                  : 'bg-[#F8F6EF] text-[#52524E] border-[#E4E0D5] hover:text-[#151515]'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+        {/* Desktop Separate Filter Rows (Schedule, Lens Design, Material & Brand when present) */}
+        <div className="hidden lg:flex flex-wrap items-center gap-x-6 gap-y-2.5 pt-1">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by replacement schedule">
+            <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#52524E] mr-1">
+              Schedule:
+            </span>
+            {SCHEDULE_OPTIONS.map((opt) => (
+              <button
+                key={opt.value || 'all-schedules'}
+                type="button"
+                onClick={() => setActiveSchedule(opt.value)}
+                aria-pressed={activeSchedule === opt.value}
+                className={`px-3 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  activeSchedule === opt.value
+                    ? 'bg-[#3448F5] text-white border-[#3448F5]'
+                    : 'bg-white text-[#52524E] border-[#E4E0D5] hover:text-[#151515]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by lens design">
+            <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#52524E] mr-1">
+              Design:
+            </span>
+            {LENS_DESIGN_OPTIONS.map((opt) => (
+              <button
+                key={opt.value || 'all-designs'}
+                type="button"
+                onClick={() => setActiveLensType(opt.value)}
+                aria-pressed={activeLensType === opt.value}
+                className={`px-3 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  activeLensType === opt.value
+                    ? 'bg-[#D7F542] text-[#151515] border-[#151515]'
+                    : 'bg-[#F8F6EF] text-[#52524E] border-[#E4E0D5] hover:text-[#151515]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          {brands.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by brand">
+              <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#52524E] mr-1">
+                Brand:
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedBrandId('')}
+                aria-pressed={selectedBrandId === ''}
+                className={`px-3 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  selectedBrandId === ''
+                    ? 'bg-[#151515] text-white border-[#151515]'
+                    : 'bg-white text-[#52524E] border-[#E4E0D5]'
+                }`}
+              >
+                All
+              </button>
+              {brands.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => setSelectedBrandId(b.id)}
+                  aria-pressed={selectedBrandId === b.id}
+                  className={`px-3 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                    selectedBrandId === b.id
+                      ? 'bg-[#151515] text-white border-[#151515]'
+                      : 'bg-white text-[#52524E] border-[#E4E0D5]'
+                  }`}
+                >
+                  {b.name}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {availableMaterials.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by lens material">
+              <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#52524E] mr-1">
+                Material:
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedMaterial('')}
+                aria-pressed={selectedMaterial === ''}
+                className={`px-3 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  selectedMaterial === ''
+                    ? 'bg-[#151515] text-white border-[#151515]'
+                    : 'bg-white text-[#52524E] border-[#E4E0D5]'
+                }`}
+              >
+                All
+              </button>
+              {availableMaterials.map((mat) => (
+                <button
+                  key={mat}
+                  type="button"
+                  onClick={() => setSelectedMaterial(mat)}
+                  aria-pressed={selectedMaterial === mat}
+                  className={`px-3 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                    selectedMaterial === mat
+                      ? 'bg-[#151515] text-white border-[#151515]'
+                      : 'bg-white text-[#52524E] border-[#E4E0D5]'
+                  }`}
+                >
+                  {mat}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Lightweight Mobile Bottom-Sheet Filter Drawer */}
+      {mobileFilterOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Filter contact lenses"
+          className="fixed inset-0 z-50 lg:hidden flex flex-col justify-end bg-[#151515]/50 backdrop-blur-[2px]"
+          onClick={() => setMobileFilterOpen(false)}
+        >
+          <div
+            className="bg-[#F8F6EF] rounded-t-3xl border-t border-[#E4E0D5] p-5 pb-8 max-h-[82vh] overflow-y-auto space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-lg font-bold text-[#151515]">Filter Contact Lenses</h3>
+              <button
+                type="button"
+                aria-label="Close filters"
+                onClick={() => setMobileFilterOpen(false)}
+                className="w-10 h-10 rounded-full bg-white border border-[#E4E0D5] flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-[#151515]">Replacement Schedule</p>
+              <div className="flex flex-wrap gap-2">
+                {SCHEDULE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value || 'm-all-sched'}
+                    type="button"
+                    onClick={() => setActiveSchedule(opt.value)}
+                    aria-pressed={activeSchedule === opt.value}
+                    className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                      activeSchedule === opt.value
+                        ? 'bg-[#3448F5] text-white border-[#3448F5]'
+                        : 'bg-white text-[#151515] border-[#E4E0D5]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-[#151515]">Lens Design</p>
+              <div className="flex flex-wrap gap-2">
+                {LENS_DESIGN_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value || 'm-all-des'}
+                    type="button"
+                    onClick={() => setActiveLensType(opt.value)}
+                    aria-pressed={activeLensType === opt.value}
+                    className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                      activeLensType === opt.value
+                        ? 'bg-[#D7F542] text-[#151515] border-[#151515]'
+                        : 'bg-white text-[#151515] border-[#E4E0D5]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  clearAllFilters();
+                  setMobileFilterOpen(false);
+                }}
+                className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-white border border-[#E4E0D5] text-xs font-bold cursor-pointer"
+              >
+                Clear All
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen(false)}
+                className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#151515] text-[#D7F542] text-xs font-bold cursor-pointer"
+              >
+                Show {visibleProducts.length} Result{visibleProducts.length === 1 ? '' : 's'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {error ? (
         <EmptyState
@@ -264,7 +560,7 @@ export function ContactLensCatalogSection({
           <Loader2 className="w-4 h-4 animate-spin text-[#3448F5]" />
           Loading contact lens catalog...
         </div>
-      ) : products.length === 0 ? (
+      ) : visibleProducts.length === 0 ? (
         hasFilters ? (
           <EmptyState
             variant="filter"
@@ -274,7 +570,7 @@ export function ContactLensCatalogSection({
             description={
               selectedCategoryObj
                 ? `No published products matched your selection in ${selectedCategoryObj.name}. Clear filters or request a studio enquiry for custom availability.`
-                : 'Try clearing your search term or switching lens category and type filters.'
+                : 'Try clearing your search term or switching schedule and lens design filters.'
             }
             primaryAction={{
               label: 'Clear All Filters',
@@ -303,8 +599,8 @@ export function ContactLensCatalogSection({
           />
         )
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-          {products.map((product) => {
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+          {visibleProducts.map((product) => {
             const avail = resolveProductAvailability(product);
             const isOutOfStock =
               avail === 'OUT_OF_STOCK' ||
@@ -312,32 +608,42 @@ export function ContactLensCatalogSection({
               avail === 'ARCHIVED';
             const isRxRequired =
               product.productType !== 'solution' && product.productType !== 'accessory';
+            const canDirectAdd =
+              !isRxRequired &&
+              !isOutOfStock &&
+              product.variants.filter((v) => v.active !== false).length <= 1;
+
             const primaryImg =
               product.images.find((i) => i.isPrimary) ?? product.images[0];
             const defaultVariant = product.variants[0];
-            const hasStrikeMrp =
+            const brandLabel = product.brandId ? brandById.get(product.brandId) : undefined;
+            const hasDiscount =
               product.mrpPaise !== undefined && product.mrpPaise > product.sellingPricePaise;
+            const discountPct =
+              hasDiscount && product.mrpPaise
+                ? Math.round(((product.mrpPaise - product.sellingPricePaise) / product.mrpPaise) * 100)
+                : 0;
 
             return (
               <article
                 key={product.id}
                 data-testid={`cl-card-${product.slug}`}
-                className="bg-white border border-[#E4E0D5] hover:border-[#151515]/50 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-colors"
+                className="bg-white border border-[#E4E0D5] hover:border-[#151515]/50 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 transition-colors"
               >
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   <Link
                     to={`/contact-lenses/product/${product.slug}`}
-                    className="block aspect-[4/3] rounded-xl bg-[#F8F6EF] flex items-center justify-center p-4 overflow-hidden group"
+                    className="block aspect-[4/3] rounded-xl bg-[#F8F6EF] flex items-center justify-center p-3 overflow-hidden group"
                   >
                     <img
                       src={primaryImg?.url || '/images/contact-lenses/neutral-placeholder.svg'}
                       alt={primaryImg?.altText || product.name}
                       loading="lazy"
-                      className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                      className="max-h-full max-w-full object-contain transition-transform duration-200 group-hover:scale-105"
                     />
                   </Link>
 
-                  <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-mono">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] sm:text-[11px] font-mono">
                     <span className="text-[#52524E]">
                       {formatScheduleBadge(product.replacementSchedule)} · {product.packSize}
                     </span>
@@ -354,23 +660,32 @@ export function ContactLensCatalogSection({
                     </span>
                   </div>
 
-                  <div>
-                    <h3 className="font-display text-base font-bold text-[#151515] leading-snug">
+                  {brandLabel && (
+                    <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#3448F5] font-semibold">
+                      {brandLabel}
+                    </p>
+                  )}
+
+                  <h3 className="font-display text-sm sm:text-base font-bold text-[#151515] leading-snug">
+                    <Link
+                      to={`/contact-lenses/product/${product.slug}`}
+                      className="hover:text-[#3448F5] transition-colors"
+                    >
                       {product.name}
-                    </h3>
-                    <p className="mt-1 text-xs text-[#52524E] line-clamp-2">{product.description}</p>
-                  </div>
+                    </Link>
+                  </h3>
 
                   {isRxRequired ? (
                     <p className="inline-flex items-center gap-1 text-[11px] text-[#3448F5] font-medium">
                       <Eye className="w-3.5 h-3.5 shrink-0" />
-                      Rx verification required · {product.variants.length} variant
-                      {product.variants.length === 1 ? '' : 's'}
+                      <span>
+                        {product.productType.charAt(0).toUpperCase() + product.productType.slice(1)} · Rx needed
+                      </span>
                     </p>
                   ) : (
                     <p className="inline-flex items-center gap-1 text-[11px] text-[#52524E] font-medium">
                       <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-[#065F46]" />
-                      Hygiene / solution care · No Rx required
+                      Care &amp; hygiene · Ready to order
                     </p>
                   )}
 
@@ -382,34 +697,74 @@ export function ContactLensCatalogSection({
                 </div>
 
                 <div className="pt-3 border-t border-[#E4E0D5] space-y-2.5">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <div className="flex items-baseline gap-2">
-                      <span className="font-display text-lg font-bold text-[#151515]">
+                  <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-display text-base sm:text-lg font-bold text-[#151515]">
                         {formatInr(product.sellingPricePaise)}
                       </span>
-                      {hasStrikeMrp && product.mrpPaise && (
-                        <span className="text-xs text-[#52524E] line-through">
-                          {formatInr(product.mrpPaise)}
-                        </span>
+                      {hasDiscount && product.mrpPaise && (
+                        <>
+                          <span className="text-[11px] text-[#52524E] line-through">
+                            {formatInr(product.mrpPaise)}
+                          </span>
+                          <span className="text-[10px] font-bold text-[#065F46]">
+                            {discountPct}% off
+                          </span>
+                        </>
                       )}
                     </div>
+
                     <Link
                       to={`/contact-lenses/product/${product.slug}`}
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[#3448F5] hover:underline min-h-[36px]"
+                      className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-[#3448F5] hover:underline min-h-[32px]"
                     >
                       View Details
                       <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                   </div>
 
-                  {onSelectForRequest && !isOutOfStock && (
-                    <button
-                      type="button"
-                      onClick={() => onSelectForRequest(product)}
-                      className="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-[#F8F6EF] hover:bg-[#D7F542] border border-[#E4E0D5] text-[#151515] text-xs font-bold transition-colors cursor-pointer"
-                    >
-                      Request This Pack
-                    </button>
+                  {canDirectAdd ? (
+                    addedProductId === product.id ? (
+                      <Link
+                        to="/cart"
+                        className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        Added · View Cart
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={addingProductId === product.id}
+                        onClick={() => void handleQuickAddNoRx(product)}
+                        className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-[#151515] hover:bg-[#3448F5] disabled:opacity-50 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <ShoppingBag className="w-3.5 h-3.5" />
+                        {addingProductId === product.id ? 'Adding...' : 'Add to Cart'}
+                      </button>
+                    )
+                  ) : (
+                    <div className="flex flex-col gap-1.5">
+                      <Link
+                        to={`/contact-lenses/product/${product.slug}`}
+                        className={`w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors ${
+                          isOutOfStock
+                            ? 'bg-[#F2EFE7] text-[#52524E]'
+                            : 'bg-[#151515] hover:bg-[#3448F5] text-white'
+                        }`}
+                      >
+                        {isOutOfStock ? 'Check Availability' : 'Select Options'}
+                      </Link>
+                      {onSelectForRequest && !isOutOfStock && (
+                        <button
+                          type="button"
+                          onClick={() => onSelectForRequest(product)}
+                          className="w-full min-h-[34px] px-2 py-1 rounded-lg bg-[#F8F6EF] hover:bg-[#D7F542] border border-[#E4E0D5] text-[#151515] text-[11px] font-semibold transition-colors cursor-pointer"
+                        >
+                          Quick Studio Enquiry
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               </article>

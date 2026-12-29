@@ -490,6 +490,11 @@ export const INITIAL_SAMPLE_PRODUCTS: Product[] = [
 
 export const FAQ_ITEMS = [
   {
+    question: 'Can I order contact lenses online with Bengaluru home delivery?',
+    answer:
+      'Yes. Contact lenses and care solutions can be ordered online for local delivery within active studio coverage around SPEXSY Kengeri (560060) and SPEXSY Mallathalli (560056), or collected free from either branch. Eyeglasses and sunglasses remain in-store showcase items for trials and enquiries.',
+  },
+  {
     question: 'Do I need a prior prescription before booking an eye checkup at SPEXSY?',
     answer:
       'You can explore the checkup form without a prescription. Online bookings are in preview and do not reserve a slot.',

@@ -49,11 +49,31 @@ export function CheckoutPage() {
   const [placedOrder, setPlacedOrder] = useState<ContactLensOrder | null>(null);
 
   useEffect(() => {
+    let active = true;
     cartApi
-      .getCart()
-      .then((res) => setCart(res.cart))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Please sign in to checkout.'))
-      .finally(() => setLoading(false));
+      .validateCart()
+      .then((res) => {
+        if (active) setCart(res.cart);
+      })
+      .catch(async (err) => {
+        if (!active) return;
+        try {
+          const fallback = await cartApi.getCart();
+          if (active) setCart(fallback.cart);
+        } catch {
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Your session expired or you are signed out. Sign in to complete checkout.'
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (loading) {
@@ -109,13 +129,36 @@ export function CheckoutPage() {
         <h1 className="font-display text-3xl font-bold text-[#151515]">Contact Lens Checkout</h1>
 
         {error && (
-          <div className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 text-xs text-[#991B1B]">
-            {error}
+          <div role="alert" className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 text-xs text-[#991B1B] flex flex-wrap items-center justify-between gap-2">
+            <span>{error}</span>
+            {/auth|sign in|expired|unauthorized/i.test(error) && (
+              <Link
+                to="/account?redirect=/checkout"
+                className="px-3 py-1.5 rounded-lg bg-[#151515] text-white font-bold"
+              >
+                Sign In to Resume
+              </Link>
+            )}
           </div>
         )}
 
         {cart && (
           <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
+            {cart.items.length > 0 && (
+              <div className="space-y-2 border-b border-[#F2EFE7] pb-4">
+                <p className="text-xs font-bold text-[#151515]">Order Summary ({cart.totalQuantity} item{cart.totalQuantity === 1 ? '' : 's'})</p>
+                {cart.items.map((item) => (
+                  <div key={item.id} className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-[#52524E]">
+                      {item.productName} ({item.variantLabel} · {item.packSize}) × {item.quantity}
+                    </span>
+                    <span className="font-mono font-bold text-[#151515]">
+                      ₹{Math.round(item.lineSubtotalPaise / 100).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] p-4 text-xs space-y-1">
               <p className="font-bold text-[#151515]">
                 Fulfilment: {savedFulfilment.fulfilmentMethod.replace(/_/g, ' ')}
@@ -164,6 +207,10 @@ export function CheckoutPage() {
                   </button>
                 )}
               </div>
+              <p className="text-[11px] text-[#52524E]">
+                Online card/UPI gateway checkout is currently paused; orders settle via Pay at
+                Store or Cash on Delivery after backend inventory confirmation.
+              </p>
             </div>
 
             <div className="border-t border-[#E4E0D5] pt-4 flex items-center justify-between">

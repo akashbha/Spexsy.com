@@ -24,6 +24,7 @@ import {
 } from '../../utils/contactLensDelivery';
 
 interface DeliveryCheckerSectionProps {
+  compact?: boolean;
   stores: StoreDeliveryConfig[];
   storesLoading: boolean;
   storesError: string | null;
@@ -39,6 +40,7 @@ interface DeliveryCheckerSectionProps {
 const FEATURED_PINS = ['560060', '560056', '560098', '560072', '560040', '560001'] as const;
 
 export function DeliveryCheckerSection({
+  compact = false,
   stores,
   storesLoading,
   storesError,
@@ -196,29 +198,34 @@ export function DeliveryCheckerSection({
     <section
       id="delivery-check"
       aria-label="Bengaluru Delivery Area Checker"
-      className="scroll-mt-24 rounded-2xl bg-white border border-[#E4E0D5] p-5 sm:p-8 space-y-6"
+      className={`scroll-mt-24 rounded-2xl bg-white border border-[#E4E0D5] ${
+        compact ? 'p-5 sm:p-6 space-y-5' : 'p-5 sm:p-8 space-y-6'
+      }`}
     >
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div className="space-y-2 max-w-3xl">
+        <div className="space-y-1.5 max-w-3xl">
           <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#3448F5] font-semibold">
-            SECTION 4 · BENGALURU DELIVERY AREA &amp; BRANCH CHECKER
+            {compact
+              ? 'CONTACT LENS DELIVERY · BENGALURU'
+              : 'BENGALURU DELIVERY AREA & BRANCH CHECKER'}
           </p>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#151515]">
-            Is contact lens delivery available in my area?
+            {compact
+              ? 'Check delivery in your area'
+              : 'Is contact lens delivery available in my area?'}
           </h2>
           <p className="text-sm text-[#52524E] leading-relaxed">
-            Check live local delivery eligibility using our active Bengaluru store radius around{' '}
-            <strong>SPEXSY Kengeri (560060)</strong> and{' '}
-            <strong>SPEXSY Mallathalli (560056)</strong>. Final availability is verified against
-            published inventory and branch confirmation.
+            Check live local delivery eligibility around <strong>SPEXSY Kengeri (560060)</strong> and{' '}
+            <strong>SPEXSY Mallathalli (560056)</strong> using active branch delivery settings.
+            Free store pickup is open at both studios.
           </p>
         </div>
 
         <Link
-          to="/book?service=contact-lens-consultation"
+          to={compact ? '/contact-lenses' : '/book?service=contact-lens-consultation'}
           className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#E4E0D5] hover:border-[#151515] text-xs font-bold text-[#151515] inline-flex items-center justify-center shrink-0 transition-colors"
         >
-          Book Contact Lens Fitting
+          {compact ? 'Shop Contact Lenses' : 'Book Contact Lens Fitting'}
         </Link>
       </div>
 
@@ -249,7 +256,7 @@ export function DeliveryCheckerSection({
           <Loader2 className="w-4 h-4 animate-spin text-[#3448F5]" />
           Loading live studio delivery coverage from backend...
         </div>
-      ) : (
+      ) : !compact ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {stores.map((store) => (
             <div
@@ -276,7 +283,7 @@ export function DeliveryCheckerSection({
             </div>
           ))}
         </div>
-      )}
+      ) : null}
 
       {/* Three Checker Methods: PIN, Landmark, GPS */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
@@ -493,11 +500,19 @@ export function DeliveryCheckerSection({
               <>
                 <button
                   type="button"
-                  onClick={() => onChooseStorePickup(assignedStoreId)}
+                  onClick={() => onChooseStorePickup('kengeri')}
                   className="min-h-[42px] px-4 py-2 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#D7F542] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Store className="w-4 h-4" />
-                  Switch to Free Store Pickup ({assignedStoreConfig?.storeName ?? 'Nearest Studio'})
+                  Kengeri Store Pickup
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChooseStorePickup('mallathalli')}
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#D7F542] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Store className="w-4 h-4" />
+                  Mallathalli Store Pickup
                 </button>
                 {assignedStoreConfig?.specialDeliveryEnabled && (
                   <button
@@ -511,18 +526,26 @@ export function DeliveryCheckerSection({
                     }
                     className="min-h-[42px] px-4 py-2 rounded-xl bg-white border border-[#151515]/25 hover:border-[#151515] text-[#151515] text-xs font-bold cursor-pointer"
                   >
-                    Request Extended Special Delivery
+                    Request Special Delivery
                   </button>
                 )}
+                <Link
+                  to="/stores"
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-white border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs font-bold inline-flex items-center"
+                >
+                  Contact Store
+                </Link>
               </>
             )}
           </div>
         </div>
       )}
 
-      <div className="pt-2 border-t border-[#F2EFE7]">
-        <StoreLinks />
-      </div>
+      {!compact && (
+        <div className="pt-2 border-t border-[#F2EFE7]">
+          <StoreLinks />
+        </div>
+      )}
     </section>
   );
 }

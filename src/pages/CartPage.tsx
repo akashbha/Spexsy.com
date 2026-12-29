@@ -8,6 +8,7 @@ import type {
   SpecialDeliveryRequest,
   StoreDeliveryConfig,
 } from '../../shared/contracts/delivery';
+import { findBengaluruPinLocality } from '../data/bengaluruDeliveryPins';
 import { cartApi } from '../services/cartApi';
 import { deliveryApi } from '../services/deliveryApi';
 
@@ -69,7 +70,7 @@ export function CartPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F6EF] spx-section px-4 sm:px-8">
+    <div className="min-h-screen bg-[#F8F6EF] spx-section px-4 sm:px-8 pb-28">
       <div className="max-w-[1040px] mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -416,6 +417,37 @@ export function CartPage() {
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={checkingDelivery}
+                      onClick={async () => {
+                        const match = findBengaluruPinLocality(deliveryPincode);
+                        if (!match) {
+                          setError('Enter a supported 6-digit Bengaluru PIN (e.g. 560060 or 560056) or verify with GPS location.');
+                          return;
+                        }
+                        setCheckingDelivery(true);
+                        setError(null);
+                        setLatInput(String(match.latitude));
+                        setLngInput(String(match.longitude));
+                        try {
+                          const res = await deliveryApi.checkEligibility(
+                            match.latitude,
+                            match.longitude,
+                            cart.subtotalPaise
+                          );
+                          setEligibility(res.eligibility);
+                        } catch (err) {
+                          setError(err instanceof Error ? err.message : 'PIN eligibility check failed.');
+                        } finally {
+                          setCheckingDelivery(false);
+                        }
+                      }}
+                      className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#3448F5] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <MapPin className="w-4 h-4" />
+                      {checkingDelivery ? 'Checking...' : 'Check Entered PIN'}
+                    </button>
                     <button
                       type="button"
                       disabled={checkingDelivery}

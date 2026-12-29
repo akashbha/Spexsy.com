@@ -24,6 +24,10 @@ import { EmptyState } from '../components/EmptyState';
 import { SectionHeading } from '../components/SectionHeading';
 import { ResilientImage } from '../components/ResilientImage';
 import { StudioVideoPlayer } from '../components/StudioVideoPlayer';
+import {
+  HomepageContactLensShowcase,
+  HomepageDeliveryBand,
+} from '../components/contactLenses/HomepageDeliveryAndCatalog';
 import { useMotionQuality } from '../hooks/useMotionQuality';
 import { SPEXSY_TRANSITIONS } from '../config/motion';
 import { WHATSAPP_CONFIG } from '../data/storesData';
@@ -186,18 +190,24 @@ export function HomePage() {
 
   return (
     <div className="home-content w-full min-w-0">
-      {/* 01. CINEMATIC HERO (Poster-first LCP + 3 Campaigns) */}
+      {/* 01. CINEMATIC HERO (Contact Lenses Default Campaign + Eyewear & Sunglasses Showcases) */}
       <CinematicHero />
+
+      {/* 02. PRIMARY DELIVERY CHECKER (Live Bengaluru PIN / Locality / GPS Verification) */}
+      <HomepageDeliveryBand />
 
       {/* Conditional Journey Resume Card (renders zero height unless genuine progress exists) */}
       <ContinueJourney className="spx-shell pt-8 sm:pt-10" />
 
-      {/* 02. EXPLORE COLLECTIONS */}
+      {/* 03. CONTACT LENS ONLINE CATALOG TEASER */}
+      <HomepageContactLensShowcase />
+
+      {/* 04. EYEWEAR SHOWCASE COLLECTIONS (Discover & Try In-Store at Kengeri / Mallathalli) */}
       <section className="spx-section bg-[#F8F6EF]">
         <div className="spx-shell">
           <SectionHeading
-            eyebrow="Six collections · Bengaluru studios"
-            title="Explore Collections"
+            eyebrow="In-Store Eyewear Showcase · Try in Kengeri & Mallathalli"
+            title="Explore Eyewear Collections"
             action={{ label: 'Explore Full Lookbook', to: '/shop', variant: 'tertiary' }}
             className="mb-10 sm:mb-12"
           />
@@ -437,59 +447,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 05. CONTACT LENSES AND DELIVERY */}
-      <section className="spx-section bg-[#F8F6EF] border-b border-[#E4E0D5]">
-        <div className="spx-shell grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-6 space-y-5">
-            <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#3448F5] font-semibold">
-              Contact Lenses · Local Delivery &amp; Store Pickup
-            </p>
-            <h2 className="font-display text-[clamp(1.85rem,3.6vw,3.3rem)] font-bold tracking-tight leading-[1.04] text-[#151515]">
-              Contact Lens Delivery
-            </h2>
-            <p className="text-base text-[#52524E] leading-relaxed max-w-xl">
-              Explore daily disposable, bi-weekly, monthly, coloured, spherical,
-              toric, and multifocal lenses verified by our Bengaluru optical team—with
-              local delivery eligibility checks and convenient pickup at Kengeri or Mallathalli.
-            </p>
-            <div className="flex flex-wrap gap-3 pt-1">
-              <Link
-                to="/contact-lenses#request-lenses"
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-xl bg-[#3448F5] hover:bg-[#2334D6] text-white text-xs sm:text-sm font-bold transition-colors group"
-              >
-                <span>Explore Contact Lenses</span>
-                <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-              </Link>
-              <Link
-                to="/contact-lenses#delivery-check"
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 rounded-xl bg-white border border-[#151515]/20 hover:border-[#151515] text-[#151515] text-xs sm:text-sm font-bold transition-colors"
-              >
-                <MapPin className="w-4 h-4 text-[#3448F5]" />
-                <span>Check Delivery Area</span>
-              </Link>
-            </div>
-          </div>
-
-          <div className="lg:col-span-6">
-            <Link
-              to="/contact-lenses"
-              aria-label="Explore SPEXSY Contact Lenses"
-              className="group block aspect-[16/10] rounded-2xl overflow-hidden border border-[#E4E0D5] bg-white"
-            >
-              <ResilientImage
-                src="/campaigns/contact-lenses/poster-desktop.webp"
-                alt="Minimalist optical macro view of SPEXSY contact lenses"
-                fallbackTitle="SPEXSY Contact Lenses"
-                width={1280}
-                height={800}
-                className="w-full h-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
-              />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* 06. EYE CHECKUP AND FRAME TRIAL */}
+      {/* 06. IN-STORE OPTICAL CARE & CONSULTATION */}
       <section className="spx-section bg-[#FFF0E8] border-b border-[#E4E0D5]">
         <div className="spx-shell grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-6">
