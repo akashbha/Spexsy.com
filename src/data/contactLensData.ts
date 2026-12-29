@@ -1,9 +1,10 @@
 import { ContactLensCategory } from '../types/platform';
+import { TEMP_CONTACT_LENS_MEDIA } from './imageRegistry';
 
-const clHeroImg = '/src/assets/images/contact_lens_hero_1797138077478.jpg';
-const clDailyImg = '/src/assets/images/contact_lens_daily_pack_1797138078681.jpg';
-const clColourImg = '/src/assets/images/contact_lens_colour_macro_1797138078152.jpg';
-const clSolutionImg = '/src/assets/images/contact_lens_solution_kit_1797138078704.jpg';
+const clHeroImg = TEMP_CONTACT_LENS_MEDIA.hero;
+const clDailyImg = TEMP_CONTACT_LENS_MEDIA.dailyPack;
+const clColourImg = TEMP_CONTACT_LENS_MEDIA.colourTrio;
+const clSolutionImg = TEMP_CONTACT_LENS_MEDIA.solution360;
 
 export const CONTACT_LENS_MEDIA = {
   hero: clHeroImg,

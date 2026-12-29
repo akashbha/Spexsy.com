@@ -1,6 +1,6 @@
 import images from '../seo/images.json'
 import { useEffect, useState } from 'react';
-import { Glasses } from 'lucide-react';
+import { Disc, Glasses } from 'lucide-react';
 
 interface ResilientImageProps {
   src: string;
@@ -8,6 +8,7 @@ interface ResilientImageProps {
   className?: string;
   fallbackTitle?: string;
   accentHex?: string;
+  fallbackVariant?: 'eyewear' | 'contact-lens';
   priority?: boolean;
   width?: number;
   height?: number;
@@ -27,6 +28,7 @@ export function ResilientImage({
   className = '',
   fallbackTitle,
   accentHex = '#2541FF',
+  fallbackVariant = 'eyewear',
   priority = false,
   width,
   height,
@@ -39,6 +41,7 @@ export function ResilientImage({
   }, [src]);
 
   if (failed) {
+    const FallbackIcon = fallbackVariant === 'contact-lens' ? Disc : Glasses;
     return (
       <div
         className={`flex flex-col items-center justify-center bg-[#F2F3F8] text-[#11131C] p-6 select-none ${className}`}
@@ -48,7 +51,7 @@ export function ResilientImage({
         role="img"
         aria-label={alt}
       >
-        <Glasses className="w-10 h-10 mb-3 opacity-70" style={{ color: accentHex }} />
+        <FallbackIcon className="w-10 h-10 mb-3 opacity-70" style={{ color: accentHex }} />
         <span className="font-display text-sm font-semibold tracking-tight text-center">
           {fallbackTitle || alt}
         </span>

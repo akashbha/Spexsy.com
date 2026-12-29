@@ -499,11 +499,11 @@ export function HomePage() {
           <div className="lg:col-span-6">
             <div className="relative rounded-2xl overflow-hidden border border-[#151515]/10 bg-white aspect-[4/3]">
               <ResilientImage
-                src={ASSETS.macroAcetate}
-                alt="Close-up craftsmanship of SPEXSY acetate hinge and optical lens edge"
-                fallbackTitle="SPEXSY Studio Craftsmanship"
-                width={960}
-                height={720}
+                src="/images/temporary/services/eye-checkup-table.webp"
+                alt="Optical trial lens case and frame fitting tray for eye checkups and consultations"
+                fallbackTitle="SPEXSY Optical Consultation"
+                width={900}
+                height={672}
                 className="w-full h-full object-cover"
               />
             </div>

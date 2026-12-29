@@ -605,6 +605,10 @@ export function ContactLensesPage() {
                 src={CONTACT_LENS_MEDIA.hero}
                 alt="Close-up optical photography of a clear SPEXSY contact lens"
                 fallbackTitle="SPEXSY Contact Lenses"
+                fallbackVariant="contact-lens"
+                priority
+                width={960}
+                height={536}
                 className="w-full h-full object-cover"
               />
             </div>

@@ -9,6 +9,7 @@ import type {
   StoreDeliveryConfig,
 } from '../../shared/contracts/delivery';
 import { findBengaluruPinLocality } from '../data/bengaluruDeliveryPins';
+import { resolveContactLensImageUrl } from '../data/imageRegistry';
 import { cartApi } from '../services/cartApi';
 import { deliveryApi } from '../services/deliveryApi';
 
@@ -131,8 +132,15 @@ export function CartPage() {
               >
                 <div className="flex items-center gap-4">
                   <img
-                    src={item.primaryImageUrl}
+                    src={resolveContactLensImageUrl(item.primaryImageUrl, {
+                      productId: item.productId,
+                      sku: item.sku,
+                    })}
                     alt={item.productName}
+                    width={64}
+                    height={64}
+                    loading="lazy"
+                    decoding="async"
                     className="w-16 h-16 rounded-xl border border-[#E4E0D5] bg-[#F8F6EF] object-contain p-1.5"
                   />
                   <div>

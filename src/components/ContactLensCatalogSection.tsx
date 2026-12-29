@@ -22,6 +22,7 @@ import type {
 } from '../../shared/contracts/contactLenses';
 import { cartApi } from '../services/cartApi';
 import { contactLensApi } from '../services/contactLensApi';
+import { resolveContactLensProductImage } from '../data/imageRegistry';
 import { EmptyState } from './EmptyState';
 
 function formatInr(paise: number): string {
@@ -613,8 +614,7 @@ export function ContactLensCatalogSection({
               !isOutOfStock &&
               product.variants.filter((v) => v.active !== false).length <= 1;
 
-            const primaryImg =
-              product.images.find((i) => i.isPrimary) ?? product.images[0];
+            const resolvedImg = resolveContactLensProductImage(product);
             const defaultVariant = product.variants[0];
             const brandLabel = product.brandId ? brandById.get(product.brandId) : undefined;
             const hasDiscount =
@@ -636,10 +636,13 @@ export function ContactLensCatalogSection({
                     className="block aspect-[4/3] rounded-xl bg-[#F8F6EF] flex items-center justify-center p-3 overflow-hidden group"
                   >
                     <img
-                      src={primaryImg?.url || '/images/contact-lenses/neutral-placeholder.svg'}
-                      alt={primaryImg?.altText || product.name}
+                      src={resolvedImg.url}
+                      alt={resolvedImg.alt}
+                      width={420}
+                      height={315}
                       loading="lazy"
-                      className="max-h-full max-w-full object-contain transition-transform duration-200 group-hover:scale-105"
+                      decoding="async"
+                      className="max-h-full max-w-full object-contain transition-transform duration-200 motion-reduce:transition-none group-hover:scale-105"
                     />
                   </Link>
 

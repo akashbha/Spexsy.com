@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Calendar, Info, Loader2, ShieldCheck, ShoppingBag } from 'lucide-react';
 import type { ContactLensProduct } from '../../shared/contracts/contactLenses';
+import { resolveContactLensProductImage } from '../data/imageRegistry';
+import { ResilientImage } from '../components/ResilientImage';
 import { cartApi } from '../services/cartApi';
 import { contactLensApi } from '../services/contactLensApi';
 
@@ -125,7 +127,7 @@ export function ContactLensDetailPage() {
     ...(activeVariant?.addPower ? [{ label: 'Add Power', value: activeVariant.addPower }] : []),
   ];
 
-  const primaryImg = product.images.find((i) => i.isPrimary) ?? product.images[0];
+  const resolvedImg = resolveContactLensProductImage(product);
 
   return (
     <div className="min-h-screen bg-[#F8F6EF] spx-section px-4 sm:px-8 pb-28">
@@ -139,11 +141,16 @@ export function ContactLensDetailPage() {
         </Link>
 
         <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-10 grid grid-cols-1 md:grid-cols-2 gap-8">
-          <div className="aspect-square rounded-2xl bg-[#F8F6EF] flex items-center justify-center p-8">
-            <img
-              src={primaryImg?.url || '/images/contact-lenses/neutral-placeholder.svg'}
-              alt={primaryImg?.altText || product.name}
-              className="max-h-full max-w-full object-contain"
+          <div className="aspect-square rounded-2xl bg-[#F8F6EF] flex items-center justify-center p-6 sm:p-8 overflow-hidden">
+            <ResilientImage
+              src={resolvedImg.url}
+              alt={resolvedImg.alt}
+              fallbackTitle={product.name}
+              fallbackVariant="contact-lens"
+              priority
+              width={640}
+              height={640}
+              className="w-full h-full object-contain rounded-xl"
             />
           </div>
 

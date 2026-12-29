@@ -4,6 +4,7 @@ import { ArrowRight, MapPin } from 'lucide-react';
 import type { ContactLensProduct } from '../../../shared/contracts/contactLenses';
 import type { StoreDeliveryConfig } from '../../../shared/contracts/delivery';
 import { useSpexsy } from '../../context/SpexsyContext';
+import { resolveContactLensProductImage } from '../../data/imageRegistry';
 import { contactLensApi } from '../../services/contactLensApi';
 import { deliveryApi } from '../../services/deliveryApi';
 import type { ReconciledDeliveryCheck } from '../../utils/contactLensDelivery';
@@ -126,7 +127,7 @@ export function HomepageContactLensShowcase() {
         {!loading && products.length > 0 && (
           <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
             {products.map((product) => {
-              const primaryImg = product.images.find((i) => i.isPrimary) ?? product.images[0];
+              const resolvedImg = resolveContactLensProductImage(product);
               const isRxLens =
                 product.productType !== 'solution' && product.productType !== 'accessory';
               return (
@@ -137,13 +138,16 @@ export function HomepageContactLensShowcase() {
                   <div className="space-y-3">
                     <Link
                       to={`/contact-lenses/product/${product.slug}`}
-                      className="block aspect-[4/3] rounded-xl bg-[#F8F6EF] flex items-center justify-center p-3 overflow-hidden"
+                      className="block aspect-[4/3] rounded-xl bg-[#F8F6EF] flex items-center justify-center p-3 overflow-hidden group"
                     >
                       <img
-                        src={primaryImg?.url || '/images/contact-lenses/neutral-placeholder.svg'}
-                        alt={primaryImg?.altText || product.name}
+                        src={resolvedImg.url}
+                        alt={resolvedImg.alt}
+                        width={420}
+                        height={315}
                         loading="lazy"
-                        className="max-h-full max-w-full object-contain"
+                        decoding="async"
+                        className="max-h-full max-w-full object-contain transition-transform duration-200 motion-reduce:transition-none group-hover:scale-105"
                       />
                     </Link>
                     <p className="font-mono text-[11px] text-[#52524E] uppercase">
