@@ -78,7 +78,24 @@ To replace a local temporary photograph:
 
 ---
 
-## 5. Pre-Flight Checklist After Replacing Images
+## 5. Temporary Lookbook Collection Showcase (`public/images/showcase/` & `src/data/temporaryEyewearShowcase.ts`)
+
+When a live eyewear collection (`everyday-eyeglasses`, `statement-sunglasses`, `minimal-frames`, `bold-oversized`, `computer-eyewear`, `kids-eyewear`) has **0 published products** in Supabase, [`src/pages/ShopPage.tsx`](src/pages/ShopPage.tsx) automatically renders 5 curated `Style Preview` frames for that collection from [`src/data/temporaryEyewearShowcase.ts`](src/data/temporaryEyewearShowcase.ts). Once genuine products are published into that collection via `/dashboard`, its temporary preview items are removed automatically.
+
+To replace a showcase photo with original photography:
+1. Export your `840×630` (4:3) `.webp` photo on a clean white (`#FFFFFF`) or warm ivory (`#F8F6EF`) studio backdrop (`< 120 KB`).
+2. Overwrite the corresponding file inside:
+   - `public/images/showcase/everyday/` (`classic-black-rectangular.webp`, `transparent-acetate.webp`, `round-metal.webp`, `brown-tortoiseshell.webp`, `modern-navy-blue.webp`)
+   - `public/images/showcase/sunglasses/` (`black-aviator.webp`, `brown-gradient.webp`, `classic-wayfarer.webp`, `oversized-fashion.webp`, `retro-round.webp`)
+   - `public/images/showcase/minimal/` (`rimless-titanium.webp`, `thin-gold-metal.webp`, `silver-rectangular.webp`, `transparent-lightweight.webp`, `half-rim.webp`)
+   - `public/images/showcase/oversized/` (`thick-black-acetate.webp`, `oversized-square.webp`, `bold-geometric.webp`, `oversized-cat-eye.webp`, `premium-tortoiseshell.webp`)
+   - `public/images/showcase/computer/` (`transparent-computer.webp`, `black-rectangular-computer.webp`, `lightweight-metal.webp`, `modern-round-computer.webp`, `navy-blue-office.webp`)
+   - `public/images/showcase/kids/` (`colourful-flexible.webp`, `blue-childrens.webp`, `pink-round.webp`, `lightweight-sports.webp`, `two-tone-childrens.webp`)
+3. Attribution note for temporary CC-licensed showcase files until replaced: `pink-round.webp` (*Montura de vista.jpg*, CC BY-SA 4.0) and `two-tone-childrens.webp` (*JvG Mod 697-Col N85.jpg*, CC BY-SA 4.0) from Wikimedia Commons; all other showcase frames use CC0 / Public Domain (Rawpixel, StockSnap, Wikimedia CC0) or SPEXSY studio assets.
+
+---
+
+## 6. Pre-Flight Checklist After Replacing Images
 
 Run:
 ```bash
