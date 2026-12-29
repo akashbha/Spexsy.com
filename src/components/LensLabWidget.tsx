@@ -203,7 +203,7 @@ export function LensLabWidget() {
                 : 'text-white/75 hover:text-white'
             }`}
           >
-            <Sun className="w-3.5 h-3.5 shrink-0" />
+            <Sun className="w-4 h-4 shrink-0" />
             Outdoor Sunlight
           </button>
           <button
@@ -215,7 +215,7 @@ export function LensLabWidget() {
                 : 'text-white/75 hover:text-white'
             }`}
           >
-            <Monitor className="w-3.5 h-3.5 shrink-0" />
+            <Monitor className="w-4 h-4 shrink-0" />
             Indoor Studio
           </button>
         </div>
@@ -348,7 +348,7 @@ export function LensLabWidget() {
             style={{ left: `${sliderPct}%` }}
             className="pointer-events-none absolute inset-y-0 -translate-x-1/2 w-0.5 bg-[#D7F542] shadow-[0_0_14px_rgba(0,0,0,0.6)]"
           >
-            <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-10 h-10 rounded-full bg-[#D7F542] text-[#151515] shadow-xl flex items-center justify-center border-2 border-[#151515]">
+            <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-10 h-10 rounded-full bg-[#D7F542] text-[#151515] flex items-center justify-center border-2 border-[#151515] shadow-sm">
               <MoveHorizontal className="w-4 h-4" />
             </div>
           </div>

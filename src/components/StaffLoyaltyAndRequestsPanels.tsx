@@ -259,7 +259,7 @@ export function StaffVouchersAndCoinsModule({
               type="submit"
               className="w-full py-2 px-3 rounded-lg bg-[#151515] hover:bg-[#3448F5] text-[#D7F542] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <QrCode className="w-3.5 h-3.5" />
+              <QrCode className="w-4 h-4" />
               Verify &amp; Redeem
             </button>
           </div>
@@ -397,7 +397,7 @@ export function StaffVouchersAndCoinsModule({
                         }}
                         className="px-3 py-1.5 rounded-lg bg-[#D7F542] text-[#151515] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <CheckCircle2 className="w-4 h-4" />
                         Approve &amp; Deduct Coins
                       </button>
                       <button
@@ -414,7 +414,7 @@ export function StaffVouchersAndCoinsModule({
                         }}
                         className="px-3 py-1.5 rounded-lg bg-white border border-red-300 text-red-700 font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                       >
-                        <XCircle className="w-3.5 h-3.5" />
+                        <XCircle className="w-4 h-4" />
                         Reject
                       </button>
                     </div>
@@ -723,7 +723,7 @@ export function StaffContactLensRequestsModule({
                 {req.fulfilmentMode === 'local_delivery' &&
                   req.deliveryAddress && (
                     <p className="text-[#151515] mt-1 inline-flex items-center gap-1.5">
-                      <Truck className="w-3.5 h-3.5 text-[#3448F5]" />
+                      <Truck className="w-4 h-4 text-[#3448F5]" />
                       <strong>
                         Local Delivery ({req.deliveryAddress.distanceKm} km):
                       </strong>{' '}
@@ -734,7 +734,7 @@ export function StaffContactLensRequestsModule({
                   )}
                 {req.fulfilmentMode === 'store_pickup' && (
                   <p className="text-[#151515] mt-1 inline-flex items-center gap-1.5">
-                    <Store className="w-3.5 h-3.5 text-[#3448F5]" />
+                    <Store className="w-4 h-4 text-[#3448F5]" />
                     <strong>Collect From Store:</strong> {req.storeName}
                   </p>
                 )}
@@ -759,7 +759,7 @@ export function StaffContactLensRequestsModule({
                     : 'bg-white border border-[#151515] text-[#151515]'
                 }`}
               >
-                {req.prescriptionVerified ? 'Rx Verified ✓' : 'Verify Rx'}
+                {req.prescriptionVerified ? 'Rx Verified' : 'Verify Rx'}
               </button>
             </div>
 

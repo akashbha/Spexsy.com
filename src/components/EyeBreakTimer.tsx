@@ -179,15 +179,13 @@ export function EyeBreakTimer({ immersive = false }: EyeBreakTimerProps) {
         immersive ? 'p-7 sm:p-10' : 'p-6 sm:p-7'
       }`}
     >
-      {/* Lightweight radial ambient focus glow (no GPU blur-3xl pass) */}
+      {/* Lightweight flat ambient focus accent (no decorative gradient) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full transition-opacity duration-500"
         style={{
-          opacity: phase === 'break' ? 0.3 : 0.2,
-          backgroundImage: `radial-gradient(circle, ${
-            phase === 'break' ? '#D7F542' : '#3448F5'
-          } 0%, transparent 68%)`,
+          opacity: phase === 'break' ? 0.25 : 0.15,
+          backgroundColor: phase === 'break' ? '#D7F542' : '#3448F5',
         }}
       />
 
@@ -298,7 +296,7 @@ export function EyeBreakTimer({ immersive = false }: EyeBreakTimerProps) {
           </p>
 
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/8 text-xs font-mono">
-            <CheckCircle2 className="w-3.5 h-3.5 text-[#D7F542]" />
+            <CheckCircle2 className="w-4 h-4 text-[#D7F542]" />
             <span>Completed breaks today: {completedSessions}</span>
           </div>
         </div>
@@ -313,12 +311,12 @@ export function EyeBreakTimer({ immersive = false }: EyeBreakTimerProps) {
         >
           {running ? (
             <>
-              <Pause className="w-3.5 h-3.5" />
+              <Pause className="w-4 h-4" />
               Pause
             </>
           ) : (
             <>
-              <Play className="w-3.5 h-3.5" />
+              <Play className="w-4 h-4" />
               {secondsLeft < totalForPhase ? 'Resume' : 'Start Timer'}
             </>
           )}
@@ -329,7 +327,7 @@ export function EyeBreakTimer({ immersive = false }: EyeBreakTimerProps) {
           onClick={handleTestBreak}
           className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#F8F6EF] bg-white/10 hover:bg-white/15 rounded-xl cursor-pointer"
         >
-          <Eye className="w-3.5 h-3.5" />
+          <Eye className="w-4 h-4" />
           Start 20s Break Now
         </button>
 
@@ -339,7 +337,7 @@ export function EyeBreakTimer({ immersive = false }: EyeBreakTimerProps) {
           aria-label="Reset 20-20-20 timer"
           className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-white/75 hover:text-white bg-white/5 hover:bg-white/10 rounded-xl cursor-pointer"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
+          <RotateCcw className="w-4 h-4" />
           Reset
         </button>
       </div>

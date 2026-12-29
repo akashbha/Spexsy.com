@@ -82,7 +82,7 @@ export function AssistanceWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.96 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="mb-3 w-[min(340px,calc(100vw-2rem))] max-h-[calc(100dvh-12rem)] overflow-y-auto overscroll-contain bg-[#F8F6EF] border border-[#151515]/15 rounded-2xl shadow-2xl"
+            className="mb-3 w-[min(340px,calc(100vw-2rem))] max-h-[calc(100dvh-12rem)] overflow-y-auto overscroll-contain bg-[#F8F6EF] border border-[#151515]/15 rounded-2xl shadow-[0_18px_48px_-24px_rgba(21,21,21,0.32)]"
           >
             <div className="bg-[#151515] text-[#F8F6EF] px-5 py-4 flex items-center justify-between">
               <div>
@@ -178,27 +178,35 @@ export function AssistanceWidget() {
                   </div>
                   <input
                     type="text"
+                    name="name"
+                    autoComplete="name"
+                    aria-label="Your name"
                     required
                     value={senderName}
                     onChange={(e) => setSenderName(e.target.value)}
                     placeholder="Your name"
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#E4E0D5] rounded-lg focus:outline-none focus:border-[#3448F5]"
+                    className="spexsy-input w-full px-3 py-2 text-xs"
                   />
                   <input
                     type="text"
+                    name="contact"
+                    autoComplete="tel"
+                    aria-label="Mobile number or email address"
                     required
                     value={contact}
                     onChange={(e) => setContact(e.target.value)}
                     placeholder="Mobile or email"
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#E4E0D5] rounded-lg focus:outline-none focus:border-[#3448F5]"
+                    className="spexsy-input w-full px-3 py-2 text-xs"
                   />
                   <textarea
                     required
                     rows={3}
+                    name="message"
+                    aria-label="How can our opticians help?"
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="How can our opticians help?"
-                    className="w-full px-3 py-2 text-xs bg-white border border-[#E4E0D5] rounded-lg focus:outline-none focus:border-[#3448F5]"
+                    className="spexsy-input w-full px-3 py-2 text-xs"
                   />
                   <button
                     type="submit"

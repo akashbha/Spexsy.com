@@ -313,10 +313,10 @@ function GlobalToast() {
           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
           role="status"
           aria-live="polite"
-          className="sx-toast fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[75] bg-[#151515] text-[#F8F6EF] px-4 py-3 rounded-xl border border-[#F8F6EF]/15 shadow-2xl flex items-center gap-2.5 text-xs font-semibold max-w-[calc(100vw-2rem)]"
+          className="sx-toast fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-[75] bg-[#151515] text-[#F8F6EF] px-4 py-3 rounded-xl border border-[#F8F6EF]/15 shadow-[0_18px_48px_-24px_rgba(21,21,21,0.32)] flex items-center gap-2.5 text-xs font-semibold max-w-[calc(100vw-2rem)]"
         >
           <span className="w-5 h-5 rounded-full bg-[#D7F542] text-[#151515] flex items-center justify-center shrink-0">
-            <Check className="w-3 h-3 stroke-[2.5]" />
+            <Check className="w-4 h-4 stroke-[2.5]" />
           </span>
           <span className="truncate">{toastMessage}</span>
         </motion.div>

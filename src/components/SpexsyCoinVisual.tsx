@@ -168,7 +168,7 @@ export function DailyCheckInWidget({
 
   return (
     <div
-      className={`rounded-3xl bg-white border border-[#E4E0D5] shadow-sm ${
+      className={`rounded-2xl bg-white border border-[#E4E0D5] shadow-sm ${
         compact ? 'p-5 sm:p-6' : 'p-6 sm:p-8'
       }`}
     >
@@ -226,9 +226,9 @@ export function DailyCheckInWidget({
           >
             <div className="mx-auto w-6 h-6 rounded-full flex items-center justify-center mb-1">
               {day.claimed ? (
-                <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                <Check className="w-4 h-4 stroke-[2.5]" />
               ) : (
-                <CalendarDays className="w-3.5 h-3.5 opacity-55" />
+                <CalendarDays className="w-4 h-4 opacity-55" />
               )}
             </div>
             <p className="font-mono text-[10px] font-semibold truncate">
@@ -246,16 +246,16 @@ export function DailyCheckInWidget({
             className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#F8F6EF] text-xs font-bold transition-colors"
           >
             Sign In to Claim Daily Coin
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4" />
           </Link>
         ) : hasCheckedInTodayIst ? (
           <div className="space-y-1">
             <p className="text-xs font-bold text-[#151515] inline-flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#3448F5]" />
+              <Sparkles className="w-4 h-4 text-[#3448F5]" />
               {justClaimedMessage || 'You earned 1 SPEXSY Coin today!'}
             </p>
             <p className="text-xs text-[#52524E] inline-flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5" />
+              <Clock className="w-4 h-4" />
               Come back tomorrow to keep your streak going. Next check-in opens in{' '}
               <strong className="text-[#151515]">{countdownIst}</strong>.
             </p>
@@ -277,7 +277,7 @@ export function DailyCheckInWidget({
             className="inline-flex items-center gap-1.5 text-xs font-bold text-[#3448F5] hover:text-[#151515]"
           >
             Open Coins Wallet
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4" />
           </Link>
         )}
       </div>

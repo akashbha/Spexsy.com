@@ -56,8 +56,8 @@ export function CoinWalletPage() {
 
   if (!customer.signedIn) {
     return (
-      <div className="bg-[#F8F6EF] min-h-screen py-14 lg:py-20">
-        <div className="max-w-3xl mx-auto px-5 space-y-6">
+      <div className="bg-[#F8F6EF] min-h-screen spx-section">
+        <div className="max-w-3xl mx-auto px-4 sm:px-8 space-y-6">
           <EmptyState
             variant="rewards"
             headingAs="h1"
@@ -90,22 +90,14 @@ export function CoinWalletPage() {
   }
 
   return (
-    <div className="bg-[#F8F6EF] min-h-screen py-10 lg:py-16">
-      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12 space-y-8">
+    <div className="bg-[#F8F6EF] min-h-screen spx-section">
+      <div className="spx-shell space-y-8">
         {/* Editorial Dark Hero Wallet Banner */}
-        <section className="rounded-3xl bg-[#111111] text-[#F8F6EF] p-6 sm:p-10 relative overflow-hidden border border-[#D7F542]/25">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-28 -right-20 w-80 h-80 rounded-full opacity-20"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(215,245,66,0.9) 0%, rgba(215,245,66,0) 70%)',
-            }}
-          />
+        <section className="rounded-2xl bg-[#111111] text-[#F8F6EF] p-5 sm:p-10 relative overflow-hidden border border-[#D7F542]/25">
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#D7F542]/15 text-[#D7F542] border border-[#D7F542]/30 font-mono text-[11px] uppercase tracking-widest">
-                <Coins className="w-3.5 h-3.5" />
+                <Coins className="w-4 h-4" />
                 SPEXSY COINS WALLET · MEMBER REWARDS
               </div>
               <h1 className="font-display text-[clamp(2rem,4vw,3.4rem)] font-bold tracking-tight leading-[1.05]">
@@ -176,7 +168,7 @@ export function CoinWalletPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left 5 Cols: In-Store Coin Redemption Request */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="bg-white border border-[#E4E0D5] rounded-3xl p-6 space-y-5">
+            <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
               <div>
                 <p className="font-mono text-[11px] uppercase tracking-widest text-[#3448F5] font-semibold">
                   STAFF-VERIFIED IN-STORE REDEMPTION
@@ -305,7 +297,7 @@ export function CoinWalletPage() {
                               onClick={() => cancelCoinRedemption(req.id)}
                               className="inline-flex items-center gap-1 text-red-700 font-semibold hover:underline cursor-pointer"
                             >
-                              <XCircle className="w-3.5 h-3.5" />
+                              <XCircle className="w-4 h-4" />
                               Cancel Request
                             </button>
                           </div>
@@ -318,28 +310,28 @@ export function CoinWalletPage() {
             </div>
 
             {/* Configurable Loyalty Rules Disclosure */}
-            <div className="bg-white border border-[#E4E0D5] rounded-3xl p-6 space-y-3">
+            <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-3">
               <p className="inline-flex items-center gap-2 text-xs font-bold text-[#151515]">
                 <Info className="w-4 h-4 text-[#3448F5]" />
                 SPEXSY Coins Policy &amp; Configurable Rules
               </p>
-              <ul className="text-xs text-[#52524E] space-y-2 leading-relaxed">
+              <ul className="text-xs text-[#52524E] space-y-2 leading-relaxed list-disc pl-4 marker:text-[#3448F5]">
                 <li>
-                  • <strong>Value:</strong> 1 SPEXSY Coin = ₹
+                  <strong>Value:</strong> 1 SPEXSY Coin = ₹
                   {rewardConfig.coinInrValue} in eligible in-store redemption
                   value. Coins are not withdrawable cash, transferable currency,
                   or cryptocurrency.
                 </li>
                 <li>
-                  • <strong>Daily Check-In:</strong> Maximum once per calendar
+                  <strong>Daily Check-In:</strong> Maximum once per calendar
                   day in India Standard Time (Asia/Kolkata).
                 </li>
                 <li>
-                  • <strong>Per-Visit Cap:</strong>{' '}
+                  <strong>Per-Visit Cap:</strong>{' '}
                   {rewardConfig.maxCoinsPerVisitLabel}
                 </li>
                 <li>
-                  • <strong>Expiry &amp; Stacking:</strong>{' '}
+                  <strong>Expiry &amp; Stacking:</strong>{' '}
                   {rewardConfig.coinExpiryPolicyLabel}.{' '}
                   {rewardConfig.stackingPolicyLabel}.
                 </li>
@@ -350,14 +342,14 @@ export function CoinWalletPage() {
                   to="/account"
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-[#151515] hover:text-[#3448F5]"
                 >
-                  <Gift className="w-3.5 h-3.5 text-[#3448F5]" />
+                  <Gift className="w-4 h-4 text-[#3448F5]" />
                   ₹500 Welcome Voucher
                 </Link>
                 <Link
                   to="/referrals"
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-[#151515] hover:text-[#3448F5]"
                 >
-                  <Users className="w-3.5 h-3.5 text-[#3448F5]" />
+                  <Users className="w-4 h-4 text-[#3448F5]" />
                   Refer a Friend
                 </Link>
               </div>
@@ -365,7 +357,7 @@ export function CoinWalletPage() {
           </div>
 
           {/* Right 7 Cols: Auditable Transaction History Ledger */}
-          <div className="lg:col-span-7 bg-white border border-[#E4E0D5] rounded-3xl p-6 sm:p-8 space-y-5">
+          <div className="lg:col-span-7 bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-8 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#F2EFE7]">
               <div>
                 <p className="font-mono text-[11px] uppercase tracking-widest text-[#3448F5] font-semibold">
@@ -376,7 +368,7 @@ export function CoinWalletPage() {
                 </h2>
               </div>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F8F6EF] border border-[#E4E0D5] font-mono text-[11px] text-[#52524E]">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#3448F5]" />
+                <ShieldCheck className="w-4 h-4 text-[#3448F5]" />
                 Server-Verified Ledger Pattern
               </span>
             </div>

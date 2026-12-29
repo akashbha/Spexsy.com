@@ -336,7 +336,7 @@ const PerspectiveCard = memo(function PerspectiveCard({
               }`}
             >
               {isCenter ? item.ctaLabel : 'Bring Into Focus'}
-              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+              <ArrowUpRight className="w-4 h-4 shrink-0" />
             </button>
 
             <span className="font-mono text-[11px] text-[#52524E] tabular-nums">
@@ -1016,7 +1016,7 @@ export function DepthCarousel({
         }
       }}
       style={{ backgroundColor: activeItem.sectionBgHex }}
-      className="relative pt-14 pb-12 sm:py-20 lg:py-24 border-b border-[#151515]/10 overflow-hidden transition-colors duration-[800ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3448F5]"
+      className="relative spx-section border-b border-[#151515]/10 overflow-hidden transition-colors duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3448F5]"
     >
       {/* Screen-reader live region */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
@@ -1024,16 +1024,7 @@ export function DepthCarousel({
         {activeItem.description}
       </div>
 
-      {/* Lightweight Ambient Radial Glow Behind Active Card */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[620px] sm:w-[860px] h-[420px] sm:h-[520px] rounded-full transition-opacity duration-[800ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
-        style={{
-          backgroundImage: `radial-gradient(ellipse at center, ${activeItem.haloHex} 0%, transparent 70%)`,
-        }}
-      />
-
-      <div className="relative z-10 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
+      <div className="relative z-10 spx-shell">
         {/* Editorial Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 sm:mb-10">
           <div className="max-w-2xl">
@@ -1053,7 +1044,7 @@ export function DepthCarousel({
           {/* Active Slide Counter + Device-Aware Interaction Hint */}
           <div className="flex items-center justify-between md:justify-end gap-5 shrink-0">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#52524E] select-none">
-              <MoveHorizontal className="w-3.5 h-3.5 text-[#151515]/60" aria-hidden="true" />
+              <MoveHorizontal className="w-4 h-4 text-[#151515]/60" aria-hidden="true" />
               <span className="sm:hidden">Swipe or tap arrows</span>
               <span className="hidden sm:inline">Scroll, drag or use arrows</span>
             </span>
@@ -1097,12 +1088,9 @@ export function DepthCarousel({
             className="pointer-events-none relative z-0 w-full h-full flex flex-col items-center justify-end overflow-hidden"
           >
             <div
-              className={`w-[280px] sm:w-[360px] lg:w-[440px] h-8 rounded-full mb-3 transition-transform duration-300 ${
-                isDragging ? 'scale-x-90 opacity-45' : 'scale-x-100 opacity-75'
+              className={`w-[280px] sm:w-[360px] lg:w-[440px] h-3 rounded-full mb-3 bg-[#151515]/10 transition-transform duration-300 ${
+                isDragging ? 'scale-x-90 opacity-60' : 'scale-x-100 opacity-100'
               }`}
-              style={{
-                backgroundImage: `radial-gradient(ellipse at center, ${activeItem.haloHex} 0%, transparent 72%)`,
-              }}
             />
             <svg
               viewBox="0 0 1200 96"
@@ -1195,12 +1183,12 @@ export function DepthCarousel({
             >
               {userPaused ? (
                 <>
-                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <Play className="w-4 h-4 fill-current" />
                   Resume
                 </>
               ) : (
                 <>
-                  <Pause className="w-3.5 h-3.5" />
+                  <Pause className="w-4 h-4" />
                   Pause
                 </>
               )}

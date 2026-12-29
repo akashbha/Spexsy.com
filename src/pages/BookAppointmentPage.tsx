@@ -445,8 +445,8 @@ export function BookAppointmentPage() {
   };
 
   return (
-    <div className="bg-[#F8F6EF] min-h-screen py-12 lg:py-16">
-      <div className="max-w-[1060px] mx-auto px-5 sm:px-8">
+    <div className="bg-[#F8F6EF] min-h-screen spx-section">
+      <div className="max-w-[1060px] mx-auto px-4 sm:px-8">
         <div className="mb-10">
           <div className="inline-flex items-center gap-2.5">
             <SpexsyLogo variant="icon" theme="cobalt" size="xs" />
@@ -535,7 +535,7 @@ export function BookAppointmentPage() {
                   to="/repairs"
                   className="font-bold text-[#3448F5] hover:underline"
                 >
-                  Track Repair Status →
+                  Track Repair Status
                 </Link>
               </div>
             )}
@@ -714,7 +714,7 @@ export function BookAppointmentPage() {
                             : 'bg-[#F2EFE7] text-[#52524E]'
                       }`}
                     >
-                      {done ? <Check className="w-3.5 h-3.5" /> : idx + 1}
+                      {done ? <Check className="w-4 h-4" /> : idx + 1}
                     </span>
                     <span>{label}</span>
                   </button>
@@ -981,12 +981,14 @@ export function BookAppointmentPage() {
                         </label>
                         <input
                           id="bk-name"
+                          name="name"
                           type="text"
+                          autoComplete="name"
                           required
                           value={customerName}
                           onChange={(e) => setCustomerName(e.target.value)}
                           placeholder="Ananya Sharma"
-                          className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl focus:outline-none focus:border-[#3448F5]"
+                          className="spexsy-input w-full px-3.5 py-2.5 text-sm"
                         />
                       </div>
 
@@ -996,12 +998,15 @@ export function BookAppointmentPage() {
                         </label>
                         <input
                           id="bk-phone"
+                          name="tel"
                           type="tel"
+                          inputMode="tel"
+                          autoComplete="tel"
                           required
                           value={mobileNumber}
                           onChange={(e) => setMobileNumber(e.target.value)}
                           placeholder="98765 43210"
-                          className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl focus:outline-none focus:border-[#3448F5]"
+                          className="spexsy-input w-full px-3.5 py-2.5 text-sm"
                         />
                       </div>
 
@@ -1011,11 +1016,14 @@ export function BookAppointmentPage() {
                         </label>
                         <input
                           id="bk-email"
+                          name="email"
                           type="email"
+                          inputMode="email"
+                          autoComplete="email"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="ananya@example.com"
-                          className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl focus:outline-none focus:border-[#3448F5]"
+                          className="spexsy-input w-full px-3.5 py-2.5 text-sm"
                         />
                       </div>
 
@@ -1027,12 +1035,13 @@ export function BookAppointmentPage() {
                             </label>
                             <input
                               id="bk-frame"
+                              name="frameModel"
                               type="text"
                               required
                               value={repairFrameModel}
                               onChange={(e) => setRepairFrameModel(e.target.value)}
                               placeholder="e.g. Aero 02 Titanium or Acetate Optical Frame"
-                              className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl focus:outline-none focus:border-[#3448F5]"
+                              className="spexsy-input w-full px-3.5 py-2.5 text-sm"
                             />
                           </div>
 
@@ -1051,7 +1060,7 @@ export function BookAppointmentPage() {
                                   onClick={clearRepairPhoto}
                                   className="text-xs font-bold text-[#DC2626] inline-flex items-center gap-1 cursor-pointer"
                                 >
-                                  <X className="w-3.5 h-3.5" />
+                                  <X className="w-4 h-4" />
                                   Remove
                                 </button>
                               )}
@@ -1092,6 +1101,7 @@ export function BookAppointmentPage() {
                         </label>
                         <textarea
                           id="bk-notes"
+                          name="notes"
                           rows={3}
                           value={notes}
                           onChange={(e) => setNotes(e.target.value)}
@@ -1100,7 +1110,7 @@ export function BookAppointmentPage() {
                               ? 'Describe the loose hinge, nose pad issue, or alignment concern...'
                               : 'E.g. first-time prescription wearer, kids’ frame check, screen comfort questions...'
                           }
-                          className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl focus:outline-none focus:border-[#3448F5]"
+                          className="spexsy-input w-full px-3.5 py-2.5 text-sm"
                         />
                       </div>
                     </div>
@@ -1209,7 +1219,7 @@ export function BookAppointmentPage() {
                   }}
                   className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2.5 text-xs font-bold text-[#151515] bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <ArrowLeft className="w-4 h-4" />
                   Back
                 </button>
 
@@ -1250,11 +1260,11 @@ export function BookAppointmentPage() {
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-[#52524E]">
           <span className="inline-flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5" />
+            <Clock className="w-4 h-4" />
             Direct confirmation by phone or WhatsApp with Kengeri &amp; Mallathalli
           </span>
           <Link to="/stores" className="font-semibold text-[#3448F5] hover:underline">
-            View Studio Hours &amp; Locations →
+            View Studio Hours &amp; Locations
           </Link>
         </div>
       </div>

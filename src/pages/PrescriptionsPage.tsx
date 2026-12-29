@@ -29,8 +29,8 @@ function PrescriptionHistory() {
     return () => { active = false; };
   }, []);
   return (
-    <main className="min-h-screen bg-[#F8F6EF] py-12 px-5">
-      <section className="max-w-2xl mx-auto bg-white rounded-2xl p-7 space-y-5">
+    <main className="min-h-screen bg-[#F8F6EF] spx-section px-4 sm:px-8">
+      <section className="max-w-2xl mx-auto bg-white rounded-2xl p-6 sm:p-8 space-y-5">
         <h1 className="font-display font-bold text-2xl">Prescription history</h1>
         {failed ? <p role="alert">Could not load your history. Reload to retry.</p> :
           !rows ? <p role="status">Loading history…</p> :
@@ -125,12 +125,12 @@ export function PrescriptionsPage() {
   if (import.meta.env.PROD && customer.signedIn) return <PrescriptionHistory key={customer.customerId} />;
   if (!customer.signedIn) {
     return (
-      <div className="bg-[#F8F6EF] min-h-screen py-16">
-        <div className="max-w-lg mx-auto px-5">
+      <div className="bg-[#F8F6EF] min-h-screen spx-section">
+        <div className="max-w-lg mx-auto px-4 sm:px-8">
           <div className="bg-white border border-[#E4E0D5] rounded-2xl p-8 text-center space-y-4">
             <SpexsyLogo variant="stacked" theme="light" size="sm" className="mx-auto items-center" />
             <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#3448F5]">
-              <Lock className="w-3.5 h-3.5" />
+              <Lock className="w-4 h-4" />
               PROTECTED PRESCRIPTION PORTAL
             </div>
             <h1 className="font-display text-2xl font-bold text-[#151515]">
@@ -160,8 +160,8 @@ export function PrescriptionsPage() {
   }
 
   return (
-    <div className="bg-[#F8F6EF] min-h-screen py-12 lg:py-16">
-      <div className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
+    <div className="bg-[#F8F6EF] min-h-screen spx-section">
+      <div className="spx-shell space-y-10">
         <div className="max-w-3xl space-y-2">
           <div className="inline-flex items-center gap-2.5">
             <SpexsyLogo variant="icon" theme="cobalt" size="xs" />
@@ -189,7 +189,7 @@ export function PrescriptionsPage() {
             to="/stores"
             className="text-[#D7F542] font-bold hover:underline shrink-0"
           >
-            Contact a Studio →
+            Contact a Studio
           </Link>
         </div>
 
@@ -209,9 +209,10 @@ export function PrescriptionsPage() {
               </label>
               <select
                 id="rx-store"
+                name="storeId"
                 value={storeId}
                 onChange={(e) => setStoreId(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                className="spexsy-input w-full px-3.5 py-2.5 text-sm"
               >
                 {studios.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -244,7 +245,7 @@ export function PrescriptionsPage() {
                   : 'border-[#E4E0D5] bg-[#F8F6EF] hover:border-[#151515]'
               }`}
             >
-              <UploadCloud className="w-9 h-9 text-[#3448F5] mx-auto" />
+              <UploadCloud className="w-9 h-9 text-[#3448F5] mx-auto" aria-hidden="true" />
               <div>
                 <p className="font-display text-base font-bold text-[#151515]">
                   Drag &amp; drop prescription here, or click to browse
@@ -255,6 +256,7 @@ export function PrescriptionsPage() {
               </div>
               <input
                 ref={fileInputRef}
+                name="prescriptionFile"
                 type="file"
                 accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
                 onChange={(e) => handleFileCandidate(e.target.files?.[0])}
@@ -323,11 +325,12 @@ export function PrescriptionsPage() {
               </label>
               <textarea
                 id="rx-notes"
+                name="notes"
                 rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="E.g. Looking for screen comfort lenses or upgrading current frame..."
-                className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                className="spexsy-input w-full px-3.5 py-2.5 text-sm"
               />
             </div>
 
@@ -357,7 +360,7 @@ export function PrescriptionsPage() {
                 Your Submission History ({prescriptions.length})
               </h2>
               <span className="font-mono text-[11px] text-[#52524E]">
-                FLOW: SUBMITTED → REVIEWED
+                FLOW: SUBMITTED REVIEWED
               </span>
             </div>
 

@@ -47,34 +47,12 @@ export function WelcomeVoucherCard({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-      className={`relative overflow-hidden rounded-3xl border shadow-xl ${
+      className={`relative overflow-hidden rounded-2xl border ${
         isRedeemed || isExpired
           ? 'bg-[#1A1A1A] text-[#F8F6EF]/80 border-[#F8F6EF]/15'
           : 'bg-[#111111] text-[#F8F6EF] border-[#D7F542]/40'
       }`}
     >
-      {/* Subtle architectural cobalt & electric lime ambient accents */}
-      {isAvailable && (
-        <>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full opacity-25"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(215,245,66,0.75) 0%, rgba(215,245,66,0) 70%)',
-            }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-24 -left-24 w-64 h-64 rounded-full opacity-30"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(52,72,245,0.85) 0%, rgba(52,72,245,0) 70%)',
-            }}
-          />
-        </>
-      )}
-
       <div className={`relative z-10 ${compact ? 'p-5 sm:p-6' : 'p-6 sm:p-8'}`}>
         {/* Top Row: Geometric Vision X Logo + Status */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -123,12 +101,12 @@ export function WelcomeVoucherCard({
                 >
                   {copied ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-[#D7F542]" />
+                      <Check className="w-4 h-4 text-[#D7F542]" />
                       Copied
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5" />
+                      <Copy className="w-4 h-4" />
                       Copy Code
                     </>
                   )}
@@ -146,7 +124,7 @@ export function WelcomeVoucherCard({
           {/* Right: Opaque Scannable QR Code (only when Available) */}
           {voucher.status === 'Available' && (
             <div className="md:col-span-4 flex flex-col items-start md:items-end">
-              <div data-testid="welcome-voucher-qr" className="p-3 rounded-2xl bg-white shadow-lg border-2 border-[#D7F542]">
+              <div data-testid="welcome-voucher-qr" className="p-3 rounded-2xl bg-white border border-[#D7F542]">
                 <SpexsyQrCode
                   opaqueValue={voucher.qrOpaqueToken}
                   size={112}
@@ -181,14 +159,14 @@ export function WelcomeVoucherCard({
                 }}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] text-[#111111] text-xs font-bold transition-colors cursor-pointer"
               >
-                <Store className="w-3.5 h-3.5" />
+                <Store className="w-4 h-4" />
                 Redeem In-Store
               </button>
               <Link
                 to="/stores"
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#3448F5] hover:bg-[#2739d9] text-white text-xs font-bold transition-colors"
               >
-                <MapPin className="w-3.5 h-3.5" />
+                <MapPin className="w-4 h-4" />
                 Find Nearest Store
               </Link>
             </div>
@@ -251,7 +229,7 @@ export function WelcomeVoucherRevealModal() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[90] bg-black/75 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="₹500 Welcome Voucher Unlocked"
@@ -267,7 +245,7 @@ export function WelcomeVoucherRevealModal() {
           >
             <div className="mb-3 flex items-center justify-between text-white">
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#D7F542] text-[#111111] text-xs font-bold">
-                <Sparkles className="w-3.5 h-3.5" />
+                <Sparkles className="w-4 h-4" />
                 Welcome Gift Unlocked
               </div>
               <button

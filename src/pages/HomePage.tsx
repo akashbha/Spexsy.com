@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import {
   ArrowRight,
   ChevronDown,
+  ExternalLink,
   MapPin,
   MessageCircle,
   Phone,
@@ -189,14 +190,14 @@ export function HomePage() {
       <CinematicHero />
 
       {/* Conditional Journey Resume Card (renders zero height unless genuine progress exists) */}
-      <ContinueJourney className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-8 sm:pt-10" />
+      <ContinueJourney className="spx-shell pt-8 sm:pt-10" />
 
       {/* 02. EXPLORE COLLECTIONS */}
-      <section className="py-16 lg:py-24 bg-[#F8F6EF]">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
+      <section className="spx-section bg-[#F8F6EF]">
+        <div className="spx-shell">
           <SectionHeading
-            eyebrow="Explore Collections"
-            title="Six distinct silhouettes. Built for real Indian days."
+            eyebrow="Six collections · Bengaluru studios"
+            title="Explore Collections"
             action={{ label: 'Explore Full Lookbook', to: '/shop', variant: 'tertiary' }}
             className="mb-10 sm:mb-12"
           />
@@ -270,7 +271,7 @@ export function HomePage() {
                   </div>
                   <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold">
                     Explore
-                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                   </span>
                 </div>
               </Link>
@@ -280,8 +281,8 @@ export function HomePage() {
       </section>
 
       {/* 03. FEATURED EYEWEAR & CONDITIONAL RECENTLY VIEWED */}
-      <section className="py-16 lg:py-24 bg-[#EFECE3] border-y border-[#E4E0D5]">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 space-y-12">
+      <section className="spx-section bg-[#EFECE3] border-y border-[#E4E0D5]">
+        <div className="spx-shell space-y-12">
           {hasHydrated && !productsLoading && activeShowcase.items.length === 0 ? (
             <EmptyState
               variant="filter"
@@ -300,8 +301,8 @@ export function HomePage() {
               items={activeShowcase.items}
               getKey={(item) => `${showcaseTab}-${item.id}`}
               ariaLabel="Featured eyewear lookbook"
-              eyebrow="Featured Eyewear"
-              title="Switch colours live. Shortlist for store trial."
+              eyebrow="Studio shortlist"
+              title="Featured Frames"
               viewAllTo={activeShowcase.viewAllTo}
               viewAllLabel={activeShowcase.viewAllLabel}
               density={activeShowcase.items.length <= 4 ? 'editorial' : 'standard'}
@@ -310,7 +311,7 @@ export function HomePage() {
                   <div
                     role="tablist"
                     aria-label="Filter lookbook carousel"
-                    className="flex flex-wrap items-center gap-1 bg-white/85 border border-[#E4E0D5] rounded-2xl sm:rounded-full p-1"
+                    className="flex flex-wrap items-center gap-1 bg-white border border-[#E4E0D5] rounded-xl p-1"
                   >
                     {(
                       [
@@ -328,7 +329,7 @@ export function HomePage() {
                           role="tab"
                           aria-selected={isActiveTab}
                           onClick={() => setShowcaseTab(t.id)}
-                          className={`relative min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] ${
+                          className={`relative min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] ${
                             isActiveTab
                               ? 'text-white'
                               : 'text-[#151515] hover:bg-[#F8F6EF]'
@@ -343,7 +344,7 @@ export function HomePage() {
                                   ? SPEXSY_TRANSITIONS.reduced
                                   : SPEXSY_TRANSITIONS.tabPill
                               }
-                              className="absolute inset-0 rounded-full bg-[#3448F5] shadow-xs"
+                              className="absolute inset-0 rounded-lg bg-[#3448F5]"
                             />
                           )}
                           <span className="relative z-10">{t.label}</span>
@@ -378,32 +379,32 @@ export function HomePage() {
       {/* 04. FIND YOUR PERFECT FRAME (Unified Frame Finder Quiz + Find Your Shape) */}
       <section
         id="find-your-perfect-frame"
-        className="py-16 lg:py-24 bg-[#DCD2FF] scroll-mt-24"
+        className="spx-section bg-[#DCD2FF] scroll-mt-24"
       >
         {/* Preserves /#find-your-shape hash & deep links seamlessly */}
         <span id="find-your-shape" className="block scroll-mt-24" aria-hidden="true" />
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 space-y-8">
+        <div className="spx-shell space-y-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <SectionHeading
-              eyebrow="Find Your Perfect Frame"
-              title="Match silhouettes to your face, fit, and daily comfort."
+              eyebrow="Frame Discovery"
+              title="Find Your Frame"
               tone="lavender"
             />
 
             <div
               role="tablist"
               aria-label="Frame discovery mode"
-              className="inline-flex flex-wrap items-center gap-1.5 bg-white/85 border border-[#151515]/10 rounded-2xl sm:rounded-full p-1 self-start lg:self-auto"
+              className="inline-flex flex-wrap items-center gap-1.5 bg-white border border-[#151515]/10 rounded-xl p-1 self-start lg:self-auto"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={discoveryMode === 'quiz'}
                 onClick={() => setDiscoveryMode('quiz')}
-                className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                className={`min-h-[40px] px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#151515] ${
                   discoveryMode === 'quiz'
                     ? 'bg-[#151515] text-[#D7F542]'
-                    : 'text-[#151515] hover:bg-white'
+                    : 'text-[#151515] hover:bg-[#F8F6EF]'
                 }`}
               >
                 5-Step Frame Quiz
@@ -413,10 +414,10 @@ export function HomePage() {
                 role="tab"
                 aria-selected={discoveryMode === 'shapes'}
                 onClick={() => setDiscoveryMode('shapes')}
-                className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                className={`min-h-[40px] px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#151515] ${
                   discoveryMode === 'shapes'
                     ? 'bg-[#151515] text-[#D7F542]'
-                    : 'text-[#151515] hover:bg-white'
+                    : 'text-[#151515] hover:bg-[#F8F6EF]'
                 }`}
               >
                 Browse by Shape
@@ -437,14 +438,14 @@ export function HomePage() {
       </section>
 
       {/* 05. CONTACT LENSES AND DELIVERY */}
-      <section className="py-16 lg:py-24 bg-[#F8F6EF] border-b border-[#E4E0D5]">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <section className="spx-section bg-[#F8F6EF] border-b border-[#E4E0D5]">
+        <div className="spx-shell grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-5">
             <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#3448F5] font-semibold">
               Contact Lenses · Local Delivery &amp; Store Pickup
             </p>
             <h2 className="font-display text-[clamp(1.85rem,3.6vw,3.3rem)] font-bold tracking-tight leading-[1.04] text-[#151515]">
-              Your lenses, closer to home.
+              Contact Lens Delivery
             </h2>
             <p className="text-base text-[#52524E] leading-relaxed max-w-xl">
               Explore daily disposable, bi-weekly, monthly, coloured, spherical,
@@ -473,7 +474,7 @@ export function HomePage() {
             <Link
               to="/contact-lenses"
               aria-label="Explore SPEXSY Contact Lenses"
-              className="group block aspect-[16/10] rounded-3xl overflow-hidden border border-[#E4E0D5] bg-white shadow-sm"
+              className="group block aspect-[16/10] rounded-2xl overflow-hidden border border-[#E4E0D5] bg-white"
             >
               <ResilientImage
                 src="/campaigns/contact-lenses/poster-desktop.webp"
@@ -489,8 +490,8 @@ export function HomePage() {
       </section>
 
       {/* 06. EYE CHECKUP AND FRAME TRIAL */}
-      <section className="py-16 lg:py-24 bg-[#FFF0E8] border-b border-[#E4E0D5]">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <section className="spx-section bg-[#FFF0E8] border-b border-[#E4E0D5]">
+        <div className="spx-shell grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-6">
             <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#AB3C15] font-semibold">
               In-Store Optical Care
@@ -553,15 +554,15 @@ export function HomePage() {
       </section>
 
       {/* 07. KENGERI AND MALLATHALLI STORES */}
-      <section className="py-16 lg:py-24 bg-[#151515] text-[#F8F6EF]">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
+      <section className="spx-section bg-[#151515] text-[#F8F6EF]">
+        <div className="spx-shell">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
             <div>
               <p className="font-mono text-xs text-[#D7F542] font-semibold">
                 FIND A SPEXSY STUDIO · BENGALURU
               </p>
               <h2 className="mt-2 font-display text-[clamp(2rem,3.8vw,3.3rem)] font-bold tracking-tight leading-[1.04] text-balance">
-                Visit SPEXSY in Kengeri and Mallathalli.
+                Find a SPEXSY Store
               </h2>
             </div>
             <Link
@@ -593,7 +594,7 @@ export function HomePage() {
                   className="bg-white/5 border border-white/12 rounded-2xl overflow-hidden flex flex-col justify-between"
                 >
                   <div>
-                    <div className="relative aspect-[16/9] overflow-hidden bg-black/30">
+                    <div className="relative aspect-[16/10] overflow-hidden bg-black/30">
                       {studio.tourVideoUrl ? (
                         <StudioVideoPlayer
                           src={studio.tourVideoUrl}
@@ -654,22 +655,22 @@ export function HomePage() {
                         setBookingPrefill({ storeId: studio.id, serviceId: 'eye-checkup' });
                         navigate(`/book?store=${studio.id}`);
                       }}
-                      className="min-h-[40px] px-4 py-2 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-lg cursor-pointer"
+                      className="min-h-[44px] px-4 py-2 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-lg cursor-pointer transition-colors active:scale-[0.98]"
                     >
                       Book at {studio.locality}
                     </button>
                     <Link
                       to={`/stores/${studio.slug}`}
-                      className="min-h-[40px] inline-flex items-center px-4 py-2 text-xs font-semibold text-[#F8F6EF] border border-white/20 hover:border-white rounded-lg"
+                      className="min-h-[44px] inline-flex items-center px-4 py-2 text-xs font-semibold text-[#F8F6EF] border border-white/20 hover:border-white rounded-lg transition-colors"
                     >
                       View Store Details
                     </Link>
                     <a
                       href={`tel:${studio.phoneText}`}
                       onClick={() => track('phone_call_click')}
-                      className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#F8F6EF] border border-white/20 hover:border-white rounded-lg"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#F8F6EF] border border-white/20 hover:border-white rounded-lg transition-colors"
                     >
-                      <Phone className="w-3.5 h-3.5 text-[#D7F542]" />
+                      <Phone className="w-4 h-4 text-[#D7F542]" />
                       Call
                     </a>
                     {whatsappHref && (
@@ -678,9 +679,9 @@ export function HomePage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => track('whatsapp_click')}
-                        className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#F8F6EF] border border-white/20 hover:border-white rounded-lg"
+                        className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#F8F6EF] border border-white/20 hover:border-white rounded-lg transition-colors"
                       >
-                        <MessageCircle className="w-3.5 h-3.5 text-[#D7F542]" />
+                        <MessageCircle className="w-4 h-4 text-[#D7F542]" />
                         WhatsApp
                       </a>
                     )}
@@ -692,9 +693,10 @@ export function HomePage() {
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => track('get_directions_click')}
-                      className="min-h-[40px] inline-flex items-center px-3.5 py-2 text-xs font-semibold text-[#D7F542] border border-[#D7F542]/40 hover:border-[#D7F542] rounded-lg"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#D7F542] border border-[#D7F542]/40 hover:border-[#D7F542] rounded-lg transition-colors"
                     >
-                      Google Maps ↗
+                      Google Maps
+                      <ExternalLink className="w-4 h-4" aria-hidden="true" />
                     </a>
                   </div>
                 </div>
@@ -718,15 +720,15 @@ export function HomePage() {
       </section>
 
       {/* 08. MEMBERSHIP AND WELCOME VOUCHER */}
-      <section id="membership" className="py-16 lg:py-20 bg-[#F8F6EF] border-b border-[#E4E0D5]">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
+      <section id="membership" className="spx-section bg-[#F8F6EF] border-b border-[#E4E0D5]">
+        <div className="spx-shell">
           <EditorialOffer />
         </div>
       </section>
 
       {/* 09. EYE-CARE GUIDES */}
-      <section className="py-16 lg:py-24 bg-[#DCD2FF]">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
+      <section className="spx-section bg-[#DCD2FF]">
+        <div className="spx-shell space-y-10">
           <SectionHeading
             eyebrow="The Vision Edit · Eye-Care Guides"
             title="Practical optical habits for sharper days."
@@ -760,7 +762,7 @@ export function HomePage() {
                 </div>
                 <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#151515]">
                   <span>Read Guide</span>
-                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                  <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
                 </span>
               </Link>
             )}
@@ -769,7 +771,7 @@ export function HomePage() {
       </section>
 
       {/* 10. FREQUENTLY ASKED QUESTIONS */}
-      <section className="py-16 lg:py-24 bg-[#F8F6EF]">
+      <section className="spx-section bg-[#F8F6EF]">
         <div className="max-w-[1000px] mx-auto px-5 sm:px-8">
           <p className="font-mono text-xs text-[#3448F5] font-semibold">
             FREQUENTLY ASKED QUESTIONS

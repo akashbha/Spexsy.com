@@ -215,30 +215,34 @@ export function CustomerProfilePanel() {
             </label>
             <input
               id="prof-fullname"
+              name="fullName"
+              autoComplete="name"
               type="text"
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full px-3 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+              className="spexsy-input w-full px-3 py-2.5 text-sm"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold mb-1">Verified Mobile (Read-Only)</label>
+              <label htmlFor="prof-mobile" className="block text-xs font-bold mb-1">Verified Mobile (Read-Only)</label>
               <input
-                type="text"
+                type="tel"
+                id="prof-mobile"
                 readOnly
                 value={customer.mobileNumber}
-                className="w-full px-3 py-2.5 text-xs bg-[#F4F2EB] border border-[#E4E0D5] rounded-xl text-[#52524E]"
+                className="w-full px-3 py-2.5 text-xs bg-[#F4F2EB] border border-[#E4E0D5] rounded-xl text-[#52524E] cursor-not-allowed"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold mb-1">Email (Read-Only)</label>
+              <label htmlFor="prof-email" className="block text-xs font-bold mb-1">Email (Read-Only)</label>
               <input
-                type="text"
+                type="email"
+                id="prof-email"
                 readOnly
                 value={customer.email}
-                className="w-full px-3 py-2.5 text-xs bg-[#F4F2EB] border border-[#E4E0D5] rounded-xl text-[#52524E]"
+                className="w-full px-3 py-2.5 text-xs bg-[#F4F2EB] border border-[#E4E0D5] rounded-xl text-[#52524E] cursor-not-allowed"
               />
             </div>
           </div>
@@ -251,9 +255,10 @@ export function CustomerProfilePanel() {
             </label>
             <select
               id="prof-store"
+              name="preferredStoreId"
               value={preferredStoreId}
               onChange={(e) => setPreferredStoreId(e.target.value)}
-              className="w-full px-3 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+              className="spexsy-input w-full px-3 py-2.5 text-sm"
             >
               {studios.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -312,6 +317,7 @@ export function CustomerProfilePanel() {
                   <span>{item.label}</span>
                   <input
                     type="checkbox"
+                    name={item.key}
                     disabled={prefsSaving}
                     checked={prefs[item.key]}
                     onChange={(e) => void handleTogglePref(item.key, e.target.checked)}
@@ -352,7 +358,9 @@ export function CustomerProfilePanel() {
                   value={addrLabel}
                   onChange={(e) => setAddrLabel(e.target.value)}
                   placeholder="Label (Home / Office)"
-                  className="px-3 py-2 text-xs bg-white border border-[#E4E0D5] rounded-lg"
+                  aria-label="Address label"
+                  name="label"
+                  className="spexsy-input px-3 py-2 text-xs"
                 />
                 <input
                   type="text"
@@ -360,7 +368,10 @@ export function CustomerProfilePanel() {
                   value={addrRecipient}
                   onChange={(e) => setAddrRecipient(e.target.value)}
                   placeholder="Recipient Name"
-                  className="px-3 py-2 text-xs bg-white border border-[#E4E0D5] rounded-lg"
+                  aria-label="Recipient name"
+                  name="recipientName"
+                  autoComplete="name"
+                  className="spexsy-input px-3 py-2 text-xs"
                 />
                 <input
                   type="tel"
@@ -368,7 +379,11 @@ export function CustomerProfilePanel() {
                   value={addrPhone}
                   onChange={(e) => setAddrPhone(e.target.value)}
                   placeholder="10-digit Mobile"
-                  className="px-3 py-2 text-xs bg-white border border-[#E4E0D5] rounded-lg"
+                  aria-label="Recipient mobile number"
+                  name="contactNumber"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  className="spexsy-input px-3 py-2 text-xs"
                 />
                 <input
                   type="text"
@@ -376,7 +391,12 @@ export function CustomerProfilePanel() {
                   value={addrPin}
                   onChange={(e) => setAddrPin(e.target.value)}
                   placeholder="6-digit PIN (e.g. 560060)"
-                  className="px-3 py-2 text-xs bg-white border border-[#E4E0D5] rounded-lg"
+                  aria-label="6-digit PIN code"
+                  name="pinCode"
+                  inputMode="numeric"
+                  autoComplete="postal-code"
+                  maxLength={6}
+                  className="spexsy-input px-3 py-2 text-xs"
                 />
               </div>
               <input
@@ -385,7 +405,10 @@ export function CustomerProfilePanel() {
                 value={addrLine}
                 onChange={(e) => setAddrLine(e.target.value)}
                 placeholder="House / Flat / Street Address"
-                className="w-full px-3 py-2 text-xs bg-white border border-[#E4E0D5] rounded-lg"
+                aria-label="Street address"
+                name="addressLine"
+                autoComplete="address-line1"
+                className="spexsy-input w-full px-3 py-2 text-xs"
               />
               <div className="grid grid-cols-3 gap-2.5">
                 <input
@@ -394,7 +417,10 @@ export function CustomerProfilePanel() {
                   value={addrLocality}
                   onChange={(e) => setAddrLocality(e.target.value)}
                   placeholder="Locality"
-                  className="px-3 py-2 text-xs bg-white border border-[#E4E0D5] rounded-lg"
+                  aria-label="Locality"
+                  name="locality"
+                  autoComplete="address-line2"
+                  className="spexsy-input px-3 py-2 text-xs"
                 />
                 <input
                   type="text"
@@ -402,7 +428,10 @@ export function CustomerProfilePanel() {
                   value={addrCity}
                   onChange={(e) => setAddrCity(e.target.value)}
                   placeholder="City"
-                  className="px-3 py-2 text-xs bg-white border border-[#E4E0D5] rounded-lg"
+                  aria-label="City"
+                  name="city"
+                  autoComplete="address-level2"
+                  className="spexsy-input px-3 py-2 text-xs"
                 />
                 <input
                   type="text"
@@ -410,7 +439,10 @@ export function CustomerProfilePanel() {
                   value={addrState}
                   onChange={(e) => setAddrState(e.target.value)}
                   placeholder="State"
-                  className="px-3 py-2 text-xs bg-white border border-[#E4E0D5] rounded-lg"
+                  aria-label="State"
+                  name="state"
+                  autoComplete="address-level1"
+                  className="spexsy-input px-3 py-2 text-xs"
                 />
               </div>
               {addrError && <p className="text-xs font-semibold text-[#DC2626]">{addrError}</p>}
@@ -499,7 +531,7 @@ export function CustomerProfilePanel() {
                         aria-label={`Delete ${addr.label} address`}
                         className="text-[#52524E] hover:text-[#DC2626] cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     )}
                   </div>}
@@ -531,11 +563,14 @@ export function CustomerProfilePanel() {
                 value={deleteReason}
                 onChange={(e) => setDeleteReason(e.target.value)}
                 placeholder="Optional reason for deletion request"
+                aria-label="Optional reason for deletion request"
+                name="reason"
                 className="w-full px-3 py-2 text-xs bg-white/10 border border-white/20 rounded-xl text-white placeholder:text-white/50"
               />
               <label className="flex items-center gap-2 text-xs cursor-pointer">
                 <input
                   type="checkbox"
+                  name="confirmDeletion"
                   checked={deleteConfirmed}
                   onChange={(e) => setDeleteConfirmed(e.target.checked)}
                   className="accent-[#D7F542]"

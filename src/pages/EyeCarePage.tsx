@@ -11,8 +11,8 @@ export function EyeCarePage() {
   const [expandedId, setExpandedId] = useState<string>(VISION_EDIT_ARTICLES[0].id);
 
   return (
-    <div className="bg-[#DCD2FF] min-h-screen py-12 lg:py-20">
-      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12">
+    <div className="bg-[#DCD2FF] min-h-screen spx-section">
+      <div className="spx-shell">
         <div className="max-w-2xl mb-12">
           <div className="inline-flex items-center gap-2.5">
             <SpexsyLogo variant="icon" theme="cobalt" size="xs" />
@@ -106,7 +106,7 @@ export function EyeCarePage() {
                           <ul className="space-y-2 text-xs sm:text-sm text-[#151515]">
                             {art.tips.map((tip) => (
                               <li key={tip} className="flex items-start gap-2.5">
-                                <span className="font-mono text-[#3448F5] font-bold">•</span>
+                                <span aria-hidden="true" className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#3448F5] shrink-0" />
                                 <span>{tip}</span>
                               </li>
                             ))}

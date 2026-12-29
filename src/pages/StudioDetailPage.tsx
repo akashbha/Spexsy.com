@@ -32,13 +32,13 @@ export function StudioDetailPage() {
   }
 
   return (
-    <div className="bg-[#F8F6EF] min-h-screen py-12 lg:py-16">
-      <div className="max-w-[1360px] mx-auto px-5 sm:px-8 lg:px-12">
+    <div className="bg-[#F8F6EF] min-h-screen spx-section">
+      <div className="spx-shell">
         <Link
           to="/stores"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#52524E] hover:text-[#151515] mb-8"
+          className="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-semibold text-[#52524E] hover:text-[#151515] mb-6"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           All Bengaluru Studios
         </Link>
 
@@ -100,15 +100,15 @@ export function StudioDetailPage() {
 
             <div className="space-y-3 pt-4 border-t border-[#F2EFE7] text-sm text-[#151515]">
               <p className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-[#FF794A] shrink-0 mt-1" />
+                <MapPin className="w-4 h-4 text-[#FF794A] shrink-0 mt-1" aria-hidden="true" />
                 <span>{studio.addressText}</span>
               </p>
               <p className="flex items-start gap-2.5">
-                <Clock className="w-4 h-4 text-[#3448F5] shrink-0 mt-1" />
+                <Clock className="w-4 h-4 text-[#3448F5] shrink-0 mt-1" aria-hidden="true" />
                 <span>{studio.hoursText}</span>
               </p>
               <p className="flex items-start gap-2.5">
-                <Phone className="w-4 h-4 text-[#151515] shrink-0 mt-1" />
+                <Phone className="w-4 h-4 text-[#151515] shrink-0 mt-1" aria-hidden="true" />
                 <a href={`tel:${studio.phoneText}`} className="underline hover:text-[#3448F5]">
                   {studio.phoneText}
                 </a>
@@ -123,7 +123,7 @@ export function StudioDetailPage() {
                   if (!srv) return null;
                   return (
                     <li key={id} className="flex items-center gap-2">
-                      <Check className="w-3.5 h-3.5 text-[#3448F5] shrink-0" />
+                      <Check className="w-4 h-4 text-[#3448F5] shrink-0" aria-hidden="true" />
                       <span>
                         <strong>{srv.name}</strong> (~{srv.durationMins} min)
                       </span>
@@ -140,9 +140,9 @@ export function StudioDetailPage() {
                   setBookingPrefill({ storeId: studio.id, serviceId: 'eye-checkup' });
                   navigate('/book?store='+studio.id);
                 }}
-                className="w-full py-3.5 px-5 text-sm font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[48px] py-3.5 px-5 text-sm font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer transition-colors active:scale-[0.98]"
               >
-                <Calendar className="w-4 h-4" />
+                <Calendar className="w-4 h-4" aria-hidden="true" />
                 Book Eye Checkup at {studio.locality}
               </button>
               <StoreLinks id={studio.id}/>

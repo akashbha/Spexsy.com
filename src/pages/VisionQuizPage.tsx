@@ -184,8 +184,8 @@ export function VisionQuizPage() {
   })();
 
   return (
-    <div className="bg-[#DCD2FF] min-h-screen py-12 lg:py-16">
-      <div className="max-w-[980px] mx-auto px-5 sm:px-8 space-y-8">
+    <div className="bg-[#DCD2FF] min-h-screen spx-section">
+      <div className="max-w-[1040px] mx-auto px-4 sm:px-8 space-y-8">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2.5">
             <SpexsyLogo variant="icon" theme="cobalt" size="xs" />
@@ -327,7 +327,7 @@ export function VisionQuizPage() {
                     }}
                     className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-[#151515] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed rounded-lg active:scale-[0.98] transition-transform"
                   >
-                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <ArrowLeft className="w-4 h-4" />
                     Previous
                   </button>
                   <span className="text-xs text-[#52524E]">
@@ -353,7 +353,7 @@ export function VisionQuizPage() {
                   <ul className="space-y-2.5 pt-2 text-xs sm:text-sm text-white/85">
                     {profileSummary.highlights.map((h) => (
                       <li key={h} className="flex items-start gap-2.5">
-                        <span className="text-[#D7F542] font-bold">•</span>
+                        <span aria-hidden="true" className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#D7F542] shrink-0" />
                         <span>{h}</span>
                       </li>
                     ))}
@@ -378,7 +378,7 @@ export function VisionQuizPage() {
                     className="inline-flex items-center gap-1.5 px-5 py-3.5 rounded-xl bg-[#151515] text-[#F8F6EF] text-xs font-bold"
                   >
                     Match Lenses in What’s My Lens?
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-4 h-4" />
                   </Link>
 
                   <button
@@ -391,7 +391,7 @@ export function VisionQuizPage() {
                     }}
                     className="ml-auto inline-flex items-center gap-1.5 text-xs font-bold text-[#52524E] hover:text-[#151515] cursor-pointer"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
+                    <RotateCcw className="w-4 h-4" />
                     Retake Quiz
                   </button>
                 </div>

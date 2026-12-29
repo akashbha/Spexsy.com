@@ -25,8 +25,8 @@ export function RemindersPage() {
 
   if (!customer.signedIn) {
     return (
-      <div className="bg-[#F8F6EF] min-h-screen py-16">
-        <div className="max-w-lg mx-auto px-5">
+      <div className="bg-[#F8F6EF] min-h-screen spx-section">
+        <div className="max-w-lg mx-auto px-4 sm:px-8">
           <div className="bg-white border border-[#E4E0D5] rounded-2xl p-8 text-center space-y-4">
             <Lock className="w-8 h-8 text-[#3448F5] mx-auto" />
             <h1 className="font-display text-2xl font-bold text-[#151515]">
@@ -90,8 +90,8 @@ export function RemindersPage() {
   };
 
   return (
-    <div className="bg-[#F8F6EF] min-h-screen py-12 lg:py-16">
-      <div className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
+    <div className="bg-[#F8F6EF] min-h-screen spx-section">
+      <div className="spx-shell space-y-10">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div className="max-w-2xl">
             <p className="font-mono text-xs text-[#3448F5] font-semibold">
@@ -280,7 +280,7 @@ export function RemindersPage() {
 
                   <div className="flex items-center gap-3">
                     <span className="inline-flex items-center gap-1 text-[#52524E]">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#3448F5]" />
+                      <CheckCircle2 className="w-4 h-4 text-[#3448F5]" />
                       Consent recorded
                     </span>
                     <button

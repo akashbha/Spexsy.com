@@ -47,8 +47,8 @@ export function WishlistPage() {
   };
 
   return (
-    <div className="bg-[#F8F6EF] min-h-screen py-12 lg:py-16">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 space-y-16">
+    <div className="bg-[#F8F6EF] min-h-screen spx-section">
+      <div className="spx-shell space-y-16">
         {/* Saved Wishlist Section */}
         <section>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[#E4E0D5]">

@@ -55,8 +55,8 @@ export function RepairsPage() {
     : -1;
 
   return (
-    <div className="bg-[#F8F6EF] min-h-screen py-12 lg:py-16">
-      <div className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
+    <div className="bg-[#F8F6EF] min-h-screen spx-section">
+      <div className="spx-shell space-y-10">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2.5">
@@ -92,11 +92,14 @@ export function RepairsPage() {
             </label>
             <input
               id="rep-ref"
+              name="reference"
               type="text"
+              autoCapitalize="characters"
+              autoComplete="off"
               value={refInput}
               onChange={(e) => setRefInput(e.target.value)}
               placeholder="Enter slip reference code"
-              className="w-full px-3.5 py-2.5 text-sm font-mono bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+              className="spexsy-input w-full px-3.5 py-2.5 text-sm font-mono"
             />
           </div>
 
@@ -107,11 +110,14 @@ export function RepairsPage() {
               </label>
               <input
                 id="rep-mob"
+                name="tel"
                 type="tel"
+                inputMode="numeric"
+                autoComplete="tel"
                 value={mobileVerify}
                 onChange={(e) => setMobileVerify(e.target.value)}
                 placeholder="Last 4+ digits of registered phone"
-                className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                className="spexsy-input w-full px-3.5 py-2.5 text-sm"
               />
             </div>
           )}
@@ -119,9 +125,9 @@ export function RepairsPage() {
           <div className={customer.signedIn ? 'md:col-span-7 flex flex-wrap items-center gap-3' : 'md:col-span-3'}>
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#F8F6EF] text-xs font-bold cursor-pointer transition-colors"
+              className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#F8F6EF] text-xs font-bold cursor-pointer transition-colors active:scale-[0.98]"
             >
-              <Search className="w-3.5 h-3.5" />
+              <Search className="w-4 h-4" aria-hidden="true" />
               Check Status
             </button>
 
@@ -186,7 +192,7 @@ export function RepairsPage() {
                   {syncedRepair.status}
                 </span>
                 <p className="text-[11px] text-[#52524E] flex items-center sm:justify-end gap-1">
-                  <Clock className="w-3.5 h-3.5" />
+                  <Clock className="w-4 h-4" />
                   Last updated: {syncedRepair.lastUpdated}
                 </p>
               </div>
@@ -241,7 +247,7 @@ export function RepairsPage() {
                   {syncedRepair.staffNote}
                 </p>
                 <p className="text-xs text-[#52524E] flex items-center gap-1.5 pt-2">
-                  <MapPin className="w-3.5 h-3.5 text-[#FF794A]" />
+                  <MapPin className="w-4 h-4 text-[#FF794A]" />
                   {syncedRepair.storeName}
                 </p>
               </div>
@@ -292,7 +298,7 @@ export function RepairsPage() {
           <div className="bg-white border border-[#E4E0D5] rounded-2xl p-10 text-center space-y-3">
             <SpexsyLogo variant="icon" theme="light" size="md" className="opacity-25 mx-auto items-center" />
             <div className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#52524E]">
-              <Lock className="w-3.5 h-3.5" />
+              <Lock className="w-4 h-4" />
               AUTHORISED LOOKUP
             </div>
             <p className="font-display text-lg font-bold text-[#151515]">

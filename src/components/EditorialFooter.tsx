@@ -9,7 +9,7 @@ export function EditorialFooter() {
 
   return (
     <footer className="bg-[#151515] text-[#F8F6EF] border-t border-white/10">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 pt-16 pb-10">
+      <div className="spx-shell pt-14 sm:pt-16 pb-10">
         {/* Top Links Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 sm:gap-10 pb-12 sm:pb-14 border-b border-white/12">
           <div className="sm:col-span-2 lg:col-span-4 space-y-4">
@@ -80,7 +80,7 @@ export function EditorialFooter() {
                     className="inline-flex items-center gap-1.5 font-semibold hover:text-[#D7F542] transition-colors"
                   >
                     {s.name}
-                    <ArrowUpRight className="w-3.5 h-3.5" />
+                    <ArrowUpRight className="w-4 h-4" />
                   </Link>
                   <p className="text-xs text-white/55 mt-0.5">{s.addressText}</p>
                 </li>

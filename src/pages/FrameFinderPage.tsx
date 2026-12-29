@@ -3,17 +3,17 @@ import { FrameFinderWidget } from '../components/FrameFinderWidget';
 export function FrameFinderPage() {
 
   return (
-    <div className="bg-[#DCD2FF] min-h-screen py-14 lg:py-20">
-      <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
+    <div className="bg-[#DCD2FF] min-h-screen spx-section">
+      <div className="spx-shell">
         <div className="max-w-2xl mb-10">
-          <p className="font-mono text-xs text-[#3448F5] font-semibold">
-            SPEXSY / FIND YOUR FRAME
+          <p className="font-mono text-xs text-[#2837C4] font-semibold">
+            SPEXSY / FRAME DISCOVERY
           </p>
           <h1 className="mt-2 font-display text-[clamp(2.2rem,4.5vw,3.8rem)] font-bold tracking-tight leading-[1.02] text-[#151515]">
-            Discover silhouettes matched to your face &amp; rhythm.
+            Find Your Frame
           </h1>
           <p className="mt-3 text-base text-[#151515]/75">
-            Complete our five-step matching quiz—no account required. Save your top picks or bring them straight into a studio trial.
+            Answer five quick questions to shortlist silhouettes for your face shape and daily routine. No account needed — save your picks or bring them to a studio trial.
           </p>
         </div>
 

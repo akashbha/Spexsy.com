@@ -23,25 +23,78 @@
   --color-spex-tangerine: #ff794a;
   --color-spex-hairline: #e4e0d5;
 
-  --radius-control: 0.75rem;
-  --radius-card: 1rem;
-  --radius-banner: 1.5rem;
+  --radius-control: 0.5rem;
+  --radius-card: 0.875rem;
+  --radius-banner: 1rem;
 }
 
 @layer components {
   .spexsy-input {
-    background-color: var(--color-spex-ivory);
+    background-color: #ffffff;
     border: 1px solid var(--color-spex-hairline);
     border-radius: var(--radius-control);
     color: var(--color-spex-ink);
     min-height: 44px;
-    transition: border-color 150ms ease, box-shadow 150ms ease;
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  .spexsy-input::placeholder {
+    color: #77776f;
+  }
+
+  .spexsy-input:hover:not(:disabled) {
+    border-color: #b9b4a6;
   }
 
   .spexsy-input:focus-visible {
     outline: none;
     border-color: var(--color-spex-cobalt);
-    box-shadow: 0 0 0 2px rgba(52, 72, 245, 0.18);
+    box-shadow: 0 0 0 3px rgba(52, 72, 245, 0.16);
+  }
+
+  .spexsy-input:disabled {
+    background-color: #f1eee5;
+    color: var(--color-spex-muted);
+    cursor: not-allowed;
+  }
+
+  /* Shared page rhythm: desktop 80px, tablet 56px, mobile 40px */
+  .spx-section {
+    padding-top: 2.5rem;
+    padding-bottom: 2.5rem;
+  }
+
+  .spx-shell {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: 1.125rem;
+  }
+
+  @media (min-width: 640px) {
+    .spx-section {
+      padding-top: 3.5rem;
+      padding-bottom: 3.5rem;
+    }
+    .spx-shell {
+      padding-inline: 2rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .spx-section {
+      padding-top: 5rem;
+      padding-bottom: 5rem;
+    }
+    .spx-shell {
+      padding-inline: 3.5rem;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .spx-shell {
+      padding-inline: 5rem;
+    }
   }
 }
 
@@ -53,11 +106,18 @@
     overflow-x: clip;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    scroll-padding-top: 6rem;
   }
 
   body {
     overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--color-spex-lime);
+    color: var(--color-spex-ink);
   }
 
   h1,
@@ -65,6 +125,36 @@
   h3,
   .font-display {
     font-family: var(--font-display);
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-spex-cobalt);
+    outline-offset: 2px;
+  }
+
+  /* iOS Safari zooms the viewport on inputs below 16px; keep form controls legible and stable. */
+  @media (max-width: 639px) {
+    input:not([type='checkbox']):not([type='radio']):not([type='file']),
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+
+  @media (pointer: coarse) {
+    input:not([type='checkbox']):not([type='radio']):not([type='file']),
+    select {
+      min-height: 44px;
+    }
+  }
+
+  input[type='number'] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  img,
+  video {
+    max-width: 100%;
   }
 }
 

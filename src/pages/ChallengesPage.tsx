@@ -78,7 +78,7 @@ export function ChallengesPage() {
         )}
       </AnimatePresence>
 
-      <div className="max-w-[1220px] mx-auto px-5 sm:px-8 lg:px-12 space-y-8">
+      <div className="spx-shell space-y-8">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div className="max-w-2xl">
             <p className="font-mono text-xs font-bold text-[#3448F5]">
@@ -100,7 +100,7 @@ export function ChallengesPage() {
               onClick={resetWeeklyChallenge}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#F8F6EF] border border-[#151515]/15 text-xs font-bold text-[#151515] cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-4 h-4" />
               Reset Week
             </button>
           </div>
@@ -227,7 +227,7 @@ export function ChallengesPage() {
                 </p>
               </div>
               <span className="font-mono text-[11px] font-bold inline-flex items-center gap-1">
-                <Sparkles className="w-3.5 h-3.5" />
+                <Sparkles className="w-4 h-4" />
                 {task.completed ? 'Completed' : 'Tap to complete'}
               </span>
             </motion.button>

@@ -187,14 +187,14 @@ export function ContactLensesPage() {
   return (
     <div className="bg-[#F8F6EF] min-h-screen pb-20">
       {/* Editorial Hero Section */}
-      <section className="bg-[#111111] text-[#F8F6EF] py-14 lg:py-20 border-b border-[#F8F6EF]/10">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <section className="bg-[#111111] text-[#F8F6EF] spx-section border-b border-[#F8F6EF]/10">
+        <div className="spx-shell grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-5">
             <p className="font-mono text-xs uppercase tracking-[0.22em] text-[#D7F542] font-semibold">
               SPEXSY CONTACT LENSES · LOCAL DELIVERY &amp; STORE PICKUP
             </p>
             <h1 className="font-display text-[clamp(2.3rem,4.5vw,4rem)] font-bold tracking-tight leading-[1.02]">
-              Your lenses, closer to home.
+              Contact Lens Delivery
             </h1>
             <p className="text-sm sm:text-base text-[#F8F6EF]/78 max-w-xl leading-relaxed">
               Explore daily disposable, bi-weekly, monthly, coloured, spherical, toric, and multifocal
@@ -233,7 +233,7 @@ export function ContactLensesPage() {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="aspect-[16/10] rounded-3xl overflow-hidden border border-white/15 shadow-2xl">
+            <div className="aspect-[16/10] rounded-2xl overflow-hidden border border-white/15">
               <ResilientImage
                 src={CONTACT_LENS_MEDIA.hero}
                 alt="Minimalist optical macro photography of a crystal-clear contact lens"
@@ -245,7 +245,7 @@ export function ContactLensesPage() {
         </div>
       </section>
 
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 mt-14 space-y-16">
+      <div className="spx-shell mt-12 sm:mt-16 space-y-12 sm:space-y-16">
         {/* 8 Contact Lens Categories Showcase */}
         <section>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
@@ -269,7 +269,7 @@ export function ContactLensesPage() {
               return (
                 <article
                   key={cat.id}
-                  className={`rounded-3xl bg-white border overflow-hidden flex flex-col transition-all ${
+                  className={`rounded-2xl bg-white border overflow-hidden flex flex-col transition-colors ${
                     isSelected
                       ? 'border-[#151515] ring-2 ring-[#3448F5]/35 shadow-md'
                       : 'border-[#E4E0D5] hover:border-[#151515]/50'
@@ -295,9 +295,9 @@ export function ContactLensesPage() {
 
                     <div className="mt-3 pt-3 border-t border-[#F2EFE7] space-y-1.5 flex-1">
                       <p className="text-[11px] font-bold text-[#151515]">General Care Guidance:</p>
-                      <ul className="text-[11px] text-[#52524E] space-y-1">
+                      <ul className="text-[11px] text-[#52524E] space-y-1 list-disc pl-4">
                         {cat.careGuidance.slice(0, 2).map((tip) => (
-                          <li key={tip}>• {tip}</li>
+                          <li key={tip}>{tip}</li>
                         ))}
                       </ul>
                     </div>
@@ -337,7 +337,7 @@ export function ContactLensesPage() {
 
         <section
           id="delivery-check"
-          className="rounded-3xl bg-white border border-[#E4E0D5] p-6 sm:p-9 space-y-6"
+          className="rounded-2xl bg-white border border-[#E4E0D5] p-5 sm:p-8 space-y-6"
         >
           <div className="space-y-2 max-w-3xl">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#3448F5] font-semibold">
@@ -428,7 +428,7 @@ export function ContactLensesPage() {
         {/* Request Contact Lenses Form + Active Requests Tracker */}
         <section id="request-lenses" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left 7 Cols: Request Form */}
-          <div className="lg:col-span-7 bg-white border border-[#E4E0D5] rounded-3xl p-6 sm:p-8 space-y-6">
+          <div className="lg:col-span-7 bg-white border border-[#E4E0D5] rounded-2xl p-5 sm:p-8 space-y-6">
             <div>
               <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#3448F5] font-semibold">
                 CONTACT LENS REQUEST PREVIEW
@@ -566,6 +566,7 @@ export function ContactLensesPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button
                       type="button"
+                      aria-pressed={fulfilmentMode === 'local_delivery'}
                       onClick={() => {
                         setFulfilmentMode('local_delivery');
                         if (!eligibility.eligible) scrollToSection('delivery-check');
@@ -591,6 +592,7 @@ export function ContactLensesPage() {
 
                     <button
                       type="button"
+                      aria-pressed={fulfilmentMode === 'store_pickup'}
                       onClick={() => setFulfilmentMode('store_pickup')}
                       className={`p-4 rounded-2xl border text-left transition-colors cursor-pointer ${
                         fulfilmentMode === 'store_pickup'
@@ -626,7 +628,9 @@ export function ContactLensesPage() {
                             </label>
                             <input
                               id="cl-address"
+                              name="addressLine"
                               type="text"
+                              autoComplete="street-address"
                               required
                               value={addressLine}
                               onChange={(e) => setAddressLine(e.target.value)}
@@ -653,7 +657,11 @@ export function ContactLensesPage() {
                             </label>
                             <input
                               id="cl-pincode"
+                              name="pincode"
                               type="text"
+                              inputMode="numeric"
+                              autoComplete="postal-code"
+                              maxLength={6}
                               value={pincode}
                               onChange={(e) => setPincode(e.target.value)}
                               placeholder="PIN Code"
@@ -721,8 +729,10 @@ export function ContactLensesPage() {
                     <label htmlFor="cl-name" className="block text-xs font-bold mb-1.5">Your Name *</label>
                     <input
                       id="cl-name"
+                      name="customerName"
                       type="text"
                       required
+                      autoComplete="name"
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
                       className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
@@ -732,7 +742,10 @@ export function ContactLensesPage() {
                     <label htmlFor="cl-mob" className="block text-xs font-bold mb-1.5">Mobile Number *</label>
                     <input
                       id="cl-mob"
+                      name="mobileNumber"
                       type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
                       required
                       value={mobileNumber}
                       onChange={(e) => setMobileNumber(e.target.value)}
@@ -743,7 +756,10 @@ export function ContactLensesPage() {
                     <label htmlFor="cl-email" className="block text-xs font-bold mb-1.5">Email (Optional)</label>
                     <input
                       id="cl-email"
+                      name="email"
                       type="email"
+                      inputMode="email"
+                      autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
@@ -779,10 +795,10 @@ export function ContactLensesPage() {
           </div>
 
           {/* Right 5 Cols: Active Contact Lens Fulfilment Tracker */}
-          <div className="lg:col-span-5 bg-white border border-[#E4E0D5] rounded-3xl p-6 space-y-5">
+          <div className="lg:col-span-5 bg-white border border-[#E4E0D5] rounded-2xl p-5 sm:p-6 space-y-5">
             <div>
-              <p className="font-mono text-xs uppercase tracking-widest text-[#3448F5] font-semibold">
-                LIVE REQUEST LIFECYCLE
+              <p className="font-mono text-xs uppercase tracking-[0.12em] text-[#3448F5] font-semibold">
+                REQUEST TRACKING · STAFF VERIFIED
               </p>
               <h3 className="mt-1 font-display text-2xl font-bold text-[#151515]">
                 Recent Contact Lens Requests

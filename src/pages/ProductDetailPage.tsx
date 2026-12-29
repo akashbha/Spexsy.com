@@ -80,13 +80,13 @@ export function ProductDetailPage() {
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
 
   return (
-    <div className="bg-[#F8F6EF] py-10 lg:py-16">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
+    <div className="bg-[#F8F6EF] spx-section">
+      <div className="spx-shell">
         <Link
           to="/shop" onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();back()}}}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#52524E] hover:text-[#151515] mb-8"
+          className="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-semibold text-[#52524E] hover:text-[#151515] mb-6 rounded-lg"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           Back
         </Link>
 
@@ -100,7 +100,7 @@ export function ProductDetailPage() {
                 alt={product.name+" in "+activeVariant.name+", "+product.shape+" "+product.material+" frame"}
                 fallbackTitle={product.name}
                 priority
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain"
               />
             </div>
 
@@ -123,7 +123,7 @@ export function ProductDetailPage() {
                       src={v.image}
                       alt={product.name+" · "+v.name+" "+product.shape+" frame"}
                       fallbackTitle={v.name}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain"
                     />
                   </button>
                 ))}
@@ -132,7 +132,7 @@ export function ProductDetailPage() {
           </div>
 
           {/* Contiguous Product Module */}
-          <div className="lg:col-span-5 min-w-0 bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="lg:col-span-5 min-w-0 bg-white border border-[#E4E0D5] rounded-2xl p-5 sm:p-8 space-y-6">
             <div>
               <p className="font-mono text-xs text-[#3448F5] font-semibold">
                 SPEXSY STUDIO LOOKBOOK · {product.category.toUpperCase()}
@@ -187,10 +187,10 @@ export function ProductDetailPage() {
  }}/>
  <div hidden={info!==0} className="pt-4 border-t border-[#F2EFE7]">
               <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[#151515] mb-3">
-                <Ruler className="w-3.5 h-3.5 text-[#3448F5]" />
+                <Ruler className="w-4 h-4 text-[#3448F5]" aria-hidden="true" />
                 Frame Measurements &amp; Material
               </p>
-              <div className="grid grid-cols-3 gap-2.5 text-center">
+              <div className="grid grid-cols-3 gap-2.5 text-left">
                 {[
                   { label: 'Lens Width', val: `${product.dimensions.lensMm} mm` },
                   { label: 'Bridge', val: `${product.dimensions.bridgeMm} mm` },
@@ -216,7 +216,7 @@ export function ProductDetailPage() {
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#151515]">
                 {product.lensCompatibility.map((lc) => (
                   <li key={lc} className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-[#3448F5] shrink-0" />
+                    <Check className="w-4 h-4 text-[#3448F5] shrink-0" aria-hidden="true" />
                     <span>{lc}</span>
                   </li>
                 ))}
@@ -239,7 +239,7 @@ export function ProductDetailPage() {
                     previewImageUrl: activeVariant.image,
                   })
                 }
-                className="sx-product-request w-full min-h-[46px] py-3.5 px-5 text-sm font-bold text-white bg-[#3448F5] hover:bg-[#2334D6] rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="sx-product-request w-full min-h-[46px] py-3.5 px-5 text-sm font-bold text-white bg-[#3448F5] hover:bg-[#2334D6] rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer active:scale-[0.99]"
               >
                 Request This Frame <span className="hidden md:inline">(Check With Store)</span>
               </button>
@@ -266,7 +266,7 @@ export function ProductDetailPage() {
                   type="button"
                   aria-pressed={isSaved}
                   onClick={() => toggleWishlist(product.id)}
-                  className={`min-h-[44px] py-3 px-4 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-2 cursor-pointer ${
+                  className={`min-h-[44px] py-3 px-4 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
                     isSaved
                       ? 'bg-[#151515] text-[#D7F542] border-[#151515]'
                       : 'bg-[#F8F6EF] text-[#151515] border-[#E4E0D5] hover:border-[#151515]'
@@ -279,7 +279,7 @@ export function ProductDetailPage() {
                   type="button"
                   aria-pressed={isCompared}
                   onClick={() => toggleCompare(product.id)}
-                  className={`min-h-[44px] py-3 px-4 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-2 cursor-pointer ${
+                  className={`min-h-[44px] py-3 px-4 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
                     isCompared
                       ? 'bg-[#3448F5] text-white border-[#3448F5]'
                       : 'bg-[#F8F6EF] text-[#151515] border-[#E4E0D5] hover:border-[#151515]'

@@ -200,13 +200,13 @@ export function VisionLabSimulator() {
               }`}
             >
               {scene.id === 'night-driving' ? (
-                <Moon className="w-3.5 h-3.5" />
+                <Moon className="w-4 h-4" />
               ) : scene.id === 'indoor-lighting' ? (
-                <Monitor className="w-3.5 h-3.5" />
+                <Monitor className="w-4 h-4" />
               ) : scene.id === 'lens-tints' ? (
-                <Sparkles className="w-3.5 h-3.5" />
+                <Sparkles className="w-4 h-4" />
               ) : (
-                <Sun className="w-3.5 h-3.5" />
+                <Sun className="w-4 h-4" />
               )}
               {scene.label}
             </button>
@@ -383,7 +383,7 @@ export function VisionLabSimulator() {
                       }`}
                     >
                       <span
-                        className="w-3 h-3 rounded-full"
+                        className="w-4 h-4 rounded-full"
                         style={{ backgroundColor: sw.hex }}
                       />
                       {sw.name}
@@ -412,7 +412,7 @@ export function VisionLabSimulator() {
               onClick={resetControls}
               className="w-full py-2.5 px-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-4 h-4" />
               Reset Simulator Controls
             </button>
           </div>

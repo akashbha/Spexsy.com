@@ -58,7 +58,7 @@ export function StoreLinks({ id }: { id?: string }) {
               rel="noopener noreferrer"
               onClick={() => track('get_directions_click')}
             >
-              Get directions ↗
+              Get directions
             </a>
             {s.whatsapp && (
               <a
@@ -86,7 +86,7 @@ export function StoreLinks({ id }: { id?: string }) {
                   if (pathname === '/contact-lenses') track('contact_lens_enquiry');
                 }}
               >
-                WhatsApp ↗
+                WhatsApp
               </a>
             )}
           </div>
@@ -187,7 +187,7 @@ export function BranchInfo({ id }: { id: string }) {
                 rel="noopener noreferrer"
                 onClick={() => track('get_directions_click')}
               >
-                Open Google Maps listing ↗
+                Open Google Maps listing
               </a>
             </p>
             {s.transport && (
@@ -214,7 +214,7 @@ export function BranchInfo({ id }: { id: string }) {
                       onClick={() => track('get_directions_click')}
                       href={a.url}
                     >
-                      {a.name} ↗
+                      {a.name}
                     </a>
                     <span className="font-mono text-xs text-[#52524E] shrink-0">
                       ~{a.distance.toFixed(1)} km
@@ -242,7 +242,7 @@ export function BranchInfo({ id }: { id: string }) {
                   </p>
                   <div className="flex flex-wrap gap-3 text-xs font-bold pt-1">
                     <Link to={'/stores/' + other.slug} className="underline text-[#3448F5]">
-                      View {other.locality} Store ↗
+                      View {other.locality} Store
                     </Link>
                     <Link to="/stores" className="underline text-[#151515]">
                       All Bengaluru Stores
@@ -371,7 +371,7 @@ export function RequestLink({ id, service }: { id: string; service: string }) {
           if (eye) track('eye_checkup_requested');
         }}
       >
-        Request {topic} on WhatsApp ↗
+        Request {topic} on WhatsApp
       </a>
       <p className="text-xs">
         Review and send the message in WhatsApp. No form details or attachments are copied.

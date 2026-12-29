@@ -179,7 +179,7 @@ function ActionButton({
     <>
       {action.icon}
       <span>{action.label}</span>
-      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1" />
+      <ArrowRight className="w-4 h-4 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1" />
     </>
   );
 

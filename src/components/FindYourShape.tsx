@@ -138,7 +138,7 @@ const ShapeGalleryCard = memo(function ShapeGalleryCard({
               : 'bg-[#F3F1EA] text-[#151515]/70 group-hover:bg-[#151515] group-hover:text-[#F8F6EF]'
           }`}
         >
-          <ArrowRight className="w-3.5 h-3.5" />
+          <ArrowRight className="w-4 h-4" />
         </span>
       </div>
     </button>
@@ -345,19 +345,10 @@ export function FindYourShape({
       ref={sectionRef}
       id={sectionId}
       aria-labelledby="find-your-shape-heading"
-      className="relative scroll-mt-16 py-20 lg:py-28 border-b border-[#E4E0D5] overflow-x-clip transition-colors duration-500 ease-out"
+      className="relative scroll-mt-16 spx-section border-b border-[#E4E0D5] overflow-x-clip transition-colors duration-300 ease-out"
       style={{ backgroundColor: activeShape.surfaceBg }}
     >
-      {/* Subtle architectural colour atmosphere — static GPU-free radial wash */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-opacity duration-500"
-        style={{
-          backgroundImage: `radial-gradient(ellipse 56% 52% at 86% 14%, ${activeShape.accentHex}16 0%, transparent 70%), radial-gradient(ellipse 42% 40% at 8% 86%, rgba(215, 245, 66, 0.22) 0%, transparent 66%)`,
-        }}
-      />
-
-      <div className="relative max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
+      <div className="relative spx-shell">
         {/* Editorial Top Header + Eyeglasses / Sunglasses Tab Switcher */}
         <motion.div
           initial={false}
@@ -372,7 +363,7 @@ export function FindYourShape({
             </p>
             <h2
               id="find-your-shape-heading"
-              className="mt-3 font-display text-[clamp(2.6rem,6vw,5.25rem)] font-extrabold tracking-[-0.045em] leading-[0.92] text-[#151515] text-balance"
+              className="mt-3 font-display text-[clamp(2rem,4.8vw,4.5rem)] font-extrabold tracking-[-0.035em] leading-[0.95] text-[#151515] text-balance"
             >
               FIND YOUR{' '}
               <span className="text-[#3448F5]">SHAPE.</span>
@@ -392,7 +383,7 @@ export function FindYourShape({
             >
               <Compass className="w-4 h-4 text-[#3448F5]" />
               <span>Not sure which shape? Take the Vision Profile Quiz</span>
-              <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>
           </div>
         </motion.div>
@@ -401,7 +392,7 @@ export function FindYourShape({
         <div className="mt-10 lg:mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
           {/* Featured Photorealistic Eyewear / Sunglasses Stage */}
           <div className="lg:col-span-7 flex flex-col">
-            <div className="group relative flex-1 rounded-2xl lg:rounded-3xl overflow-hidden bg-white border border-[#151515]/10 shadow-[0_24px_50px_-28px_rgba(21,21,21,0.22)] flex flex-col">
+            <div className="group relative flex-1 rounded-2xl overflow-hidden bg-white border border-[#151515]/10 flex flex-col">
               {/* Featured Image Viewport with Lightweight Transform + Opacity Transition */}
               <div
                 className="relative flex-1 min-h-[270px] sm:min-h-[380px] lg:min-h-[450px] overflow-hidden"
@@ -493,7 +484,7 @@ export function FindYourShape({
           </div>
 
           {/* Active Shape Editorial Dossier & Store Trial CTA (Right Column) */}
-          <div className="lg:col-span-5 flex flex-col justify-between bg-white/84 rounded-2xl lg:rounded-3xl border border-[#151515]/10 p-6 sm:p-8">
+          <div className="lg:col-span-5 flex flex-col justify-between bg-white/84 rounded-2xl lg:rounded-2xl border border-[#151515]/10 p-6 sm:p-8">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={`${category}-${activeShape.id}`}
@@ -620,7 +611,7 @@ export function FindYourShape({
                   onClick={handleBookTrial}
                   className="inline-flex items-center justify-center gap-2 px-4 py-3.5 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Calendar className="w-3.5 h-3.5 text-[#D7F542] shrink-0" />
+                  <Calendar className="w-4 h-4 text-[#D7F542] shrink-0" />
                   <span>Try In-Store</span>
                 </button>
 
@@ -630,7 +621,7 @@ export function FindYourShape({
                   aria-label="Explore another shape"
                   className="inline-flex items-center justify-center gap-2 px-3.5 py-3.5 text-xs font-bold text-[#151515] bg-[#F8F6EF] hover:bg-[#151515] hover:text-[#F8F6EF] border border-[#151515]/15 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Shuffle className="w-3.5 h-3.5" />
+                  <Shuffle className="w-4 h-4" />
                 </button>
               </div>
 
@@ -649,7 +640,7 @@ export function FindYourShape({
                     className="font-bold text-[#3448F5] hover:underline whitespace-nowrap inline-flex items-center gap-1"
                   >
                     <span>Explore Sunglasses</span>
-                    <ArrowRight className="w-3 h-3" />
+                    <ArrowRight className="w-4 h-4" />
                   </Link>
                 ) : (
                   <Link

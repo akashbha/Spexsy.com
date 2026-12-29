@@ -43,7 +43,7 @@ export function ResilientImage({
       <div
         className={`flex flex-col items-center justify-center bg-[#F2F3F8] text-[#11131C] p-6 select-none ${className}`}
         style={{
-          backgroundImage: `radial-gradient(circle at 25% 25%, ${accentHex}18, transparent 58%)`,
+          backgroundColor: `${accentHex}14`,
         }}
         role="img"
         aria-label={alt}

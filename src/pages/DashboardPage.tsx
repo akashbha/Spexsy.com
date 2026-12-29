@@ -270,13 +270,13 @@ export function DashboardPage() {
 
   if (staffAuthStatus !== 'authenticated' || !serverStaff) {
     return (
-      <div className="bg-[#F8F6EF] min-h-screen py-14 lg:py-20">
-        <div className="max-w-lg mx-auto px-5">
+      <div className="bg-[#F8F6EF] min-h-screen spx-section">
+        <div className="max-w-lg mx-auto px-4 sm:px-8">
           <div className="bg-white border border-[#E4E0D5] rounded-2xl p-7 sm:p-9 space-y-6 shadow-sm">
             <div className="space-y-3">
               <SpexsyLogo variant="full" theme="light" size="sm" />
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#151515] text-[#D7F542] font-mono text-[11px] font-bold">
-                <Lock className="w-3.5 h-3.5" />
+                <Lock className="w-4 h-4" />
                 STAFF AUTHENTICATION GATE
               </div>
               <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#151515]">
@@ -423,7 +423,7 @@ export function DashboardPage() {
 
   return (
     <div className="bg-[#F4F2EB] min-h-screen py-8 lg:py-10">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 space-y-6">
+      <div className="spx-shell space-y-6">
         {/* Top Operational Header Bar */}
         <div className="bg-[#151515] text-[#F8F6EF] rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-2">
@@ -464,7 +464,7 @@ export function DashboardPage() {
 
             {import.meta.env.DEV && (
             <div className="relative flex-1 sm:flex-none">
-              <Search className="w-3.5 h-3.5 text-white/50 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-white/50 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="search"
                 value={searchTerm}
@@ -481,7 +481,7 @@ export function DashboardPage() {
               onClick={() => void handleStaffLogout()}
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-4 h-4" />
               Sign Out
             </button>
           </div>
@@ -1182,7 +1182,7 @@ export function DashboardPage() {
                           {fb.customerName} · {fb.storeName}
                         </span>
                         <span className="px-2.5 py-1 rounded-md bg-[#151515] text-[#D7F542] font-mono font-bold">
-                          {fb.rating}/5 ★
+                          Rating {fb.rating}/5
                         </span>
                       </div>
                       {fb.comment && (
@@ -1197,7 +1197,7 @@ export function DashboardPage() {
                         {fb.callbackRequested ? (
                           fb.callbackResolved ? (
                             <span className="text-[#3448F5] font-bold inline-flex items-center gap-1">
-                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <CheckCircle2 className="w-4 h-4" />
                               Callback Resolved
                             </span>
                           ) : (

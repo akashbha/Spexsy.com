@@ -136,7 +136,7 @@ export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointm
               onClick={() => void loadSlotConfig()}
               className="px-3 py-2 rounded-lg border border-[#E4E0D5] bg-white text-xs font-semibold inline-flex items-center gap-1.5"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
+              <RefreshCw className="w-4 h-4" />
               Refresh
             </button>
           </div>
@@ -342,7 +342,7 @@ export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointm
           onClick={() => void loadAppointments()}
           className="px-3 py-2 rounded-lg border border-[#E4E0D5] bg-white text-xs font-semibold inline-flex items-center gap-1.5"
         >
-          <RefreshCw className="w-3.5 h-3.5" />
+          <RefreshCw className="w-4 h-4" />
           Refresh
         </button>
       </div>
@@ -425,9 +425,9 @@ export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointm
                     {apt.serviceName} — {apt.customerName} ({apt.customerPhone})
                   </p>
                   <p className="font-mono text-xs text-[#52524E] inline-flex items-center gap-2">
-                    <Calendar className="w-3.5 h-3.5" />
+                    <Calendar className="w-4 h-4" />
                     {apt.dateIst}
-                    <Clock className="w-3.5 h-3.5 ml-1" />
+                    <Clock className="w-4 h-4 ml-1" />
                     {apt.timeSlot}
                   </p>
                 </div>
@@ -441,7 +441,7 @@ export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointm
                         onClick={() => handleAction(apt.id, () => appointmentApi.approveAppointment(apt.id))}
                         className="px-3 py-1.5 rounded-lg bg-[#D7F542] text-[#151515] text-xs font-bold inline-flex items-center gap-1"
                       >
-                        <Check className="w-3.5 h-3.5" />
+                        <Check className="w-4 h-4" />
                         Approve
                       </button>
                       <button
@@ -454,7 +454,7 @@ export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointm
                         }
                         className="px-3 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold inline-flex items-center gap-1"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-4 h-4" />
                         Decline
                       </button>
                     </>

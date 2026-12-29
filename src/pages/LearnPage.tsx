@@ -74,8 +74,8 @@ export function LearnPage() {
   }, [activeCategory, debouncedQuery]);
 
   return (
-    <div className="bg-[#F8F6EF] min-h-screen py-12 lg:py-16">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 space-y-12">
+    <div className="bg-[#F8F6EF] min-h-screen spx-section">
+      <div className="spx-shell space-y-12">
         {/* Editorial Hero Header */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
           <div className="lg:col-span-7">
@@ -93,14 +93,15 @@ export function LearnPage() {
           {/* Search Bar */}
           <div className="lg:col-span-5 space-y-3">
             <div className="relative">
-              <Search className="w-4 h-4 text-[#52524E] absolute left-4 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#52524E] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               <input
                 type="search"
+                name="guideSearch"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search coatings, polarised, cleaning, progressive..."
                 aria-label="Search optical knowledge guides"
-                className="w-full pl-11 pr-4 py-3.5 text-sm bg-white border border-[#E4E0D5] rounded-xl focus:outline-none focus:border-[#3448F5]"
+                className="spexsy-input w-full min-h-[48px] pl-11 pr-4 py-3.5 text-sm"
               />
             </div>
             <div className="flex flex-wrap gap-2 text-xs">
@@ -109,7 +110,7 @@ export function LearnPage() {
                 className="font-bold text-[#3448F5] hover:underline inline-flex items-center gap-1"
               >
                 Take Vision Profile Quiz
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-4 h-4" />
               </Link>
               <span className="text-[#E4E0D5]">|</span>
               <Link
@@ -117,7 +118,7 @@ export function LearnPage() {
                 className="font-bold text-[#151515] hover:text-[#3448F5] inline-flex items-center gap-1"
               >
                 Try What’s My Lens?
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
           </div>
@@ -245,7 +246,7 @@ export function LearnPage() {
                         onClick={() => setVideoModalModule(mod)}
                         className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D7F542] text-[#151515] text-[11px] font-bold shadow cursor-pointer hover:bg-[#c8e733]"
                       >
-                        <Play className="w-3 h-3 fill-current" />
+                        <Play className="w-4 h-4 fill-current" />
                         {mod.videoPreview.duration}
                       </button>
                     </div>
@@ -291,7 +292,7 @@ export function LearnPage() {
                             <ul className="space-y-2 text-xs text-[#151515] leading-relaxed">
                               {mod.keyTakeaways.map((tip) => (
                                 <li key={tip} className="flex items-start gap-2">
-                                  <span className="text-[#3448F5] font-bold">•</span>
+                                  <span aria-hidden="true" className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#3448F5] shrink-0" />
                                   <span>{tip}</span>
                                 </li>
                               ))}
@@ -329,7 +330,7 @@ export function LearnPage() {
               className="px-5 py-3 rounded-xl bg-[#151515] text-[#F8F6EF] text-xs font-bold inline-flex items-center gap-1.5"
             >
               Open What’s My Lens?
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               to="/book?service=lens-consultation"
@@ -348,7 +349,7 @@ export function LearnPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[#151515]/75 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-[#151515]/80 flex items-center justify-center p-4"
             onClick={() => setVideoModalModule(null)}
           >
             <motion.div
@@ -356,7 +357,7 @@ export function LearnPage() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-[#F8F6EF] border border-[#E4E0D5] rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl"
+              className="bg-[#F8F6EF] border border-[#E4E0D5] rounded-2xl max-w-xl w-full overflow-hidden shadow-[0_18px_48px_-24px_rgba(21,21,21,0.32)]"
             >
               <div className="relative aspect-video bg-[#151515]">
                 <ResilientImage

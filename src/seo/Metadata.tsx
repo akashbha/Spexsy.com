@@ -96,7 +96,7 @@ export function PrivateGate({ children }: { children: ReactNode }) {
   if (locked && status !== key)
     return (
       <div className="bg-[#F8F6EF] min-h-[70vh] py-16 px-5 flex items-center justify-center">
-        <div className="max-w-lg w-full bg-white border border-[#E4E0D5] rounded-3xl p-7 sm:p-9 space-y-5 shadow-sm">
+        <div className="max-w-lg w-full bg-white border border-[#E4E0D5] rounded-2xl p-7 sm:p-9 space-y-5 shadow-sm">
           <SpexsyLogo variant="full" theme="light" size="sm" />
           <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#3448F5] font-semibold">
             {status === 'denied' ? 'Staff Access Required' : 'Verifying Studio Access'}

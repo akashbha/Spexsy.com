@@ -35,8 +35,8 @@ export function FeedbackPage() {
   const [submitted, setSubmitted] = useState(false);
 
   if (import.meta.env.PROD) return (
-    <main className="min-h-screen bg-[#F8F6EF] py-16 px-5">
-      <section className="max-w-lg mx-auto bg-white rounded-2xl p-8 space-y-4">
+    <main className="min-h-screen bg-[#F8F6EF] spx-section px-4 sm:px-8">
+      <section className="max-w-lg mx-auto bg-white rounded-2xl p-6 sm:p-8 space-y-4">
         <h1 className="font-display text-2xl font-bold">Visit feedback</h1>
         <p>Online feedback and callback requests are unavailable. Please contact your studio directly.</p>
         <Link to="/stores" className="inline-block font-bold text-[#3448F5]">Find your studio</Link>
@@ -74,8 +74,8 @@ export function FeedbackPage() {
   };
 
   return (
-    <div className="bg-[#F8F6EF] min-h-screen py-12 lg:py-16">
-      <div className="max-w-[960px] mx-auto px-5 sm:px-8 space-y-10">
+    <div className="bg-[#F8F6EF] min-h-screen spx-section">
+      <div className="max-w-[1040px] mx-auto px-4 sm:px-8 space-y-10">
         <div className="space-y-2">
           <p className="font-mono text-xs text-[#3448F5] font-semibold">
             RETURN · POST-VISIT FEEDBACK
@@ -131,9 +131,10 @@ export function FeedbackPage() {
                 </label>
                 <select
                   id="fb-store"
+                  name="storeId"
                   value={storeId}
                   onChange={(e) => setStoreId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                  className="spexsy-input w-full px-3.5 py-2.5 text-sm"
                 >
                   {studios.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -149,9 +150,10 @@ export function FeedbackPage() {
                 </label>
                 <select
                   id="fb-visit"
+                  name="visitRef"
                   value={visitRef}
                   onChange={(e) => setVisitRef(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                  className="spexsy-input w-full px-3.5 py-2.5 text-sm"
                 >
                   <option value="">General Studio Visit</option>
                   {customer.signedIn &&
@@ -180,7 +182,8 @@ export function FeedbackPage() {
                       whileTap={{ scale: 0.94 }}
                       onClick={() => setRating(starVal)}
                       aria-label={`Rate ${starVal} out of 5`}
-                      className={`w-13 h-13 rounded-2xl border flex items-center justify-center cursor-pointer transition-colors ${
+                      aria-pressed={rating === starVal}
+                      className={`w-12 h-12 rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
                         active
                           ? 'bg-[#151515] border-[#151515] text-[#D7F542]'
                           : 'bg-[#F8F6EF] border-[#E4E0D5] text-[#52524E]/40'
@@ -204,24 +207,26 @@ export function FeedbackPage() {
               </label>
               <textarea
                 id="fb-comment"
+                name="comment"
                 rows={4}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder="Tell us what stood out during your eye checkup, frame styling, or repair pickup..."
-                className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl focus:outline-none focus:border-[#3448F5]"
+                className="spexsy-input w-full px-3.5 py-2.5 text-sm"
               />
             </div>
 
             <label className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] flex items-start gap-3 cursor-pointer">
               <input
                 type="checkbox"
+                name="callbackRequested"
                 checked={callbackRequested}
                 onChange={(e) => setCallbackRequested(e.target.checked)}
                 className="mt-0.5 accent-[#3448F5] w-4 h-4"
               />
               <span className="text-xs text-[#151515] leading-relaxed">
                 <strong className="inline-flex items-center gap-1">
-                  <PhoneCall className="w-3.5 h-3.5 text-[#FF794A]" />
+                  <PhoneCall className="w-4 h-4 text-[#FF794A]" />
                   Request a follow-up callback from our studio manager
                 </strong>
                 <span className="block text-[#52524E] mt-0.5">

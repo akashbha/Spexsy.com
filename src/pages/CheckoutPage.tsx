@@ -66,8 +66,8 @@ export function CheckoutPage() {
 
   if (placedOrder) {
     return (
-      <div className="min-h-screen bg-[#F8F6EF] py-12 px-5 sm:px-8">
-        <div className="max-w-[720px] mx-auto bg-white border border-[#E4E0D5] rounded-3xl p-8 space-y-4">
+      <div className="min-h-screen bg-[#F8F6EF] spx-section px-4 sm:px-8">
+        <div className="max-w-[720px] mx-auto bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-8 space-y-4">
           <CheckCircle2 className="w-10 h-10 text-[#065F46]" />
           <h1 className="font-display text-2xl font-bold text-[#151515]">
             Order Placed: {placedOrder.reference}
@@ -100,8 +100,8 @@ export function CheckoutPage() {
   const totalPayablePaise = (cart?.subtotalPaise ?? 0) + deliveryChargePaise;
 
   return (
-    <div className="min-h-screen bg-[#F8F6EF] py-12 px-5 sm:px-8">
-      <div className="max-w-[820px] mx-auto space-y-6">
+    <div className="min-h-screen bg-[#F8F6EF] spx-section px-4 sm:px-8">
+      <div className="max-w-[880px] mx-auto space-y-6">
         <Link to="/cart" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#3448F5]">
           <ArrowLeft className="w-4 h-4" />
           Back to Cart
@@ -129,9 +129,11 @@ export function CheckoutPage() {
               <div className="space-y-2">
                 <p className="text-xs font-bold text-[#151515]">Pickup Studio</p>
                 <select
+                  aria-label="Pickup studio"
+                  name="storeId"
                   value={storeId}
                   onChange={(e) => setStoreId(e.target.value as 'kengeri' | 'mallathalli')}
-                  className="w-full sm:w-64 px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs bg-white"
+                  className="spexsy-input w-full sm:w-64 px-3 py-2 text-xs"
                 >
                   <option value="kengeri">SPEXSY Kengeri</option>
                   <option value="mallathalli">SPEXSY Mallathalli</option>
@@ -146,7 +148,8 @@ export function CheckoutPage() {
                   <button
                     type="button"
                     onClick={() => setPaymentMethod('PAY_AT_STORE')}
-                    className="px-3.5 py-2 rounded-xl border text-xs font-bold bg-[#D7F542] border-[#151515] text-[#151515]"
+                    aria-pressed={paymentMethod === 'PAY_AT_STORE'}
+                    className="min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-bold bg-[#D7F542] border-[#151515] text-[#151515]"
                   >
                     Pay at Store
                   </button>
@@ -154,7 +157,8 @@ export function CheckoutPage() {
                   <button
                     type="button"
                     onClick={() => setPaymentMethod('COD')}
-                    className="px-3.5 py-2 rounded-xl border text-xs font-bold bg-[#D7F542] border-[#151515] text-[#151515]"
+                    aria-pressed={paymentMethod === 'COD'}
+                    className="min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-bold bg-[#D7F542] border-[#151515] text-[#151515]"
                   >
                     Cash on Delivery
                   </button>
@@ -198,7 +202,7 @@ export function CheckoutPage() {
                     setSubmitting(false);
                   }
                 }}
-                className="px-6 py-3 rounded-xl bg-[#151515] text-white text-xs font-bold disabled:opacity-50"
+                className="min-h-[44px] px-6 py-3 rounded-xl bg-[#151515] text-white text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition-colors hover:bg-[#3448F5] active:scale-[0.98]"
               >
                 {submitting ? 'Placing Order...' : 'Place Order'}
               </button>

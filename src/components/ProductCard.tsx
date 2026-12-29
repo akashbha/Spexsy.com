@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ArrowRight, Eye, Heart } from 'lucide-react';
+import { ArrowRight, Columns2, Eye, Heart } from 'lucide-react';
 import { SPEXSY_TRANSITIONS } from '../config/motion';
 import { Product } from '../types/spexsy';
 import { useSpexsy } from '../context/SpexsyContext';
@@ -31,7 +31,7 @@ export const ProductCard = memo(function ProductCard({
   const isCompared = compareIds.includes(product.id);
 
   return (
-    <article className="group bg-white border border-[#E4E0D5] hover:border-[#151515]/30 rounded-2xl overflow-hidden flex flex-col justify-between transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-[0_12px_28px_-16px_rgba(21,21,21,0.18)]">
+    <article className="group h-full bg-white border border-[#E4E0D5] hover:border-[#151515]/30 rounded-2xl overflow-hidden flex flex-col justify-between transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-[0_12px_28px_-16px_rgba(21,21,21,0.16)]">
       {/* 1. Product Photograph */}
       <div className="relative aspect-[4/3] bg-[#F2EFE7] overflow-hidden">
         <Link
@@ -47,7 +47,7 @@ export const ProductCard = memo(function ProductCard({
             accentHex={activeVariant.hex}
             width={640}
             height={480}
-            className="w-full h-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.025]"
+            className="w-full h-full object-contain transition-transform duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.025]"
           />
           {activeVariant.tintOverlay && (
             <div
@@ -64,9 +64,9 @@ export const ProductCard = memo(function ProductCard({
             type="button"
             onClick={() => setQuickPreviewProduct(product)}
             aria-label={`Quick preview ${product.name}`}
-            className="w-11 h-11 rounded-xl bg-[#F8F6EF]/95 hover:bg-white text-[#151515] border border-[#E4E0D5] flex items-center justify-center transition-colors cursor-pointer"
+            className="w-11 h-11 rounded-xl bg-[#F8F6EF]/95 hover:bg-white text-[#151515] border border-[#E4E0D5] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] active:scale-95"
           >
-            <Eye className="w-4 h-4" />
+            <Eye className="w-4 h-4" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -77,7 +77,7 @@ export const ProductCard = memo(function ProductCard({
                 ? `Remove ${product.name} from saved styles`
                 : `Save ${product.name} style`
             }
-            className={`w-11 h-11 rounded-xl border flex items-center justify-center transition-[transform,background-color,color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-90 cursor-pointer ${
+            className={`w-11 h-11 rounded-xl border flex items-center justify-center transition-[transform,background-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] ${
               isSaved
                 ? 'bg-[#151515] text-[#D7F542] border-[#151515] scale-[1.04]'
                 : 'bg-[#F8F6EF]/95 hover:bg-white text-[#151515] border-[#E4E0D5]'
@@ -162,19 +162,7 @@ export const ProductCard = memo(function ProductCard({
                 : 'bg-[#F8F6EF] text-[#151515] hover:bg-[#E4E0D5]'
             }`}
           >
-            <svg
-              aria-hidden="true"
-              width="18"
-              height="15"
-              viewBox="0 0 18 15"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              className="sx-pair"
-            >
-              <rect x="1" y="4" width="7" height="7" rx="3" />
-              <rect x="10" y="4" width="7" height="7" rx="3" />
-            </svg>
+            <Columns2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             {isCompared ? 'Added' : 'Compare'}
           </button>
         </div>
@@ -197,13 +185,13 @@ export const ProductCard = memo(function ProductCard({
             className="flex-1 min-h-[44px] py-2.5 px-3 rounded-xl bg-[#3448F5] hover:bg-[#2334D6] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-[colors,transform] duration-150 active:scale-[0.98] cursor-pointer group/btn"
           >
             <span>Request Frame</span>
-            <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform duration-200 group-hover/btn:translate-x-1" />
+            <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover/btn:translate-x-1" aria-hidden="true" />
           </button>
           <Link
             to={`/product/${product.slug}`}
             state={{ variantIndex: variantIdx }}
             aria-label={`Inspect ${product.name} details`}
-            className="min-h-[44px] px-3 py-2.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs font-bold inline-flex items-center justify-center transition-[colors,transform] duration-150 active:scale-[0.98] shrink-0"
+            className="min-h-[44px] px-3 py-2.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs font-bold inline-flex items-center justify-center transition-[colors,transform] duration-150 active:scale-[0.98] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5]"
           >
             Details
           </Link>

@@ -69,8 +69,8 @@ export function ReferralsPage() {
 
   if (!customer.signedIn) {
     return (
-      <div className="bg-[#F8F6EF] min-h-screen py-16">
-        <div className="max-w-lg mx-auto px-5">
+      <div className="bg-[#F8F6EF] min-h-screen spx-section">
+        <div className="max-w-lg mx-auto px-4 sm:px-8">
           <div className="bg-white border border-[#E4E0D5] rounded-2xl p-8 text-center space-y-4">
             <Lock className="w-8 h-8 text-[#3448F5] mx-auto" />
             <h1 className="font-display text-2xl font-bold">
@@ -100,8 +100,8 @@ export function ReferralsPage() {
   }
 
   if (import.meta.env.PROD) return (
-    <main className="min-h-screen bg-[#F8F6EF] py-16 px-5">
-      <section className="max-w-lg mx-auto rounded-2xl bg-white p-8 space-y-4">
+    <main className="min-h-screen bg-[#F8F6EF] spx-section px-4 sm:px-8">
+      <section className="max-w-lg mx-auto rounded-2xl bg-white p-6 sm:p-8 space-y-4">
         <h1 className="font-display text-2xl font-bold">Referral history</h1>
         <p>New invitations and reward issuance are currently unavailable.</p>
         {membership.customerId === customer.customerId ? (
@@ -113,8 +113,8 @@ export function ReferralsPage() {
   );
 
   return (
-    <div className="bg-[#F8F6EF] min-h-screen py-12 lg:py-16">
-      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
+    <div className="bg-[#F8F6EF] min-h-screen spx-section">
+      <div className="spx-shell space-y-10">
         <div className="max-w-2xl space-y-2">
           <p className="font-mono text-xs text-[#3448F5] font-semibold">
             REWARDS · REFER A FRIEND
@@ -157,7 +157,7 @@ export function ReferralsPage() {
                 to="/stores"
                 className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-[#F8F6EF] text-xs font-bold inline-flex items-center gap-1.5"
               >
-                Find SPEXSY Studios →
+                Find SPEXSY Studios
               </Link>
             </div>
           </motion.div>
@@ -195,7 +195,7 @@ export function ReferralsPage() {
                   onClick={handleCopy}
                   className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#D7F542] text-[#151515] text-xs font-bold shrink-0 cursor-pointer"
                 >
-                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                   {copied ? 'Copied' : 'Copy Link'}
                 </button>
               </div>
@@ -207,14 +207,14 @@ export function ReferralsPage() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold"
                 >
-                  <MessageCircle className="w-3.5 h-3.5 text-[#D7F542]" />
+                  <MessageCircle className="w-4 h-4 text-[#D7F542]" />
                   Share via WhatsApp
                 </a>
                 <a
                   href={`mailto:?subject=${encodeURIComponent('Visit SPEXSY Bengaluru')}&body=${encodeURIComponent(`Use my SPEXSY referral link (${personalCode}): ${referralLink}`)}`}
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold"
                 >
-                  <Mail className="w-3.5 h-3.5 text-[#DCD2FF]" />
+                  <Mail className="w-4 h-4 text-[#DCD2FF]" />
                   Share via Email
                 </a>
                 <button
@@ -222,7 +222,7 @@ export function ReferralsPage() {
                   onClick={handleCopy}
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold cursor-pointer"
                 >
-                  <Share2 className="w-3.5 h-3.5" />
+                  <Share2 className="w-4 h-4" />
                   Copy Invite Message
                 </button>
               </div>

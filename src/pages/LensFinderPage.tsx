@@ -77,8 +77,8 @@ export function LensFinderPage() {
   };
 
   return (
-    <div className="bg-[#F8F6EF] min-h-screen py-12 lg:py-16">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
+    <div className="bg-[#F8F6EF] min-h-screen spx-section">
+      <div className="spx-shell space-y-10">
         <div className="max-w-3xl space-y-3">
           <div className="inline-flex items-center gap-2.5">
             <SpexsyLogo variant="icon" theme="cobalt" size="xs" />
@@ -98,7 +98,7 @@ export function LensFinderPage() {
         <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="space-y-2.5">
             <p className="text-xs font-bold text-[#151515] flex items-center gap-1.5">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[#3448F5]" />
+              <SlidersHorizontal className="w-4 h-4 text-[#3448F5]" />
               1. Primary Light Environment
             </p>
             <div className="grid grid-cols-1 gap-2">
@@ -305,7 +305,7 @@ export function LensFinderPage() {
                         #{idx + 1} RANKED
                       </span>
                       <span
-                        className="w-3.5 h-3.5 rounded-full border border-black/15"
+                        className="w-4 h-4 rounded-full border border-black/15"
                         style={{ backgroundColor: lens.accentHex }}
                       />
                     </div>
@@ -326,7 +326,7 @@ export function LensFinderPage() {
                         : 'bg-[#F8F6EF] text-[#151515] border border-[#E4E0D5]'
                     }`}
                   >
-                    {inCompare && <Check className="w-3.5 h-3.5" />}
+                    {inCompare && <Check className="w-4 h-4" />}
                     {inCompare ? 'Comparing' : 'Compare'}
                   </button>
                 </div>

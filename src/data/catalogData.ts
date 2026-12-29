@@ -99,7 +99,7 @@ export const INITIAL_SAMPLE_PRODUCTS: Product[] = [
     usageTags: ['Daily Optical', 'Screen & Study'],
     lensCompatibility: ['Single Vision', 'Bifocal / Progressive', 'Anti-Reflective', 'Photochromic'],
     description:
-      'Sample SPEXSY catalogue piece showcasing chamfered geometric rims in translucent electric cobalt acetate with five-barrel hinges for lasting alignment.',
+      'Chamfered geometric rims in translucent electric cobalt acetate, finished with five-barrel hinges for lasting alignment.',
     careNote: 'Rinse with lukewarm water and wipe with a clean microfibre cloth.',
     isSampleProduct: true,
     featured: true,
@@ -145,7 +145,7 @@ export const INITIAL_SAMPLE_PRODUCTS: Product[] = [
     usageTags: ['Outdoor Sun'],
     lensCompatibility: ['Non-Prescription Sun', 'Prescription Tinted', 'Polarised Sun'],
     description:
-      'Sample SPEXSY statement sunglass combining warm honey-amber acetate with deep emerald-tinted sun lenses and a sculpted keyhole bridge.',
+      'Statement sunglasses pairing warm honey-amber acetate with deep emerald-tinted sun lenses and a sculpted keyhole bridge.',
     careNote: 'Store inside a rigid optical case away from dashboard heat.',
     isSampleProduct: true,
     featured: true,
@@ -192,7 +192,7 @@ export const INITIAL_SAMPLE_PRODUCTS: Product[] = [
     usageTags: ['Daily Optical', 'Screen & Study'],
     lensCompatibility: ['Single Vision', 'Anti-Reflective', 'Zero-Power Computer', 'Photochromic'],
     description:
-      'Sample SPEXSY editorial cat-eye crafted in vivid vermilion coral acetate with tapered temples that sit lightly behind the ear.',
+      'An editorial cat-eye crafted in vivid vermilion coral acetate with tapered temples that sit lightly behind the ear.',
     careNote: 'Adjust temple tension at any SPEXSY studio for a zero-slip fit.',
     isSampleProduct: true,
     featured: true,
@@ -231,7 +231,7 @@ export const INITIAL_SAMPLE_PRODUCTS: Product[] = [
     usageTags: ['Daily Optical', 'Screen & Study'],
     lensCompatibility: ['Single Vision', 'High-Index Thin', 'Progressive', 'Anti-Reflective'],
     description:
-      'Sample SPEXSY minimalist wire frame milled from brushed champagne-gold beta-titanium with soft teal acetate temple tips and balanced air pads.',
+      'Minimalist wire frame milled from brushed champagne-gold beta-titanium with soft teal acetate temple tips and balanced air pads.',
     careNote: 'Avoid bending nose arms manually; visit a SPEXSY optician for calibration.',
     isSampleProduct: true,
     featured: true,
@@ -270,7 +270,7 @@ export const INITIAL_SAMPLE_PRODUCTS: Product[] = [
     usageTags: ['Screen & Study', 'Daily Optical'],
     lensCompatibility: ['Zero-Power Screen', 'Single Vision', 'Photochromic', 'Anti-Reflective'],
     description:
-      'Sample SPEXSY laminated mint-and-crystal frame built for hybrid indoor desk and daylight wear with metal nose-pad precision.',
+      'Laminated mint-and-crystal frame built for hybrid indoor desk and daylight wear with metal nose-pad precision.',
     careNote: 'Clean lenses gently using optical spray rather than dry tissue paper.',
     isSampleProduct: true,
     featured: true,
@@ -309,7 +309,7 @@ export const INITIAL_SAMPLE_PRODUCTS: Product[] = [
     usageTags: ['Screen & Study', 'Daily Optical'],
     lensCompatibility: ['Zero-Power Screen', 'Single Vision', 'Anti-Reflective'],
     description:
-      'Sample SPEXSY student and desk-ready frame pairing electric cobalt fronts with energetic lime inner temple accents in springy TR-90.',
+      'A desk-ready frame pairing electric cobalt fronts with lime inner temple accents in springy TR-90.',
     careNote: 'Lightweight polymer frame wipes clean easily after daily commute.',
     isSampleProduct: true,
     featured: true,
@@ -348,7 +348,7 @@ export const INITIAL_SAMPLE_PRODUCTS: Product[] = [
     usageTags: ['Kids & Active', 'Screen & Study'],
     lensCompatibility: ['Polycarbonate Single Vision', 'Anti-Reflective', 'Zero-Power Screen'],
     description:
-      'Sample SPEXSY junior frame scaled for younger bridges (ages 6–12) with soft-grip lime temple tips and flexible bend-resistant arms.',
+      'A junior frame scaled for younger bridges (ages 6–12) with soft-grip lime temple tips and flexible bend-resistant arms.',
     careNote: 'Bring in for complimentary growth adjustments as children grow.',
     isSampleProduct: true,
     featured: false,
@@ -387,7 +387,7 @@ export const INITIAL_SAMPLE_PRODUCTS: Product[] = [
     usageTags: ['Kids & Active', 'Daily Optical'],
     lensCompatibility: ['Polycarbonate Single Vision', 'Anti-Reflective'],
     description:
-      'Sample SPEXSY junior round frame featuring gentle nose bridge contours suited to classroom reading and playground movement.',
+      'A lightweight junior round frame with gentle nose-bridge contours, suited to classroom reading and playground movement.',
     careNote: 'Always remove and wear with both hands to protect temple alignment.',
     isSampleProduct: true,
     featured: false,
@@ -426,7 +426,7 @@ export const INITIAL_SAMPLE_PRODUCTS: Product[] = [
     usageTags: ['Outdoor Sun'],
     lensCompatibility: ['Non-Prescription Sun', 'Polarised Sun', 'Prescription Tinted'],
     description:
-      'Sample SPEXSY runway-inspired oversized square sun frame featured in our Beyond Vision lookbook with sculpted wide temples.',
+      'A runway-inspired oversized square sun frame with sculpted wide temples, featured in our Beyond Vision lookbook.',
     careNote: 'Wipe away sunscreen or coastal salt with cool water before drying.',
     isSampleProduct: true,
     featured: false,
@@ -465,7 +465,7 @@ export const INITIAL_SAMPLE_PRODUCTS: Product[] = [
     usageTags: ['Daily Optical'],
     lensCompatibility: ['Single Vision', 'Progressive', 'High-Index Thin', 'Photochromic'],
     description:
-      'Sample SPEXSY artisan frame pairing translucent cobalt fronts with warm honey-amber temples joined by exposed brushed-gold five-barrel hardware.',
+      'An artisan frame pairing translucent cobalt fronts with warm honey-amber temples joined by exposed brushed-gold five-barrel hardware.',
     careNote: 'Complimentary ultrasonic studio cleaning available during any branch visit.',
     isSampleProduct: true,
     featured: false,

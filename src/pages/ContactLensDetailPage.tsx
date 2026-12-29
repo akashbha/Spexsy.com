@@ -55,8 +55,8 @@ export function ContactLensDetailPage() {
 
   if (error || !product) {
     return (
-      <div className="min-h-screen bg-[#F8F6EF] py-16 px-5">
-        <div className="max-w-2xl mx-auto bg-white border border-[#E4E0D5] rounded-2xl p-8 space-y-4">
+      <div className="min-h-screen bg-[#F8F6EF] spx-section px-4 sm:px-8">
+        <div className="max-w-2xl mx-auto bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-8 space-y-4">
           <h1 className="font-display text-2xl font-bold text-[#151515]">Product Not Found</h1>
           <p className="text-sm text-[#52524E]">{error || 'This contact lens product is unavailable.'}</p>
           <Link to="/contact-lenses" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#3448F5]">
@@ -73,14 +73,14 @@ export function ContactLensDetailPage() {
   const priceLabel = `₹${Math.round(product.sellingPricePaise / 100).toLocaleString('en-IN')}`;
 
   return (
-    <div className="min-h-screen bg-[#F8F6EF] py-12 px-5 sm:px-8">
-      <div className="max-w-[1060px] mx-auto space-y-8">
+    <div className="min-h-screen bg-[#F8F6EF] spx-section px-4 sm:px-8">
+      <div className="max-w-[1120px] mx-auto space-y-8">
         <Link to="/contact-lenses" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#3448F5]">
           <ArrowLeft className="w-4 h-4" />
           Back to Contact Lenses
         </Link>
 
-        <div className="bg-white border border-[#E4E0D5] rounded-3xl p-6 sm:p-10 grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-10 grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="aspect-square rounded-2xl bg-[#F8F6EF] flex items-center justify-center p-8">
             <img
               src={
@@ -221,7 +221,7 @@ export function ContactLensDetailPage() {
                 }}
                 className="px-5 py-3 rounded-xl bg-[#151515] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
               >
-                <ShoppingBag className="w-3.5 h-3.5" />
+                <ShoppingBag className="w-4 h-4" />
                 {addingToCart ? 'Adding...' : 'Add to Cart'}
               </button>
               <Link

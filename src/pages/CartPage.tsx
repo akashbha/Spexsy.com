@@ -69,8 +69,8 @@ export function CartPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F6EF] py-12 px-5 sm:px-8">
-      <div className="max-w-[960px] mx-auto space-y-6">
+    <div className="min-h-screen bg-[#F8F6EF] spx-section px-4 sm:px-8">
+      <div className="max-w-[1040px] mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <Link to="/contact-lenses" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#3448F5]">
@@ -105,7 +105,7 @@ export function CartPage() {
         )}
 
         {cart && cart.items.length === 0 && (
-          <div className="bg-white border border-[#E4E0D5] rounded-3xl p-10 text-center space-y-4">
+          <div className="bg-white border border-[#E4E0D5] rounded-2xl p-10 text-center space-y-4">
             <ShoppingBag className="w-10 h-10 mx-auto text-[#52524E]" />
             <h2 className="font-display text-xl font-bold text-[#151515]">Your contact lens cart is empty</h2>
             <p className="text-xs text-[#52524E]">
@@ -171,7 +171,7 @@ export function CartPage() {
                       }}
                       className="p-1.5 rounded-lg border border-[#E4E0D5] disabled:opacity-40"
                     >
-                      <Minus className="w-3.5 h-3.5" />
+                      <Minus className="w-4 h-4" />
                     </button>
                     <span className="w-8 text-center text-xs font-bold" data-testid={`cart-qty-${item.sku}`}>
                       {item.quantity}
@@ -194,7 +194,7 @@ export function CartPage() {
                       }}
                       className="p-1.5 rounded-lg border border-[#E4E0D5] disabled:opacity-40"
                     >
-                      <Plus className="w-3.5 h-3.5" />
+                      <Plus className="w-4 h-4" />
                     </button>
                   </div>
 
@@ -243,7 +243,7 @@ export function CartPage() {
                       : 'bg-[#F8F6EF] border-[#E4E0D5] text-[#151515]'
                   }`}
                 >
-                  <Store className="w-3.5 h-3.5" />
+                  <Store className="w-4 h-4" />
                   Store Pickup (Free)
                 </button>
                 <button
@@ -255,7 +255,7 @@ export function CartPage() {
                       : 'bg-[#F8F6EF] border-[#E4E0D5] text-[#151515]'
                   }`}
                 >
-                  <Truck className="w-3.5 h-3.5" />
+                  <Truck className="w-4 h-4" />
                   Local Delivery (4 km Radius)
                 </button>
               </div>
@@ -274,6 +274,7 @@ export function CartPage() {
                       key={s.storeId}
                       type="button"
                       onClick={() => setPickupStoreId(s.storeId)}
+                      aria-pressed={pickupStoreId === s.storeId}
                       className={`text-left p-3.5 rounded-xl border ${
                         pickupStoreId === s.storeId
                           ? 'border-[#151515] bg-[#FAFAF6]'
@@ -293,6 +294,8 @@ export function CartPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input
                       type="text"
+                      name="recipientName"
+                      autoComplete="name"
                       aria-label="Recipient full name"
                       placeholder="Recipient full name *"
                       value={recipientName}
@@ -302,10 +305,13 @@ export function CartPage() {
                         setDeliveryAddress([v, deliveryPhone, houseFlat, streetLocality, landmark, deliveryCity, deliveryState, deliveryPincode].filter(Boolean).join(', '));
                         setEligibility(null);
                       }}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                      className="spexsy-input w-full min-h-[44px] px-3 py-2 text-xs"
                     />
                     <input
                       type="tel"
+                      name="deliveryPhone"
+                      inputMode="tel"
+                      autoComplete="tel"
                       aria-label="Delivery contact number"
                       placeholder="10-digit delivery contact number *"
                       value={deliveryPhone}
@@ -315,10 +321,12 @@ export function CartPage() {
                         setDeliveryAddress([recipientName, v, houseFlat, streetLocality, landmark, deliveryCity, deliveryState, deliveryPincode].filter(Boolean).join(', '));
                         setEligibility(null);
                       }}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                      className="spexsy-input w-full min-h-[44px] px-3 py-2 text-xs"
                     />
                     <input
                       type="text"
+                      name="houseFlat"
+                      autoComplete="address-line2"
                       aria-label="House or flat number"
                       placeholder="House / Flat / Building No. *"
                       value={houseFlat}
@@ -328,10 +336,12 @@ export function CartPage() {
                         setDeliveryAddress([recipientName, deliveryPhone, v, streetLocality, landmark, deliveryCity, deliveryState, deliveryPincode].filter(Boolean).join(', '));
                         setEligibility(null);
                       }}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                      className="spexsy-input w-full min-h-[44px] px-3 py-2 text-xs"
                     />
                     <input
                       type="text"
+                      name="streetLocality"
+                      autoComplete="address-line1"
                       aria-label="Street and locality"
                       placeholder="Street & Locality *"
                       value={streetLocality}
@@ -341,10 +351,11 @@ export function CartPage() {
                         setDeliveryAddress([recipientName, deliveryPhone, houseFlat, v, landmark, deliveryCity, deliveryState, deliveryPincode].filter(Boolean).join(', '));
                         setEligibility(null);
                       }}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                      className="spexsy-input w-full min-h-[44px] px-3 py-2 text-xs"
                     />
                     <input
                       type="text"
+                      name="landmark"
                       aria-label="Landmark (optional)"
                       placeholder="Landmark (optional)"
                       value={landmark}
@@ -354,10 +365,13 @@ export function CartPage() {
                         setDeliveryAddress([recipientName, deliveryPhone, houseFlat, streetLocality, v, deliveryCity, deliveryState, deliveryPincode].filter(Boolean).join(', '));
                         setEligibility(null);
                       }}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                      className="spexsy-input w-full min-h-[44px] px-3 py-2 text-xs"
                     />
                     <input
                       type="text"
+                      name="postalCode"
+                      inputMode="numeric"
+                      autoComplete="postal-code"
                       aria-label="6-digit PIN code"
                       placeholder="6-digit PIN code *"
                       maxLength={6}
@@ -368,10 +382,12 @@ export function CartPage() {
                         setDeliveryAddress([recipientName, deliveryPhone, houseFlat, streetLocality, landmark, deliveryCity, deliveryState, v].filter(Boolean).join(', '));
                         setEligibility(null);
                       }}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                      className="spexsy-input w-full min-h-[44px] px-3 py-2 text-xs"
                     />
                     <input
                       type="text"
+                      name="city"
+                      autoComplete="address-level2"
                       aria-label="City"
                       placeholder="City *"
                       value={deliveryCity}
@@ -381,10 +397,12 @@ export function CartPage() {
                         setDeliveryAddress([recipientName, deliveryPhone, houseFlat, streetLocality, landmark, v, deliveryState, deliveryPincode].filter(Boolean).join(', '));
                         setEligibility(null);
                       }}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                      className="spexsy-input w-full min-h-[44px] px-3 py-2 text-xs"
                     />
                     <input
                       type="text"
+                      name="state"
+                      autoComplete="address-level1"
                       aria-label="State"
                       placeholder="State *"
                       value={deliveryState}
@@ -394,7 +412,7 @@ export function CartPage() {
                         setDeliveryAddress([recipientName, deliveryPhone, houseFlat, streetLocality, landmark, deliveryCity, v, deliveryPincode].filter(Boolean).join(', '));
                         setEligibility(null);
                       }}
-                      className="w-full px-3 py-2 rounded-xl border border-[#E4E0D5] text-xs"
+                      className="spexsy-input w-full min-h-[44px] px-3 py-2 text-xs"
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -440,7 +458,7 @@ export function CartPage() {
                       }}
                       className="px-3.5 py-2 rounded-xl bg-[#151515] text-white text-xs font-bold inline-flex items-center gap-1.5"
                     >
-                      <MapPin className="w-3.5 h-3.5" />
+                      <MapPin className="w-4 h-4" />
                       {checkingDelivery ? 'Checking...' : 'Verify Delivery Location (4 km Radius)'}
                     </button>
                   </div>

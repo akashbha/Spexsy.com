@@ -64,7 +64,7 @@ export function BookingResumeCard({
         <div className="space-y-2.5 flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EEF1FF] text-[#3448F5] font-mono text-[11px] font-bold">
-              <Calendar className="w-3.5 h-3.5" />
+              <Calendar className="w-4 h-4" />
               CONTINUE BOOKING · PREVIEW MODE
             </span>
             {studioLabel && (
@@ -122,7 +122,7 @@ export function BookingResumeCard({
             onClick={onStartAgain}
             className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs font-bold transition-colors cursor-pointer"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-4 h-4" />
             <span>Start Again</span>
           </button>
           {onDismiss && (
@@ -168,7 +168,7 @@ export function QuizResumeCard({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div className="space-y-2 flex-1 min-w-0">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#DCD2FF]/70 text-[#2837C4] font-mono text-[11px] font-bold">
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="w-4 h-4" />
             UNFINISHED QUIZ
           </span>
           <div>
@@ -214,7 +214,7 @@ export function QuizResumeCard({
               onClick={onRestart}
               className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs font-bold transition-colors cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-4 h-4" />
               <span>Start Again</span>
             </button>
           )}
@@ -362,7 +362,7 @@ export function ContinueJourney({
         >
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EEF1FF] text-[#3448F5] font-mono text-[11px] font-bold">
-              <Scale className="w-3.5 h-3.5" />
+              <Scale className="w-4 h-4" />
               FRAME COMPARISON · {compareIds.length} OF 3 SELECTED
             </span>
             <h3 className="font-display text-lg sm:text-xl font-bold text-[#151515]">
@@ -407,7 +407,7 @@ export function ContinueJourney({
         >
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#FFF0E8] text-[#AB3C15] font-mono text-[11px] font-bold">
-              <Heart className="w-3.5 h-3.5 fill-current" />
+              <Heart className="w-4 h-4 fill-current" />
               SAVED SHORTLIST
             </span>
             <h3 className="font-display text-lg sm:text-xl font-bold text-[#151515]">
@@ -438,14 +438,14 @@ export function ContinueJourney({
               }}
               className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs font-bold transition-colors cursor-pointer"
             >
-              <Calendar className="w-3.5 h-3.5 text-[#3448F5]" />
+              <Calendar className="w-4 h-4 text-[#3448F5]" />
               <span>Request a Frame Trial</span>
             </button>
             <Link
               to="/stores"
               className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 text-xs font-bold text-[#151515] hover:text-[#3448F5] underline-offset-4 hover:underline"
             >
-              <MapPin className="w-3.5 h-3.5" />
+              <MapPin className="w-4 h-4" />
               <span>Find a Store</span>
             </Link>
             <button
@@ -480,7 +480,7 @@ export function ContinueJourney({
         >
           <div className="space-y-1.5">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#D7F542] text-[#151515] font-mono text-[11px] font-bold">
-              <Coins className="w-3.5 h-3.5" />
+              <Coins className="w-4 h-4" />
               MEMBER BENEFITS · PROFILE {profilePct}%
             </span>
             <h3 className="font-display text-lg sm:text-xl font-bold text-[#151515]">

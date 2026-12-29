@@ -53,9 +53,9 @@ export function PlaybackControls({
         className="w-11 h-11 rounded-full border border-[#FFFFFF]/55 hover:border-[#FFFFFF] bg-[#071328]/35 hover:bg-[#FFFFFF]/15 text-[#FFFFFF] flex items-center justify-center transition-[background-color,border-color,transform] duration-200 active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFFFFF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#071328]"
       >
         {isUserPaused ? (
-          <Play className="w-3.5 h-3.5 fill-current ml-0.5" aria-hidden="true" />
+          <Play className="w-4 h-4 fill-current ml-0.5" aria-hidden="true" />
         ) : (
-          <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+          <Pause className="w-4 h-4" aria-hidden="true" />
         )}
       </button>
     </div>

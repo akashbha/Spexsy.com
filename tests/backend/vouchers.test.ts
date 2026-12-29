@@ -78,6 +78,74 @@ async function staffLogin(email: string): Promise<string> {
 }
 
 describe('SPEXSY Phase 3.5 ₹500 Welcome Voucher & Redemption', () => {
+  it('keeps the claimed voucher attached to the customer after logout and login', async () => {
+    const suffix = Date.now().toString().slice(-4);
+    const mobileNumber = `98462${suffix}1`;
+    const cookie = await registerCustomer(
+      'Voucher Retention',
+      mobileNumber,
+      `voucher.retention.${suffix}@example.com`
+    );
+
+    const claimRes = await fetch(`${baseUrl}/api/v1/customers/me/vouchers/welcome/claim`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      body: '{}',
+    });
+    expect(claimRes.status).toBe(201);
+    const claimed = ((await claimRes.json()) as any).data.voucher;
+
+    const logoutRes = await fetch(`${baseUrl}/api/v1/auth/logout`, {
+      method: 'POST',
+      headers: { Cookie: cookie },
+    });
+    expect(logoutRes.status).toBe(200);
+
+    const loginStart = await fetch(`${baseUrl}/api/v1/auth/login/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mobileNumber }),
+    });
+    expect(loginStart.status).toBe(200);
+    const challengeId = ((await loginStart.json()) as any).data.challengeId;
+    const otpRes = await fetch(
+      `${baseUrl}/api/v1/auth/dev/last-otp?challengeId=${encodeURIComponent(challengeId)}`
+    );
+    const otp = ((await otpRes.json()) as any).data.otp;
+    const loginVerify = await fetch(`${baseUrl}/api/v1/auth/login/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ challengeId, otp }),
+    });
+    expect(loginVerify.status).toBe(200);
+    const loginCookie = (loginVerify.headers.get('set-cookie') || '').split(';')[0];
+
+    const profileRes = await fetch(`${baseUrl}/api/v1/customers/me`, {
+      headers: { Cookie: loginCookie },
+    });
+    expect(((await profileRes.json()) as any).data.customer.fullName).toBe('Voucher Retention');
+
+    const voucherRes = await fetch(
+      `${baseUrl}/api/v1/customers/me/vouchers/welcome`,
+      { headers: { Cookie: loginCookie } }
+    );
+    expect(voucherRes.status).toBe(200);
+    expect(((await voucherRes.json()) as any).data.voucher.id).toBe(claimed.id);
+
+    const duplicateClaim = await fetch(
+      `${baseUrl}/api/v1/customers/me/vouchers/welcome/claim`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: loginCookie },
+        body: '{}',
+      }
+    );
+    expect(duplicateClaim.status).toBe(200);
+    const duplicateBody = (await duplicateClaim.json()) as any;
+    expect(duplicateBody.data.alreadyExisted).toBe(true);
+    expect(duplicateBody.data.voucher.id).toBe(claimed.id);
+  });
+
   it('enforces eligibility, idempotent claim, customer isolation, and ₹2,000 boundary redemption', async () => {
     // Public config
     const cfgRes = await fetch(`${baseUrl}/api/v1/vouchers/welcome/config`);

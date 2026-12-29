@@ -125,7 +125,7 @@ export function StudioVideoPlayer({
           compact ? 'px-3 py-2.5' : 'px-4 py-3'
         }`}
       >
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#151515]/80 text-[#D7F542] font-mono text-[10px] font-bold tracking-wider uppercase backdrop-blur-xs">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#151515]/85 text-[#D7F542] font-mono text-[10px] font-bold tracking-wider uppercase">
           <span
             aria-hidden="true"
             className={`w-1.5 h-1.5 rounded-full ${

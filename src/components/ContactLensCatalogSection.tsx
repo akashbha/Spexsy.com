@@ -146,7 +146,7 @@ export function ContactLensCatalogSection() {
             onClick={() => void loadCatalog()}
             className="px-3 py-1.5 rounded-lg bg-[#151515] text-white text-xs font-bold inline-flex items-center gap-1.5"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            <RefreshCw className="w-4 h-4" />
             Retry
           </button>
         </div>
@@ -215,7 +215,7 @@ export function ContactLensCatalogSection() {
                     className="inline-flex items-center gap-1 text-xs font-bold text-[#3448F5] hover:underline"
                   >
                     View Details
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-4 h-4" />
                   </Link>
                 </div>
               </article>

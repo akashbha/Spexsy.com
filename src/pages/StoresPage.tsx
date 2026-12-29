@@ -40,8 +40,8 @@ export function StoresPage() {
 
 
   return (
-    <div className="bg-[#F8F6EF] min-h-screen py-12 lg:py-16">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
+    <div className="bg-[#F8F6EF] min-h-screen spx-section">
+      <div className="spx-shell space-y-10">
         {/* Editorial Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-2xl">
@@ -51,8 +51,8 @@ export function StoresPage() {
                 DISCOVER · SMART STORE LOCATOR · BENGALURU
               </p>
             </div>
-            <h1 className="mt-2 font-display text-[clamp(2.2rem,4.2vw,3.6rem)] font-bold tracking-tight leading-[1.03] text-[#151515]">
-              Find a SPEXSY optical store in Bengaluru.
+            <h1 className="mt-2 font-display text-[clamp(1.9rem,3.8vw,3.3rem)] font-bold tracking-tight leading-[1.04] text-[#151515]">
+              Find a SPEXSY Store
             </h1>
             <p className="mt-3 text-sm sm:text-base text-[#52524E] leading-relaxed">
               Search by locality, landmark or store PIN code. Choose a branch to call, get directions or arrange a visit.
@@ -90,7 +90,7 @@ export function StoresPage() {
                 </span>
                 {activeStudio.availableServiceIds.includes('eyewear-repair') && (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#D7F542]/45 text-[#151515] text-[11px] font-bold">
-                    <Wrench className="w-3 h-3" />
+                    <Wrench className="w-4 h-4" aria-hidden="true" />
                     In-Store Repair Bench
                   </span>
                 )}
@@ -101,7 +101,7 @@ export function StoresPage() {
               </h2>
 
               {activeStudio.tourVideoUrl && (
-                <div className="aspect-[16/9] rounded-xl overflow-hidden border border-[#E4E0D5]">
+                <div className="aspect-[16/10] rounded-xl overflow-hidden border border-[#E4E0D5]">
                   <StudioVideoPlayer
                     src={activeStudio.tourVideoUrl}
                     poster={activeStudio.heroImage}
@@ -140,7 +140,7 @@ export function StoresPage() {
                         key={id}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F8F6EF] border border-[#E4E0D5] text-[11px] font-semibold text-[#151515]"
                       >
-                        <CheckCircle2 className="w-3 h-3 text-[#3448F5]" />
+                        <CheckCircle2 className="w-4 h-4 text-[#3448F5]" aria-hidden="true" />
                         {srv.name}
                       </span>
                     );
@@ -160,9 +160,9 @@ export function StoresPage() {
                     });
                     navigate('/book?store='+activeStudio.id);
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-3 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-3 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl cursor-pointer transition-colors active:scale-[0.98]"
                 >
-                  <Calendar className="w-3.5 h-3.5" />
+                  <Calendar className="w-4 h-4" aria-hidden="true" />
                   Book Eye Checkup
                 </button>
                 <button
@@ -174,9 +174,9 @@ export function StoresPage() {
                     });
                     navigate('/book?service=eyewear-repair');
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-3 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-xl cursor-pointer transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-3 text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] rounded-xl cursor-pointer transition-colors active:scale-[0.98]"
                 >
-                  <Wrench className="w-3.5 h-3.5" />
+                  <Wrench className="w-4 h-4" aria-hidden="true" />
                   Book Repair
                 </button>
               </div>
@@ -187,7 +187,7 @@ export function StoresPage() {
                   className="inline-flex items-center gap-1 text-xs font-bold text-[#3448F5] hover:underline"
                 >
                   Full Studio Details
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
             </div>
@@ -202,17 +202,17 @@ export function StoresPage() {
             return (
               <motion.article
                 key={studio.id}
-                whileHover={{ y: -3 }}
+                whileHover={{ y: -2 }}
                 transition={{ duration: 0.2 }}
-                onClick={() => setSelectedStoreId(studio.id)}
-                className={`bg-white border rounded-2xl overflow-hidden flex flex-col justify-between cursor-pointer transition-all ${
+                aria-current={selected ? 'true' : undefined}
+                className={`bg-white border rounded-2xl overflow-hidden flex flex-col justify-between transition-colors ${
                   selected
-                    ? 'border-[#151515] shadow-lg'
+                    ? 'border-[#151515]'
                     : 'border-[#E4E0D5] hover:border-[#151515]/50'
                 }`}
               >
                 <div>
-                  <div className="relative aspect-[16/9] bg-[#ECE9DF] overflow-hidden">
+                  <div className="relative aspect-[16/10] bg-[#ECE9DF] overflow-hidden">
                     {studio.tourVideoUrl ? (
                       <StudioVideoPlayer
                         src={studio.tourVideoUrl}
@@ -236,7 +236,7 @@ export function StoresPage() {
                       </span>
                       {hasRepair && (
                         <span className="bg-white/95 text-[#151515] px-2.5 py-1 rounded-md font-mono text-[11px] font-bold inline-flex items-center gap-1">
-                          <Wrench className="w-3 h-3 text-[#3448F5]" />
+                          <Wrench className="w-4 h-4 text-[#3448F5]" aria-hidden="true" />
                           Repairs Supported
                         </span>
                       )}
@@ -259,7 +259,7 @@ export function StoresPage() {
                       </p>
                       <p className="flex items-start gap-2.5">
                         <Phone className="w-4 h-4 text-[#151515] shrink-0 mt-1" />
-                        <a href={`tel:${studio.phoneText}`} className="underline hover:text-[#3448F5]" onClick={(e) => e.stopPropagation()}>
+                        <a href={`tel:${studio.phoneText}`} className="underline hover:text-[#3448F5]">
                           {studio.phoneText}
                         </a>
                       </p>
@@ -267,29 +267,28 @@ export function StoresPage() {
                   </div>
                 </div>
 
-                <div
-                  className="px-6 sm:px-8 pb-7 pt-4 border-t border-[#F2EFE7] flex flex-wrap gap-2.5"
-                  onClick={(e) => e.stopPropagation()}
-                >
+                <div className="px-6 sm:px-8 pb-7 pt-4 border-t border-[#F2EFE7] flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => {
+                      setSelectedStoreId(studio.id);
                       setBookingPrefill({ storeId: studio.id, serviceId: 'eye-checkup' });
                       navigate('/book?store='+studio.id);
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2.5 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-xl cursor-pointer transition-colors active:scale-[0.98]"
                   >
-                    <Calendar className="w-3.5 h-3.5" />
+                    <Calendar className="w-4 h-4" aria-hidden="true" />
                     Book Appointment
                   </button>
 
                   <StoreLinks id={studio.id}/>
                   <Link
                     to={`/stores/${studio.slug}`}
-                    className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-[#3448F5] hover:underline py-2.5"
+                    onClick={() => setSelectedStoreId(studio.id)}
+                    className="ml-auto inline-flex items-center gap-1 min-h-[44px] text-xs font-bold text-[#3448F5] hover:underline"
                   >
                     Studio Page
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </Link>
                 </div>
               </motion.article>

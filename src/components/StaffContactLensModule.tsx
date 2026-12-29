@@ -346,7 +346,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
             onClick={openCreateForm}
             className="px-3 py-2 rounded-lg bg-[#D7F542] text-[#151515] text-xs font-bold inline-flex items-center gap-1.5"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-4 h-4" />
             Add Contact Lens Product
           </button>
           <button
@@ -354,7 +354,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
             onClick={() => void load()}
             className="px-3 py-2 rounded-lg border border-[#E4E0D5] bg-white text-xs font-semibold inline-flex items-center gap-1.5"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            <RefreshCw className="w-4 h-4" />
             Refresh
           </button>
         </div>
@@ -558,7 +558,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
                 <span className="text-xs font-bold text-[#151515]">Product Images ({formImages.length})</span>
               </div>
               <label className="px-3 py-1.5 rounded-lg border border-[#E4E0D5] bg-[#F7F6F0] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#EEECE2]">
-                <Upload className="w-3.5 h-3.5" />
+                <Upload className="w-4 h-4" />
                 {uploadingImage ? 'Uploading...' : 'Upload Custom Image (JPG/PNG/WebP)'}
                 <input
                   type="file"
@@ -644,7 +644,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
                       className="p-1 rounded border border-[#E4E0D5] bg-white disabled:opacity-40"
                       title="Move Up"
                     >
-                      <ArrowUp className="w-3.5 h-3.5" />
+                      <ArrowUp className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
@@ -660,7 +660,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
                       className="p-1 rounded border border-[#E4E0D5] bg-white disabled:opacity-40"
                       title="Move Down"
                     >
-                      <ArrowDown className="w-3.5 h-3.5" />
+                      <ArrowDown className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
@@ -676,7 +676,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
                       className="p-1 rounded border border-[#E4E0D5] bg-white text-[#991B1B]"
                       title="Remove Image"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 ))}
@@ -690,7 +690,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
               disabled={savingForm}
               className="px-4 py-2 rounded-lg bg-[#151515] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
             >
-              {savingForm && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              {savingForm && <Loader2 className="w-4 h-4 animate-spin" />}
               {editingProductId ? 'Save Changes' : 'Create'}
             </button>
             <button
@@ -783,7 +783,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
                       onClick={() => openEditForm(p)}
                       className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold inline-flex items-center gap-1"
                     >
-                      <Edit3 className="w-3 h-3" />
+                      <Edit3 className="w-4 h-4" />
                       Edit Product
                     </button>
                     <button
@@ -814,7 +814,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
                       }}
                       className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold inline-flex items-center gap-1"
                     >
-                      <Star className="w-3 h-3" />
+                      <Star className="w-4 h-4" />
                       {p.featured ? 'Remove Featured' : 'Mark Featured'}
                     </button>
                     <button
@@ -873,7 +873,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
                         }}
                         className="px-2.5 py-1.5 rounded-lg bg-[#D7F542] text-[#151515] text-xs font-bold inline-flex items-center gap-1"
                       >
-                        <Package className="w-3.5 h-3.5" />
+                        <Package className="w-4 h-4" />
                         Manage Stock
                       </button>
                     )}
@@ -889,7 +889,7 @@ export function StaffContactLensModule({ storeFilter }: { storeFilter?: string }
                       }}
                       className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold inline-flex items-center gap-1"
                     >
-                      <Plus className="w-3 h-3" />
+                      <Plus className="w-4 h-4" />
                       Add Variant
                     </button>
                   </div>

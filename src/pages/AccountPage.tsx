@@ -427,10 +427,10 @@ export function AccountPage() {
   // Signed-Out Customer Auth Gate (Register + Login + Forgot Password)
   if (!customer.signedIn) {
     return (
-      <div className="bg-[#F8F6EF] min-h-screen py-14 lg:py-20">
-        <div className="max-w-5xl mx-auto px-5 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="bg-[#F8F6EF] min-h-screen spx-section">
+        <div className="max-w-5xl mx-auto px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           {/* Left Editorial Welcome Incentive Panel */}
-          <div className="lg:col-span-5 rounded-3xl bg-[#111111] text-[#F8F6EF] p-7 sm:p-8 space-y-6 border border-[#D7F542]/30">
+          <div className="lg:col-span-5 rounded-2xl bg-[#111111] text-[#F8F6EF] p-5 sm:p-8 space-y-6 border border-[#D7F542]/30">
             <SpexsyLogo variant="full" theme="dark" size="sm" />
             <div>
               <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#D7F542] font-semibold">
@@ -475,7 +475,7 @@ export function AccountPage() {
           </div>
 
           {/* Right Auth Form Card */}
-          <div className="lg:col-span-7 bg-white border border-[#E4E0D5] rounded-3xl p-7 sm:p-8 space-y-6 shadow-sm">
+          <div className="lg:col-span-7 bg-white border border-[#E4E0D5] rounded-2xl p-5 sm:p-8 space-y-6">
             {/* Auth Mode Switcher */}
             <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5]">
               {(
@@ -522,39 +522,47 @@ export function AccountPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-bold mb-1">
+                    <label htmlFor="acc-reg-name" className="block text-xs font-bold mb-1">
                       Full Name *
                     </label>
                     <input
+                      id="acc-reg-name"
+                      name="name"
                       type="text"
+                      autoComplete="name"
                       required
                       value={regName}
                       onChange={(e) => setRegName(e.target.value)}
                       placeholder="e.g., Meera Rao"
-                      className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                      className="spexsy-input w-full px-3.5 py-2.5 text-sm"
                     />
                   </div>
                     <div>
-                    <label className="block text-xs font-bold mb-1">
+                    <label htmlFor="acc-reg-email" className="block text-xs font-bold mb-1">
                       Email Address *
                     </label>
                     <input
+                      id="acc-reg-email"
+                      name="email"
                       type="email"
+                      inputMode="email"
+                      autoComplete="email"
                       required
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
                       placeholder="meera@example.com"
-                      className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                      className="spexsy-input w-full px-3.5 py-2.5 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">
+                    <label htmlFor="acc-reg-store" className="block text-xs font-bold mb-1">
                       Preferred Bengaluru Studio
                     </label>
                     <select
+                      id="acc-reg-store"
                       value={regStoreId}
                       onChange={(e) => setRegStoreId(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                      className="spexsy-input w-full px-3.5 py-2.5 text-sm"
                     >
                       {studios.map((s) => (
                         <option key={s.id} value={s.id}>
@@ -564,13 +572,14 @@ export function AccountPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">
+                    <label htmlFor="acc-reg-birth" className="block text-xs font-bold mb-1">
                       Birth Month (Optional)
                     </label>
                     <select
+                      id="acc-reg-birth"
                       value={regBirthMonth}
                       onChange={(e) => setRegBirthMonth(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
+                      className="spexsy-input w-full px-3.5 py-2.5 text-sm"
                     >
                       {[
                         'January',
@@ -609,10 +618,12 @@ export function AccountPage() {
                         {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend OTP'}
                       </button>
                     </div>
-                    <p className="text-[11px] text-[#52524E]">
+                    <label htmlFor="acc-reg-otp" className="block text-[11px] text-[#52524E]">
                       Enter the 6-digit verification code to activate your account and unlock your one-time ₹500 studio welcome voucher.
-                    </p>
+                    </label>
                     <input
+                      id="acc-reg-otp"
+                      name="otp"
                       type="text"
                       inputMode="numeric"
                       autoComplete="one-time-code"
@@ -840,7 +851,10 @@ export function AccountPage() {
                   </label>
                   <input
                     id="acc-phone"
+                    name="tel"
                     type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
                     required
                     disabled={Boolean(loginChallengeId)}
                     value={loginPhone}
@@ -865,7 +879,12 @@ export function AccountPage() {
                         {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend OTP'}
                       </button>
                     </div>
+                    <label htmlFor="acc-login-otp" className="sr-only">
+                      6-digit sign-in verification code
+                    </label>
                     <input
+                      id="acc-login-otp"
+                      name="otp"
                       type="text"
                       inputMode="numeric"
                       autoComplete="one-time-code"
@@ -929,7 +948,10 @@ export function AccountPage() {
                   </label>
                   <input
                     id="acc-recover-phone"
+                    name="tel"
                     type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
                     required
                     disabled={Boolean(resetChallengeId)}
                     value={resetContact}
@@ -954,7 +976,12 @@ export function AccountPage() {
                         {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend OTP'}
                       </button>
                     </div>
+                    <label htmlFor="acc-reset-otp" className="sr-only">
+                      6-digit account recovery verification code
+                    </label>
                     <input
+                      id="acc-reset-otp"
+                      name="otp"
                       type="text"
                       inputMode="numeric"
                       autoComplete="one-time-code"
@@ -1000,8 +1027,8 @@ export function AccountPage() {
   }
 
   return (
-    <div className="bg-[#F8F6EF] min-h-screen py-10 lg:py-16">
-      <div className="max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12 space-y-8">
+    <div className="bg-[#F8F6EF] min-h-screen spx-section">
+      <div className="spx-shell space-y-8">
         {/* Top Profile Banner */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-7 border-b border-[#E4E0D5]">
           <div>
@@ -1034,7 +1061,7 @@ export function AccountPage() {
               onClick={() => { void signOutCustomer().then(() => navigate('/', { replace: true })); }}
               className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2.5 text-xs font-semibold bg-white border border-[#E4E0D5] hover:border-[#151515] rounded-xl cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-4 h-4" />
               Sign Out
             </button>
           </div>
@@ -1101,7 +1128,7 @@ export function AccountPage() {
               >
                 <div className="flex items-center justify-between">
                   <Icon className="w-4 h-4 text-[#3448F5]" />
-                  <ArrowRight className="w-3 h-3 text-[#52524E] group-hover:translate-x-0.5 transition-transform" />
+                  <ArrowRight className="w-4 h-4 text-[#52524E] group-hover:translate-x-0.5 transition-transform" />
                 </div>
                 <div>
                   <p className="font-display text-xs font-bold text-[#151515]">
@@ -1189,7 +1216,7 @@ export function AccountPage() {
                   }
                   transition={{ type: 'spring', stiffness: 220, damping: 22 }}
                   style={{ transformPerspective: 960 }}
-                  className="spexsy-membership-card relative overflow-hidden rounded-3xl bg-[#151515] text-[#F8F6EF] p-7 sm:p-9 min-h-[268px] flex flex-col justify-between shadow-2xl border border-white/15"
+                  className="spexsy-membership-card relative overflow-hidden rounded-2xl bg-[#151515] text-[#F8F6EF] p-7 sm:p-9 min-h-[268px] flex flex-col justify-between shadow-[0_18px_48px_-24px_rgba(21,21,21,0.32)] border border-white/15"
                 >
                   <div className="relative z-10 flex items-start justify-between gap-4">
                     <div className="space-y-2">
@@ -1241,7 +1268,7 @@ export function AccountPage() {
                 </motion.div>
               </div>
 
-              <div className="lg:col-span-6 bg-white border border-[#E4E0D5] rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-5">
+              <div className="lg:col-span-6 bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-5">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="font-display text-xl font-bold text-[#151515]">
@@ -1290,14 +1317,14 @@ export function AccountPage() {
                     to="/feedback"
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] hover:border-[#151515] text-xs font-bold text-[#151515]"
                   >
-                    <MessageSquareHeart className="w-3.5 h-3.5 text-[#FF794A]" />
+                    <MessageSquareHeart className="w-4 h-4 text-[#FF794A]" />
                     Share Visit Feedback ({feedbackList.length})
                   </Link>
                   <Link
                     to="/stores"
                     className="ml-auto text-xs font-bold text-[#3448F5] hover:underline"
                   >
-                    Visit Studio for Verification →
+                    Visit Studio for Verification
                   </Link>
                 </div>
               </div>
@@ -1314,12 +1341,12 @@ export function AccountPage() {
                   return (
                     <div
                       key={rew.id}
-                      className="rounded-3xl border bg-[#DCD2FF]/45 border-[#3448F5]/25 p-6 sm:p-7 flex flex-col justify-between gap-5"
+                      className="rounded-2xl border bg-[#DCD2FF]/45 border-[#3448F5]/25 p-6 sm:p-7 flex flex-col justify-between gap-5"
                     >
                       <div className="space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-2 font-mono text-[11px] font-bold text-[#151515]">
-                            <Sparkles className="w-3.5 h-3.5 text-[#3448F5]" />
+                            <Sparkles className="w-4 h-4 text-[#3448F5]" />
                             BIRTHDAY PRIVILEGE
                           </span>
                           <span className="px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold bg-white text-[#151515] border border-[#151515]/15">
@@ -1363,7 +1390,7 @@ export function AccountPage() {
                   );
                 })}
 
-              <div className="rounded-3xl bg-white border border-[#E4E0D5] p-6 sm:p-7 flex flex-col justify-between gap-4">
+              <div className="rounded-2xl bg-white border border-[#E4E0D5] p-6 sm:p-7 flex flex-col justify-between gap-4">
                 <div className="space-y-2">
                   <p className="font-mono text-[11px] uppercase tracking-wider text-[#3448F5] font-semibold">
                     REFER A FRIEND
@@ -1391,7 +1418,7 @@ export function AccountPage() {
         {tab === 'requests' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
             {/* Frame Requests */}
-            <div className="bg-white border border-[#E4E0D5] rounded-3xl p-6 space-y-5">
+            <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="font-mono text-[11px] uppercase tracking-wider text-[#3448F5] font-semibold">
@@ -1463,7 +1490,7 @@ export function AccountPage() {
                           to="/book"
                           className="text-xs font-bold text-[#3448F5] hover:underline"
                         >
-                          Book In-Store Visit →
+                          Book In-Store Visit
                         </Link>
                         {fr.status !== 'Completed' &&
                           fr.status !== 'Cancelled' && (
@@ -1483,7 +1510,7 @@ export function AccountPage() {
             </div>
 
             {/* Contact Lens Requests */}
-            <div className="bg-white border border-[#E4E0D5] rounded-3xl p-6 space-y-5">
+            <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="font-mono text-[11px] uppercase tracking-wider text-[#3448F5] font-semibold">
@@ -1537,9 +1564,9 @@ export function AccountPage() {
                       <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#52524E]">
                         <span className="inline-flex items-center gap-1">
                           {req.fulfilmentMode === 'local_delivery' ? (
-                            <Truck className="w-3.5 h-3.5 text-[#3448F5]" />
+                            <Truck className="w-4 h-4 text-[#3448F5]" />
                           ) : (
-                            <Store className="w-3.5 h-3.5 text-[#3448F5]" />
+                            <Store className="w-4 h-4 text-[#3448F5]" />
                           )}
                           {req.fulfilmentMode === 'local_delivery'
                             ? `Local Delivery (${req.deliveryAddress?.distanceKm} km)`
@@ -1557,7 +1584,7 @@ export function AccountPage() {
 
                       <div className="flex items-center justify-between pt-2 border-t border-[#E4E0D5]">
                         <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#52524E]">
-                          <Package className="w-3.5 h-3.5" />
+                          <Package className="w-4 h-4" />
                           Rx:{' '}
                           {req.prescriptionVerified
                             ? 'Verified'
@@ -1610,7 +1637,7 @@ export function AccountPage() {
                       </span>
                     </div>
                     <div className="text-xs text-[#52524E]">
-                      {ord.statusHistory.length > 0 && <p>{ord.statusHistory.map(h => h.status.replace(/_/g, ' ')).join(' → ')}</p>}
+                      {ord.statusHistory.length > 0 && <p>{ord.statusHistory.map(h => h.status.replace(/_/g, ' ')).join(' ')}</p>}
                       {ord.items.map((item) => (
                         <p key={item.id}>
                           {item.productName} ({item.sku}) × {item.quantity}
@@ -1665,7 +1692,7 @@ export function AccountPage() {
                     to="/book"
                     className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#D7F542] text-[#151515] rounded-lg"
                   >
-                    <Calendar className="w-3.5 h-3.5" />
+                    <Calendar className="w-4 h-4" />
                     New Booking
                   </Link>
                 </div>
@@ -1755,7 +1782,7 @@ export function AccountPage() {
               <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
                 <p className="text-sm text-[#52524E]">No studio appointments yet.</p>
                 <Link to="/book" className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#D7F542] text-[#151515] rounded-lg">
-                  <Calendar className="w-3.5 h-3.5" />
+                  <Calendar className="w-4 h-4" />
                   New Booking
                 </Link>
               </div>

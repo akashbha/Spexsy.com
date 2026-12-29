@@ -74,7 +74,7 @@ export function LiveStoreMap({
                       : 'text-[#F8F6EF]/85 hover:text-white hover:bg-white/10'
                   }`}
                 >
-                  <MapPin className="w-3.5 h-3.5 shrink-0" />
+                  <MapPin className="w-4 h-4 shrink-0" />
                   <span>{st.locality}</span>
                 </button>
               );
@@ -127,7 +127,7 @@ export function LiveStoreMap({
             className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-[#F8F6EF] font-semibold inline-flex items-center gap-1.5 transition-colors"
           >
             <span>Open in Maps</span>
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ExternalLink className="w-4 h-4" />
           </a>
           <a
             href={directionsUrl}
@@ -135,7 +135,7 @@ export function LiveStoreMap({
             rel="noopener noreferrer"
             className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#D7F542] hover:bg-[#c8e733] text-[#151515] font-bold inline-flex items-center gap-1.5 transition-colors"
           >
-            <Navigation className="w-3.5 h-3.5" />
+            <Navigation className="w-4 h-4" />
             <span>Get Directions</span>
           </a>
         </div>

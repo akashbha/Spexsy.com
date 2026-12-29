@@ -74,8 +74,8 @@ export function CareHubPage() {
     CARE_COMPANION_GUIDES[0];
 
   return (
-    <div className="bg-[#F8F6EF] min-h-screen py-12 lg:py-16">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 space-y-8">
+    <div className="bg-[#F8F6EF] min-h-screen spx-section">
+      <div className="spx-shell space-y-8">
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div className="max-w-2xl">
@@ -100,7 +100,7 @@ export function CareHubPage() {
               to="/book?service=fitting-adjustment"
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold"
             >
-              <Wrench className="w-3.5 h-3.5" />
+              <Wrench className="w-4 h-4" />
               Book Frame Adjustment
             </Link>
           </div>
@@ -203,7 +203,7 @@ export function CareHubPage() {
                       to="/book?service=eyewear-repair"
                       className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#151515] text-[#D7F542] text-xs font-bold"
                     >
-                      <Calendar className="w-3.5 h-3.5" />
+                      <Calendar className="w-4 h-4" />
                       Book a Studio Service
                     </Link>
                   </div>
@@ -511,7 +511,7 @@ export function CareHubPage() {
                     to="/challenges"
                     className="inline-flex px-4 py-2.5 rounded-xl bg-[#151515] text-[#D7F542] text-xs font-bold"
                   >
-                    Open Weekly Challenges →
+                    Open Weekly Challenges
                   </Link>
                 </div>
               </div>

@@ -143,15 +143,15 @@ export function ShopPage() {
   const lastActiveFilter = activeFiltersList[activeFiltersList.length - 1];
 
   return (
-    <div className="bg-[#F8F6EF] min-h-screen py-6 sm:py-12 lg:py-16">
-      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
+    <div className="bg-[#F8F6EF] min-h-screen spx-section">
+      <div className="spx-shell">
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 sm:gap-6 sm:pb-8 border-b border-[#E4E0D5]">
           <div>
             <p className="font-mono text-xs text-[#3448F5] font-semibold">
               SPEXSY STUDIO LOOKBOOK · IN-STORE TRIAL
             </p>
-            <h1 className="mt-2 font-display leading-tight text-[clamp(1.75rem,5vw,3.5rem)] font-bold tracking-tight text-[#151515]">
+            <h1 className="mt-2 font-display leading-tight text-[clamp(1.65rem,3.6vw,3.25rem)] font-bold tracking-tight text-[#151515]">
               {activeCollectionMeta
                 ? activeCollectionMeta.title
                 : category === 'All'
@@ -184,11 +184,11 @@ export function ShopPage() {
                 }}
                 placeholder="Filter by name or finish..."
                 aria-label="Filter lookbook by keyword"
-                className="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-[#E4E0D5] rounded-xl focus:outline-none focus:border-[#3448F5]"
+                className="spexsy-input w-full min-h-[44px] pl-10 pr-4 py-2.5 text-sm"
               />
             </div>
 
-            <button className="sx-chip" onClick={() => open('sort')}>
+            <button type="button" className="sx-chip" onClick={() => open('sort')}>
               Sort ·{' '}
               {sortBy === 'featured'
                 ? 'Featured'
@@ -198,8 +198,8 @@ export function ShopPage() {
                     ? 'Lightest'
                     : 'Boldest'}
             </button>
-            <button className="sx-chip" onClick={() => open('filters')}>
-              <SlidersHorizontal size={16} />
+            <button type="button" className="sx-chip" onClick={() => open('filters')}>
+              <SlidersHorizontal size={16} aria-hidden="true" />
               Filters {activeFilterCount || ''}
             </button>
           </div>
@@ -392,10 +392,10 @@ export function ShopPage() {
                       key={f.key}
                       type="button"
                       onClick={f.clear}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#E4E0D5] hover:border-[#151515] text-[11px] font-semibold text-[#151515] cursor-pointer"
+                      className="inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 rounded-lg bg-white border border-[#E4E0D5] hover:border-[#151515] text-[11px] font-semibold text-[#151515] cursor-pointer transition-colors"
                     >
                       <span>{f.label}</span>
-                      <X className="w-3 h-3 text-[#52524E]" />
+                      <X className="w-4 h-4 text-[#52524E]" aria-hidden="true" />
                     </button>
                   ))}
                 </div>
@@ -403,7 +403,7 @@ export function ShopPage() {
             </div>
 
             {productsLoading && products.length === 0 ? (
-              <div className="py-16 text-center text-sm text-[#52524E]">
+              <div role="status" className="py-16 text-center text-sm text-[#52524E]">
                 Loading studio frames...
               </div>
             ) : products.length === 0 ? (
@@ -444,10 +444,10 @@ export function ShopPage() {
                         key={f.key}
                         type="button"
                         onClick={f.clear}
-                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-full bg-[#F8F6EF] border border-[#151515]/20 hover:border-[#151515] text-xs font-semibold text-[#151515] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-lg bg-[#F8F6EF] border border-[#151515]/20 hover:border-[#151515] text-xs font-semibold text-[#151515] cursor-pointer transition-colors"
                       >
                         <span>{f.label}</span>
-                        <X className="w-3.5 h-3.5 text-[#52524E]" />
+                        <X className="w-4 h-4 text-[#52524E]" aria-hidden="true" />
                       </button>
                     ))}
                   </div>

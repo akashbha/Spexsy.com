@@ -21,13 +21,13 @@ export function EditorialOffer() {
   const hasActiveVoucher = customer.signedIn && welcomeVoucher?.status === 'Available';
 
   return (
-    <div className="rounded-3xl bg-white border border-[#E4E0D5] overflow-hidden shadow-sm">
+    <div className="rounded-2xl bg-white border border-[#E4E0D5] overflow-hidden">
       <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
         {/* Left: Editorial Membership Typography & Clear Action */}
         <div className="lg:col-span-7 p-7 sm:p-10 lg:p-12 flex flex-col justify-between gap-6">
           <div className="space-y-5">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8F6EF] border border-[#E4E0D5] font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#3448F5]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#F8F6EF] border border-[#E4E0D5] font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#3448F5]">
                 SPEXSY Membership Privilege
               </span>
               <span className="font-mono text-xs text-[#52524E]">
@@ -89,12 +89,13 @@ export function EditorialOffer() {
                 type="button"
                 aria-expanded={termsOpen}
                 onClick={() => setTermsOpen((v) => !v)}
-                className="inline-flex items-center gap-1.5 min-h-[36px] text-xs font-semibold text-[#52524E] hover:text-[#151515] cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-semibold text-[#52524E] hover:text-[#151515] cursor-pointer rounded-lg"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-[#3448F5]" />
+                <ShieldCheck className="w-4 h-4 text-[#3448F5]" aria-hidden="true" />
                 <span>Eligibility &amp; in-store terms</span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-200 ${termsOpen ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                  className={`w-4 h-4 transition-transform duration-200 ${termsOpen ? 'rotate-180' : ''}`}
                 />
               </button>
               {termsOpen && (
@@ -173,7 +174,7 @@ export function RewardsSummary() {
   const { coinWallet, rewardConfig, hasCheckedInTodayIst } = usePlatform();
 
   return (
-    <div className="rounded-3xl bg-white border border-[#E4E0D5] p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+    <div className="rounded-2xl bg-white border border-[#E4E0D5] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
       <div className="lg:col-span-7 space-y-4">
         <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#3448F5]">
           SPEXSY Rewards · 1 Coin = ₹{rewardConfig.coinInrValue} In-Store
@@ -321,7 +322,7 @@ export function ContextualCTA({
     >
       <div className="space-y-2 max-w-2xl">
         <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#3448F5] inline-flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5" />
+          <Sparkles className="w-4 h-4" />
           {copy.eyebrow}
         </p>
         <h3 className="font-display text-xl sm:text-2xl font-bold text-[#151515]">

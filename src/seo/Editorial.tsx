@@ -18,7 +18,7 @@ export function GuideLinks() {
             to={path}
             className="rounded-2xl border border-[#E4E0D5] bg-white p-5 font-bold hover:bg-[#D7F542]"
           >
-            {t.title} ↗
+            {t.title}
           </Link>
         ))}
       </div>
@@ -33,7 +33,7 @@ export default function Editorial() {
   return (
     <article className="mx-auto max-w-6xl px-5 py-14 grid gap-10 lg:grid-cols-5">
       <div className="lg:col-span-3 space-y-7">
-        {t.article&&<button className="sx-chip" onClick={back}>← Back</button>}
+        {t.article&&<button className="sx-chip" onClick={back}>Back</button>}
         <p className="font-mono text-xs text-[#3448F5]">
           SPEXSY · {t.article ? 'THE VISION EDIT' : 'BEYOND VISION'}
         </p>
@@ -74,7 +74,7 @@ export default function Editorial() {
         )}
         <div className="flex gap-4 flex-wrap items-center text-sm font-bold">
           <Link className="bg-[#D7F542] px-5 py-3 rounded-xl" to={t.link}>
-            {t.action} ↗
+            {t.action}
           </Link>
           <Link to="/stores">Find a store</Link>
           <Link to="/learn">All guides</Link>
@@ -85,7 +85,7 @@ export default function Editorial() {
           priority
           src={ASSETS[t.image]}
           alt={altText[t.image] || 'SPEXSY eyewear'}
-          className="w-full rounded-3xl"
+          className="w-full rounded-2xl"
         />
       </div>
     </article>

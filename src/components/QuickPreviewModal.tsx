@@ -134,7 +134,7 @@ export function QuickPreviewModal() {
                   className="py-2.5 px-2 text-xs font-semibold bg-white border border-[#E4E0D5] rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Heart
-                    className={`w-3.5 h-3.5 ${
+                    className={`w-4 h-4 ${
                       wishlistIds.includes(quickPreviewProduct.id) ? 'fill-[#151515]' : ''
                     }`}
                   />
@@ -145,7 +145,7 @@ export function QuickPreviewModal() {
                   onClick={() => toggleCompare(quickPreviewProduct.id)}
                   className="py-2.5 px-2 text-xs font-semibold bg-white border border-[#E4E0D5] rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Scale className="w-3.5 h-3.5" />
+                  <Scale className="w-4 h-4" />
                   {compareIds.includes(quickPreviewProduct.id) ? 'Comparing' : 'Compare'}
                 </button>
                 <button
@@ -158,7 +158,7 @@ export function QuickPreviewModal() {
                   className="col-span-2 sm:col-span-1 py-2.5 px-2 text-xs font-semibold bg-[#151515] text-[#F8F6EF] rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer"
                 >
                   Details
-                  <ArrowRight className="w-3 h-3" />
+                  <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
             </div>

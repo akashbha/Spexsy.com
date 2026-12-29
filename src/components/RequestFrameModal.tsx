@@ -380,7 +380,7 @@ export function RequestFrameModal() {
                           }`}
                         >
                           <p className="inline-flex items-center gap-1.5 text-xs font-bold">
-                            <Store className="w-3.5 h-3.5 text-[#D7F542]" />
+                            <Store className="w-4 h-4 text-[#D7F542]" />
                             {s.locality}
                           </p>
                           <p

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Gift, Sparkles, X } from 'lucide-react';
+import { Gift, X } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
 import { voucherApi } from '../services/voucherApi';
 import { SpexsyLogo } from './SpexsyLogo';
@@ -111,23 +111,23 @@ export function WelcomeOfferPopup() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="welcome-offer-title"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-[#151515]/55 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-[#151515]/60"
         >
-          <div className="relative w-full max-w-md rounded-3xl bg-[#111111] text-[#F8F6EF] border border-[#D7F542]/40 p-6 sm:p-7 shadow-2xl space-y-4">
+          <div className="relative w-full max-w-md rounded-2xl bg-[#111111] text-[#F8F6EF] border border-[#D7F542]/40 p-6 sm:p-7 shadow-[0_18px_48px_-24px_rgba(21,21,21,0.32)] space-y-4">
             <button
               type="button"
               onClick={handleDismiss}
               aria-label="Close welcome offer"
-              className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              className="absolute top-3 right-3 w-11 h-11 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer inline-flex items-center justify-center"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
 
             <SpexsyLogo variant="full" theme="dark" size="xs" />
 
             <div className="space-y-2">
               <p className="font-mono text-[11px] uppercase tracking-widest text-[#D7F542] inline-flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" />
+                <Gift className="w-4 h-4" aria-hidden="true" />
                 WELCOME TO SPEXSY
               </p>
               <h2
@@ -140,7 +140,7 @@ export function WelcomeOfferPopup() {
                 Verify your email or Google account and claim your exclusive ₹500 welcome voucher for eligible in-store spectacle purchases of ₹2,000 or more (30-day validity).
               </p>
               <p className="font-mono text-[11px] text-[#D7F542]">
-                Valid for 30 days · Kengeri • Mallathalli
+                Valid for 30 days · Kengeri & Mallathalli
               </p>
             </div>
 
@@ -169,9 +169,9 @@ export function WelcomeOfferPopup() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed bottom-5 left-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#151515] text-[#D7F542] border border-[#D7F542]/40 shadow-lg text-xs font-bold cursor-pointer hover:bg-[#3448F5] hover:text-white transition-colors"
+          className="fixed bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] sm:bottom-5 left-4 sm:left-5 z-40 inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-xl bg-[#151515] text-[#D7F542] border border-[#D7F542]/40 text-xs font-bold cursor-pointer hover:bg-[#3448F5] hover:text-white transition-colors"
         >
-          <Gift className="w-3.5 h-3.5" />
+          <Gift className="w-4 h-4" aria-hidden="true" />
           Claim ₹500 Offer
         </button>
       )}

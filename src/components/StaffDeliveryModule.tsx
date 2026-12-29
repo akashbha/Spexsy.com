@@ -51,7 +51,7 @@ export function StaffDeliveryModule() {
           onClick={() => void load()}
           className="px-3 py-1.5 rounded-lg border border-[#E4E0D5] bg-white text-xs font-semibold inline-flex items-center gap-1.5"
         >
-          <RefreshCw className="w-3.5 h-3.5" />
+          <RefreshCw className="w-4 h-4" />
           Refresh
         </button>
       </div>
