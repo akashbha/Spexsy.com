@@ -54,7 +54,7 @@ export const CONTACT_LENS_CATEGORIES: ContactLensCategory[] = [
       'Moisture-Lock Bi-Weekly Clear (6-Lens Box — Studio Verified)',
       'High-Oxygen Silicone Bi-Weekly (6-Lens Box — Studio Verified)',
     ],
-    image: clHeroImg,
+    image: TEMP_CONTACT_LENS_MEDIA.twoWeekPack,
     enabled: true,
   },
   {
@@ -75,7 +75,7 @@ export const CONTACT_LENS_CATEGORIES: ContactLensCategory[] = [
       'All-Day Silicone-Hydrogel Monthly (3-Lens / 6-Lens Box)',
       'Balanced Comfort Hydrogel Monthly (6-Lens Box)',
     ],
-    image: clHeroImg,
+    image: TEMP_CONTACT_LENS_MEDIA.monthlyPack,
     enabled: true,
   },
   {
@@ -117,7 +117,7 @@ export const CONTACT_LENS_CATEGORIES: ContactLensCategory[] = [
       'Spherical Daily Disposable (Studio Verified)',
       'Spherical Monthly Silicone-Hydrogel (Studio Verified)',
     ],
-    image: clDailyImg,
+    image: TEMP_CONTACT_LENS_MEDIA.neutralFallback,
     enabled: true,
   },
   {
@@ -137,7 +137,7 @@ export const CONTACT_LENS_CATEGORIES: ContactLensCategory[] = [
       'Toric Daily Disposable (Astigmatism — Studio Verified)',
       'Toric Monthly Silicone-Hydrogel (Astigmatism — Studio Verified)',
     ],
-    image: clHeroImg,
+    image: TEMP_CONTACT_LENS_MEDIA.toric,
     enabled: true,
   },
   {
@@ -157,7 +157,7 @@ export const CONTACT_LENS_CATEGORIES: ContactLensCategory[] = [
       'Multifocal Daily Disposable (Studio Verified)',
       'Multifocal Monthly Silicone-Hydrogel (Studio Verified)',
     ],
-    image: clDailyImg,
+    image: TEMP_CONTACT_LENS_MEDIA.multifocal,
     enabled: true,
   },
   {

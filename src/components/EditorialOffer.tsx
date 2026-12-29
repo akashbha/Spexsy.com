@@ -110,10 +110,12 @@ export function EditorialOffer() {
         {/* Right: Editorial Photography + Subtle Geometric Artwork + Signature Detail */}
         <div className="lg:col-span-5 relative min-h-[300px] lg:min-h-full bg-[#151515] overflow-hidden group">
           <ResilientImage
-            src={ASSETS.campaignCobalt}
-            alt="SPEXSY electric cobalt eyewear studio editorial portrait"
+            src="/images/temporary/lifestyle/indian-sunlight-frames.webp"
+            alt="SPEXSY editorial eyewear portrait in warm sunlit studio light"
             fallbackTitle="SPEXSY Welcome Privilege"
-            className="w-full h-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+            width={896}
+            height={1200}
+            className="w-full h-full object-cover object-[50%_20%] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#151515]/85 via-[#151515]/20 to-transparent" />
 

@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { COLLECTIONS } from '../data/catalogData';
+import { ResilientImage } from '../components/ResilientImage';
 import { CollectionSlug, FrameMaterial, FrameShape, ProductCategory } from '../types/spexsy';
 import { useSpexsy } from '../context/SpexsyContext';
 import { useDebouncedValue } from '../hooks/useMotionQuality';
@@ -407,22 +408,75 @@ export function ShopPage() {
                 Loading studio frames...
               </div>
             ) : products.length === 0 ? (
-              <EmptyState
-                variant="filter"
-                eyebrow="CATALOGUE AVAILABILITY"
-                title={
-                  productsError
-                    ? 'Unable to load studio frames right now.'
-                    : 'No studio frames are currently published online.'
-                }
-                description={
-                  productsError ||
-                  'Contact our Kengeri or Mallathalli branches directly or submit a frame enquiry for in-person availability.'
-                }
-                primaryAction={{ label: 'Retry Loading', onClick: () => void refreshProducts() }}
-                secondaryAction={{ label: 'Request a Frame', onClick: () => openFrameRequestModal() }}
-                tertiaryAction={{ label: 'Contact Bengaluru Stores', to: '/stores' }}
-              />
+              <div className="space-y-8">
+                <EmptyState
+                  variant="filter"
+                  eyebrow="CATALOGUE AVAILABILITY"
+                  title={
+                    productsError
+                      ? 'Unable to load studio frames right now.'
+                      : 'No studio frames are currently published online.'
+                  }
+                  description={
+                    productsError ||
+                    'Contact our Kengeri or Mallathalli branches directly or submit a frame enquiry for in-person availability.'
+                  }
+                  primaryAction={{ label: 'Retry Loading', onClick: () => void refreshProducts() }}
+                  secondaryAction={{ label: 'Request a Frame', onClick: () => openFrameRequestModal() }}
+                  tertiaryAction={{ label: 'Contact Bengaluru Stores', to: '/stores' }}
+                />
+
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#3448F5] font-semibold">
+                      IN-STORE COLLECTIONS · KENGERI &amp; MALLATHALLI
+                    </p>
+                    <p className="text-xs text-[#52524E]">
+                      Select any collection to request a frame trial or check in-studio availability.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {COLLECTIONS.map((col, idx) => {
+                      const isPortrait = idx < 2;
+                      const isSquareShot = col.image.includes('square-duo-bicolour');
+                      return (
+                        <button
+                          key={col.slug}
+                          type="button"
+                          onClick={() => openFrameRequestModal()}
+                          className="group text-left bg-white border border-[#E4E0D5] hover:border-[#3448F5]/50 rounded-2xl overflow-hidden flex flex-col justify-between transition-[transform,border-color] duration-200 hover:-translate-y-0.5 cursor-pointer"
+                        >
+                          <div className="aspect-[4/3] w-full overflow-hidden bg-[#F4F1E8] flex items-center justify-center">
+                            <ResilientImage
+                              src={col.image}
+                              alt={col.title}
+                              fallbackTitle={col.title}
+                              width={840}
+                              height={630}
+                              className={
+                                isPortrait
+                                  ? 'w-full h-full object-cover object-[50%_20%] transition-transform duration-300 group-hover:scale-[1.03]'
+                                  : isSquareShot
+                                    ? 'w-full h-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.03]'
+                                    : 'w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]'
+                              }
+                            />
+                          </div>
+                          <div className="p-4 space-y-1.5">
+                            <p className="font-mono text-[10px] text-[#3448F5] font-semibold uppercase tracking-[0.08em]">
+                              {col.kicker}
+                            </p>
+                            <h3 className="font-display text-lg font-bold text-[#151515]">
+                              {col.title}
+                            </h3>
+                            <p className="text-xs text-[#52524E] leading-relaxed">{col.description}</p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
             ) : filtered.length === 0 ? (
               <EmptyState
                 variant="filter"

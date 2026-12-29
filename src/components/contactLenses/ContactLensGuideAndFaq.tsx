@@ -11,7 +11,9 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { ContactLensCategory, ContactLensType } from '../../../shared/contracts/contactLenses';
+import { TEMP_CONTACT_LENS_MEDIA } from '../../data/imageRegistry';
 import { StoreLinks } from '../../seo/Locator';
+import { ResilientImage } from '../ResilientImage';
 
 interface LensGuideEntry {
   id: string;
@@ -21,6 +23,8 @@ interface LensGuideEntry {
   summary: string;
   whoItSuits: string;
   careSummary: string;
+  image: string;
+  imageAlt: string;
   catalogCategorySlug?: string;
   catalogLensType?: ContactLensType;
   requiresInStoreOnly?: boolean;
@@ -36,6 +40,8 @@ const LENS_GUIDE_ENTRIES: readonly LensGuideEntry[] = [
       'Designed for wearers who want fresh hydration every morning with zero overnight cleaning cases or disinfecting bottles.',
     whoItSuits: 'Occasional wear, travel, sports, or sensitive eyes.',
     careSummary: 'Wash & dry hands cleanly before insertion; discard safely after one wear.',
+    image: TEMP_CONTACT_LENS_MEDIA.dailyPack,
+    imageAlt: 'Daily disposable sterile contact lens blister packs arranged cleanly',
     catalogCategorySlug: 'daily-disposable',
   },
   {
@@ -47,6 +53,8 @@ const LENS_GUIDE_ENTRIES: readonly LensGuideEntry[] = [
       'Balanced moisture retention and oxygen breathability on a structured fortnightly replacement rhythm.',
     whoItSuits: 'Consistent weekday office or campus wearers.',
     careSummary: 'Rub, rinse, and store nightly in fresh multipurpose solution.',
+    image: TEMP_CONTACT_LENS_MEDIA.twoWeekPack,
+    imageAlt: 'Two-week clear soft contact lens sterile 6-pack trays',
     catalogCategorySlug: 'two-week-disposable',
   },
   {
@@ -58,6 +66,8 @@ const LENS_GUIDE_ENTRIES: readonly LensGuideEntry[] = [
       'Cost-effective everyday soft lenses in 3-lens and 6-lens packs engineered for full-month wearing comfort.',
     whoItSuits: 'Full-time daily contact lens wearers comfortable with evening lens care.',
     careSummary: 'Use fresh solution every evening and replace the storage case quarterly.',
+    image: TEMP_CONTACT_LENS_MEDIA.monthlyPack,
+    imageAlt: 'Monthly disposable clear soft contact lens tray and blister pack',
     catalogCategorySlug: 'monthly-disposable',
   },
   {
@@ -69,6 +79,8 @@ const LENS_GUIDE_ENTRIES: readonly LensGuideEntry[] = [
       'Standard single-vision soft clear lenses correcting nearsightedness (minus powers) or farsightedness (plus powers).',
     whoItSuits: 'Wearers with stable spherical prescriptions verified by an optometrist.',
     careSummary: 'Verify both Left Eye (OS) and Right Eye (OD) powers separately before ordering.',
+    image: TEMP_CONTACT_LENS_MEDIA.neutralFallback,
+    imageAlt: 'Clear spherical soft optical lens balanced on travertine studio table',
     catalogLensType: 'clear',
   },
   {
@@ -80,6 +92,8 @@ const LENS_GUIDE_ENTRIES: readonly LensGuideEntry[] = [
       'Engineered with dual-axis stability so the lens settles consistently across irregular corneal curvature.',
     whoItSuits: 'Astigmatism prescriptions specifying Sphere, Cylinder, and Axis.',
     careSummary: 'Never substitute spherical powers; studio fitting confirms rotational stability.',
+    image: TEMP_CONTACT_LENS_MEDIA.toric,
+    imageAlt: 'Astigmatism toric clear contact lens beside transparent crystal block',
     catalogCategorySlug: 'toric-contact-lenses',
     catalogLensType: 'toric',
   },
@@ -92,6 +106,8 @@ const LENS_GUIDE_ENTRIES: readonly LensGuideEntry[] = [
       'Transition optical designs allowing natural focus from distant signs to laptops and reading without switching glasses.',
     whoItSuits: 'Presbyopic wearers needing Addition (+ADD) support alongside distance power.',
     careSummary: 'Adaptation check during fitting helps calibrate clear binocular vision.',
+    image: TEMP_CONTACT_LENS_MEDIA.multifocal,
+    imageAlt: 'Multifocal contact lens with graduated concentric optical zone detail',
     catalogCategorySlug: 'multifocal-contact-lenses',
     catalogLensType: 'multifocal',
   },
@@ -104,6 +120,8 @@ const LENS_GUIDE_ENTRIES: readonly LensGuideEntry[] = [
       'Natural-finish tones crafted with breathable hydrogel materials in both zero-power (0.00) and powered options.',
     whoItSuits: 'Style refreshes or subtle iris colour enhancement with optician guidance.',
     careSummary: 'Never share cosmetic lenses; strictly clean and store in sterile solution.',
+    image: TEMP_CONTACT_LENS_MEDIA.colourTrio,
+    imageAlt: 'Coloured contact lenses in Natural Brown, Ocean Blue and Mist Grey',
     catalogCategorySlug: 'coloured-contact-lenses',
     catalogLensType: 'coloured',
   },
@@ -116,6 +134,8 @@ const LENS_GUIDE_ENTRIES: readonly LensGuideEntry[] = [
       'Daily lens rinsing, protein cleaning, moisture conditioning, and sterile dual-well storage cases.',
     whoItSuits: 'Two-week and monthly soft contact lens routines.',
     careSummary: 'Discard open solution bottles after the manufacturer’s 90-day window.',
+    image: TEMP_CONTACT_LENS_MEDIA.solution360,
+    imageAlt: 'Multipurpose contact lens disinfecting solution bottle and storage case',
     catalogCategorySlug: 'lens-solutions-accessories',
   },
   {
@@ -127,6 +147,8 @@ const LENS_GUIDE_ENTRIES: readonly LensGuideEntry[] = [
       'Rigid Gas Permeable (RGP) and custom corneal lenses require corneal topography and in-studio trial fitting, and are not listed as stocked online packs.',
     whoItSuits: 'Keratoconus, high astigmatism, or specialty optometry prescriptions.',
     careSummary: 'Book an in-studio Contact Lens Consultation at Kengeri or Mallathalli.',
+    image: '/images/temporary/services/eye-checkup-table.webp',
+    imageAlt: 'Optometry trial lens case prepared for specialist studio contact lens assessment',
     requiresInStoreOnly: true,
   },
 ];
@@ -196,7 +218,23 @@ export function ContactLensTypeGuide({
 
       {/* Selected Detail Panel */}
       <div className="bg-white border border-[#E4E0D5] rounded-2xl p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-        <div className="lg:col-span-8 space-y-3">
+        <div className="lg:col-span-4 aspect-[4/3] rounded-xl bg-[#F8F6EF] p-3 flex items-center justify-center overflow-hidden">
+          <ResilientImage
+            src={active.image}
+            alt={active.imageAlt}
+            fallbackTitle={active.title}
+            fallbackVariant="contact-lens"
+            width={840}
+            height={630}
+            className={
+              active.requiresInStoreOnly
+                ? 'w-full h-full object-cover rounded-lg'
+                : 'w-full h-full object-contain'
+            }
+          />
+        </div>
+
+        <div className="lg:col-span-5 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-2.5 py-1 rounded bg-[#151515] text-[#D7F542] font-mono text-[10px] font-bold">
               {active.tag}
@@ -219,7 +257,7 @@ export function ContactLensTypeGuide({
           </div>
         </div>
 
-        <div className="lg:col-span-4 flex flex-col gap-3">
+        <div className="lg:col-span-3 flex flex-col gap-3">
           {active.requiresInStoreOnly ? (
             <Link
               to="/book?service=contact-lens-consultation"

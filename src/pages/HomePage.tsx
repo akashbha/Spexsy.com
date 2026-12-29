@@ -222,7 +222,9 @@ export function HomePage() {
                 src={COLLECTIONS[0].image}
                 alt={COLLECTIONS[0].title}
                 fallbackTitle={COLLECTIONS[0].title}
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                width={896}
+                height={1200}
+                className="absolute inset-0 w-full h-full object-cover object-[50%_22%] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#151515]/80 via-[#151515]/25 to-transparent" />
               <div className="relative z-10 text-[#F8F6EF] max-w-md">
@@ -243,7 +245,9 @@ export function HomePage() {
                 src={COLLECTIONS[1].image}
                 alt={COLLECTIONS[1].title}
                 fallbackTitle={COLLECTIONS[1].title}
-                className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                width={896}
+                height={1200}
+                className="absolute inset-0 w-full h-full object-cover object-[50%_18%] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#151515]/82 via-[#151515]/25 to-transparent" />
               <div className="relative z-10 text-[#F8F6EF]">
@@ -256,36 +260,43 @@ export function HomePage() {
             </Link>
 
             {/* Remaining 4 Collections */}
-            {COLLECTIONS.slice(2).map((col) => (
-              <Link
-                key={col.slug}
-                to={`/shop?collection=${col.slug}`}
-                className="group lg:col-span-3 rounded-2xl overflow-hidden border border-[#E4E0D5] flex flex-col justify-between transition-transform duration-200 hover:-translate-y-1"
-                style={{ backgroundColor: col.accentBg, color: col.accentText }}
-              >
-                <div className="aspect-[4/3] overflow-hidden bg-black/5">
-                  <ResilientImage
-                    src={col.image}
-                    alt={col.title}
-                    fallbackTitle={col.title}
-                    className="w-full h-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
-                  />
-                </div>
-                <div className="p-5 flex flex-col justify-between flex-1">
-                  <div>
-                    <p className="font-mono text-[11px] opacity-70">{col.kicker}</p>
-                    <h3 className="mt-1 font-display text-xl font-bold">{col.title}</h3>
-                    <p className="mt-1.5 text-xs opacity-80 leading-relaxed">
-                      {col.description}
-                    </p>
+            {COLLECTIONS.slice(2).map((col) => {
+              const isSquareShot = col.image.includes('square-duo-bicolour');
+              return (
+                <Link
+                  key={col.slug}
+                  to={`/shop?collection=${col.slug}`}
+                  className="group lg:col-span-3 rounded-2xl overflow-hidden border border-[#E4E0D5] flex flex-col justify-between transition-transform duration-200 hover:-translate-y-1"
+                  style={{ backgroundColor: col.accentBg, color: col.accentText }}
+                >
+                  <div className="aspect-[4/3] overflow-hidden bg-[#F4F1E8] flex items-center justify-center">
+                    <ResilientImage
+                      src={col.image}
+                      alt={col.title}
+                      fallbackTitle={col.title}
+                      width={840}
+                      height={630}
+                      className={`w-full h-full ${
+                        isSquareShot ? 'object-contain p-3' : 'object-cover'
+                      } transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]`}
+                    />
                   </div>
-                  <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold">
-                    Explore
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                  </span>
-                </div>
-              </Link>
-            ))}
+                  <div className="p-5 flex flex-col justify-between flex-1">
+                    <div>
+                      <p className="font-mono text-[11px] opacity-70">{col.kicker}</p>
+                      <h3 className="mt-1 font-display text-xl font-bold">{col.title}</h3>
+                      <p className="mt-1.5 text-xs opacity-80 leading-relaxed">
+                        {col.description}
+                      </p>
+                    </div>
+                    <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold">
+                      Explore
+                      <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>

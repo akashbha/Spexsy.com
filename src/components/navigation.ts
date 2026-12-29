@@ -219,7 +219,7 @@ export const DESKTOP_MENUS: Record<DesktopMenuKey, DesktopMenuDefinition> = {
       eyebrow: 'TRY IN KENGERI & MALLATHALLI',
       title: `Explore ${FEATURED_COLLECTION.title}`,
       to: `/shop?collection=${FEATURED_COLLECTION.slug}`,
-      image: ASSETS.lookbookFashion,
+      image: '/images/temporary/lifestyle/indian-sunglasses-editorial.webp',
       alt: `${FEATURED_COLLECTION.title} eyewear editorial look`,
     },
   },

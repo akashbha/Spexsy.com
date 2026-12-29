@@ -4,11 +4,51 @@ import { ArrowRight, MapPin } from 'lucide-react';
 import type { ContactLensProduct } from '../../../shared/contracts/contactLenses';
 import type { StoreDeliveryConfig } from '../../../shared/contracts/delivery';
 import { useSpexsy } from '../../context/SpexsyContext';
-import { resolveContactLensProductImage } from '../../data/imageRegistry';
+import { TEMP_CONTACT_LENS_MEDIA, resolveContactLensProductImage } from '../../data/imageRegistry';
 import { contactLensApi } from '../../services/contactLensApi';
 import { deliveryApi } from '../../services/deliveryApi';
 import type { ReconciledDeliveryCheck } from '../../utils/contactLensDelivery';
+import { ResilientImage } from '../ResilientImage';
 import { DeliveryCheckerSection } from './DeliveryCheckerSection';
+
+const HOMEPAGE_CL_CATEGORY_CARDS = [
+  {
+    id: 'cl-daily',
+    kicker: 'SINGLE-DAY HYGIENE',
+    title: 'Daily Disposable Lenses',
+    desc: 'Fresh sterile blister packs for zero overnight maintenance.',
+    to: '/contact-lenses#lens-categories',
+    image: TEMP_CONTACT_LENS_MEDIA.dailyPack,
+    alt: 'Daily disposable sterile contact lens blister packs arranged cleanly in studio light',
+  },
+  {
+    id: 'cl-monthly',
+    kicker: '30-DAY COMFORT',
+    title: 'Monthly & Bi-Weekly Packs',
+    desc: 'Breathable soft lenses for consistent full-week & monthly wear.',
+    to: '/contact-lenses#lens-categories',
+    image: TEMP_CONTACT_LENS_MEDIA.monthlyPack,
+    alt: 'Monthly soft contact lens sterile pack on soft stone studio background',
+  },
+  {
+    id: 'cl-colour-toric',
+    kicker: 'SHADES & ASTIGMATISM',
+    title: 'Coloured & Toric Lenses',
+    desc: 'Natural iris tints plus axis-stabilised designs verified with opticians.',
+    to: '/contact-lenses#lens-categories',
+    image: TEMP_CONTACT_LENS_MEDIA.colourTrio,
+    alt: 'Trio of subtle coloured soft contact lenses in Brown, Ocean Blue and Mist Grey',
+  },
+  {
+    id: 'cl-solutions',
+    kicker: 'LENS HYGIENE',
+    title: 'Solutions & Storage Kits',
+    desc: 'Multipurpose disinfecting care bottles & twin storage cases.',
+    to: '/contact-lenses#request-lenses',
+    image: TEMP_CONTACT_LENS_MEDIA.solution360,
+    alt: 'Contact lens disinfecting solution bottle alongside clean dual storage case',
+  },
+] as const;
 
 export function HomepageDeliveryBand() {
   const { authStatus } = useSpexsy();
@@ -124,7 +164,7 @@ export function HomepageContactLensShowcase() {
           </div>
         </div>
 
-        {!loading && products.length > 0 && (
+        {!loading && products.length > 0 ? (
           <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
             {products.map((product) => {
               const resolvedImg = resolveContactLensProductImage(product);
@@ -174,7 +214,42 @@ export function HomepageContactLensShowcase() {
               );
             })}
           </div>
-        )}
+        ) : !loading ? (
+          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            {HOMEPAGE_CL_CATEGORY_CARDS.map((card) => (
+              <Link
+                key={card.id}
+                to={card.to}
+                className="group bg-white border border-[#E4E0D5] hover:border-[#3448F5]/50 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 transition-[border-color,transform] duration-200 hover:-translate-y-0.5"
+              >
+                <div className="space-y-3">
+                  <div className="aspect-[4/3] rounded-xl bg-[#F8F6EF] flex items-center justify-center p-3 overflow-hidden">
+                    <ResilientImage
+                      src={card.image}
+                      alt={card.alt}
+                      fallbackTitle={card.title}
+                      fallbackVariant="contact-lens"
+                      width={840}
+                      height={630}
+                      className="w-full h-full object-contain transition-transform duration-200 motion-reduce:transition-none group-hover:scale-105"
+                    />
+                  </div>
+                  <p className="font-mono text-[10px] tracking-[0.12em] text-[#3448F5] uppercase font-semibold">
+                    {card.kicker}
+                  </p>
+                  <h3 className="font-display text-base font-bold text-[#151515] leading-snug">
+                    {card.title}
+                  </h3>
+                  <p className="text-xs text-[#52524E] leading-relaxed">{card.desc}</p>
+                </div>
+                <span className="pt-3 border-t border-[#F2EFE7] inline-flex items-center justify-between text-xs font-bold text-[#151515] group-hover:text-[#3448F5]">
+                  <span>Explore &amp; Check Availability</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        ) : null}
       </div>
     </section>
   );
