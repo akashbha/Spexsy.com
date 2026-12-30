@@ -27,7 +27,18 @@ type EventName =
   | 'voucher_claim_started'
   | 'registration_completed'
   | 'voucher_claim_completed'
-  | 'voucher_redeemed';
+  | 'voucher_redeemed'
+  | 'offers_opened'
+  | 'offer_selected'
+  | 'offer_branch_selected'
+  | 'offer_whatsapp_clicked'
+  | 'offers_minimised';
+
+export interface TrackEventParams {
+  offer_id?: string;
+  branch_id?: string;
+  source_page?: string;
+}
 declare global {
   interface Window {
     dataLayer?: unknown[];
@@ -75,9 +86,24 @@ export function pageView(path: string) {
       page_title: 'SPEXSY',
     });
 }
-export function track(name: EventName, preview = false) {
+export function track(
+  name: EventName,
+  previewOrParams: boolean | TrackEventParams = false,
+  params?: TrackEventParams,
+) {
   if (!started) return;
+  const preview = typeof previewOrParams === 'boolean' ? previewOrParams : false;
+  const payload = typeof previewOrParams === 'object' ? previewOrParams : params;
   const event = preview ? 'preview_' + name : name;
-  if (gtm) window.dataLayer?.push({ event });
+  // Never forward message contents or personal details to analytics.
+  const safePayload = payload
+    ? {
+        ...(payload.offer_id ? { offer_id: payload.offer_id } : {}),
+        ...(payload.branch_id ? { branch_id: payload.branch_id } : {}),
+        ...(payload.source_page ? { source_page: payload.source_page } : {}),
+      }
+    : undefined;
+  if (gtm) window.dataLayer?.push({ event, ...(safePayload || {}) });
+  else if (safePayload && Object.keys(safePayload).length > 0) gtag('event', event, safePayload);
   else gtag('event', event);
 }

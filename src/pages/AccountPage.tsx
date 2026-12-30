@@ -44,6 +44,7 @@ import { WelcomeVoucherCard } from '../components/WelcomeVoucherCard';
 import { DailyCheckInWidget } from '../components/SpexsyCoinVisual';
 import { EmptyState, EmptyWishlist } from '../components/EmptyState';
 import { ContinueJourney } from '../components/ContinueJourney';
+import { DashboardOffers } from '../components/offers/DashboardOffers';
 
 type AccountTab = 'rewards' | 'requests' | 'appointments' | 'saved' | 'profile';
 type AuthMode = 'register' | 'login' | 'reset';
@@ -937,6 +938,9 @@ export function AccountPage() {
             </button>
           </div>
         </div>
+
+        {/* Offers for You (Independent In-Store Offers) */}
+        <DashboardOffers />
 
         {/* Unified Customer Quick-Access Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">

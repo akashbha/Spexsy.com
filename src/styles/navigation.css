@@ -808,7 +808,54 @@ main h1 {
     clip-path: circle(150% at calc(100% - 44px) 36px);
   }
 }
+@keyframes sx-offers-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes sx-offers-halo {
+  0% {
+    box-shadow: 0 0 0 0 rgba(215, 245, 66, 0.72), 0 12px 30px -10px rgba(21, 21, 21, 0.35);
+  }
+  70% {
+    box-shadow: 0 0 0 9px rgba(215, 245, 66, 0), 0 12px 30px -10px rgba(21, 21, 21, 0.35);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(215, 245, 66, 0), 0 12px 30px -10px rgba(21, 21, 21, 0.35);
+  }
+}
+.sx-offers-halo {
+  animation: sx-offers-halo 1.4s ease-out 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sx-offers-halo {
+    animation: none;
+  }
+}
 @media (min-width: 1024px) {
+  .sx-panel.offers {
+    inset: 0;
+    margin: auto;
+    width: min(920px, calc(100vw - 2rem));
+    height: auto;
+    max-height: 85dvh;
+    border-radius: 22px;
+    animation: sx-offers-pop 0.25s var(--ease);
+  }
+  .sx-panel.offers .sx-surface {
+    height: auto;
+    max-height: 85dvh;
+    border-radius: 22px;
+    box-shadow: 0 28px 72px -24px rgba(21, 21, 21, 0.42);
+  }
+  .sx-panel.offers.leaving .sx-surface {
+    transform: scale(0.97);
+  }
   .sx-panel.search {
     inset: var(--bar) 4% auto auto;
     margin: 0;
@@ -959,8 +1006,15 @@ main h1 {
   body:has(input:focus, textarea:focus, [contenteditable]:focus, [role='dialog'])
     :is(.sx-dock, .sx-compare),
   body:has(main input:focus, main textarea:focus):not(:has(.dedicated)) .sx-assistant,
-  body:has(dialog[open]) :is(.sx-compare, .sx-assistant) {
+  body:has(main input:focus, main textarea:focus, main select:focus) .sx-offers-trigger {
     visibility: hidden;
+  }
+  .sx-panel.offers {
+    width: min(100%, 640px);
+  }
+  .sx-panel.offers .sx-surface {
+    max-height: min(85dvh, calc(var(--view, 100dvh) - 14px));
+    border-radius: 24px 24px 0 0;
   }
   .sx-panel {
     inset: auto 0 var(--lift, 0px);
@@ -1221,6 +1275,7 @@ main h1 {
   }
 }
 
-.sx-keyboard :is(.sx-dock, .sx-compare) {
+.sx-keyboard :is(.sx-dock, .sx-compare, .sx-offers-trigger),
+body:has(dialog[open]) :is(.sx-compare, .sx-assistant, .sx-offers-trigger) {
   visibility: hidden;
 }

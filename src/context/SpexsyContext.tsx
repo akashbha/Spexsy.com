@@ -25,6 +25,7 @@ import {
 } from '../types/spexsy';
 import { RequestFramePrefill } from '../types/platform';
 import { INITIAL_STUDIOS, STUDIO_SERVICES } from '../data/storesData';
+import { PROMOTIONAL_OFFERS_VERSION, PromotionalOfferId } from '../data/promotionalOffers';
 import { spexsyApi } from '../services/spexsyApi';
 import {
   createInitialDemoAppointments,
@@ -156,6 +157,49 @@ interface SpexsyContextValue {
   setBookingPrefill: (prefill: BookingPrefill) => void;
   toastMessage: string | null;
   showToast: (msg: string) => void;
+
+  // Promotional Offers UI Preferences & Modal Selection (versioned non-sensitive state)
+  selectedOfferId: PromotionalOfferId | null;
+  setSelectedOfferId: (offerId: PromotionalOfferId | null) => void;
+  offersSourcePage: string;
+  setOffersSourcePage: (sourcePage: string) => void;
+  offersTriggerMinimised: boolean;
+  minimiseOffersTrigger: () => void;
+  restoreOffersTrigger: () => void;
+  dashboardOffersDismissed: boolean;
+  dismissDashboardOffers: () => void;
+  restoreDashboardOffers: () => void;
+  offersHighlightPending: boolean;
+  markOffersHighlightSeen: () => void;
+}
+
+interface OffersUiPrefs {
+  minimisedVersion?: string;
+  dashboardDismissedVersion?: string;
+  highlightSeenVersion?: string;
+}
+
+const OFFERS_PREFS_STORAGE_KEY = 'spexsy_offers_ui_v1';
+
+function loadOffersUiPrefs(): OffersUiPrefs {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(OFFERS_PREFS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as OffersUiPrefs;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveOffersUiPrefs(prefs: OffersUiPrefs) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(OFFERS_PREFS_STORAGE_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore storage quota or private-browsing failures safely
+  }
 }
 
 const SpexsyContext = createContext<SpexsyContextValue | null>(null);
@@ -221,6 +265,67 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
   const [bookingPrefill, setBookingPrefill] = useState<BookingPrefill>({});
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | undefined>(undefined);
+
+  // Promotional offers modal selection & versioned non-sensitive dismissal prefs
+  const [selectedOfferId, setSelectedOfferId] = useState<PromotionalOfferId | null>(null);
+  const [offersSourcePage, setOffersSourcePage] = useState<string>('/');
+  const [offersUiPrefs, setOffersUiPrefs] = useState<OffersUiPrefs>(loadOffersUiPrefs);
+
+  const offersTriggerMinimised = offersUiPrefs.minimisedVersion === PROMOTIONAL_OFFERS_VERSION;
+  const dashboardOffersDismissed =
+    offersUiPrefs.dashboardDismissedVersion === PROMOTIONAL_OFFERS_VERSION;
+  const offersHighlightPending =
+    offersUiPrefs.highlightSeenVersion !== PROMOTIONAL_OFFERS_VERSION;
+
+  const updateOffersUiPrefs = useCallback(
+    (updater: (prev: OffersUiPrefs) => OffersUiPrefs) => {
+      setOffersUiPrefs((prev) => {
+        const next = updater(prev);
+        saveOffersUiPrefs(next);
+        return next;
+      });
+    },
+    [],
+  );
+
+  const minimiseOffersTrigger = useCallback(() => {
+    updateOffersUiPrefs((prev) => ({
+      ...prev,
+      minimisedVersion: PROMOTIONAL_OFFERS_VERSION,
+      highlightSeenVersion: PROMOTIONAL_OFFERS_VERSION,
+    }));
+  }, [updateOffersUiPrefs]);
+
+  const restoreOffersTrigger = useCallback(() => {
+    updateOffersUiPrefs((prev) => ({
+      ...prev,
+      minimisedVersion: undefined,
+    }));
+  }, [updateOffersUiPrefs]);
+
+  const dismissDashboardOffers = useCallback(() => {
+    updateOffersUiPrefs((prev) => ({
+      ...prev,
+      dashboardDismissedVersion: PROMOTIONAL_OFFERS_VERSION,
+    }));
+  }, [updateOffersUiPrefs]);
+
+  const restoreDashboardOffers = useCallback(() => {
+    updateOffersUiPrefs((prev) => ({
+      ...prev,
+      dashboardDismissedVersion: undefined,
+    }));
+  }, [updateOffersUiPrefs]);
+
+  const markOffersHighlightSeen = useCallback(() => {
+    updateOffersUiPrefs((prev) => {
+      if (prev.highlightSeenVersion === PROMOTIONAL_OFFERS_VERSION) return prev;
+      return {
+        ...prev,
+        highlightSeenVersion: PROMOTIONAL_OFFERS_VERSION,
+      };
+    });
+  }, [updateOffersUiPrefs]);
 
   useEffect(() => {
     if(prefs!==DEFAULT_PREFS)preferencesService.save(prefs);
@@ -753,6 +858,18 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
       setBookingPrefill,
       toastMessage,
       showToast,
+      selectedOfferId,
+      setSelectedOfferId,
+      offersSourcePage,
+      setOffersSourcePage,
+      offersTriggerMinimised,
+      minimiseOffersTrigger,
+      restoreOffersTrigger,
+      dashboardOffersDismissed,
+      dismissDashboardOffers,
+      restoreDashboardOffers,
+      offersHighlightPending,
+      markOffersHighlightSeen,
     }),
     [
       products,
@@ -815,6 +932,16 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
       bookingPrefill,
       toastMessage,
       showToast,
+      selectedOfferId,
+      offersSourcePage,
+      offersTriggerMinimised,
+      minimiseOffersTrigger,
+      restoreOffersTrigger,
+      dashboardOffersDismissed,
+      dismissDashboardOffers,
+      restoreDashboardOffers,
+      offersHighlightPending,
+      markOffersHighlightSeen,
     ]
   );
 

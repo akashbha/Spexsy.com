@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ChevronDown,
   Disc,
+  Gift,
   Glasses,
   House,
   LogIn,
@@ -33,6 +34,8 @@ import {
 } from './navigation';
 import { Panel, usePanel } from './Panel';
 import { CompactTitle } from './PageNavigation';
+import { useOffersModal } from '../hooks/useOffersModal';
+import { getActivePromotionalOffers } from '../data/promotionalOffers';
 import '../styles/navigation.css';
 
 const SearchPanel = lazy(() => import('./FullscreenSearch'));
@@ -154,6 +157,8 @@ export function NavigationBar() {
   } = useSpexsy();
   const { coinWallet } = usePlatform();
   const { panel, open, close } = usePanel();
+  const { openOffers } = useOffersModal();
+  const activeOffersCount = getActivePromotionalOffers().length;
   const { pathname: path, search, hash, key } = useLocation();
   const reducedMotion = useReducedMotion();
   const [compact, setCompact] = useState(false);
@@ -666,6 +671,19 @@ export function NavigationBar() {
                 ))}
               </div>
               <div className="sx-account-auth">
+                {activeOffersCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      hide();
+                      openOffers(null, path);
+                    }}
+                    className="w-full mb-2 inline-flex items-center justify-center gap-2 min-h-[38px] px-3 py-2 rounded-xl bg-[#3448F5] text-white text-xs font-bold hover:bg-[#151515] transition-colors cursor-pointer"
+                  >
+                    <Gift size={14} aria-hidden="true" />
+                    <span>In-Store Offers ({activeOffersCount})</span>
+                  </button>
+                )}
                 {customer.signedIn ? (
                   <>
                     <div className="sx-account-status">
@@ -750,6 +768,22 @@ export function NavigationBar() {
             <Search size={18} />
             Search SPEXSY
           </button>
+
+          {activeOffersCount > 0 && (
+            <button
+              type="button"
+              onClick={() => openOffers(null, path)}
+              className="mt-2.5 w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-[#3448F5] text-white text-xs font-bold inline-flex items-center justify-between gap-2 cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Gift size={16} aria-hidden="true" />
+                In-Store Offers
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-[#D7F542] text-[#151515] font-mono text-[10px] font-bold">
+                {activeOffersCount}
+              </span>
+            </button>
+          )}
 
           <div className="sx-mobile-accordions">
             {MOBILE_MENU_SECTIONS.map((sec) => {

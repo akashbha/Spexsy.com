@@ -4,10 +4,12 @@ import { BrowserRouter, Link, StaticRouter, Route, Routes, useLocation, useNavig
 import { Check, Home, MapPin, RefreshCw, ShoppingBag } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { SpexsyProvider, useSpexsy } from './context/SpexsyContext';
-import { PlatformProvider } from './context/PlatformContext';
+import { PlatformProvider, usePlatform } from './context/PlatformContext';
 import { NavigationBar } from './components/NavigationBar';
 import { EditorialFooter } from './components/EditorialFooter';
 import { CompareBar } from './components/CompareBar';
+import { usePanel } from './components/Panel';
+import { OffersTrigger } from './components/offers/OffersTrigger';
 import { SpexsyLogo } from './components/SpexsyLogo';
 import { EmptyState } from './components/EmptyState';
 import { HomePage } from './pages/HomePage';
@@ -57,6 +59,11 @@ const RequestFrameModal = lazy(() =>
 const WelcomeVoucherRevealModal = lazy(() =>
   import('./components/WelcomeVoucherCard').then((mod) => ({
     default: mod.WelcomeVoucherRevealModal,
+  })),
+);
+const OffersModal = lazy(() =>
+  import('./components/offers/OffersModal').then((mod) => ({
+    default: mod.OffersModal,
   })),
 );
 
@@ -348,7 +355,15 @@ function GlobalToast() {
 }
 
 function LazyGlobalOverlays() {
+  const { pathname } = useLocation();
+  const { panel } = usePanel();
+  const { newlyIssuedVoucherModal } = usePlatform();
   const { quickPreviewProduct, frameRequestModalPrefill } = useSpexsy();
+  const isStaffRoute =
+    pathname === '/dashboard' ||
+    pathname.startsWith('/dashboard/') ||
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/');
 
   return (
     <>
@@ -360,6 +375,12 @@ function LazyGlobalOverlays() {
       {frameRequestModalPrefill && (
         <Suspense fallback={null}>
           <RequestFrameModal />
+        </Suspense>
+      )}
+      {!isStaffRoute && <OffersTrigger />}
+      {!isStaffRoute && panel === 'offers' && !newlyIssuedVoucherModal && (
+        <Suspense fallback={null}>
+          <OffersModal />
         </Suspense>
       )}
       <Suspense fallback={null}>
