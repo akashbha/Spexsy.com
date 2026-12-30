@@ -132,10 +132,6 @@ export function AccountPage() {
   const [regChallengeId, setRegChallengeId] = useState<string | null>(null);
   const [regOtpCode, setRegOtpCode] = useState('');
 
-  const [loginPhone, setLoginPhone] = useState('');
-  const [loginChallengeId, setLoginChallengeId] = useState<string | null>(null);
-  const [loginOtpCode, setLoginOtpCode] = useState('');
-
   const [resetContact, setResetContact] = useState('');
   const [resetChallengeId, setResetChallengeId] = useState<string | null>(null);
   const [resetOtpCode, setResetOtpCode] = useState('');
@@ -239,8 +235,6 @@ export function AccountPage() {
   const resetChallengeState = () => {
     setRegChallengeId(null);
     setRegOtpCode('');
-    setLoginChallengeId(null);
-    setLoginOtpCode('');
     setResetChallengeId(null);
     setResetOtpCode('');
     setMaskedTarget(null);
@@ -296,48 +290,6 @@ export function AccountPage() {
       if (safeRedirect) navigate(safeRedirect);
     } catch (err) {
       setAuthError(formatAuthError(err, 'Unable to verify registration right now. Please try again.'));
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  const handleLoginSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setAuthError(null);
-    setAuthNotice(null);
-
-    if (loginPhone.replace(/\D/g, '').length < 10) {
-      setAuthError('Please enter a valid 10-digit Indian mobile number.');
-      return;
-    }
-
-    setAuthLoading(true);
-    try {
-      if (!loginChallengeId) {
-        const res = await authApi.startLogin({ mobileNumber: loginPhone.trim() });
-        setLoginChallengeId(res.challengeId);
-        setMaskedTarget(res.maskedDestination);
-        setResendCooldown(res.resendCooldownSeconds);
-        setLoginOtpCode('');
-        setAuthNotice(`If an account exists for ${res.maskedDestination}, enter the 6-digit verification code.`);
-        return;
-      }
-
-      if (loginOtpCode.trim().length !== 6) {
-        setAuthError('Please enter the 6-digit verification code.');
-        return;
-      }
-
-      const verified = await authApi.verifyLogin({
-        challengeId: loginChallengeId,
-        otp: loginOtpCode.trim(),
-      });
-      applyAuthenticatedCustomer(verified.customer);
-      showToast('Signed in to your SPEXSY account.');
-      resetChallengeState();
-      if (safeRedirect) navigate(safeRedirect);
-    } catch (err) {
-      setAuthError(formatAuthError(err, 'Unable to sign in right now. Please check your OTP and try again.'));
     } finally {
       setAuthLoading(false);
     }
@@ -399,12 +351,7 @@ export function AccountPage() {
       }
       return;
     }
-    const activeId =
-      mode === 'register'
-        ? regChallengeId
-        : mode === 'login'
-          ? loginChallengeId
-          : resetChallengeId;
+    const activeId = mode === 'register' ? regChallengeId : resetChallengeId;
     if (!activeId || resendCooldown > 0 || authLoading) return;
 
     setAuthError(null);
@@ -412,7 +359,6 @@ export function AccountPage() {
     try {
       const res = await authApi.resendOtp({ challengeId: activeId });
       if (mode === 'register') setRegChallengeId(res.challengeId);
-      if (mode === 'login') setLoginChallengeId(res.challengeId);
       if (mode === 'reset') setResetChallengeId(res.challengeId);
       setMaskedTarget(res.maskedDestination);
       setResendCooldown(res.resendCooldownSeconds);
@@ -663,10 +609,10 @@ export function AccountPage() {
             )}
 
             {authMode === 'login' && (
-              <form onSubmit={handleLoginSubmit} className="space-y-4">
+              <div className="space-y-4">
                 <div>
                   <p className="font-mono text-[11px] uppercase tracking-wider text-[#3448F5] font-semibold">
-                    RETURNING MEMBER SIGN IN · OTP VERIFICATION
+                    RETURNING MEMBER SIGN IN · GOOGLE OR EMAIL
                   </p>
                   <h2 className="mt-1 font-display text-2xl font-bold text-[#151515]">
                     Welcome Back to SPEXSY
@@ -695,7 +641,7 @@ export function AccountPage() {
                     }
                     setGoogleBusy(false);
                   }}
-                  className="w-full py-2.5 px-4 bg-white border border-[#E4E0D5] hover:bg-[#F8F6EF] text-[#151515] font-semibold rounded-xl text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full py-2.5 px-4 bg-white border border-[#E4E0D5] hover:bg-[#F8F6EF] text-[#151515] font-semibold rounded-xl text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {googleBusy ? 'Connecting to Google...' : 'Continue with Google'}
                 </button>
@@ -706,7 +652,7 @@ export function AccountPage() {
                     setEmailOtpError(null);
                     setEmailOtpOpen((prev) => !prev);
                   }}
-                  className="w-full py-2.5 px-4 bg-white border border-[#E4E0D5] hover:bg-[#F8F6EF] text-[#151515] font-semibold rounded-xl text-sm flex items-center justify-center gap-2 transition-colors"
+                  className="w-full py-2.5 px-4 bg-white border border-[#E4E0D5] hover:bg-[#F8F6EF] text-[#151515] font-semibold rounded-xl text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   Continue with Email
                 </button>
@@ -754,7 +700,7 @@ export function AccountPage() {
                             setEmailOtpBusy(false);
                           }
                         }}
-                        className="w-full py-2 px-4 bg-[#151515] text-white font-semibold rounded-xl text-xs disabled:opacity-60"
+                        className="w-full py-2 px-4 bg-[#151515] text-white font-semibold rounded-xl text-xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                       >
                         {emailOtpBusy ? 'Sending Code...' : 'Send 6-Digit Code'}
                       </button>
@@ -784,6 +730,7 @@ export function AccountPage() {
                             try {
                               const res = await authApi.verifyEmailOtp(emailInput, emailOtpCode);
                               applyAuthenticatedCustomer(res.customer);
+                              if (safeRedirect) navigate(safeRedirect);
                             } catch (err) {
                               setAuthError(
                                 err instanceof Error
@@ -794,7 +741,7 @@ export function AccountPage() {
                               setEmailOtpBusy(false);
                             }
                           }}
-                          className="w-full py-2 px-4 bg-[#3448F5] text-white font-semibold rounded-xl text-xs disabled:opacity-60"
+                          className="w-full py-2 px-4 bg-[#3448F5] text-white font-semibold rounded-xl text-xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                           {emailOtpBusy ? 'Verifying...' : 'Verify and Continue'}
                         </button>
@@ -839,71 +786,6 @@ export function AccountPage() {
                   </div>
                 )}
 
-                <div className="relative flex items-center py-1">
-                  <div className="flex-grow border-t border-[#E4E0D5]" />
-                  <span className="flex-shrink mx-3 text-[11px] font-mono uppercase text-[#6E6C64]">or</span>
-                  <div className="flex-grow border-t border-[#E4E0D5]" />
-                </div>
-
-                <div>
-                  <label htmlFor="acc-phone" className="block text-xs font-bold mb-1">
-                    Mobile Number *
-                  </label>
-                  <input
-                    id="acc-phone"
-                    name="tel"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    required
-                    disabled={Boolean(loginChallengeId)}
-                    value={loginPhone}
-                    onChange={(e) => setLoginPhone(e.target.value)}
-                    placeholder="98450 12345"
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl disabled:opacity-70"
-                  />
-                </div>
-
-                {loginChallengeId && (
-                  <div className="p-4 rounded-2xl bg-[#D7F542]/20 border border-[#151515]/20 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-bold text-[#151515]">
-                        Enter 6-Digit OTP · {maskedTarget || 'Your mobile'}
-                      </p>
-                      <button
-                        type="button"
-                        disabled={resendCooldown > 0 || authLoading}
-                        onClick={() => handleResendCode('login')}
-                        className="text-[11px] font-semibold text-[#3448F5] disabled:text-[#71717A] cursor-pointer disabled:cursor-not-allowed"
-                      >
-                        {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend OTP'}
-                      </button>
-                    </div>
-                    <label htmlFor="acc-login-otp" className="sr-only">
-                      6-digit sign-in verification code
-                    </label>
-                    <input
-                      id="acc-login-otp"
-                      name="otp"
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      maxLength={6}
-                      value={loginOtpCode}
-                      onChange={(e) => setLoginOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      placeholder="Enter 6-digit OTP"
-                      className="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest bg-white border border-[#151515] rounded-xl"
-                    />
-                    <button
-                      type="button"
-                      onClick={resetChallengeState}
-                      className="text-[11px] text-[#52524E] underline cursor-pointer"
-                    >
-                      Use a different mobile number
-                    </button>
-                  </div>
-                )}
-
                 {authNotice && (
                   <p className="text-xs font-medium text-[#151515] bg-[#F8F6EF] border border-[#E4E0D5] px-3 py-2 rounded-xl">
                     {authNotice}
@@ -915,18 +797,7 @@ export function AccountPage() {
                     {authError}
                   </p>
                 )}
-                <button
-                  type="submit"
-                  disabled={authLoading}
-                  className="w-full py-3.5 min-h-[44px] text-xs font-bold text-[#F8F6EF] bg-[#151515] hover:bg-[#3448F5] disabled:opacity-60 rounded-xl cursor-pointer disabled:cursor-not-allowed transition-colors"
-                >
-                  {authLoading
-                    ? 'Please wait...'
-                    : loginChallengeId
-                      ? 'Verify OTP & Sign In'
-                      : 'Send Verification OTP'}
-                </button>
-              </form>
+              </div>
             )}
 
             {authMode === 'reset' && (

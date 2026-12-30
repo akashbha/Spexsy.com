@@ -157,4 +157,21 @@ test.describe('Multi-Page Architecture, Navigation & Local Delivery Redesign E2E
     await expect(page.getByRole('heading', { name: /Order Placed/i })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Order Placed/i })).not.toContainText('DEMO-CL-');
   });
+
+  test('removes mobile number login section from /account Sign In while preserving Google & Email OTP', async ({
+    page,
+  }) => {
+    await page.goto('/account');
+    await expect(page.getByRole('heading', { name: /Welcome Back to SPEXSY/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Continue with Google/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Continue with Email/i })).toBeVisible();
+
+    await expect(page.locator('#acc-phone')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Send Verification OTP/i })).toHaveCount(0);
+    await expect(page.getByPlaceholder('98450 12345')).toHaveCount(0);
+
+    await page.getByRole('button', { name: /Continue with Email/i }).click();
+    await expect(page.locator('#acc-email-otp')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Send 6-Digit Code/i })).toBeVisible();
+  });
 });
