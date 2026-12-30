@@ -5,8 +5,8 @@ import {
   ArrowUpRight,
   CalendarDays,
   ChevronDown,
-  Compass,
-  Heart,
+  Disc,
+  Glasses,
   House,
   LogIn,
   LogOut,
@@ -37,17 +37,20 @@ import '../styles/navigation.css';
 
 const SearchPanel = lazy(() => import('./FullscreenSearch'));
 const book = DESTINATIONS.bookEyeCheckup.to;
-const actions = ['Home', 'Lenses', 'Search', 'Cart', 'Account'];
-const icons = [House, Compass, Search, ShoppingBag, UserRound];
+const dockLabels = ['Home', 'Eyewear', 'Lenses', 'Stores', 'Account'];
+const dockAriaLabels = ['Home', 'Eyewear', 'Contact Lenses', 'Stores', 'Account'];
+const dockIcons = [House, Glasses, Disc, MapPin, UserRound];
 
 function useShortcuts() {
   const { open } = usePanel();
-  const timer = useRef<number>(undefined),
-    held = useRef(false);
+  const timer = useRef<number>(undefined);
+  const held = useRef(false);
   const origin = useRef([0, 0]);
+
   function cancel() {
     clearTimeout(timer.current);
   }
+
   useEffect(() => {
     window.addEventListener('scroll', cancel, true);
     return () => {
@@ -55,6 +58,7 @@ function useShortcuts() {
       window.removeEventListener('scroll', cancel, true);
     };
   }, []);
+
   return (name: string) => ({
     onPointerDown(e: PointerEvent) {
       cancel();
@@ -86,25 +90,31 @@ function Links({
   items,
   replace = false,
   onSelect,
+  savedCount = 0,
 }: {
   items: Destination[];
   replace?: boolean;
   onSelect?: () => void;
+  savedCount?: number;
 }) {
   return (
     <div className="sx-links">
-      {items.map(([label, to], i) => (
-        <Link
-          key={to + label}
-          style={{ animationDelay: i * 24 + 'ms' }}
-          replace={replace}
-          to={to}
-          onClick={onSelect}
-        >
-          <span>{label}</span>
-          <ArrowUpRight size={15} />
-        </Link>
-      ))}
+      {items.map(([label, to], i) => {
+        const displayLabel =
+          label === 'Saved Frames' && savedCount > 0 ? `Saved Frames (${savedCount})` : label;
+        return (
+          <Link
+            key={to + label}
+            style={{ animationDelay: i * 20 + 'ms' }}
+            replace={replace}
+            to={to}
+            onClick={onSelect}
+          >
+            <span>{displayLabel}</span>
+            <ArrowUpRight size={15} />
+          </Link>
+        );
+      })}
     </div>
   );
 }
@@ -125,7 +135,7 @@ function Studios({ onSelect }: { onSelect?: () => void }) {
         </div>
       ))}
       <Link replace className="sx-cta" to={DESTINATIONS.stores.to} onClick={onSelect}>
-        {DESTINATIONS.stores.label}
+        View All Stores
       </Link>
     </>
   );
@@ -146,13 +156,13 @@ export function NavigationBar() {
   const { panel, open, close } = usePanel();
   const { pathname: path, search, hash, key } = useLocation();
   const reducedMotion = useReducedMotion();
-  const [compact, setCompact] = useState(false),
-    [down, setDown] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const [down, setDown] = useState(false);
   const [menu, setMenu] = useState<ActiveDesktopMenu>('');
-  const [expandedMobile, setExpandedMobile] = useState<string>('contact-lenses');
+  const [expandedMobile, setExpandedMobile] = useState<string>('eyewear');
   const [cartQty, setCartQty] = useState<number>(0);
-  const header = useRef<HTMLElement>(null),
-    intent = useRef<number>(undefined);
+  const header = useRef<HTMLElement>(null);
+  const intent = useRef<number>(undefined);
   const hold = useShortcuts();
 
   useEffect(() => {
@@ -176,18 +186,46 @@ export function NavigationBar() {
     path === '/book' ||
     path.startsWith('/product/') ||
     ['/dashboard', '/admin', '/checkout'].includes(path);
-  const active =
-    panel === 'search'
-      ? 2
-      : path === '/cart' || path === '/checkout'
-        ? 3
-        : path === '/'
-          ? 0
-          : path.startsWith('/contact-lenses')
-            ? 1
-            : /^\/(account|rewards|referrals|reminders|challenges)/.test(path)
+
+  const isEyewearRoute =
+    path.startsWith('/shop') ||
+    path.startsWith('/product/') ||
+    ['/eyeglasses', '/sunglasses', '/computer-glasses', '/kids-eyewear', '/frame-finder', '/quiz', '/wishlist'].includes(
+      path,
+    );
+  const isContactLensRoute =
+    path.startsWith('/contact-lenses') || path === '/cart' || path === '/checkout';
+  const isServicesRoute =
+    [
+      '/services',
+      '/book',
+      '/frame-repair',
+      '/repairs',
+      '/prescriptions',
+      '/lens-lab',
+      '/lens-finder',
+      '/eye-care',
+      '/care',
+    ].includes(path) || path.startsWith('/learn');
+  const isStoresRoute = path.startsWith('/stores');
+  const isAboutRoute = path === '/about' || path === '/contact' || path === '/feedback';
+  const isAccountRoute = /^\/(account|rewards|referrals|reminders|challenges)/.test(path);
+
+  const showCartIcon = isContactLensRoute || cartQty > 0;
+
+  // Accurate active dock index (-1 when on non-dock route such as /about or /services so wrong tab never lights up)
+  const activeDockIndex =
+    path === '/'
+      ? 0
+      : isEyewearRoute
+        ? 1
+        : isContactLensRoute
+          ? 2
+          : isStoresRoute
+            ? 3
+            : isAccountRoute
               ? 4
-              : 1;
+              : -1;
 
   useEffect(() => {
     if (!customer.signedIn) {
@@ -209,9 +247,9 @@ export function NavigationBar() {
   }, [customer.signedIn, path]);
 
   useEffect(() => {
-    let last = scrollY,
-      small = false,
-      descending = false;
+    let last = scrollY;
+    let small = false;
+    let descending = false;
     function scroll() {
       const y = Math.max(scrollY, 0);
       if (small ? y < 40 : y > 80) {
@@ -306,15 +344,10 @@ export function NavigationBar() {
   );
 
   const isNavActive = (menuKey: DesktopMenuKey) => {
-    if (menuKey === 'Eyewear') return path.startsWith('/shop') || path.startsWith('/product/');
-    if (menuKey === 'Contact Lenses') return path.startsWith('/contact-lenses');
-    if (menuKey === 'Discover')
-      return ['/frame-finder', '/quiz', '/lens-lab', '/lens-finder', '/learn', '/eye-care', '/care'].some((p) =>
-        path.startsWith(p),
-      );
-    if (menuKey === 'Services')
-      return ['/repairs', '/prescriptions', '/contact'].some((p) => path.startsWith(p));
-    if (menuKey === 'Find a Store') return path.startsWith('/stores');
+    if (menuKey === 'Eyewear') return isEyewearRoute;
+    if (menuKey === 'Contact Lenses') return isContactLensRoute;
+    if (menuKey === 'Services') return isServicesRoute;
+    if (menuKey === 'Our Stores') return isStoresRoute;
     return false;
   };
 
@@ -327,8 +360,16 @@ export function NavigationBar() {
       }
     : {
         initial: { opacity: 0, y: -6 },
-        animate: { opacity: 1, y: 0, transition: { duration: 0.21, ease: [0.22, 1, 0.36, 1] as const } },
-        exit: { opacity: 0, y: -4, transition: { duration: 0.14, ease: [0.22, 1, 0.36, 1] as const } },
+        animate: {
+          opacity: 1,
+          y: 0,
+          transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const },
+        },
+        exit: {
+          opacity: 0,
+          y: -4,
+          transition: { duration: 0.14, ease: [0.22, 1, 0.36, 1] as const },
+        },
       };
 
   const activeDesktopDef = menu && menu !== 'Account' ? DESKTOP_MENUS[menu] : null;
@@ -354,7 +395,7 @@ export function NavigationBar() {
             />
           </Link>
 
-          {/* Centered Desktop Primary Navigation: Contact Lenses · Eyewear · Services · Discover · Find a Store */}
+          {/* Centered Desktop Primary Navigation: Eyewear · Contact Lenses · Services · Our Stores · About Us */}
           <nav aria-label="Primary navigation" className="sx-desktop">
             {DESKTOP_MENU_KEYS.map((label) => {
               const isOpen = menu === label;
@@ -400,6 +441,15 @@ export function NavigationBar() {
                 </div>
               );
             })}
+
+            <Link
+              to={DESTINATIONS.aboutUs.to}
+              data-active={isAboutRoute || undefined}
+              onMouseEnter={hide}
+              onFocus={hide}
+            >
+              {DESTINATIONS.aboutUs.label}
+            </Link>
           </nav>
 
           {/* Desktop & Mobile Utility Controls */}
@@ -414,33 +464,25 @@ export function NavigationBar() {
             >
               <Search />
             </button>
-            <button
-              type="button"
-              className="sx-icon sx-wide"
-              aria-label={'Saved frames (' + wishlistIds.length + ')'}
-              onMouseEnter={hide}
-              onFocus={hide}
-              onClick={() => open('saved')}
-            >
-              <Heart fill={wishlistIds.length ? 'currentColor' : 'none'} />
-            </button>
 
-            <Link
-              to="/cart"
-              className="sx-icon sx-wide relative"
-              aria-label={cartQty > 0 ? `Contact lens cart (${cartQty})` : 'Contact lens cart'}
-              onMouseEnter={hide}
-              onFocus={hide}
-            >
-              <ShoppingBag />
-              {cartQty > 0 && (
-                <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#3448F5] text-white text-[10px] font-bold flex items-center justify-center leading-none">
-                  {cartQty}
-                </span>
-              )}
-            </Link>
+            {showCartIcon && (
+              <Link
+                to="/cart"
+                className="sx-icon relative"
+                aria-label={cartQty > 0 ? `Contact lens cart (${cartQty})` : 'Contact lens cart'}
+                onMouseEnter={hide}
+                onFocus={hide}
+              >
+                <ShoppingBag />
+                {cartQty > 0 && (
+                  <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#3448F5] text-white text-[10px] font-bold flex items-center justify-center leading-none">
+                    {cartQty}
+                  </span>
+                )}
+              </Link>
+            )}
 
-            {/* Account Dropdown Trigger (replaces top-level Rewards menu cleanly) */}
+            {/* Account Dropdown Trigger */}
             <div
               className="sx-wide sx-account-wrap"
               onPointerEnter={(e) => {
@@ -456,6 +498,7 @@ export function NavigationBar() {
                 aria-label="My account"
                 aria-expanded={menu === 'Account'}
                 aria-controls="sx-menu-account"
+                data-active={isAccountRoute || undefined}
                 onClick={() => {
                   cancel();
                   if (menu === 'Account' && pinned.current === 'Account') hide();
@@ -500,16 +543,15 @@ export function NavigationBar() {
             <button
               type="button"
               className="sx-icon sx-small"
-              aria-label="Choose a store"
-              {...hold('Store')}
-              onClick={() => open('Store')}
+              aria-label="Search"
+              onClick={() => open('search')}
             >
-              <MapPin />
+              <Search />
             </button>
             <button
               type="button"
               className="sx-icon sx-small sx-book"
-              aria-label="Booking options"
+              aria-label="Book Eye Checkup"
               {...hold('Book')}
               onClick={() => open('Book')}
             >
@@ -527,7 +569,7 @@ export function NavigationBar() {
           </div>
         </div>
 
-        {/* Single Active Desktop Mega Dropdown (Eyewear, Contact Lenses, Discover, Services, Find a Store, or Account) */}
+        {/* Desktop Mega Dropdowns */}
         <AnimatePresence>
           {activeDesktopDef && (
             <motion.div
@@ -548,11 +590,7 @@ export function NavigationBar() {
                           <h3>{branch.name}</h3>
                           <p className="sx-store-meta">{branch.landmark}</p>
                         </div>
-                        <Link
-                          className="sx-store-action"
-                          to={branch.to}
-                          onClick={hide}
-                        >
+                        <Link className="sx-store-action" to={branch.to} onClick={hide}>
                           View Store <ArrowUpRight size={15} />
                         </Link>
                       </div>
@@ -560,7 +598,7 @@ export function NavigationBar() {
                   </div>
                   <div className="sx-mega-store-footer">
                     <Link to={DESTINATIONS.stores.to} onClick={hide} className="sx-store-all">
-                      {DESTINATIONS.stores.label} <ArrowUpRight size={15} />
+                      View All Stores &amp; Maps <ArrowUpRight size={15} />
                     </Link>
                   </div>
                 </div>
@@ -569,7 +607,11 @@ export function NavigationBar() {
                   {activeDesktopDef.columns.map((col) => (
                     <section key={col.heading}>
                       <h2>{col.heading}</h2>
-                      <Links items={col.items} onSelect={hide} />
+                      <Links
+                        items={col.items}
+                        onSelect={hide}
+                        savedCount={wishlistIds.length}
+                      />
                       {col.includesFrameRequest && (
                         <button type="button" className="sx-request" onClick={request}>
                           Request a Frame <ArrowUpRight size={15} />
@@ -615,7 +657,11 @@ export function NavigationBar() {
                 {ACCOUNT_MENU_SECTIONS.map((col) => (
                   <section key={col.heading}>
                     <h2>{col.heading}</h2>
-                    <Links items={col.items} onSelect={hide} />
+                    <Links
+                      items={col.items}
+                      onSelect={hide}
+                      savedCount={wishlistIds.length}
+                    />
                   </section>
                 ))}
               </div>
@@ -662,44 +708,30 @@ export function NavigationBar() {
         <CompactTitle compact={compact} />
       </header>
 
-      {/* Mobile Floating Dock (Home · Lenses · Search · Cart · Account) */}
+      {/* Mobile Floating Dock (Home · Eyewear · Contact Lenses · Stores · Account) */}
       {!dedicated && (
         <nav className={'sx-dock' + (down ? ' minimized' : '')} aria-label="Mobile navigation">
-          <span style={{ transform: 'translateX(' + active * 100 + '%)' }} />
-          {actions.map((label, i) => {
-            const Icon = icons[i],
-              content = (
-                <>
-                  <Icon size={20} />
-                  {label}
-                </>
-              );
-            const props = {
-              key: label,
-              'aria-current': active === i ? ('page' as const) : undefined,
-            };
-            const to = ['/', '/contact-lenses', '', '/cart', '/account'][i];
-            const holdKey = i === 1 ? 'Contact Lenses' : label;
-            const { key: itemKey, ...rest } = props;
-            return to ? (
+          <span
+            style={{
+              transform: `translateX(${Math.max(0, activeDockIndex) * 100}%)`,
+              opacity: activeDockIndex < 0 ? 0 : 1,
+            }}
+          />
+          {dockLabels.map((label, i) => {
+            const Icon = dockIcons[i];
+            const to = ['/', '/shop', '/contact-lenses', '/stores', '/account'][i];
+            const holdKey = i === 1 ? 'Eyewear' : i === 2 ? 'Contact Lenses' : label;
+            return (
               <Link
-                key={itemKey}
-                {...rest}
-                {...(i ? hold(holdKey) : {})}
+                key={label}
+                aria-current={activeDockIndex === i ? ('page' as const) : undefined}
+                {...(i > 0 && i !== 3 ? hold(holdKey) : {})}
                 to={to}
-                aria-label={label === 'Cart' ? 'Contact lens cart' : label === 'Lenses' ? 'Contact Lenses' : label}
+                aria-label={dockAriaLabels[i]}
               >
-                {content}
+                <Icon size={19} />
+                <span className="truncate max-w-full">{label}</span>
               </Link>
-            ) : (
-              <button
-                type="button"
-                key={itemKey}
-                {...rest}
-                onClick={() => open('search')}
-              >
-                {content}
-              </button>
             );
           })}
         </nav>
@@ -744,7 +776,12 @@ export function NavigationBar() {
                         sec.groups.map((col) => (
                           <section key={col.heading}>
                             <h2>{col.heading}</h2>
-                            <Links items={col.items} replace onSelect={close} />
+                            <Links
+                              items={col.items}
+                              replace
+                              onSelect={close}
+                              savedCount={wishlistIds.length}
+                            />
                             {col.includesFrameRequest && (
                               <button type="button" className="sx-request" onClick={request}>
                                 Request a Frame <ArrowUpRight size={15} />
@@ -803,7 +840,7 @@ export function NavigationBar() {
 
       {panel && shortcuts[panel] && (
         <Panel title={panel + ' shortcuts'} close={close}>
-          <Links items={shortcuts[panel]} replace />
+          <Links items={shortcuts[panel]} replace savedCount={wishlistIds.length} />
         </Panel>
       )}
 

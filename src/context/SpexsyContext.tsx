@@ -36,7 +36,42 @@ import {
 import { authApi } from '../services/authApi';
 import { customerApi } from '../services/customerApi';
 import type { PublicCustomerProfile } from '../../shared/contracts/auth';
+import type { DeliveryEligibilityResult, StoreDeliveryConfig } from '../../shared/contracts/delivery';
+import { deliveryApi } from '../services/deliveryApi';
 import { journeyService } from '../services/journeyService';
+
+export interface DeliveryPreferenceState {
+  selectedStoreId: 'kengeri' | 'mallathalli';
+  preferredMode: 'local_delivery' | 'store_pickup';
+  pincode?: string;
+  locality?: string;
+  lastEligibility?: DeliveryEligibilityResult;
+}
+
+const DELIVERY_PREF_SESSION_KEY = 'spexsy_delivery_pref_v1';
+
+const DEFAULT_DELIVERY_PREF: DeliveryPreferenceState = {
+  selectedStoreId: 'kengeri',
+  preferredMode: 'store_pickup',
+};
+
+function loadSessionDeliveryPref(): DeliveryPreferenceState {
+  if (typeof window === 'undefined') return DEFAULT_DELIVERY_PREF;
+  try {
+    const raw = window.sessionStorage.getItem(DELIVERY_PREF_SESSION_KEY);
+    if (!raw) return DEFAULT_DELIVERY_PREF;
+    const parsed = JSON.parse(raw) as Partial<DeliveryPreferenceState>;
+    return {
+      selectedStoreId: parsed.selectedStoreId === 'mallathalli' ? 'mallathalli' : 'kengeri',
+      preferredMode: parsed.preferredMode === 'local_delivery' ? 'local_delivery' : 'store_pickup',
+      pincode: typeof parsed.pincode === 'string' && /^\d{6}$/.test(parsed.pincode) ? parsed.pincode : undefined,
+      locality: typeof parsed.locality === 'string' ? parsed.locality.slice(0, 120) : undefined,
+      lastEligibility: parsed.lastEligibility,
+    };
+  } catch {
+    return DEFAULT_DELIVERY_PREF;
+  }
+}
 
 interface BookingPrefill {
   serviceId?: ServiceId;
@@ -51,6 +86,7 @@ interface SpexsyContextValue {
   products: Product[];
   productsLoading: boolean;
   productsError: string | null;
+  ensureProductsLoaded: () => void;
   refreshProducts: () => Promise<void>;
   addSampleProduct: (product: Product) => void;
   updateProductPrice: (productId: string, priceInr: number) => void;
@@ -58,6 +94,16 @@ interface SpexsyContextValue {
   updateStudioMeta: (studioId: string, patch: Partial<StudioBranch>) => void;
   services: StudioService[];
   toggleServiceActive: (serviceId: ServiceId) => void;
+
+  // Shared Contact Lens Delivery Config & Safe Session State
+  deliveryStores: StoreDeliveryConfig[];
+  deliveryStoresLoading: boolean;
+  deliveryStoresError: string | null;
+  ensureDeliveryStoresLoaded: () => void;
+  refreshDeliveryStores: () => Promise<void>;
+  deliveryPreference: DeliveryPreferenceState;
+  updateDeliveryPreference: (patch: Partial<DeliveryPreferenceState>) => void;
+  clearDeliveryPreference: () => void;
 
   // Non-sensitive local preferences
   wishlistIds: string[];
@@ -116,8 +162,17 @@ const SpexsyContext = createContext<SpexsyContextValue | null>(null);
 
 export function SpexsyProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Product[]>([]);
-  const [productsLoading, setProductsLoading] = useState<boolean>(typeof window !== 'undefined');
+  const [productsLoading, setProductsLoading] = useState<boolean>(false);
   const [productsError, setProductsError] = useState<string | null>(null);
+  const productsRequestedRef = useRef<boolean>(false);
+
+  const [deliveryStores, setDeliveryStores] = useState<StoreDeliveryConfig[]>([]);
+  const [deliveryStoresLoading, setDeliveryStoresLoading] = useState<boolean>(false);
+  const [deliveryStoresError, setDeliveryStoresError] = useState<string | null>(null);
+  const deliveryStoresRequestedRef = useRef<boolean>(false);
+  const [deliveryPreference, setDeliveryPreference] =
+    useState<DeliveryPreferenceState>(loadSessionDeliveryPref);
+
   const [studios, setStudios] = useState<StudioBranch[]>(INITIAL_STUDIOS);
   const [services, setServices] = useState<StudioService[]>(STUDIO_SERVICES);
 
@@ -526,6 +581,12 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
     }));
     setAuthStatus('signed_out');
     setPrefs((prev) => ({ ...prev, wishlistIds: [] }));
+    setDeliveryPreference(DEFAULT_DELIVERY_PREF);
+    try {
+      sessionStorage.removeItem(DELIVERY_PREF_SESSION_KEY);
+    } catch {
+      // ignore
+    }
     journeyService.clearSessionOnLogout();
     showToast('Signed out of your SPEXSY session');
   }, [showToast]);
@@ -543,6 +604,7 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
 
   const refreshProducts = useCallback(async () => {
     if (typeof window === 'undefined') return;
+    productsRequestedRef.current = true;
     setProductsLoading(true);
     setProductsError(null);
     try {
@@ -561,9 +623,68 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useEffect(() => {
+  const ensureProductsLoaded = useCallback(() => {
+    if (typeof window === 'undefined' || productsRequestedRef.current) return;
     void refreshProducts();
   }, [refreshProducts]);
+
+  const refreshDeliveryStores = useCallback(async () => {
+    if (typeof window === 'undefined') return;
+    deliveryStoresRequestedRef.current = true;
+    setDeliveryStoresLoading(true);
+    setDeliveryStoresError(null);
+    try {
+      const res = await deliveryApi.listPublicStores();
+      setDeliveryStores(res.stores);
+    } catch (err) {
+      setDeliveryStoresError(
+        err instanceof Error ? err.message : 'Could not fetch Bengaluru branch delivery configs.'
+      );
+    } finally {
+      setDeliveryStoresLoading(false);
+    }
+  }, []);
+
+  const ensureDeliveryStoresLoaded = useCallback(() => {
+    if (typeof window === 'undefined' || deliveryStoresRequestedRef.current) return;
+    void refreshDeliveryStores();
+  }, [refreshDeliveryStores]);
+
+  const updateDeliveryPreference = useCallback((patch: Partial<DeliveryPreferenceState>) => {
+    setDeliveryPreference((prev) => {
+      const next: DeliveryPreferenceState = {
+        ...prev,
+        ...patch,
+        selectedStoreId:
+          patch.selectedStoreId === 'mallathalli'
+            ? 'mallathalli'
+            : patch.selectedStoreId === 'kengeri'
+              ? 'kengeri'
+              : prev.selectedStoreId,
+        preferredMode:
+          patch.preferredMode === 'local_delivery'
+            ? 'local_delivery'
+            : patch.preferredMode === 'store_pickup'
+              ? 'store_pickup'
+              : prev.preferredMode,
+      };
+      try {
+        window.sessionStorage.setItem(DELIVERY_PREF_SESSION_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+  }, []);
+
+  const clearDeliveryPreference = useCallback(() => {
+    setDeliveryPreference(DEFAULT_DELIVERY_PREF);
+    try {
+      window.sessionStorage.removeItem(DELIVERY_PREF_SESSION_KEY);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const openFrameRequestModal = useCallback((prefill?: RequestFramePrefill) => {
     setFrameRequestModalPrefill(prefill ?? {});
@@ -578,6 +699,7 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
       products,
       productsLoading,
       productsError,
+      ensureProductsLoaded,
       refreshProducts,
       addSampleProduct,
       updateProductPrice,
@@ -585,6 +707,14 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
       updateStudioMeta,
       services,
       toggleServiceActive,
+      deliveryStores,
+      deliveryStoresLoading,
+      deliveryStoresError,
+      ensureDeliveryStoresLoaded,
+      refreshDeliveryStores,
+      deliveryPreference,
+      updateDeliveryPreference,
+      clearDeliveryPreference,
       wishlistIds: prefs.wishlistIds,
       toggleWishlist,
       compareIds: prefs.compareIds,
@@ -626,7 +756,24 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
     }),
     [
       products,
+      productsLoading,
+      productsError,
+      ensureProductsLoaded,
+      refreshProducts,
       addSampleProduct,
+      updateProductPrice,
+      studios,
+      updateStudioMeta,
+      services,
+      toggleServiceActive,
+      deliveryStores,
+      deliveryStoresLoading,
+      deliveryStoresError,
+      ensureDeliveryStoresLoaded,
+      refreshDeliveryStores,
+      deliveryPreference,
+      updateDeliveryPreference,
+      clearDeliveryPreference,
       updateProductPrice,
       studios,
       updateStudioMeta,

@@ -1,18 +1,35 @@
+import { useEffect } from 'react';
 import {StoreLinks,BranchInfo} from '../seo/Locator'
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Calendar, Check, Clock, MapPin, Phone } from 'lucide-react';
+import { ArrowLeft, Calendar, Check, Clock, MapPin, Phone, Truck } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
 import { ResilientImage } from '../components/ResilientImage';
 import { LiveStoreMap } from '../components/LiveStoreMap';
 import { StudioVideoPlayer } from '../components/StudioVideoPlayer';
 import { EmptyState } from '../components/EmptyState';
+import { formatDeliveryChargeLabel } from '../utils/contactLensDelivery';
 
 export function StudioDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { studios, services, setBookingPrefill } = useSpexsy();
+  const {
+    studios,
+    services,
+    setBookingPrefill,
+    deliveryStores,
+    ensureDeliveryStoresLoaded,
+  } = useSpexsy();
   const navigate = useNavigate();
 
+  useEffect(() => {
+    ensureDeliveryStoresLoaded();
+  }, [ensureDeliveryStoresLoaded]);
+
   const studio = studios.find((s) => s.slug === slug);
+  const deliveryStoreId =
+    studio?.id === 'spexsy-mallathalli' ? 'mallathalli' : studio?.id === 'spexsy-kengeri' ? 'kengeri' : null;
+  const deliveryCfg = deliveryStoreId
+    ? deliveryStores.find((cfg) => cfg.storeId === deliveryStoreId)
+    : undefined;
 
 
   if (!studio) {
@@ -44,21 +61,26 @@ export function StudioDetailPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-7 space-y-6 order-2 lg:order-1">
-            <div className="aspect-[16/10] rounded-2xl overflow-hidden bg-[#ECE9DF] border border-[#E4E0D5]">
+            <div className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-[#ECE9DF] border border-[#E4E0D5]">
               {studio.tourVideoUrl ? (
                 <StudioVideoPlayer
                   src={studio.tourVideoUrl}
                   poster={studio.heroImage}
                   title={studio.name}
-                  label={studio.tourVideoLabel || 'Studio Fly-Through Tour'}
+                  label={studio.tourVideoLabel || 'Illustrative Studio Concept Film'}
                 />
               ) : (
                 <ResilientImage
                   src={studio.heroImage}
-                  alt={studio.name}
+                  alt={`${studio.name} illustrative studio concept`}
                   fallbackTitle={studio.name}
                   className="w-full h-full object-cover"
                 />
+              )}
+              {studio.galleryImages.length === 0 && (
+                <span className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-md bg-[#151515]/80 text-[#F8F6EF] font-mono text-[10px] font-semibold">
+                  Illustrative concept visual · Verified store photos coming soon
+                </span>
               )}
             </div>
             {studio.galleryImages.length > 0 && (
@@ -131,6 +153,42 @@ export function StudioDetailPage() {
                   );
                 })}
               </ul>
+            </div>
+
+            <div className="pt-4 border-t border-[#F2EFE7] space-y-2">
+              <p className="text-xs font-bold text-[#151515]">Contact Lens Delivery &amp; Pickup</p>
+              {deliveryCfg ? (
+                <div className="rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] p-3.5 text-xs space-y-1.5">
+                  <p className="font-semibold text-[#151515] inline-flex items-center gap-1.5">
+                    <Truck className="w-3.5 h-3.5 text-[#3448F5]" />
+                    {deliveryCfg.deliveryEnabled
+                      ? `Local Delivery active within ${deliveryCfg.radiusKm} km · ${formatDeliveryChargeLabel(deliveryCfg.deliveryChargePaise)}`
+                      : 'Local home delivery currently paused'}
+                  </p>
+                  <p className="text-[#52524E]">
+                    {deliveryCfg.pickupEnabled
+                      ? 'Free Store Pickup supported at this branch.'
+                      : 'Branch pickup paused.'}{' '}
+                    <Link
+                      to="/contact-lenses/home-delivery"
+                      className="font-bold text-[#3448F5] underline"
+                    >
+                      Check Delivery Area
+                    </Link>
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs text-[#52524E]">
+                  Check live delivery eligibility for your PIN on the{' '}
+                  <Link
+                    to="/contact-lenses/home-delivery"
+                    className="font-bold text-[#3448F5] underline"
+                  >
+                    Home Delivery page
+                  </Link>
+                  .
+                </p>
+              )}
             </div>
 
             <div className="pt-4 border-t border-[#E4E0D5] space-y-2.5">

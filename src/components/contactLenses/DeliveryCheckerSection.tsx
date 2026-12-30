@@ -25,6 +25,8 @@ import {
 
 interface DeliveryCheckerSectionProps {
   compact?: boolean;
+  initialPin?: string;
+  continueToCatalogLabel?: string;
   stores: StoreDeliveryConfig[];
   storesLoading: boolean;
   storesError: string | null;
@@ -41,6 +43,8 @@ const FEATURED_PINS = ['560060', '560056', '560098', '560072', '560040', '560001
 
 export function DeliveryCheckerSection({
   compact = false,
+  initialPin = '',
+  continueToCatalogLabel,
   stores,
   storesLoading,
   storesError,
@@ -52,7 +56,7 @@ export function DeliveryCheckerSection({
   onChooseStorePickup,
   onRequestSpecialDelivery,
 }: DeliveryCheckerSectionProps) {
-  const [pinInput, setPinInput] = useState('');
+  const [pinInput, setPinInput] = useState(initialPin);
   const [selectedLandmarkIdx, setSelectedLandmarkIdx] = useState('');
   const [checking, setChecking] = useState(false);
   const [checkError, setCheckError] = useState<string | null>(null);
@@ -389,6 +393,12 @@ export function DeliveryCheckerSection({
             >
               Choose Store Pickup
             </button>
+            <Link
+              to="/stores"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white border border-[#151515]/20 text-[#151515] text-xs font-bold inline-flex items-center"
+            >
+              Find Nearest Store
+            </Link>
           </div>
         </div>
       )}
@@ -457,9 +467,16 @@ export function DeliveryCheckerSection({
             </div>
 
             {lastCheck.result.eligibleForLocalDelivery && (
-              <span className="px-3 py-1 rounded-full bg-[#151515] text-[#D7F542] font-mono text-[11px] font-bold shrink-0 self-start">
-                {formatDeliveryChargeLabel(lastCheck.result.deliveryChargePaise)}
-              </span>
+              <div className="flex flex-wrap items-center gap-2 shrink-0 self-start">
+                <span className="px-3 py-1 rounded-full bg-[#151515] text-[#D7F542] font-mono text-[11px] font-bold">
+                  {formatDeliveryChargeLabel(lastCheck.result.deliveryChargePaise)}
+                </span>
+                {lastCheck.result.minOrderPaise > 0 && (
+                  <span className="px-3 py-1 rounded-full bg-white border border-[#E4E0D5] font-mono text-[11px] font-bold text-[#151515]">
+                    Min order ₹{Math.round(lastCheck.result.minOrderPaise / 100).toLocaleString('en-IN')}
+                  </span>
+                )}
+              </div>
             )}
           </div>
 
@@ -482,20 +499,31 @@ export function DeliveryCheckerSection({
 
           <div className="flex flex-wrap gap-2.5">
             {lastCheck.result.eligibleForLocalDelivery ? (
-              <button
-                type="button"
-                onClick={() =>
-                  onChooseHomeDelivery(
-                    assignedStoreId,
-                    lastCheck.pincode,
-                    lastCheck.locationLabel
-                  )
-                }
-                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <Truck className="w-4 h-4 text-[#D7F542]" />
-                Use {assignedStoreConfig?.storeName ?? 'Studio'} for Home Delivery
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChooseHomeDelivery(
+                      assignedStoreId,
+                      lastCheck.pincode,
+                      lastCheck.locationLabel
+                    )
+                  }
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Truck className="w-4 h-4 text-[#D7F542]" />
+                  {continueToCatalogLabel ||
+                    `Use ${assignedStoreConfig?.storeName ?? 'Studio'} for Home Delivery`}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChooseStorePickup(assignedStoreId)}
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-white border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Store className="w-4 h-4 text-[#3448F5]" />
+                  Free Store Pickup
+                </button>
+              </>
             ) : (
               <>
                 <button

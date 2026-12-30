@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react';
 import type { CartSummary } from '../../shared/contracts/cart';
 import type { FulfilmentMethod } from '../../shared/contracts/delivery';
 import type { ContactLensOrder, PaymentMethod } from '../../shared/contracts/orders';
+import { useSpexsy } from '../context/SpexsyContext';
 import { cartApi } from '../services/cartApi';
 import { orderApi } from '../services/orderApi';
 
@@ -28,6 +29,7 @@ interface SavedFulfilment {
 }
 
 export function CheckoutPage() {
+  const { deliveryPreference } = useSpexsy();
   const [cart, setCart] = useState<CartSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +40,14 @@ export function CheckoutPage() {
     } catch {
       // ignore
     }
-    return { fulfilmentMethod: 'STORE_PICKUP', assignedStoreId: 'kengeri', deliveryChargePaise: 0 };
+    return {
+      fulfilmentMethod:
+        deliveryPreference.preferredMode === 'local_delivery'
+          ? 'LOCAL_DELIVERY'
+          : 'STORE_PICKUP',
+      assignedStoreId: deliveryPreference.selectedStoreId || 'kengeri',
+      deliveryChargePaise: 0,
+    };
   });
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
     savedFulfilment.fulfilmentMethod === 'STORE_PICKUP' ? 'PAY_AT_STORE' : 'COD'

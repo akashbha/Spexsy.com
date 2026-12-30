@@ -62,7 +62,17 @@ function normalizeLookbookQuery(raw: string): string {
 }
 
 export function ShopPage() {
-  const { products, productsLoading, productsError, refreshProducts, openFrameRequestModal } = useSpexsy();
+  const {
+    products,
+    productsLoading,
+    productsError,
+    ensureProductsLoaded,
+    refreshProducts,
+    openFrameRequestModal,
+  } = useSpexsy();
+  useEffect(() => {
+    ensureProductsLoaded();
+  }, [ensureProductsLoaded]);
   const [searchParams, setSearchParams] = useSearchParams();
   const { panel, open, close } = usePanel();
   const defaults = {

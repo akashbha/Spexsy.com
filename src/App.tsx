@@ -1,7 +1,3 @@
-import { ContactLensDetailPage } from './pages/ContactLensDetailPage';
-import { CartPage } from './pages/CartPage';
-import { CheckoutPage } from './pages/CheckoutPage';
-import { AuthCallbackPage } from './pages/AuthCallbackPage';
 import { useDetailSwipe } from './components/PageNavigation';
 import { Component, Suspense, lazy, useEffect, useLayoutEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { BrowserRouter, Link, StaticRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
@@ -15,6 +11,32 @@ import { CompareBar } from './components/CompareBar';
 import { SpexsyLogo } from './components/SpexsyLogo';
 import { EmptyState } from './components/EmptyState';
 import { HomePage } from './pages/HomePage';
+import { ContactLensDetailPage } from './pages/ContactLensDetailPage';
+
+const ContactLensHomeDeliveryPage = lazy(() =>
+  import('./pages/ContactLensHomeDeliveryPage').then((mod) => ({
+    default: mod.ContactLensHomeDeliveryPage,
+  })),
+);
+const CartPage = lazy(() => import('./pages/CartPage').then((mod) => ({ default: mod.CartPage })));
+const CheckoutPage = lazy(() =>
+  import('./pages/CheckoutPage').then((mod) => ({ default: mod.CheckoutPage })),
+);
+const AuthCallbackPage = lazy(() =>
+  import('./pages/AuthCallbackPage').then((mod) => ({ default: mod.AuthCallbackPage })),
+);
+const ServicesPage = lazy(() =>
+  import('./pages/ServicesPage').then((mod) => ({ default: mod.ServicesPage })),
+);
+const EyewearShowcasePage = lazy(() =>
+  import('./pages/EyewearShowcasePage').then((mod) => ({ default: mod.EyewearShowcasePage })),
+);
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then((mod) => ({ default: mod.AboutPage })),
+);
+const ContactPage = lazy(() =>
+  import('./pages/ContactPage').then((mod) => ({ default: mod.ContactPage })),
+);
 
 // Lazy-load non-initial modals & floating widgets to keep initial JS lightweight
 const QuickPreviewModal = lazy(() =>
@@ -412,10 +434,25 @@ function SpexsyShell() {
 
               {/* Contact Lenses & Delivery */}
               <Route path="/contact-lenses" element={<LazyRoute><ContactLensesPage /></LazyRoute>} />
+              <Route
+                path="/contact-lenses/home-delivery"
+                element={<LazyRoute><ContactLensHomeDeliveryPage /></LazyRoute>}
+              />
               <Route path="/contact-lenses/product/:slug" element={<ContactLensDetailPage />} />
-              <Route path="/cart" element={<CustomerCartRoute />} />
-              <Route path="/checkout" element={<CustomerCartRoute checkout />} />
-              <Route path="/auth/callback" element={<AuthCallbackPage />} />
+              <Route path="/cart" element={<LazyRoute><CustomerCartRoute /></LazyRoute>} />
+              <Route path="/checkout" element={<LazyRoute><CustomerCartRoute checkout /></LazyRoute>} />
+              <Route path="/auth/callback" element={<LazyRoute><AuthCallbackPage /></LazyRoute>} />
+
+              {/* Optical Services & Company */}
+              <Route path="/services" element={<LazyRoute><ServicesPage /></LazyRoute>} />
+              <Route path="/about" element={<LazyRoute><AboutPage /></LazyRoute>} />
+              <Route path="/contact" element={<LazyRoute><ContactPage /></LazyRoute>} />
+
+              {/* Dedicated Eyewear Category Showcase Pages */}
+              <Route path="/eyeglasses" element={<LazyRoute><EyewearShowcasePage /></LazyRoute>} />
+              <Route path="/sunglasses" element={<LazyRoute><EyewearShowcasePage /></LazyRoute>} />
+              <Route path="/computer-glasses" element={<LazyRoute><EyewearShowcasePage /></LazyRoute>} />
+              <Route path="/kids-eyewear" element={<LazyRoute><EyewearShowcasePage /></LazyRoute>} />
 
               {/* Book */}
               <Route path="/book" element={<LazyRoute><BookAppointmentPage /></LazyRoute>} />
@@ -439,9 +476,21 @@ function SpexsyShell() {
               <Route path="/dashboard" element={<LazyRoute><DashboardPage /></LazyRoute>} />
               <Route path="/admin" element={<LazyRoute><DashboardPage /></LazyRoute>} />
 
-              {Object.keys(topics).map((path) => (
-                <Route key={path} path={path} element={<LazyRoute><Editorial /></LazyRoute>} />
-              ))}
+              {Object.keys(topics)
+                .filter(
+                  (path) =>
+                    ![
+                      '/eyeglasses',
+                      '/sunglasses',
+                      '/computer-glasses',
+                      '/kids-eyewear',
+                      '/about',
+                      '/contact',
+                    ].includes(path),
+                )
+                .map((path) => (
+                  <Route key={path} path={path} element={<LazyRoute><Editorial /></LazyRoute>} />
+                ))}
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </PrivateGate>

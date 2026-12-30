@@ -37,11 +37,14 @@ export function EditorialFooter() {
 
           <div className="lg:col-span-2 space-y-3">
             <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-white/55">
-              Discover &amp; Services
+              Optical Services
             </p>
             <ul className="space-y-2 text-sm text-white/85">
+              <li><Link to="/services" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">All Optical Services</Link></li>
+              <li><Link to="/contact-lenses/home-delivery" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Lens Home Delivery</Link></li>
               <li><Link to="/stores" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Store Locator</Link></li>
-              <li><Link to="/learn" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Lens Knowledge Centre</Link></li>
+              <li><Link to="/learn" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Eyewear Guides</Link></li>
+              <li><Link to="/frame-finder" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Find Your Frame</Link></li>
               <li><Link to="/quiz" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">Vision Profile Quiz</Link></li>
               <li><Link to="/lens-finder" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">What’s My Lens?</Link></li>
               <li><Link to="/lens-lab" className="hover:text-[#D7F542] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded transition-colors">SPEXSY Lens Lab</Link></li>
@@ -89,7 +92,7 @@ export function EditorialFooter() {
           </div>
         </div>
 
-        <nav className="flex flex-wrap gap-x-5 gap-y-2 py-6 text-sm text-white/85" aria-label="Collections and company">{Object.entries({"/eyeglasses":"Eyeglasses","/sunglasses":"Sunglasses","/computer-glasses":"Computer glasses","/kids-eyewear":"Kids’ eyewear","/contact-lenses":"Contact lenses","/about":"About","/frame-repair":"Frame repair","/contact":"Contact"}).map(([url,label])=><Link key={url} to={url} className="hover:text-[#D7F542] transition-colors py-1">{label}</Link>)}</nav>
+        <nav className="flex flex-wrap gap-x-5 gap-y-2 py-6 text-sm text-white/85" aria-label="Collections and company">{Object.entries({"/shop":"Eyewear Lookbook","/eyeglasses":"Eyeglasses","/sunglasses":"Sunglasses","/computer-glasses":"Computer glasses","/kids-eyewear":"Kids’ eyewear","/contact-lenses":"Contact lenses","/contact-lenses/home-delivery":"Lens Delivery","/services":"Services","/eye-care":"Eye Care","/about":"About","/frame-repair":"Frame repair","/contact":"Contact"}).map(([url,label])=><Link key={url} to={url} className="hover:text-[#D7F542] transition-colors py-1">{label}</Link>)}</nav>
         {/* Creative Oversized Geometric SVG Path Wordmark */}
         <div className="py-8 sm:py-12 overflow-x-clip">
           <div aria-hidden="true" className="w-full max-w-[1280px] mx-auto px-1">

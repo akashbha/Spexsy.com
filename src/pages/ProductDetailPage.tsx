@@ -29,6 +29,8 @@ export function ProductDetailPage() {
       : 0;
   const {
     products,
+    productsLoading,
+    ensureProductsLoaded,
     wishlistIds,
     toggleWishlist,
     compareIds,
@@ -38,6 +40,10 @@ export function ProductDetailPage() {
     setBookingPrefill,
     openFrameRequestModal,
   } = useSpexsy();
+
+  useEffect(() => {
+    ensureProductsLoaded();
+  }, [ensureProductsLoaded]);
 
   const product = products.find((p) => p.slug === slug);
   const [variantIdx, setVariantIdx] = useState(stateVariantIndex);
@@ -50,7 +56,23 @@ export function ProductDetailPage() {
     );
     if (product) markViewed(product.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug]);
+  }, [slug, product?.id]);
+
+  if (!product && productsLoading) {
+    return (
+      <div className="max-w-4xl mx-auto px-5 py-20" role="status" aria-live="polite">
+        <div className="h-8 w-48 rounded-lg bg-[#EAE5D8] mb-6" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="aspect-[4/3] rounded-2xl bg-[#EAE5D8]" />
+          <div className="space-y-4">
+            <div className="h-10 w-3/4 rounded-xl bg-[#EAE5D8]" />
+            <div className="h-5 w-1/2 rounded-lg bg-[#EAE5D8]" />
+            <div className="h-24 w-full rounded-xl bg-[#EAE5D8]" />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!product) {
     return (

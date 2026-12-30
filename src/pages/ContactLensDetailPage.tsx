@@ -41,10 +41,6 @@ export function ContactLensDetailPage() {
           ) ?? res.product.variants[0];
         if (firstAvailable) {
           setSelectedVariantId(firstAvailable.id);
-          if (firstAvailable.supportedPowers?.length) {
-            setLeftPower(firstAvailable.supportedPowers[0]);
-            setRightPower(firstAvailable.supportedPowers[0]);
-          }
         }
       })
       .catch((err) => {
@@ -66,8 +62,11 @@ export function ContactLensDetailPage() {
   useEffect(() => {
     const pws = activeVariant?.supportedPowers;
     if (pws && pws.length > 0) {
-      setLeftPower((prev) => (pws.includes(prev) ? prev : pws[0]));
-      setRightPower((prev) => (pws.includes(prev) ? prev : pws[0]));
+      setLeftPower((prev) => (pws.includes(prev) ? prev : ''));
+      setRightPower((prev) => (pws.includes(prev) ? prev : ''));
+    } else {
+      setLeftPower('');
+      setRightPower('');
     }
   }, [activeVariant]);
 
@@ -278,9 +277,13 @@ export function ContactLensDetailPage() {
                         Left Eye (OS) Power
                         <select
                           value={leftPower}
-                          onChange={(e) => setLeftPower(e.target.value)}
+                          onChange={(e) => {
+                            setLeftPower(e.target.value);
+                            setCartError(null);
+                          }}
                           className="mt-1 w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E4E0D5] bg-[#F8F6EF] text-xs"
                         >
+                          <option value="">Select power</option>
                           {powers.map((pw) => (
                             <option key={pw} value={pw}>
                               {pw}
@@ -294,9 +297,13 @@ export function ContactLensDetailPage() {
                         Right Eye (OD) Power
                         <select
                           value={rightPower}
-                          onChange={(e) => setRightPower(e.target.value)}
+                          onChange={(e) => {
+                            setRightPower(e.target.value);
+                            setCartError(null);
+                          }}
                           className="mt-1 w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E4E0D5] bg-[#F8F6EF] text-xs"
                         >
+                          <option value="">Select power</option>
                           {powers.map((pw) => (
                             <option key={pw} value={pw}>
                               {pw}
@@ -348,6 +355,16 @@ export function ContactLensDetailPage() {
                 disabled={addingToCart || isVariantUnavailable}
                 onClick={async () => {
                   if (!activeVariant || isVariantUnavailable) return;
+                  if (isLens && powers && powers.length > 0) {
+                    const needsLeft = selectedEye !== 'right' && !leftPower;
+                    const needsRight = selectedEye !== 'left' && !rightPower;
+                    if (needsLeft || needsRight) {
+                      setCartError(
+                        'Please select your verified eye power before adding contact lenses to cart.'
+                      );
+                      return;
+                    }
+                  }
                   setAddingToCart(true);
                   setCartFeedback(null);
                   setCartError(null);

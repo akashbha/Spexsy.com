@@ -1,808 +1,471 @@
-import { ReactNode, Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
-  ChevronDown,
-  ExternalLink,
+  ArrowUpRight,
+  Calendar,
+  Clock,
+  Eye,
+  Glasses,
   MapPin,
   MessageCircle,
-  Phone,
+  Sparkles,
+  Wrench,
 } from 'lucide-react';
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
-import {
-  COLLECTIONS,
-  FAQ_ITEMS,
-  VISION_EDIT_ARTICLES,
-} from '../data/catalogData';
+import { COLLECTIONS } from '../data/catalogData';
+import { TEMPORARY_EYEWEAR_SHOWCASE } from '../data/temporaryEyewearShowcase';
+import { TEMP_CONTACT_LENS_MEDIA } from '../data/imageRegistry';
+import { WHATSAPP_CONFIG } from '../data/storesData';
 import { useSpexsy } from '../context/SpexsyContext';
 import { CinematicHero } from '../components/hero/CinematicHero';
-import { ProductCard } from '../components/ProductCard';
-import { ProductCarousel } from '../components/ProductCarousel';
-import { ContinueJourney } from '../components/ContinueJourney';
-import { EditorialOffer } from '../components/EditorialOffer';
-import { EmptyState } from '../components/EmptyState';
-import { SectionHeading } from '../components/SectionHeading';
 import { ResilientImage } from '../components/ResilientImage';
-import { StudioVideoPlayer } from '../components/StudioVideoPlayer';
-import {
-  HomepageContactLensShowcase,
-  HomepageDeliveryBand,
-} from '../components/contactLenses/HomepageDeliveryAndCatalog';
-import { useMotionQuality } from '../hooks/useMotionQuality';
-import { SPEXSY_TRANSITIONS } from '../config/motion';
-import { WHATSAPP_CONFIG } from '../data/storesData';
+import { SectionHeading } from '../components/SectionHeading';
+import { SpexsyXMark } from '../components/SpexsyXMark';
 import { track } from '../seo/analytics';
-import { ASSETS } from '../data/catalogData';
 
-const FrameFinderWidget = lazy(() =>
-  import('../components/FrameFinderWidget').then((mod) => ({
-    default: mod.FrameFinderWidget,
-  }))
-);
-const FindYourShape = lazy(() =>
-  import('../components/FindYourShape').then((mod) => ({
-    default: mod.FindYourShape,
-  }))
-);
-const LiveStoreMap = lazy(() =>
-  import('../components/LiveStoreMap').then((mod) => ({
-    default: mod.LiveStoreMap,
-  }))
-);
+const COLLECTION_SHOWCASE_LEAD: Record<string, { image: string; dedicatedRoute: string }> = {
+  'everyday-eyeglasses': {
+    image: '/images/showcase/everyday/transparent-acetate.webp',
+    dedicatedRoute: '/eyeglasses',
+  },
+  'statement-sunglasses': {
+    image: '/images/showcase/sunglasses/black-aviator.webp',
+    dedicatedRoute: '/sunglasses',
+  },
+  'minimal-frames': {
+    image: '/images/showcase/minimal/thin-gold-metal.webp',
+    dedicatedRoute: '/shop?collection=minimal-frames',
+  },
+  'bold-oversized': {
+    image: '/images/showcase/oversized/bold-geometric.webp',
+    dedicatedRoute: '/shop?collection=bold-oversized',
+  },
+  'computer-eyewear': {
+    image: '/images/showcase/computer/transparent-computer.webp',
+    dedicatedRoute: '/computer-glasses',
+  },
+  'kids-eyewear': {
+    image: '/images/showcase/kids/colourful-flexible.webp',
+    dedicatedRoute: '/kids-eyewear',
+  },
+};
 
-function OnApproach({
-  children,
-  fallback,
-  id,
-  rootMargin = '240px',
-}: {
-  children: ReactNode;
-  fallback: ReactNode;
-  id?: string;
-  rootMargin?: string;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
+const SERVICE_HIGHLIGHTS = [
+  {
+    id: 'eye-checkup',
+    title: 'Eye Checkup',
+    description:
+      'Thorough vision testing and refractive assessment with our optometry team in Kengeri and Mallathalli.',
+    to: '/book?service=eye-checkup',
+    cta: 'Book Eye Checkup',
+    Icon: Eye,
+  },
+  {
+    id: 'prescription-glasses',
+    title: 'Prescription Glasses',
+    description:
+      'Guided frame selection, digital PD measurement, and single-vision, computer, or progressive lens fitting.',
+    to: '/eyeglasses',
+    cta: 'Explore Eyeglasses',
+    Icon: Glasses,
+  },
+  {
+    id: 'contact-lens-consultation',
+    title: 'Contact Lens Consultation',
+    description:
+      'Tear-film suitability checks, spherical or toric trials, and replacement-schedule guidance.',
+    to: '/book?service=contact-lens-consultation',
+    cta: 'Book Lens Fitting',
+    Icon: Sparkles,
+  },
+  {
+    id: 'frame-repair-fitting',
+    title: 'Frame Repair & Fitting',
+    description:
+      'Nose-pad replacement, temple balancing, screw tightening, and ultrasonic frame care in store.',
+    to: '/book?service=eyewear-repair',
+    cta: 'Book Fitting / Repair',
+    Icon: Wrench,
+  },
+] as const;
 
-  useEffect(() => {
-    if (!ref.current || !window.IntersectionObserver) {
-      setReady(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setReady(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin }
-    );
-    observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, [rootMargin]);
-
-  return (
-    <div ref={ref} id={id}>
-      {ready ? <Suspense fallback={fallback}>{children}</Suspense> : fallback}
-    </div>
-  );
+function buildBranchWhatsAppHref(storeId: string, studioName: string): string | null {
+  const digits =
+    storeId === 'spexsy-kengeri'
+      ? '918553336722'
+      : storeId === 'spexsy-mallathalli'
+        ? '917204258824'
+        : (WHATSAPP_CONFIG.phoneNumber || '').replace(/\D/g, '');
+  if (!digits) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(
+    `Hello ${studioName}, I would like to enquire about an eyewear style or book a studio visit.`
+  )}`;
 }
-
-function WidgetPlaceholder({ heightClass }: { heightClass: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`${heightClass} w-full rounded-2xl bg-[#151515]/[0.04] border border-[#151515]/5`}
-    />
-  );
-}
-
-type ShowcaseTab = 'featured' | 'sunglasses' | 'computer' | 'kids';
-type FrameDiscoveryMode = 'quiz' | 'shapes';
 
 export function HomePage() {
   const {
-    products,
-    productsLoading,
-    recentlyViewedIds,
     studios,
-    setBookingPrefill,
+    deliveryStores,
+    deliveryStoresLoading,
+    ensureDeliveryStoresLoaded,
     openFrameRequestModal,
   } = useSpexsy();
-  const { isFull } = useMotionQuality();
-  const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
 
-  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
-  const [showcaseTab, setShowcaseTab] = useState<ShowcaseTab>('featured');
-  const [hasHydrated, setHasHydrated] = useState(false);
+  // Fetch lightweight public store delivery configuration once to display live delivery radius dynamically
   useEffect(() => {
-    setHasHydrated(true);
-  }, []);
-  const [discoveryMode, setDiscoveryMode] = useState<FrameDiscoveryMode>(() =>
-    location.hash === '#find-your-shape' || searchParams.has('shape') ? 'shapes' : 'quiz'
-  );
-  const [activeMapStudioId, setActiveMapStudioId] = useState<string>(
-    () => studios[0]?.id || 'spexsy-kengeri'
-  );
+    ensureDeliveryStoresLoaded();
+  }, [ensureDeliveryStoresLoaded]);
 
-  // Sync merged "Find Your Perfect Frame" mode when navigating to /#find-your-shape or /?shape=...
-  useEffect(() => {
-    if (location.hash === '#find-your-shape' || searchParams.has('shape')) {
-      setDiscoveryMode('shapes');
-    }
-  }, [location.hash, searchParams]);
+  // Preserve legacy deep links /#find-your-shape and /?shape=... cleanly on /frame-finder
+  if (location.hash === '#find-your-shape' || searchParams.has('shape')) {
+    return <Navigate to={`/frame-finder${location.search}${location.hash}`} replace />;
+  }
 
-  const activeMapStudio =
-    studios.find((s) => s.id === activeMapStudioId) || studios[0];
+  const activeDeliveryStores = deliveryStores.filter((s) => s.deliveryEnabled);
+  const configuredRadii = Array.from(
+    new Set(activeDeliveryStores.map((s) => s.radiusKm).filter((r) => Number.isFinite(r) && r > 0))
+  );
+  const radiusText =
+    configuredRadii.length === 1
+      ? `Currently active within ${configuredRadii[0]} km of Kengeri & Mallathalli stores`
+      : configuredRadii.length > 1
+        ? `Currently active within ${Math.min(...configuredRadii)}–${Math.max(...configuredRadii)} km of our Bengaluru stores`
+        : null;
 
-  const featuredProducts = useMemo(() => products.filter((p) => p.featured), [products]);
-  const sunglassesProducts = useMemo(
-    () => products.filter((p) => p.category === 'Sunglasses' || p.collections.includes('statement-sunglasses')),
-    [products]
-  );
-  const computerProducts = useMemo(
-    () => products.filter((p) => p.category === 'Computer' || p.collections.includes('computer-eyewear')),
-    [products]
-  );
-  const kidsProducts = useMemo(
-    () => products.filter((p) => p.category === 'Kids' || p.collections.includes('kids-eyewear')),
-    [products]
-  );
-  const recentlyViewedProducts = useMemo(
-    () =>
-      recentlyViewedIds
-        .map((id) => products.find((p) => p.id === id))
-        .filter((p): p is NonNullable<typeof p> => Boolean(p)),
-    [products, recentlyViewedIds]
-  );
-
-  const activeShowcase = useMemo(() => {
-    if (showcaseTab === 'sunglasses') {
-      return {
-        items: sunglassesProducts,
-        viewAllTo: '/shop?category=Sunglasses',
-        viewAllLabel: 'View All Sunglasses',
-      };
-    }
-    if (showcaseTab === 'computer') {
-      return {
-        items: computerProducts,
-        viewAllTo: '/shop?category=Computer',
-        viewAllLabel: 'View All Computer Glasses',
-      };
-    }
-    if (showcaseTab === 'kids') {
-      return {
-        items: kidsProducts,
-        viewAllTo: '/shop?category=Kids',
-        viewAllLabel: "View All Kids' Eyewear",
-      };
-    }
-    return {
-      items: featuredProducts,
-      viewAllTo: '/shop',
-      viewAllLabel: 'View All Frames',
-    };
-  }, [showcaseTab, featuredProducts, sunglassesProducts, computerProducts, kidsProducts]);
+  const primaryWaHref =
+    buildBranchWhatsAppHref('spexsy-kengeri', 'SPEXSY Bengaluru') ||
+    'https://wa.me/918553336722';
 
   return (
-    <div className="home-content w-full min-w-0">
-      {/* 01. CINEMATIC HERO (Contact Lenses Default Campaign + Eyewear & Sunglasses Showcases) */}
+    <div className="home-content w-full min-w-0 bg-[#F8F6EF] text-[#151515]">
+      {/* 01. PREMIUM CINEMATIC HERO (65-75svh desktop / 60-70svh mobile, manual campaign switcher) */}
       <CinematicHero />
 
-      {/* 02. PRIMARY DELIVERY CHECKER (Live Bengaluru PIN / Locality / GPS Verification) */}
-      <HomepageDeliveryBand />
-
-      {/* Conditional Journey Resume Card (renders zero height unless genuine progress exists) */}
-      <ContinueJourney className="spx-shell pt-8 sm:pt-10" />
-
-      {/* 03. CONTACT LENS ONLINE CATALOG TEASER */}
-      <HomepageContactLensShowcase />
-
-      {/* 04. EYEWEAR SHOWCASE COLLECTIONS (Discover & Try In-Store at Kengeri / Mallathalli) */}
-      <section className="spx-section bg-[#F8F6EF]">
+      {/* 02. EXPLORE EYEWEAR (6 editorial collections reusing 30 showcase styles, showroom trial actions only) */}
+      <section className="spx-section bg-[#F8F6EF] border-b border-[#E4E0D5]">
         <div className="spx-shell">
-          <SectionHeading
-            eyebrow="In-Store Eyewear Showcase · Try in Kengeri & Mallathalli"
-            title="Explore Eyewear Collections"
-            action={{ label: 'Explore Full Lookbook', to: '/shop', variant: 'tertiary' }}
-            className="mb-10 sm:mb-12"
-          />
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-5 sm:gap-6">
-            {/* Large Left Feature: Everyday Eyeglasses */}
-            <Link
-              to={`/shop?collection=${COLLECTIONS[0].slug}`}
-              className="group sm:col-span-2 lg:col-span-7 relative rounded-2xl overflow-hidden bg-[#ECE9DF] min-h-[340px] sm:min-h-[420px] lg:min-h-[460px] flex flex-col justify-end p-6 sm:p-9"
-            >
-              <ResilientImage
-                src={COLLECTIONS[0].image}
-                alt={COLLECTIONS[0].title}
-                fallbackTitle={COLLECTIONS[0].title}
-                width={896}
-                height={1200}
-                className="absolute inset-0 w-full h-full object-cover object-[50%_22%] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#151515]/80 via-[#151515]/25 to-transparent" />
-              <div className="relative z-10 text-[#F8F6EF] max-w-md">
-                <p className="font-mono text-xs text-[#D7F542]">{COLLECTIONS[0].kicker}</p>
-                <h2 className="mt-1 font-display text-3xl sm:text-4xl font-bold">
-                  {COLLECTIONS[0].title}
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
+            <div className="flex items-start gap-3">
+              <SpexsyXMark size={30} className="mt-1 hidden sm:block" />
+              <div>
+                <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#3448F5] font-semibold">
+                  IN-STORE STYLE DISCOVERY · BENGALURU
+                </p>
+                <h2 className="mt-1 font-display text-[clamp(1.85rem,3.6vw,3rem)] font-bold tracking-tight leading-[1.06] text-[#151515]">
+                  Explore Eyewear
                 </h2>
-                <p className="mt-2 text-sm text-white/80">{COLLECTIONS[0].description}</p>
+                <p className="mt-2 text-sm sm:text-base text-[#52524E] max-w-xl leading-relaxed">
+                  Shortlist eyeglasses, sunglasses, computer frames, and kids&apos; styles online, then try them in daylight at our Kengeri or Mallathalli studios.
+                </p>
               </div>
-            </Link>
+            </div>
 
-            {/* Tall Right Feature: Statement Sunglasses */}
-            <Link
-              to={`/shop?collection=${COLLECTIONS[1].slug}`}
-              className="group sm:col-span-2 lg:col-span-5 relative rounded-2xl overflow-hidden bg-[#FF794A] min-h-[340px] sm:min-h-[420px] lg:min-h-[460px] flex flex-col justify-end p-6 sm:p-9"
-            >
-              <ResilientImage
-                src={COLLECTIONS[1].image}
-                alt={COLLECTIONS[1].title}
-                fallbackTitle={COLLECTIONS[1].title}
-                width={896}
-                height={1200}
-                className="absolute inset-0 w-full h-full object-cover object-[50%_18%] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#151515]/82 via-[#151515]/25 to-transparent" />
-              <div className="relative z-10 text-[#F8F6EF]">
-                <p className="font-mono text-xs text-[#FF794A]">{COLLECTIONS[1].kicker}</p>
-                <h2 className="mt-1 font-display text-3xl font-bold">
-                  {COLLECTIONS[1].title}
-                </h2>
-                <p className="mt-2 text-sm text-white/80">{COLLECTIONS[1].description}</p>
-              </div>
-            </Link>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                to="/shop"
+                className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#151515] hover:bg-[#3448F5] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors"
+              >
+                <span>Explore Full Lookbook</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                to="/frame-finder"
+                className="min-h-[44px] px-4 py-2.5 rounded-full bg-white border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <span>Find Your Frame</span>
+              </Link>
+            </div>
+          </div>
 
-            {/* Remaining 4 Collections */}
-            {COLLECTIONS.slice(2).map((col) => {
-              const isSquareShot = col.image.includes('square-duo-bicolour');
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+            {COLLECTIONS.map((col) => {
+              const lead = COLLECTION_SHOWCASE_LEAD[col.slug];
+              const collectionUrl = `/shop?collection=${col.slug}`;
+              const showcaseCount = TEMPORARY_EYEWEAR_SHOWCASE.filter(
+                (item) => item.collectionSlug === col.slug
+              ).length;
+              const imgSrc = lead?.image || col.image;
+
               return (
-                <Link
+                <article
                   key={col.slug}
-                  to={`/shop?collection=${col.slug}`}
-                  className="group lg:col-span-3 rounded-2xl overflow-hidden border border-[#E4E0D5] flex flex-col justify-between transition-transform duration-200 hover:-translate-y-1"
-                  style={{ backgroundColor: col.accentBg, color: col.accentText }}
+                  className="group bg-white border border-[#E4E0D5] hover:border-[#151515]/55 rounded-2xl overflow-hidden flex flex-col justify-between transition-[border-color,transform] duration-200 hover:-translate-y-0.5"
                 >
-                  <div className="aspect-[4/3] overflow-hidden bg-[#F4F1E8] flex items-center justify-center">
-                    <ResilientImage
-                      src={col.image}
-                      alt={col.title}
-                      fallbackTitle={col.title}
-                      width={840}
-                      height={630}
-                      className={`w-full h-full ${
-                        isSquareShot ? 'object-contain p-3' : 'object-cover'
-                      } transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]`}
-                    />
-                  </div>
-                  <div className="p-5 flex flex-col justify-between flex-1">
-                    <div>
-                      <p className="font-mono text-[11px] opacity-70">{col.kicker}</p>
-                      <h3 className="mt-1 font-display text-xl font-bold">{col.title}</h3>
-                      <p className="mt-1.5 text-xs opacity-80 leading-relaxed">
+                  <div>
+                    <Link
+                      to={collectionUrl}
+                      className="block relative aspect-[4/3] bg-[#FFFFFF] border-b border-[#F2EFE7] p-4 overflow-hidden"
+                    >
+                      <ResilientImage
+                        src={imgSrc}
+                        alt={`${col.title} studio eyewear preview`}
+                        fallbackTitle={col.title}
+                        width={840}
+                        height={630}
+                        className="w-full h-full object-contain transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                      />
+                    </Link>
+
+                    <div className="p-5 sm:p-6 space-y-2">
+                      <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#3448F5] font-semibold">
+                        {col.kicker}
+                        {showcaseCount > 0 ? ` · ${showcaseCount} Styles` : ''}
+                      </p>
+                      <h3 className="font-display text-xl sm:text-2xl font-bold text-[#151515] leading-snug">
+                        <Link to={collectionUrl} className="hover:text-[#3448F5] transition-colors">
+                          {col.title}
+                        </Link>
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[#52524E] leading-relaxed">
                         {col.description}
                       </p>
                     </div>
-                    <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold">
-                      Explore
-                      <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                    </span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 03. FEATURED EYEWEAR & CONDITIONAL RECENTLY VIEWED */}
-      <section className="spx-section bg-[#EFECE3] border-y border-[#E4E0D5]">
-        <div className="spx-shell space-y-12">
-          {hasHydrated && !productsLoading && activeShowcase.items.length === 0 ? (
-            <EmptyState
-              variant="filter"
-              eyebrow="FEATURED EYEWEAR"
-              title="Live studio catalogue is currently syncing."
-              description="Our Bengaluru branches in Kengeri and Mallathalli carry curated prescription, computer, sun, and kids’ eyewear ready for in-person trial."
-              primaryAction={{
-                label: 'Request a Frame Enquiry',
-                onClick: () => openFrameRequestModal(),
-              }}
-              secondaryAction={{ label: 'Find a Bengaluru Store', to: '/stores' }}
-              tertiaryAction={{ label: 'Browse Shop Categories', to: '/shop' }}
-            />
-          ) : (
-            <ProductCarousel
-              items={activeShowcase.items}
-              getKey={(item) => `${showcaseTab}-${item.id}`}
-              ariaLabel="Featured eyewear lookbook"
-              eyebrow="Studio shortlist"
-              title="Featured Frames"
-              viewAllTo={activeShowcase.viewAllTo}
-              viewAllLabel={activeShowcase.viewAllLabel}
-              density={activeShowcase.items.length <= 4 ? 'editorial' : 'standard'}
-              headerAction={
-                <LayoutGroup id="lookbook-showcase-tabs">
-                  <div
-                    role="tablist"
-                    aria-label="Filter lookbook carousel"
-                    className="flex flex-wrap items-center gap-1 bg-white border border-[#E4E0D5] rounded-xl p-1"
-                  >
-                    {(
-                      [
-                        { id: 'featured', label: 'Trending' },
-                        { id: 'sunglasses', label: 'Sunglasses' },
-                        { id: 'computer', label: 'Computer' },
-                        { id: 'kids', label: "Kids'" },
-                      ] as const
-                    ).map((t) => {
-                      const isActiveTab = showcaseTab === t.id;
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          role="tab"
-                          aria-selected={isActiveTab}
-                          onClick={() => setShowcaseTab(t.id)}
-                          className={`relative min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5] ${
-                            isActiveTab
-                              ? 'text-white'
-                              : 'text-[#151515] hover:bg-[#F8F6EF]'
-                          }`}
-                        >
-                          {isActiveTab && (
-                            <motion.span
-                              layoutId="lookbook-active-pill"
-                              aria-hidden="true"
-                              transition={
-                                !isFull
-                                  ? SPEXSY_TRANSITIONS.reduced
-                                  : SPEXSY_TRANSITIONS.tabPill
-                              }
-                              className="absolute inset-0 rounded-lg bg-[#3448F5]"
-                            />
-                          )}
-                          <span className="relative z-10">{t.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </LayoutGroup>
-              }
-              renderItem={(product) => <ProductCard product={product} />}
-            />
-          )}
-
-          {recentlyViewedProducts.length > 0 && (
-            <div className="pt-10 border-t border-[#E4E0D5]">
-              <ProductCarousel
-                items={recentlyViewedProducts}
-                getKey={(item) => `recent-${item.id}`}
-                ariaLabel="Recently viewed frames"
-                eyebrow="Recently Viewed"
-                title="Pick up where you left off."
-                density={recentlyViewedProducts.length <= 4 ? 'editorial' : 'standard'}
-                viewAllTo="/wishlist"
-                viewAllLabel="View Saved Frames"
-                renderItem={(product) => <ProductCard product={product} compact />}
-              />
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* 04. FIND YOUR PERFECT FRAME (Unified Frame Finder Quiz + Find Your Shape) */}
-      <section
-        id="find-your-perfect-frame"
-        className="spx-section bg-[#DCD2FF] scroll-mt-24"
-      >
-        {/* Preserves /#find-your-shape hash & deep links seamlessly */}
-        <span id="find-your-shape" className="block scroll-mt-24" aria-hidden="true" />
-        <div className="spx-shell space-y-8">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <SectionHeading
-              eyebrow="Frame Discovery"
-              title="Find Your Frame"
-              tone="lavender"
-            />
-
-            <div
-              role="tablist"
-              aria-label="Frame discovery mode"
-              className="inline-flex flex-wrap items-center gap-1.5 bg-white border border-[#151515]/10 rounded-xl p-1 self-start lg:self-auto"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={discoveryMode === 'quiz'}
-                onClick={() => setDiscoveryMode('quiz')}
-                className={`min-h-[40px] px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#151515] ${
-                  discoveryMode === 'quiz'
-                    ? 'bg-[#151515] text-[#D7F542]'
-                    : 'text-[#151515] hover:bg-[#F8F6EF]'
-                }`}
-              >
-                5-Step Frame Quiz
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={discoveryMode === 'shapes'}
-                onClick={() => setDiscoveryMode('shapes')}
-                className={`min-h-[40px] px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#151515] ${
-                  discoveryMode === 'shapes'
-                    ? 'bg-[#151515] text-[#D7F542]'
-                    : 'text-[#151515] hover:bg-[#F8F6EF]'
-                }`}
-              >
-                Browse by Shape
-              </button>
-            </div>
-          </div>
-
-          {discoveryMode === 'quiz' ? (
-            <OnApproach fallback={<WidgetPlaceholder heightClass="min-h-[400px]" />}>
-              <FrameFinderWidget />
-            </OnApproach>
-          ) : (
-            <Suspense fallback={<WidgetPlaceholder heightClass="min-h-[440px]" />}>
-              <FindYourShape />
-            </Suspense>
-          )}
-        </div>
-      </section>
-
-      {/* 06. IN-STORE OPTICAL CARE & CONSULTATION */}
-      <section className="spx-section bg-[#FFF0E8] border-b border-[#E4E0D5]">
-        <div className="spx-shell grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-6 space-y-6">
-            <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#AB3C15] font-semibold">
-              In-Store Optical Care
-            </p>
-            <h2 className="font-display text-[clamp(1.85rem,3.6vw,3.3rem)] font-bold tracking-tight leading-[1.04] text-[#151515] text-balance">
-              Found your style? Let&apos;s perfect the fit.
-            </h2>
-            <p className="text-base text-[#52524E] leading-relaxed max-w-xl">
-              Online tools help you explore styles, but accurate prescriptions and bridge fitting deserve hands-on optometry. Reserve a dedicated eye checkup, lens consultation, or frame trial at a SPEXSY Bengaluru studio.
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-              {[
-                { title: 'Eye Checkup', desc: 'Dedicated vision testing and optical review' },
-                { title: 'Frame Trial', desc: 'Try your saved wishlist frames side by side' },
-                { title: 'Fit & Care', desc: 'Precision temple balancing and repair assessment' },
-              ].map((item) => (
-                <div key={item.title} className="bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl p-4">
-                  <p className="font-display text-base font-bold text-[#151515]">{item.title}</p>
-                  <p className="mt-1 text-xs text-[#52524E]">{item.desc}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setBookingPrefill({ serviceId: 'frame-trial' });
-                  navigate('/book');
-                }}
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-3 text-sm font-bold text-white bg-[#3448F5] hover:bg-[#2334D6] rounded-xl transition-colors active:scale-[0.98] cursor-pointer"
-              >
-                <span>Arrange a Frame Trial</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <Link
-                to="/stores"
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 py-3 text-sm font-bold text-[#151515] bg-[#F8F6EF] border border-[#151515]/20 hover:border-[#151515] rounded-xl transition-colors"
-              >
-                <MapPin className="w-4 h-4 text-[#3448F5]" />
-                <span>Find Your Nearest Store</span>
-              </Link>
-            </div>
-          </div>
-
-          <div className="lg:col-span-6">
-            <div className="relative rounded-2xl overflow-hidden border border-[#151515]/10 bg-white aspect-[4/3]">
-              <ResilientImage
-                src="/images/temporary/services/eye-checkup-table.webp"
-                alt="Optical trial lens case and frame fitting tray for eye checkups and consultations"
-                fallbackTitle="SPEXSY Optical Consultation"
-                width={900}
-                height={672}
-                className="w-full h-full object-cover"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 07. KENGERI AND MALLATHALLI STORES */}
-      <section className="spx-section bg-[#151515] text-[#F8F6EF]">
-        <div className="spx-shell">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 sm:mb-12">
-            <div>
-              <p className="font-mono text-xs text-[#D7F542] font-semibold">
-                FIND A SPEXSY STUDIO · BENGALURU
-              </p>
-              <h2 className="mt-2 font-display text-[clamp(2rem,3.8vw,3.3rem)] font-bold tracking-tight leading-[1.04] text-balance">
-                Find a SPEXSY Store
-              </h2>
-            </div>
-            <Link
-              to="/stores"
-              className="inline-flex items-center gap-2 text-xs font-bold text-[#D7F542] hover:underline whitespace-nowrap"
-            >
-              Explore All Studios
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {studios.map((studio) => {
-              const waDigits =
-                studio.id === 'spexsy-kengeri'
-                  ? '918553336722'
-                  : studio.id === 'spexsy-mallathalli'
-                    ? '917204258824'
-                    : (WHATSAPP_CONFIG.phoneNumber || '').replace(/\D/g, '');
-              const whatsappHref = waDigits
-                ? `https://wa.me/${waDigits}?text=${encodeURIComponent(
-                    `Hello ${studio.name}, I would like to arrange an in-store visit.`
-                  )}`
-                : null;
-
-              return (
-                <div
-                  key={studio.id}
-                  className="bg-white/5 border border-white/12 rounded-2xl overflow-hidden flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="relative aspect-[16/10] overflow-hidden bg-black/30">
-                      {studio.tourVideoUrl ? (
-                        <StudioVideoPlayer
-                          src={studio.tourVideoUrl}
-                          poster={studio.heroImage}
-                          title={studio.name}
-                          label={studio.tourVideoLabel || 'Studio Fly-Through Tour'}
-                        />
-                      ) : (
-                        <ResilientImage
-                          src={studio.heroImage}
-                          alt={`${studio.name} studio concept`}
-                          fallbackTitle={studio.name}
-                          className="w-full h-full object-cover"
-                        />
-                      )}
-                      <div className="pointer-events-none absolute top-3 left-3 bg-[#151515]/85 text-[#F8F6EF] px-3 py-1 rounded-md text-[11px] font-mono">
-                        {studio.tourVideoUrl
-                          ? `${studio.locality} · Studio tour`
-                          : 'SPEXSY Bengaluru Studio'}
-                      </div>
-                    </div>
-
-                    <div className="p-6 sm:p-7 space-y-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <h3 className="font-display text-2xl font-bold">
-                          <Link to={`/stores/${studio.slug}`} className="hover:underline">
-                            {studio.name}
-                          </Link>
-                        </h3>
-                        <span className="font-mono text-[11px] text-[#D7F542]">
-                          {studio.verificationStatus === 'verified' ? 'Verified' : 'Provisional'}
-                        </span>
-                      </div>
-                      <p className="text-sm text-white/80 leading-relaxed">
-                        {studio.optometryNote}
-                      </p>
-                      <p className="text-sm text-white/75 flex items-start gap-2">
-                        <MapPin className="w-4 h-4 text-[#FF794A] shrink-0 mt-0.5" />
-                        <span>{studio.addressText}</span>
-                      </p>
-                      <p className="text-xs text-white/70">
-                        Hours: {studio.hoursText} · Phone:{' '}
-                        <a
-                          href={`tel:${studio.phoneText}`}
-                          onClick={() => track('phone_call_click')}
-                          className="text-[#D7F542] underline underline-offset-2"
-                        >
-                          {studio.phoneText}
-                        </a>
-                      </p>
-                    </div>
                   </div>
 
-                  <div className="px-6 sm:px-7 pb-6 pt-3 border-t border-white/10 flex flex-wrap gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBookingPrefill({ storeId: studio.id, serviceId: 'eye-checkup' });
-                        navigate(`/book?store=${studio.id}`);
-                      }}
-                      className="min-h-[44px] px-4 py-2 text-xs font-bold text-[#151515] bg-[#D7F542] hover:bg-[#c8e733] rounded-lg cursor-pointer transition-colors active:scale-[0.98]"
-                    >
-                      Book at {studio.locality}
-                    </button>
+                  <div className="px-5 sm:px-6 pb-5 pt-3 border-t border-[#F2EFE7] flex flex-wrap items-center justify-between gap-2">
                     <Link
-                      to={`/stores/${studio.slug}`}
-                      className="min-h-[44px] inline-flex items-center px-4 py-2 text-xs font-semibold text-[#F8F6EF] border border-white/20 hover:border-white rounded-lg transition-colors"
+                      to={collectionUrl}
+                      className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-bold text-[#151515] hover:text-[#3448F5] transition-colors"
                     >
-                      View Store Details
+                      <span>Explore Collection</span>
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                     </Link>
-                    <a
-                      href={`tel:${studio.phoneText}`}
-                      onClick={() => track('phone_call_click')}
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#F8F6EF] border border-white/20 hover:border-white rounded-lg transition-colors"
-                    >
-                      <Phone className="w-4 h-4 text-[#D7F542]" />
-                      Call
-                    </a>
-                    {whatsappHref && (
+
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to="/book?service=frame-trial"
+                        className="min-h-[38px] px-3 py-1.5 rounded-lg bg-[#F8F6EF] hover:bg-[#D7F542] text-[#151515] text-[11px] font-bold inline-flex items-center transition-colors"
+                      >
+                        Try In Store
+                      </Link>
                       <a
-                        href={whatsappHref}
+                        href={primaryWaHref}
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => track('whatsapp_click')}
-                        className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#F8F6EF] border border-white/20 hover:border-white rounded-lg transition-colors"
+                        className="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
                       >
-                        <MessageCircle className="w-4 h-4 text-[#D7F542]" />
+                        <MessageCircle className="w-3.5 h-3.5 text-[#3448F5]" aria-hidden="true" />
                         WhatsApp
                       </a>
-                    )}
-                    <a
-                      href={
-                        studio.directionsNote ||
-                        `https://www.google.com/maps/dir/?api=1&destination=${studio.coordinates.lat},${studio.coordinates.lng}`
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => track('get_directions_click')}
-                      className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#D7F542] border border-[#D7F542]/40 hover:border-[#D7F542] rounded-lg transition-colors"
-                    >
-                      Google Maps
-                      <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                    </a>
+                    </div>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
+        </div>
+      </section>
 
-          {activeMapStudio && (
-            <div className="mt-8 rounded-2xl border border-white/12 overflow-hidden">
-              <OnApproach fallback={<WidgetPlaceholder heightClass="min-h-[380px]" />}>
-                <LiveStoreMap
-                  studios={studios}
-                  activeStudio={activeMapStudio}
-                  onSelectStudio={setActiveMapStudioId}
-                  heightClass="min-h-[320px] sm:min-h-[380px]"
-                />
-              </OnApproach>
+      {/* 03. CONTACT LENS HOME DELIVERY (Compact promotional section linking to dedicated pages) */}
+      <section className="spx-section bg-[#081426] text-[#F8F6EF]">
+        <div className="spx-shell grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className="lg:col-span-7 space-y-5">
+            <div className="inline-flex items-center gap-2.5">
+              <SpexsyXMark variant="on-dark" size={26} />
+              <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#D7F542] font-semibold">
+                ONLINE CONTACT LENS SERVICE · BENGALURU
+              </p>
             </div>
-          )}
-        </div>
-      </section>
+            <h2 className="font-display text-[clamp(1.9rem,3.8vw,3.3rem)] font-bold tracking-tight leading-[1.04] text-balance">
+              Your contact lenses. Delivered to your doorstep.
+            </h2>
+            <p className="text-sm sm:text-base text-white/80 max-w-xl leading-relaxed">
+              Local contact lens delivery near our Kengeri and Mallathalli stores, subject to location and availability. Free store pickup is always open at both branches.
+            </p>
 
-      {/* 08. MEMBERSHIP AND WELCOME VOUCHER */}
-      <section id="membership" className="spx-section bg-[#F8F6EF] border-b border-[#E4E0D5]">
-        <div className="spx-shell">
-          <EditorialOffer />
-        </div>
-      </section>
-
-      {/* 09. EYE-CARE GUIDES */}
-      <section className="spx-section bg-[#DCD2FF]">
-        <div className="spx-shell space-y-10">
-          <SectionHeading
-            eyebrow="The Vision Edit · Eye-Care Guides"
-            title="Practical optical habits for sharper days."
-            tone="lavender"
-            action={{ label: 'Read All Guides', to: '/learn', variant: 'tertiary' }}
-          />
-
-          <ProductCarousel
-            items={VISION_EDIT_ARTICLES}
-            getKey={(art) => art.id}
-            ariaLabel="SPEXSY optical guides"
-            density="editorial"
-            tone="lavender"
-            viewAllTo="/eye-care"
-            viewAllLabel="Explore Eye Care Hub"
-            renderItem={(art) => (
-              <Link
-                to={`/eye-care#${art.id}`}
-                className="h-full bg-[#F8F6EF] border border-[#151515]/10 hover:border-[#151515] rounded-2xl p-6 flex flex-col justify-between transition-colors group"
-              >
-                <div>
-                  <p className="font-mono text-[11px] text-[#3448F5] font-semibold">
-                    {art.tag}
-                  </p>
-                  <h3 className="mt-2 font-display text-lg font-bold text-[#151515] group-hover:text-[#3448F5] transition-colors">
-                    {art.title}
-                  </h3>
-                  <p className="mt-2 text-xs sm:text-sm text-[#52524E] leading-relaxed line-clamp-3">
-                    {art.summary}
-                  </p>
-                </div>
-                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#151515]">
-                  <span>Read Guide</span>
-                  <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-                </span>
-              </Link>
+            {!deliveryStoresLoading && radiusText && (
+              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-xs text-[#D7F542] font-mono font-semibold">
+                <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{radiusText}</span>
+              </div>
             )}
-          />
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                to="/contact-lenses/home-delivery"
+                className="min-h-[48px] px-6 py-3 rounded-full bg-[#3448F5] hover:bg-[#D7F542] text-white hover:text-[#151515] text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors"
+              >
+                <span>Check Home Delivery</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                to="/contact-lenses"
+                className="min-h-[48px] px-5 py-3 rounded-full border border-white/25 hover:border-[#F8F6EF] text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors"
+              >
+                <span>Explore Contact Lenses</span>
+              </Link>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5">
+            <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-white border border-white/15 p-2.5 flex items-center justify-center">
+              <ResilientImage
+                src={TEMP_CONTACT_LENS_MEDIA.dailyPack}
+                alt="SPEXSY daily sterile breathable contact lens blister pack in natural studio lighting"
+                fallbackTitle="Contact Lens Home Delivery"
+                fallbackVariant="contact-lens"
+                priority
+                width={840}
+                height={630}
+                className="w-full h-full object-cover rounded-xl"
+              />
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* 10. FREQUENTLY ASKED QUESTIONS */}
-      <section className="spx-section bg-[#F8F6EF]">
-        <div className="max-w-[1000px] mx-auto px-5 sm:px-8">
-          <p className="font-mono text-xs text-[#3448F5] font-semibold">
-            FREQUENTLY ASKED QUESTIONS
-          </p>
-          <h2 className="mt-2 font-display text-[clamp(1.9rem,3.5vw,3rem)] font-bold tracking-tight text-[#151515] mb-10">
-            Clear answers before your visit
-          </h2>
+      {/* 04. OUR OPTICAL SERVICES (4 clean visual service highlights -> /services) */}
+      <section className="spx-section bg-[#F8F6EF] border-b border-[#E4E0D5]">
+        <div className="spx-shell">
+          <SectionHeading
+            eyebrow="IN-STORE CLINICAL CARE & FITTING"
+            title="Our Optical Services"
+            action={{ label: 'Explore All Services', to: '/services', variant: 'secondary' }}
+            className="mb-8 sm:mb-10"
+          />
 
-          <div className="divide-y divide-[#E4E0D5] border-y border-[#E4E0D5]">
-            {FAQ_ITEMS.map((item, idx) => {
-              const isOpen = openFaqIdx === idx;
-              const triggerId = `faq-trigger-${idx}`;
-              const panelId = `faq-panel-${idx}`;
-              return (
-                <div key={item.question} className="py-5">
-                  <button
-                    id={triggerId}
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={panelId}
-                    onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                    className="w-full min-h-[44px] flex items-center justify-between gap-4 text-left cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3448F5]"
-                  >
-                    <span className="font-display text-base sm:text-lg font-bold text-[#151515]">
-                      {item.question}
-                    </span>
-                    <ChevronDown
-                      aria-hidden="true"
-                      className={`w-5 h-5 shrink-0 text-[#52524E] transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        isOpen ? 'rotate-180 text-[#3448F5]' : ''
-                      }`}
-                    />
-                  </button>
-
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <motion.div
-                        id={panelId}
-                        role="region"
-                        aria-labelledby={triggerId}
-                        initial={!isFull ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                        animate={!isFull ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
-                        exit={!isFull ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                        transition={
-                          !isFull
-                            ? SPEXSY_TRANSITIONS.reduced
-                            : SPEXSY_TRANSITIONS.accordion
-                        }
-                        className="overflow-hidden"
-                      >
-                        <p className="pt-3 pr-8 text-sm text-[#52524E] leading-relaxed">
-                          {item.answer}
-                        </p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {SERVICE_HIGHLIGHTS.map(({ id, title, description, to, cta, Icon }) => (
+              <div
+                key={id}
+                className="bg-white border border-[#E4E0D5] hover:border-[#151515]/50 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 transition-colors"
+              >
+                <div className="space-y-3">
+                  <div className="w-11 h-11 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] flex items-center justify-center text-[#3448F5]">
+                    <Icon className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <h3 className="font-display text-xl font-bold text-[#151515]">{title}</h3>
+                  <p className="text-xs sm:text-sm text-[#52524E] leading-relaxed">{description}</p>
                 </div>
-              );
-            })}
+
+                <Link
+                  to={to}
+                  className="min-h-[40px] pt-3 border-t border-[#F2EFE7] inline-flex items-center justify-between text-xs font-bold text-[#151515] hover:text-[#3448F5] transition-colors"
+                >
+                  <span>{cta}</span>
+                  <ArrowUpRight className="w-4 h-4" />
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 05. VISIT OUR STORES (Two clean Kengeri & Mallathalli previews; maps/videos load on /stores pages) */}
+      <section className="spx-section bg-[#EFECE3] border-b border-[#E4E0D5]">
+        <div className="spx-shell">
+          <SectionHeading
+            eyebrow="BENGALURU OPTICAL STUDIOS"
+            title="Visit Our Stores"
+            action={{ label: 'View Interactive Maps & Details', to: '/stores', variant: 'tertiary' }}
+            className="mb-8 sm:mb-10"
+          />
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
+            {studios.map((studio) => (
+              <article
+                key={studio.id}
+                className="bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-5"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#3448F5] font-semibold">
+                      {studio.locality}, Bengaluru · Verified Store
+                    </span>
+                    <SpexsyXMark size={22} />
+                  </div>
+                  <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#151515]">
+                    {studio.name}
+                  </h3>
+                  <p className="text-sm text-[#52524E] flex items-start gap-2.5 leading-relaxed">
+                    <MapPin className="w-4 h-4 text-[#FF794A] shrink-0 mt-1" aria-hidden="true" />
+                    <span>{studio.addressText}</span>
+                  </p>
+                  <p className="text-xs sm:text-sm text-[#151515] font-medium flex items-center gap-2.5">
+                    <Clock className="w-4 h-4 text-[#3448F5] shrink-0" aria-hidden="true" />
+                    <span>{studio.hoursText}</span>
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-[#F2EFE7] flex flex-wrap items-center gap-2.5">
+                  <Link
+                    to={`/stores/${studio.slug}`}
+                    className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#151515] hover:bg-[#3448F5] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <span>View Store</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <a
+                    href={studio.directionsNote || `https://www.google.com/maps/dir/?api=1&destination=${studio.coordinates.lat},${studio.coordinates.lng}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => track('get_directions_click')}
+                    className="min-h-[44px] px-4 py-2.5 rounded-full bg-[#F8F6EF] border border-[#E4E0D5] hover:border-[#151515] text-[#151515] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <span>Get Directions</span>
+                    <ExternalArrow />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openFrameRequestModal({
+                        frameName: `Visit ${studio.locality} Studio`,
+                      })
+                    }
+                    className="min-h-[44px] px-3.5 py-2.5 rounded-full text-xs font-bold text-[#3448F5] hover:underline cursor-pointer"
+                  >
+                    Enquire Frame Stock
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 06. FINAL APPOINTMENT CTA */}
+      <section className="spx-section bg-[#151515] text-[#F8F6EF]">
+        <div className="spx-shell flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+          <div className="space-y-3 max-w-2xl">
+            <div className="inline-flex items-center gap-2.5">
+              <SpexsyXMark variant="on-dark" size={28} />
+              <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#D7F542] font-semibold">
+                SPEXSY · KENGERI &amp; MALLATHALLI
+              </p>
+            </div>
+            <h2 className="font-display text-[clamp(2rem,4vw,3.4rem)] font-bold tracking-tight leading-[1.04]">
+              Better vision starts here.
+            </h2>
+            <p className="text-sm sm:text-base text-white/75 leading-relaxed">
+              Visit our Bengaluru optical studios for an eye examination, frame trial, contact lens fitting, or personal advice.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              to="/book?service=eye-checkup"
+              className="min-h-[50px] px-6 py-3.5 rounded-full bg-[#D7F542] hover:bg-[#c8e733] text-[#151515] text-sm font-bold inline-flex items-center gap-2 transition-colors"
+            >
+              <Calendar className="w-4 h-4" aria-hidden="true" />
+              <span>Book an Eye Checkup</span>
+            </Link>
+            <Link
+              to="/contact"
+              className="min-h-[50px] px-6 py-3.5 rounded-full border border-white/25 hover:border-[#F8F6EF] text-white text-sm font-bold inline-flex items-center gap-2 transition-colors"
+            >
+              <span>Contact Us</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </Link>
           </div>
         </div>
       </section>
     </div>
   );
+}
+
+function ExternalArrow() {
+  return <ArrowUpRight className="w-3.5 h-3.5 text-[#3448F5]" aria-hidden="true" />;
 }

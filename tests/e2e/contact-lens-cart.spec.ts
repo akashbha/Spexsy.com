@@ -27,6 +27,11 @@ test.describe('Contact Lens Shopping Cart E2E', () => {
 
       await pageA.goto('/contact-lenses/product/daily-clear-30-pack');
       await expect(pageA.getByRole('button', { name: /Add to Cart/i })).toBeVisible({ timeout: 10000 });
+      // Verify prescription powers are not auto-selected by default
+      await pageA.getByRole('button', { name: /Add to Cart/i }).click();
+      await expect(pageA.getByText(/Please select your verified eye power/i)).toBeVisible({ timeout: 5000 });
+      await pageA.getByLabel(/Left Eye \(OS\) Power/i).selectOption('-2.00');
+      await pageA.getByLabel(/Right Eye \(OD\) Power/i).selectOption('-2.00');
       await pageA.getByRole('button', { name: /Add to Cart/i }).click();
       await expect(pageA.getByText(/Added to contact lens cart/i)).toBeVisible({ timeout: 10000 });
 

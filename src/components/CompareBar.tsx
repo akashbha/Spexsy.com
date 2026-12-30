@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
@@ -6,10 +7,23 @@ import { ResilientImage } from './ResilientImage';
 import { EmptyState, EmptyWishlist } from './EmptyState';
 
 export function CompareBar() {
-  const { compareIds, wishlistIds, products, toggleCompare, toggleWishlist, clearCompare } = useSpexsy();
+  const {
+    compareIds,
+    wishlistIds,
+    products,
+    ensureProductsLoaded,
+    toggleCompare,
+    toggleWishlist,
+    clearCompare,
+  } = useSpexsy();
   const { panel, open, close } = usePanel();
   const { pathname } = useLocation();
   const saved = panel === 'saved';
+  useEffect(() => {
+    if (saved || panel === 'compare') {
+      ensureProductsLoaded();
+    }
+  }, [ensureProductsLoaded, panel, saved]);
   const selected = products.filter((p) => (saved ? wishlistIds : compareIds).includes(p.id));
   const compareReady = compareIds.length >= 2;
 

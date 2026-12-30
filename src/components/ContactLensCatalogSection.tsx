@@ -10,7 +10,6 @@ import {
   ShieldCheck,
   ShoppingBag,
   SlidersHorizontal,
-  X,
 } from 'lucide-react';
 import type {
   ContactLensAvailability,
@@ -24,6 +23,7 @@ import { cartApi } from '../services/cartApi';
 import { contactLensApi } from '../services/contactLensApi';
 import { resolveContactLensProductImage } from '../data/imageRegistry';
 import { EmptyState } from './EmptyState';
+import { Panel } from './Panel';
 
 function formatInr(paise: number): string {
   return `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
@@ -160,9 +160,9 @@ export function ContactLensCatalogSection({
           sort,
         }),
       ]);
-      setCategories(catRes.categories);
-      setBrands(brandRes.brands);
-      setProducts(prodRes.items);
+      setCategories(Array.isArray(catRes?.categories) ? catRes.categories : []);
+      setBrands(Array.isArray(brandRes?.brands) ? brandRes.brands : []);
+      setProducts(Array.isArray(prodRes?.items) ? prodRes.items : []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load contact lens catalog.');
     } finally {
@@ -277,7 +277,7 @@ export function ContactLensCatalogSection({
           <button
             type="button"
             onClick={() => setMobileFilterOpen(true)}
-            className="lg:hidden min-h-[44px] px-3.5 py-2 rounded-xl border border-[#E4E0D5] bg-white text-xs font-bold text-[#151515] inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[#E4E0D5] bg-white hover:border-[#151515] text-xs font-bold text-[#151515] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <SlidersHorizontal className="w-4 h-4 text-[#3448F5]" />
             Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
@@ -297,15 +297,15 @@ export function ContactLensCatalogSection({
         </div>
       </div>
 
-      {/* Category & Independent Schedule / Design / Brand / Material Filters */}
+      {/* Category Quick Filter Strip + Compact Accessible Drawer Trigger */}
       <div className="space-y-3 mb-7">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by category">
           <button
             type="button"
-            onClick={() => setActiveCategory('')}
-            aria-pressed={activeCategory === ''}
+            onClick={() => clearAllFilters()}
+            aria-pressed={!activeCategory && !activeSchedule && !activeLensType}
             className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
-              activeCategory === ''
+              !activeCategory && !activeSchedule && !activeLensType
                 ? 'bg-[#151515] text-white border-[#151515]'
                 : 'bg-white text-[#151515] border-[#E4E0D5] hover:border-[#151515]/50'
             }`}
@@ -316,7 +316,11 @@ export function ContactLensCatalogSection({
             <button
               key={c.id}
               type="button"
-              onClick={() => setActiveCategory(c.id)}
+              onClick={() => {
+                setActiveCategory(c.id);
+                setActiveSchedule('');
+                setActiveLensType('');
+              }}
               aria-pressed={activeCategory === c.id}
               className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
                 activeCategory === c.id
@@ -329,153 +333,30 @@ export function ContactLensCatalogSection({
           ))}
         </div>
 
-        {/* Desktop Separate Filter Rows (Schedule, Lens Design, Material & Brand when present) */}
-        <div className="hidden lg:flex flex-wrap items-center gap-x-6 gap-y-2.5 pt-1">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by replacement schedule">
-            <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#52524E] mr-1">
-              Schedule:
-            </span>
-            {SCHEDULE_OPTIONS.map((opt) => (
-              <button
-                key={opt.value || 'all-schedules'}
-                type="button"
-                onClick={() => setActiveSchedule(opt.value)}
-                aria-pressed={activeSchedule === opt.value}
-                className={`px-3 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
-                  activeSchedule === opt.value
-                    ? 'bg-[#3448F5] text-white border-[#3448F5]'
-                    : 'bg-white text-[#52524E] border-[#E4E0D5] hover:text-[#151515]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+        {activeFilterCount > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#52524E]">
+            <span>Active filters applied ({activeFilterCount})</span>
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="font-bold text-[#3448F5] underline cursor-pointer"
+            >
+              Clear filters
+            </button>
           </div>
-
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by lens design">
-            <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#52524E] mr-1">
-              Design:
-            </span>
-            {LENS_DESIGN_OPTIONS.map((opt) => (
-              <button
-                key={opt.value || 'all-designs'}
-                type="button"
-                onClick={() => setActiveLensType(opt.value)}
-                aria-pressed={activeLensType === opt.value}
-                className={`px-3 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
-                  activeLensType === opt.value
-                    ? 'bg-[#D7F542] text-[#151515] border-[#151515]'
-                    : 'bg-[#F8F6EF] text-[#52524E] border-[#E4E0D5] hover:text-[#151515]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          {brands.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by brand">
-              <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#52524E] mr-1">
-                Brand:
-              </span>
-              <button
-                type="button"
-                onClick={() => setSelectedBrandId('')}
-                aria-pressed={selectedBrandId === ''}
-                className={`px-3 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
-                  selectedBrandId === ''
-                    ? 'bg-[#151515] text-white border-[#151515]'
-                    : 'bg-white text-[#52524E] border-[#E4E0D5]'
-                }`}
-              >
-                All
-              </button>
-              {brands.map((b) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  onClick={() => setSelectedBrandId(b.id)}
-                  aria-pressed={selectedBrandId === b.id}
-                  className={`px-3 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
-                    selectedBrandId === b.id
-                      ? 'bg-[#151515] text-white border-[#151515]'
-                      : 'bg-white text-[#52524E] border-[#E4E0D5]'
-                  }`}
-                >
-                  {b.name}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {availableMaterials.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by lens material">
-              <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[#52524E] mr-1">
-                Material:
-              </span>
-              <button
-                type="button"
-                onClick={() => setSelectedMaterial('')}
-                aria-pressed={selectedMaterial === ''}
-                className={`px-3 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
-                  selectedMaterial === ''
-                    ? 'bg-[#151515] text-white border-[#151515]'
-                    : 'bg-white text-[#52524E] border-[#E4E0D5]'
-                }`}
-              >
-                All
-              </button>
-              {availableMaterials.map((mat) => (
-                <button
-                  key={mat}
-                  type="button"
-                  onClick={() => setSelectedMaterial(mat)}
-                  aria-pressed={selectedMaterial === mat}
-                  className={`px-3 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
-                    selectedMaterial === mat
-                      ? 'bg-[#151515] text-white border-[#151515]'
-                      : 'bg-white text-[#52524E] border-[#E4E0D5]'
-                  }`}
-                >
-                  {mat}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
-      {/* Lightweight Mobile Bottom-Sheet Filter Drawer */}
+      {/* Unified Accessible Filter Drawer across Mobile, Tablet & Desktop */}
       {mobileFilterOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Filter contact lenses"
-          className="fixed inset-0 z-50 lg:hidden flex flex-col justify-end bg-[#151515]/50 backdrop-blur-[2px]"
-          onClick={() => setMobileFilterOpen(false)}
-        >
-          <div
-            className="bg-[#F8F6EF] rounded-t-3xl border-t border-[#E4E0D5] p-5 pb-8 max-h-[82vh] overflow-y-auto space-y-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-bold text-[#151515]">Filter Contact Lenses</h3>
-              <button
-                type="button"
-                aria-label="Close filters"
-                onClick={() => setMobileFilterOpen(false)}
-                className="w-10 h-10 rounded-full bg-white border border-[#E4E0D5] flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
+        <Panel title="Filter Contact Lenses" close={() => setMobileFilterOpen(false)}>
+          <div className="py-4 space-y-6">
             <div className="space-y-2">
               <p className="text-xs font-bold text-[#151515]">Replacement Schedule</p>
               <div className="flex flex-wrap gap-2">
                 {SCHEDULE_OPTIONS.map((opt) => (
                   <button
-                    key={opt.value || 'm-all-sched'}
+                    key={opt.value || 'all-sched'}
                     type="button"
                     onClick={() => setActiveSchedule(opt.value)}
                     aria-pressed={activeSchedule === opt.value}
@@ -496,7 +377,7 @@ export function ContactLensCatalogSection({
               <div className="flex flex-wrap gap-2">
                 {LENS_DESIGN_OPTIONS.map((opt) => (
                   <button
-                    key={opt.value || 'm-all-des'}
+                    key={opt.value || 'all-des'}
                     type="button"
                     onClick={() => setActiveLensType(opt.value)}
                     aria-pressed={activeLensType === opt.value}
@@ -512,7 +393,77 @@ export function ContactLensCatalogSection({
               </div>
             </div>
 
-            <div className="flex gap-3 pt-2">
+            {brands.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-[#151515]">Brand</p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBrandId('')}
+                    aria-pressed={selectedBrandId === ''}
+                    className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                      selectedBrandId === ''
+                        ? 'bg-[#151515] text-white border-[#151515]'
+                        : 'bg-white text-[#151515] border-[#E4E0D5]'
+                    }`}
+                  >
+                    All Brands
+                  </button>
+                  {brands.map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => setSelectedBrandId(b.id)}
+                      aria-pressed={selectedBrandId === b.id}
+                      className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                        selectedBrandId === b.id
+                          ? 'bg-[#151515] text-white border-[#151515]'
+                          : 'bg-white text-[#151515] border-[#E4E0D5]'
+                      }`}
+                    >
+                      {b.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {availableMaterials.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-[#151515]">Lens Material</p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMaterial('')}
+                    aria-pressed={selectedMaterial === ''}
+                    className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                      selectedMaterial === ''
+                        ? 'bg-[#151515] text-white border-[#151515]'
+                        : 'bg-white text-[#151515] border-[#E4E0D5]'
+                    }`}
+                  >
+                    All Materials
+                  </button>
+                  {availableMaterials.map((mat) => (
+                    <button
+                      key={mat}
+                      type="button"
+                      onClick={() => setSelectedMaterial(mat)}
+                      aria-pressed={selectedMaterial === mat}
+                      className={`min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                        selectedMaterial === mat
+                          ? 'bg-[#151515] text-white border-[#151515]'
+                          : 'bg-white text-[#151515] border-[#E4E0D5]'
+                      }`}
+                    >
+                      {mat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex gap-3 pt-4 border-t border-[#E4E0D5]">
               <button
                 type="button"
                 onClick={() => {
@@ -532,7 +483,7 @@ export function ContactLensCatalogSection({
               </button>
             </div>
           </div>
-        </div>
+        </Panel>
       )}
 
       {error ? (

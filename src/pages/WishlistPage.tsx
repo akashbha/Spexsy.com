@@ -1,6 +1,6 @@
 import {SwipeTabs} from '../components/PageNavigation'
 import {useLocation} from 'react-router-dom'
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Calendar, Scale, Trash2 } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
@@ -13,6 +13,7 @@ export function WishlistPage() {
 
   const {
     products,
+    ensureProductsLoaded,
     wishlistIds,
     compareIds,
     toggleCompare,
@@ -20,6 +21,12 @@ export function WishlistPage() {
     recentlyViewedIds,
     setBookingPrefill,
   } = useSpexsy();
+
+  useEffect(() => {
+    if (wishlistIds.length > 0 || compareIds.length > 0 || recentlyViewedIds.length > 0) {
+      ensureProductsLoaded();
+    }
+  }, [compareIds.length, ensureProductsLoaded, recentlyViewedIds.length, wishlistIds.length]);
   const navigate = useNavigate();
   const comparing=useLocation().hash==='#compare'
 

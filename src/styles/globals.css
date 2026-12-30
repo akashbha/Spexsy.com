@@ -626,38 +626,34 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .spx-cine-kenburns {
-    animation: spx-cine-kenburns 7s ease-in-out infinite alternate;
-    will-change: transform;
-  }
-  .spx-hero-paused .spx-cine-kenburns {
-    animation-play-state: paused;
+    animation: none;
   }
   .spx-cine-intro-line1 {
-    animation: spx-cine-mask-up 600ms var(--spx-ease) 40ms backwards;
+    animation: spx-cine-mask-up 460ms var(--spx-ease) 20ms backwards;
   }
   .spx-cine-intro-line2 {
-    animation: spx-cine-mask-up 640ms var(--spx-ease) 120ms backwards;
+    animation: spx-cine-mask-up 500ms var(--spx-ease) 80ms backwards;
   }
   .spx-cine-intro-cta {
-    animation: spx-cine-fade-up 420ms var(--spx-ease) 250ms backwards;
+    animation: spx-cine-fade-up 340ms var(--spx-ease) 160ms backwards;
   }
   .spx-cine-intro-thumbs {
-    animation: spx-cine-fade-up 400ms var(--spx-ease) 350ms backwards;
+    animation: spx-cine-fade-up 320ms var(--spx-ease) 220ms backwards;
   }
   .spx-cine-intro-controls {
-    animation: spx-cine-fade-up 360ms var(--spx-ease) 440ms backwards;
+    animation: spx-cine-fade-up 300ms var(--spx-ease) 260ms backwards;
   }
   .spx-cine-media-in {
-    animation: spx-cine-media-in 650ms var(--spx-ease) both;
+    animation: spx-cine-media-in 480ms var(--spx-ease) both;
   }
   .spx-cine-swap-line1 {
-    animation: spx-cine-mask-up 420ms var(--spx-ease) both;
+    animation: spx-cine-mask-up 380ms var(--spx-ease) both;
   }
   .spx-cine-swap-line2 {
-    animation: spx-cine-mask-up 460ms var(--spx-ease) 70ms both;
+    animation: spx-cine-mask-up 420ms var(--spx-ease) 50ms both;
   }
   .spx-cine-swap-cta {
-    animation: spx-cine-fade-up 320ms var(--spx-ease) 80ms both;
+    animation: spx-cine-fade-up 260ms var(--spx-ease) 70ms both;
   }
 }
 

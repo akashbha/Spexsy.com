@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Search, X, ArrowUpRight } from 'lucide-react';
 import { useSpexsy } from '../context/SpexsyContext';
@@ -30,7 +30,10 @@ const normalize = (s: string) =>
 const previous = new Map<string, string>();
 
 export default function SearchPanel() {
-  const { products, recordSearch, recentSearches } = useSpexsy();
+  const { products, ensureProductsLoaded, recordSearch, recentSearches } = useSpexsy();
+  useEffect(() => {
+    ensureProductsLoaded();
+  }, [ensureProductsLoaded]);
   const { key } = useLocation();
   const [query, setQuery] = useState(previous.get(key) || '');
   const term = useDebouncedValue(query, 150);

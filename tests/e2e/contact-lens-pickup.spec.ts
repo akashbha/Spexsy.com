@@ -9,6 +9,8 @@ test('pickup checkout opens persisted customer history and cancellation survives
     email: 'pickup.' + stamp + '@spexsy.local',
   });
   await page.goto('/contact-lenses/product/daily-clear-30-pack');
+  await page.getByLabel(/Left Eye \(OS\) Power/i).selectOption('-2.00');
+  await page.getByLabel(/Right Eye \(OD\) Power/i).selectOption('-2.00');
   await page.getByRole('button', {name:/Add to Cart/i}).click();
   await expect(page.getByText(/Added to contact lens cart/i)).toBeVisible();
   await page.goto('/cart');

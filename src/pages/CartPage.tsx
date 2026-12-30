@@ -10,26 +10,32 @@ import type {
 } from '../../shared/contracts/delivery';
 import { findBengaluruPinLocality } from '../data/bengaluruDeliveryPins';
 import { resolveContactLensImageUrl } from '../data/imageRegistry';
+import { useSpexsy } from '../context/SpexsyContext';
 import { cartApi } from '../services/cartApi';
 import { deliveryApi } from '../services/deliveryApi';
 
 export function CartPage() {
+  const { deliveryPreference, updateDeliveryPreference } = useSpexsy();
   const [cart, setCart] = useState<CartSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [stores, setStores] = useState<StoreDeliveryConfig[]>([]);
-  const [fulfilment, setFulfilment] = useState<FulfilmentMethod>('STORE_PICKUP');
-  const [pickupStoreId, setPickupStoreId] = useState<'kengeri' | 'mallathalli'>('kengeri');
+  const [fulfilment, setFulfilment] = useState<FulfilmentMethod>(
+    deliveryPreference.preferredMode === 'local_delivery' ? 'LOCAL_DELIVERY' : 'STORE_PICKUP'
+  );
+  const [pickupStoreId, setPickupStoreId] = useState<'kengeri' | 'mallathalli'>(
+    deliveryPreference.selectedStoreId || 'kengeri'
+  );
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [recipientName, setRecipientName] = useState('');
   const [deliveryPhone, setDeliveryPhone] = useState('');
   const [houseFlat, setHouseFlat] = useState('');
-  const [streetLocality, setStreetLocality] = useState('');
+  const [streetLocality, setStreetLocality] = useState(deliveryPreference.locality || '');
   const [landmark, setLandmark] = useState('');
   const [deliveryCity, setDeliveryCity] = useState('Bengaluru');
   const [deliveryState, setDeliveryState] = useState('Karnataka');
-  const [deliveryPincode, setDeliveryPincode] = useState('');
+  const [deliveryPincode, setDeliveryPincode] = useState(deliveryPreference.pincode || '');
   const [latInput, setLatInput] = useState('');
   const [lngInput, setLngInput] = useState('');
   const [eligibility, setEligibility] = useState<DeliveryEligibilityResult | null>(null);
@@ -62,6 +68,15 @@ export function CartPage() {
   const selected = fulfilment === 'SPECIAL_DELIVERY' ? specialReq : null;
   const charge = selected?.customDeliveryChargePaise ??
     (fulfilment === 'LOCAL_DELIVERY' && eligibility?.eligibleForLocalDelivery ? eligibility.deliveryChargePaise : 0);
+  const activeDeliveryRadii = Array.from(
+    new Set(stores.filter((s) => s.deliveryEnabled).map((s) => s.radiusKm).filter((r) => r > 0))
+  );
+  const radiusLabel =
+    activeDeliveryRadii.length === 1
+      ? `${activeDeliveryRadii[0]} km`
+      : activeDeliveryRadii.length > 1
+        ? `${Math.min(...activeDeliveryRadii)}–${Math.max(...activeDeliveryRadii)} km`
+        : null;
   if (loading) {
     return (
       <div className="min-h-screen bg-[#F8F6EF] flex items-center justify-center">
@@ -245,7 +260,10 @@ export function CartPage() {
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => setFulfilment('STORE_PICKUP')}
+                  onClick={() => {
+                    setFulfilment('STORE_PICKUP');
+                    updateDeliveryPreference({ preferredMode: 'store_pickup' });
+                  }}
                   className={`px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 ${
                     fulfilment === 'STORE_PICKUP'
                       ? 'bg-[#D7F542] border-[#151515] text-[#151515]'
@@ -257,7 +275,10 @@ export function CartPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setFulfilment('LOCAL_DELIVERY')}
+                  onClick={() => {
+                    setFulfilment('LOCAL_DELIVERY');
+                    updateDeliveryPreference({ preferredMode: 'local_delivery' });
+                  }}
                   className={`px-3.5 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 ${
                     fulfilment === 'LOCAL_DELIVERY'
                       ? 'bg-[#D7F542] border-[#151515] text-[#151515]'
@@ -265,7 +286,7 @@ export function CartPage() {
                   }`}
                 >
                   <Truck className="w-4 h-4" />
-                  Local Delivery (4 km Radius)
+                  {radiusLabel ? `Local Delivery (${radiusLabel} Radius)` : 'Local Delivery'}
                 </button>
               </div>
 
@@ -282,7 +303,10 @@ export function CartPage() {
                     <button
                       key={s.storeId}
                       type="button"
-                      onClick={() => setPickupStoreId(s.storeId)}
+                      onClick={() => {
+                        setPickupStoreId(s.storeId);
+                        updateDeliveryPreference({ selectedStoreId: s.storeId });
+                      }}
                       aria-pressed={pickupStoreId === s.storeId}
                       className={`text-left p-3.5 rounded-xl border ${
                         pickupStoreId === s.storeId
@@ -445,6 +469,16 @@ export function CartPage() {
                             cart.subtotalPaise
                           );
                           setEligibility(res.eligibility);
+                          updateDeliveryPreference({
+                            pincode: match.pincode,
+                            locality: match.locality,
+                            selectedStoreId:
+                              res.eligibility.assignedStoreId || pickupStoreId,
+                            preferredMode: res.eligibility.eligibleForLocalDelivery
+                              ? 'local_delivery'
+                              : 'store_pickup',
+                            lastEligibility: res.eligibility,
+                          });
                         } catch (err) {
                           setError(err instanceof Error ? err.message : 'PIN eligibility check failed.');
                         } finally {
@@ -499,7 +533,11 @@ export function CartPage() {
                       className="px-3.5 py-2 rounded-xl bg-[#151515] text-white text-xs font-bold inline-flex items-center gap-1.5"
                     >
                       <MapPin className="w-4 h-4" />
-                      {checkingDelivery ? 'Checking...' : 'Verify Delivery Location (4 km Radius)'}
+                      {checkingDelivery
+                        ? 'Checking...'
+                        : radiusLabel
+                          ? `Verify Delivery Location (${radiusLabel} Radius)`
+                          : 'Verify Delivery Location'}
                     </button>
                   </div>
                   {eligibility && (

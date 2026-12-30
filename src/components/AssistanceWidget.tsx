@@ -74,7 +74,10 @@ export function AssistanceWidget() {
   };
 
   return (
-    <div ref={widgetRef} className="sx-assistant fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 sm:right-5 z-40">
+    <div
+      ref={widgetRef}
+      className="sx-assistant fixed bottom-[calc(88px+env(safe-area-inset-bottom,0px))] min-[960px]:bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 sm:right-5 z-40"
+    >
       <AnimatePresence>
         {open && (
           <motion.div

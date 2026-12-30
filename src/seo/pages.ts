@@ -42,6 +42,19 @@ add(
   'Shop daily, monthly, bi-weekly, toric, multifocal and coloured contact lenses with home delivery in eligible Bengaluru areas or store pickup at Kengeri and Mallathalli.',
 );
 add(
+  '/contact-lenses/home-delivery',
+  'Contact Lens Home Delivery Near Kengeri & Mallathalli | SPEXSY',
+  'Check local Bengaluru home delivery eligibility by PIN code, landmark or GPS around SPEXSY Kengeri and Mallathalli, view active branch radius rules, or choose free store pickup.',
+  true,
+  '/images/temporary/contact-lenses/daily-clear-30-pack.webp',
+  '/contact-lenses',
+);
+add(
+  '/services',
+  'Optical Services, Eye Examinations & Frame Repairs | SPEXSY',
+  'Explore eye checkups, frame fitting, prescription lens consultations, contact lens trials and eyewear repairs at SPEXSY Kengeri and Mallathalli, Bengaluru.',
+);
+add(
   '/stores',
   'Find a SPEXSY Optical Shop Near You in Bengaluru',
   'Find your nearest SPEXSY optical store in Kengeri (near Hoysala Circle) or Mallathalli (NGEF Layout), Bengaluru. Check opening hours, call or get directions.',
@@ -254,6 +267,16 @@ export function metadata(path: string, filter = false) {
       name: 'Contact Lenses, Fitting & Local Fulfilment',
       serviceType: 'Contact Lens Consultation & Local Delivery',
       description: 'Daily, bi-weekly, monthly, toric, multifocal and coloured contact lenses with store pickup and radius-checked local delivery in Bengaluru.',
+    },
+    '/contact-lenses/home-delivery': {
+      name: 'Local Contact Lens Home Delivery in Bengaluru',
+      serviceType: 'Contact Lens Home Delivery & Store Pickup',
+      description: 'Address and PIN-verified local doorstep contact lens delivery near SPEXSY Kengeri and Mallathalli plus free in-store pickup.',
+    },
+    '/services': {
+      name: 'SPEXSY Optical Care, Examinations & Frame Repair',
+      serviceType: 'Optometry, Frame Fitting & Eyewear Maintenance',
+      description: 'In-studio eye checkups, frame fitting, lens consultations, contact lens trials and eyewear repair across Bengaluru.',
     },
     '/book': {
       name: 'In-Store Eye Checkup & Frame Trial Appointments',

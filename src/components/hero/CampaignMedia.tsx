@@ -109,7 +109,7 @@ export function CampaignMedia({
         if (token === requestTokenRef.current) {
           setOutgoing(null);
         }
-      }, isReduced ? 60 : 720);
+      }, isReduced ? 40 : 500);
     };
 
     preloadImg.onload = commitSwitch;

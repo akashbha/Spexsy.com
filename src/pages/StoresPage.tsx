@@ -234,6 +234,11 @@ export function StoresPage() {
                           ? 'Verified Branch'
                           : 'Provisional Entry'}
                       </span>
+                      {studio.galleryImages.length === 0 && (
+                        <span className="bg-[#151515]/80 text-[#F8F6EF] px-2.5 py-1 rounded-md font-mono text-[10px]">
+                          Illustrative concept visual
+                        </span>
+                      )}
                       {hasRepair && (
                         <span className="bg-white/95 text-[#151515] px-2.5 py-1 rounded-md font-mono text-[11px] font-bold inline-flex items-center gap-1">
                           <Wrench className="w-4 h-4 text-[#3448F5]" aria-hidden="true" />
