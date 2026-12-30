@@ -19,6 +19,7 @@
 - [Key Features](#key-features)
 - [Technology Stack](#technology-stack)
 - [System Architecture](#system-architecture)
+- [How the Project Works](#how-the-project-works)
 - [Project Structure](#project-structure)
 - [Authentication and Security Architecture](#authentication-and-security-architecture)
 - [Database Architecture](#database-architecture)
@@ -109,6 +110,18 @@ flowchart TD
 - **Backend:** Validates payloads with Zod, enforces customer/staff session cookies, CSRF origin checks, and store-level RBAC, and delegates persistence to repository interfaces.
 - **Shared Contracts:** `shared/contracts/` defines request/response types shared between frontend and backend.
 - **Database & RPCs:** Atomic PostgreSQL functions handle inventory reservation, order creation, and loyalty ledger updates.
+
+---
+
+## How the Project Works
+
+1. **Client & Routing (`src/`):** The React + TypeScript SPA renders public catalog, studio, and care pages alongside authenticated customer (`/account`, `/cart`, `/checkout`) and staff (`/dashboard`) routes. Static SEO pages are pre-generated during build via `src/seo/` and `scripts/generate.mjs`.
+2. **API Proxy & Serverless Entry (`vite.config.ts` / `api/`):** In local development, Vite proxies `/api/*` requests to the Node backend (`http://127.0.0.1:3001`). In production, Vercel routes `/api/*` to the serverless handler, which dispatches into `server/router.ts`.
+3. **Authentication & Sessions (`server/auth/`):** Customers sign in passwordlessly via Google OAuth (PKCE) or Email OTP; staff authenticate separately. The server issues distinct `HttpOnly`, `SameSite=Lax` cookies so customer and staff sessions never mix.
+4. **Validation, CSRF & Rate Limiting (`server/core/`, `server/modules/`):** Every request is parsed against Zod schemas (`shared/contracts/`), state-changing endpoints enforce same-origin CSRF checks, and auth/OTP routes apply rate limiting.
+5. **Authorization & Store Isolation (`server/authorization/`):** Staff endpoints verify RBAC permissions and restrict queries/mutations to the staff member's assigned studios (`kengeri`, `mallathalli`).
+6. **Repositories & Atomic Persistence (`server/repositories/`, `db/migrations/`):** Business modules call repository interfaces (`memory` for isolated tests, `supabase` for PostgreSQL persistence). Critical operations—such as contact lens stock reservation, order placement, cancellation stock release, and loyalty ledger adjustments—execute through atomic PostgreSQL RPCs protected by Row-Level Security (RLS).
+7. **Transactional Notifications (`server/services/`):** Appointment lifecycle actions trigger Resend transactional emails with HTML and plain-text templates without blocking or rolling back committed database transactions on provider errors.
 
 ---
 
