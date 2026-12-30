@@ -55,7 +55,7 @@ export default function Editorial() {
             Further reading from {new URL(t.source).hostname}
           </a>
         )}
-        {pathname !== '/about' && <StoreLinks />}
+        <StoreLinks />
         {(pathname === '/computer-glasses' ||
           pathname === '/kids-eyewear' ||
           pathname === '/sunglasses' ||

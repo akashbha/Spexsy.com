@@ -227,7 +227,7 @@ const directory: Store[] = [
     visitGuide: [
       {
         heading: 'Spectacles and desk eyewear for Mallathalli & NGEF Layout',
-        body: 'Serving NGEF Layout, Jnananjyothinagar, Kengunte, and nearby Bangalore University commuters, our Mallathalli studio lets you compare acetate, beta-titanium, and TR-90 frames in person. Bring your monitor distance or current glasses to discuss single-vision, computer, and multifocal lens pairings.',
+        body: 'Serving Mallathalli (also searched as Mallathahalli), NGEF Layout, Jnananjyothinagar, Kengunte, and nearby Bangalore University commuters, our Mallathalli studio lets you compare acetate, beta-titanium, and TR-90 frames in person. Bring your monitor distance or current glasses to discuss single-vision, computer, and multifocal lens pairings.',
       },
       {
         heading: 'Optical consultations, eye checkups and frame adjustments',

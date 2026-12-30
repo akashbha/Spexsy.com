@@ -37,8 +37,7 @@ export function CampaignHeadline({
 
   return (
     <div className="space-y-4">
-      <h1 className="text-[#FFFFFF] select-none tracking-[-0.025em] leading-[1.02]">
-        <span className="sr-only">SPEXSY Beyond Vision — {campaign.category}: </span>
+      <p className="text-[#FFFFFF] select-none tracking-[-0.025em] leading-[1.02]">
         <span className="block overflow-hidden py-[0.04em]">
           <span
             key={`l1-${campaign.id}`}
@@ -55,7 +54,7 @@ export function CampaignHeadline({
             {campaign.headlineLine2}
           </span>
         </span>
-      </h1>
+      </p>
 
       <p
         key={`sub-${campaign.id}`}

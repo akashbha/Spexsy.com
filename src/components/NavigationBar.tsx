@@ -591,7 +591,7 @@ export function NavigationBar() {
                           <p className="sx-store-meta">{branch.landmark}</p>
                         </div>
                         <Link className="sx-store-action" to={branch.to} onClick={hide}>
-                          View Store <ArrowUpRight size={15} />
+                          Visit {branch.name} <ArrowUpRight size={15} />
                         </Link>
                       </div>
                     ))}

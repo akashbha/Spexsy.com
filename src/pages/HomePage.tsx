@@ -143,6 +143,42 @@ export function HomePage() {
       {/* 01. PREMIUM CINEMATIC HERO (65-75svh desktop / 60-70svh mobile, manual campaign switcher) */}
       <CinematicHero />
 
+      {/* 01A. STABLE BRAND IDENTITY & BENGALURU INTRODUCTION */}
+      <section className="bg-[#F8F6EF] border-b border-[#E4E0D5] py-8 sm:py-10">
+        <div className="spx-shell flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="max-w-3xl">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#151515]">
+              SPEXSY Optical Stores in Bengaluru
+            </h1>
+            <p className="mt-2 text-sm sm:text-base text-[#52524E] leading-relaxed">
+              SPEXSY is a Bengaluru optical brand with stores in{' '}
+              <Link to="/stores/bengaluru-kengeri" className="underline font-semibold text-[#151515]">
+                Kengeri
+              </Link>{' '}
+              and{' '}
+              <Link to="/stores/bengaluru-mallathalli" className="underline font-semibold text-[#151515]">
+                Mallathalli
+              </Link>
+              , offering prescription eyeglasses, sunglasses, contact lenses, eye checkups and personalised optical care.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 shrink-0 text-xs font-bold">
+            <Link
+              to="/stores/bengaluru-kengeri"
+              className="px-4 py-2.5 rounded-xl bg-white border border-[#E4E0D5] hover:border-[#151515] text-[#151515]"
+            >
+              Visit SPEXSY Kengeri
+            </Link>
+            <Link
+              to="/stores/bengaluru-mallathalli"
+              className="px-4 py-2.5 rounded-xl bg-white border border-[#E4E0D5] hover:border-[#151515] text-[#151515]"
+            >
+              Visit SPEXSY Mallathalli
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* 02. EXPLORE EYEWEAR (6 editorial collections reusing 30 showcase styles, showroom trial actions only) */}
       <section className="spx-section bg-[#F8F6EF] border-b border-[#E4E0D5]">
         <div className="spx-shell">

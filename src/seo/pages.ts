@@ -23,8 +23,8 @@ function add(
 }
 add(
   '/',
-  'Contact Lens Home Delivery & Optical Studios in Bengaluru | SPEXSY',
-  'Order daily, bi-weekly, monthly, toric and coloured contact lenses with Bengaluru home delivery around Kengeri and Mallathalli or free store pickup. Explore eyeglasses and sunglasses in store.',
+  'SPEXSY Bengaluru | Optical Stores in Kengeri & Mallathalli',
+  'Visit SPEXSY optical stores in Kengeri and Mallathalli, Bengaluru. Explore eyewear, book eye checkups and check local contact lens home delivery.',
 );
 add(
   '/shop',
@@ -43,7 +43,7 @@ add(
 );
 add(
   '/contact-lenses/home-delivery',
-  'Contact Lens Home Delivery Near Kengeri & Mallathalli | SPEXSY',
+  'Contact Lens Home Delivery in Bengaluru | SPEXSY',
   'Check local Bengaluru home delivery eligibility by PIN code, landmark or GPS around SPEXSY Kengeri and Mallathalli, view active branch radius rules, or choose free store pickup.',
   true,
   '/images/temporary/contact-lenses/daily-clear-30-pack.webp',
@@ -209,7 +209,7 @@ for (const s of stores) {
     throw Error('Incomplete store ' + s.storeId);
   add(
     '/stores/' + s.slug,
-    'Optical Shop in ' + s.locality + ', ' + s.city + ' | SPEXSY',
+    'SPEXSY ' + s.locality + ' | Optical Store & Eye Checkup ' + s.city,
     s.description,
     true,
     s.images[0],
@@ -318,7 +318,10 @@ export function metadata(path: string, filter = false) {
           }))
         : undefined,
       url: origin + '/',
-      logo: origin + '/brand/spexsy-logo.png',
+      logo: {
+        '@type': 'ImageObject',
+        url: origin + '/brand/spexsy-logo.png',
+      },
     },
     {
       '@type': 'WebSite',

@@ -45,8 +45,11 @@ for (const [path, p] of Object.entries(pages)) {
   const graph = JSON.parse(html.match(/application\/ld\+json">(.+?)<\/script>/)[1])['@graph'];
   assert(graph.some((x) => x.url === origin + path && x['@type'] === 'WebPage'));
   if (path === '/') {
+    assert.equal(title, 'SPEXSY Bengaluru | Optical Stores in Kengeri &amp; Mallathalli');
+    assert(html.includes('>SPEXSY Optical Stores in Bengaluru</h1>'));
     const brand = graph.find(x => x['@type'] === 'Organization');
     assert.equal(brand.url, origin + '/');
+    assert.equal(brand['@id'], origin + '/#organization');
     assert.equal(graph.find(x => x['@type'] === 'WebSite').publisher['@id'], brand['@id']);
     assert.deepEqual(brand.department.map(x => x.url).sort(),
       Object.keys(pages).filter(p => p.startsWith('/stores/')).map(p => origin + p).sort());
@@ -60,6 +63,7 @@ for (const [path, p] of Object.entries(pages)) {
           x.address.postalCode &&
           x.telephone &&
           x.geo.latitude &&
+          x.hasMap?.startsWith('https://maps.app.goo.gl/') &&
           x.openingHoursSpecification.length === 7,
       ),
     );
