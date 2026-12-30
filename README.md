@@ -124,23 +124,37 @@ spexsy/
 ├── public/              # Static public assets
 ├── scripts/             # Build, SSR/SEO generation, dev runner, and DB static checks
 ├── server/
+│   ├── auth/            # Session resolution, OAuth PKCE, and OTP helpers
 │   ├── authorization/   # RBAC and store-access guards
 │   ├── config/          # Environment and server configuration loader
-│   ├── core/            # HTTP helpers, error handling, CSRF, rate limiting
+│   ├── core/            # HTTP helpers, response envelopes, CSRF, rate limiting
+│   ├── errors/          # Typed application and validation error classes
+│   ├── middleware/      # Request middleware helpers
 │   ├── modules/         # Domain route handlers and Zod schemas
+│   ├── providers/       # Repository registry and provider wiring
 │   ├── repositories/    # Memory and Supabase repository implementations
-│   └── services/        # Email dispatch and domain services
+│   ├── services/        # Email dispatch and domain services
+│   ├── storage/         # Protected prescription/file storage adapters
+│   └── validation/      # Shared server-side input validation helpers
 ├── shared/
 │   └── contracts/       # Shared TypeScript API contracts
 ├── src/
 │   ├── assets/          # Frontend visual assets
 │   ├── components/      # Reusable UI and staff dashboard modules
+│   ├── config/          # Frontend route and environment configuration
 │   ├── context/         # React state providers
+│   ├── data/            # Static catalog/studio metadata
+│   ├── hooks/           # Custom React hooks
 │   ├── pages/           # Route-level page components
 │   ├── seo/             # SSR and metadata generation
-│   └── services/        # Typed frontend API clients
+│   ├── services/        # Typed frontend API clients
+│   ├── styles/          # Global Tailwind and theme styles
+│   ├── types/           # Frontend TypeScript types
+│   └── utils/           # Formatting and client utility helpers
 ├── supabase/            # Supabase CLI configuration and synced migrations
-├── tests/               # Backend Vitest suites and Playwright E2E tests
+├── tests/
+│   ├── backend/         # Vitest API and repository regression suites
+│   └── e2e/             # Playwright browser acceptance suites
 ├── package.json
 ├── vite.config.ts
 └── README.md
@@ -187,13 +201,39 @@ erDiagram
 
 ## Important Business Workflows
 
+### 1. Contact Lens Order, Delivery & Inventory Flow
+
+```mermaid
+flowchart LR
+  Cart["Cart & Stock Check"] --> Mode{"Fulfilment Method"}
+  Mode -->|"Studio Pickup"| Pickup["Pay at Store"]
+  Mode -->|"Local Delivery"| Addr["Structured Address"]
+  Addr --> Geo{"4 km Eligibility"}
+  Geo -->|"Eligible"| COD["Cash on Delivery (COD)"]
+  Geo -->|"Denied / Outside 4 km"| SDR["Staff Special Delivery Request"]
+  SDR -->|"Staff Approved"| COD
+  Pickup --> Reserve["Atomic Stock Reservation"]
+  COD --> Reserve
+  Reserve -->|"Delivered / Collected"| Deduct["Physical Stock Deduction"]
+  Reserve -->|"Cancelled"| Release["Reservation Release"]
+```
+
+### 2. Appointment Booking & Studio Lifecycle Flow
+
+```mermaid
+flowchart LR
+  Select["Service + Studio + Slot"] --> Auth["Customer Auth (Google / Email OTP)"]
+  Auth --> Pending["Pending Request + Booking Email"]
+  Pending --> Staff{"Staff Review"}
+  Staff -->|"Approve"| Confirmed["Confirmed + Customer Email"]
+  Staff -->|"Propose Reschedule"| Proposed["Reschedule Proposed"]
+  Proposed -->|"Customer Accepts"| Confirmed
+  Confirmed --> Done["Completed / No-Show / Cancelled"]
+```
+
 - **Customer Authentication:** `Customer -> Google OAuth / Email OTP -> Verified Session -> Customer Account`
-- **Appointment Booking:** `Service Selection -> Studio -> Available Slot -> Authentication -> Appointment Request -> Staff Review -> Confirmation -> Completion`
-- **Contact Lens Ordering:** `Product -> Cart -> Delivery Selection -> Address & Eligibility Validation -> Checkout -> Inventory Reservation -> Staff Fulfillment -> Collection/Delivery`
 - **Payment Rules:** Home Delivery uses **Cash on Delivery (COD)**; Studio Pickup uses **Pay at Store**. Online payment gateways are not enabled.
-- **Special Delivery:** `Manual Delivery Request -> Staff Review -> Approved Address & Delivery Charge -> COD Checkout`
-- **Inventory Lifecycle:** `Available Stock -> Reservation (Checkout) -> Stock Deduction (Delivered)` or `Reservation Release (Cancelled)`
-- **Voucher Redemption:** `Verified Customer -> Eligible Voucher Claim -> Unique Voucher -> Staff Verification -> Authorized Redemption`
+- **Voucher Redemption:** `Verified Customer -> Eligible Voucher Claim -> Unique Voucher -> Staff Lookup -> Authorized Redemption`
 
 ---
 
