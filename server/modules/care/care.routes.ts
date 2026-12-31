@@ -1,4 +1,4 @@
-import { checkoutStores, assertAllStoreAccess } from '../../authorization/storeAccess.js';
+import { assertStaffStoreAccess, assertValidStoreIds, checkoutStores, assertAllStoreAccess } from '../../authorization/storeAccess.js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type {
   CustomerPrescription,
@@ -72,7 +72,7 @@ export async function handleCareRoutes(
     }
     const staffRec = await repos.staff.findById(ctx.identity.staffId);
     if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
-    assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'appointments:manage');
+    assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'reminders:manage');
     assertAllStoreAccess(repos.staff.toPublicProfile(staffRec));
     const reminders = await repos.care.listReminders();
     sendSuccess(res, 200, { reminders }, requestId);
@@ -88,7 +88,7 @@ export async function handleCareRoutes(
     }
     const staffRec = await repos.staff.findById(ctx.identity.staffId);
     if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
-    assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'appointments:manage');
+    assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'reminders:manage');
     assertAllStoreAccess(repos.staff.toPublicProfile(staffRec));
     assertSameOriginCsrf(req, config);
     const body = (await readJsonBody(req, 4096)) as {
@@ -111,7 +111,10 @@ export async function handleCareRoutes(
     if (!staffRec || !staffRec.isActive) throw new UnauthorizedError('Staff inactive.');
     assertStaffPermission(repos.staff.toPublicProfile(staffRec), 'prescriptions:read');
     assertAllStoreAccess(repos.staff.toPublicProfile(staffRec));
-    const prescriptions = await repos.care.listPrescriptions();
+    const store = url.searchParams.get('storeId');
+    if (store && store !== 'all') assertStaffStoreAccess(repos.staff.toPublicProfile(staffRec), store);
+    const rows = await repos.care.listPrescriptions();
+    const prescriptions = store && store !== 'all' ? rows.filter(row => row.storeId === store) : rows;
     sendSuccess(res, 200, { prescriptions }, requestId);
     return true;
   }
@@ -127,6 +130,7 @@ export async function handleCareRoutes(
     }
     assertSameOriginCsrf(req, config);
     const body = (await readJsonBody(req, 8192)) as Partial<CustomerPrescription>;
+    if (body.storeId !== undefined) assertValidStoreIds([body.storeId]);
     const prescription = await repos.care.createPrescription(ctx.identity.customerId, body);
     sendSuccess(res, 201, { prescription }, requestId);
     return true;

@@ -27,7 +27,8 @@ DECLARE
     'repairs', 'repair_stage_history', 'customer_enquiries', 'visit_feedback',
     'eye_care_reminders', 'care_tasks', 'care_activity_logs',
     'challenge_participations', 'challenge_task_progress',
-    'notification_preferences', 'notification_delivery_logs', 'audit_logs'
+    'notification_preferences', 'notification_delivery_logs', 'audit_logs',
+    'customer_saved_addresses', 'birthday_privileges'
   ];
   t TEXT;
 BEGIN

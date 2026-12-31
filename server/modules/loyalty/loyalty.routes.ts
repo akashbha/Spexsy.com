@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { assertStaffPermission } from '../../authorization/authorize.js';
+import { checkoutStores } from '../../authorization/storeAccess.js';
 import type { ServerConfig } from '../../config/env.js';
 import { assertSameOriginCsrf, readJsonBody, sendSuccess } from '../../core/http.js';
 import { ForbiddenError, MethodNotAllowedError, NotFoundError, UnauthorizedError, ValidationError } from '../../errors/AppError.js';
@@ -84,11 +85,9 @@ export async function handleLoyaltyRoutes(
     const publicStaff = repos.staff.toPublicProfile(staffRec);
     assertStaffPermission(publicStaff, 'coins:approve');
     const allRedemptions = await repos.loyalty.listRedemptions();
-    const assigned = new Set(
-      (publicStaff.assignedStoreIds ?? []).map((s) => s.replace(/^spexsy-/, ''))
-    );
+    const assigned = new Set(checkoutStores(publicStaff));
     const redemptions = allRedemptions.filter((r) =>
-      assigned.has(String(r.storeId).replace(/^spexsy-/, ''))
+      assigned.has(String(r.storeId).replace(/^spexsy-/, '') as 'kengeri' | 'mallathalli')
     );
     sendSuccess(res, 200, { redemptions }, requestId);
     return true;
@@ -110,10 +109,8 @@ export async function handleLoyaltyRoutes(
     if (!existing) {
       throw new NotFoundError('Redemption request not found.');
     }
-    const assigned = new Set(
-      (publicStaff.assignedStoreIds ?? []).map((s) => s.replace(/^spexsy-/, ''))
-    );
-    if (!assigned.has(String(existing.storeId).replace(/^spexsy-/, ''))) {
+    const assigned = new Set(checkoutStores(publicStaff));
+    if (!assigned.has(String(existing.storeId).replace(/^spexsy-/, '') as 'kengeri' | 'mallathalli')) {
       throw new ForbiddenError(`Access denied for store: ${existing.storeId}`);
     }
 
@@ -169,10 +166,8 @@ export async function handleLoyaltyRoutes(
     if (!storeId) throw new ValidationError('storeId is required.');
     if (!idempotencyKey) throw new ValidationError('idempotencyKey is required.');
 
-    const assigned = new Set(
-      (publicStaff.assignedStoreIds ?? []).map((s) => s.replace(/^spexsy-/, ''))
-    );
-    if (!assigned.has(storeId.replace(/^spexsy-/, ''))) {
+    const assigned = new Set(checkoutStores(publicStaff));
+    if (!assigned.has(storeId.replace(/^spexsy-/, '') as 'kengeri' | 'mallathalli')) {
       throw new ForbiddenError(`Access denied for store: ${storeId}`);
     }
 
@@ -213,7 +208,8 @@ export async function handleLoyaltyRoutes(
   }
 
   if (path === '/api/v1/customers/me/referrals') {
-    if (method !== 'GET') throw new MethodNotAllowedError(['GET']);
+    if (method === 'POST') return false;
+    if (method !== 'GET') throw new MethodNotAllowedError(['GET', 'POST']);
     const ctx = await resolveAuthContext(req, config, repos);
     if (ctx.identity.kind !== 'customer') throw new UnauthorizedError('Customer auth required.');
     const referral = await repos.loyalty.getReferrals(ctx.identity.customerId);

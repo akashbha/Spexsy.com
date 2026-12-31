@@ -20,10 +20,13 @@ const RATING_LABELS: Record<number, string> = {
   5: 'Exceptional Studio Experience',
 };
 
+import { engagementApi } from '../services/engagementApi';
+import type { VisitFeedbackRecord } from '../../shared/contracts/adminEngagement';
+
 export function FeedbackPage() {
 
   const { customer, studios, appointments } = useSpexsy();
-  const { recordFeedback, feedbackList } = usePlatform();
+  const { recordFeedback } = usePlatform();
 
   const [storeId, setStoreId] = useState(studios[0]?.id || 'spexsy-kengeri');
   const [visitRef, setVisitRef] = useState(appointments[0]?.referenceCode || '');
@@ -33,16 +36,35 @@ export function FeedbackPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [myFeedback, setMyFeedback] = useState<VisitFeedbackRecord[]>([]);
 
-  if (import.meta.env.PROD) return (
-    <main className="min-h-screen bg-[#F8F6EF] spx-section px-4 sm:px-8">
-      <section className="max-w-lg mx-auto bg-white rounded-2xl p-6 sm:p-8 space-y-4">
-        <h1 className="font-display text-2xl font-bold">Visit feedback</h1>
-        <p>Online feedback and callback requests are unavailable. Please contact your studio directly.</p>
-        <Link to="/stores" className="inline-block font-bold text-[#3448F5]">Find your studio</Link>
-      </section>
-    </main>
-  );
+  if (!customer.signedIn) {
+    return (
+      <main className="min-h-screen bg-[#F8F6EF] spx-section px-4 sm:px-8">
+        <section className="max-w-lg mx-auto bg-white border border-[#E4E0D5] rounded-2xl p-6 sm:p-8 space-y-4">
+          <p className="font-mono text-xs text-[#3448F5] font-semibold">RETURN · POST-VISIT FEEDBACK</p>
+          <h1 className="font-display text-2xl font-bold text-[#151515]">Sign in to share studio feedback</h1>
+          <p className="text-xs text-[#52524E] leading-relaxed">
+            Post-visit feedback and manager callback requests are linked directly to your verified SPEXSY member profile so our Kengeri or Mallathalli studio team can follow up accurately.
+          </p>
+          <div className="flex flex-wrap gap-3 pt-1">
+            <Link
+              to="/account?redirect=/feedback"
+              className="inline-flex items-center px-5 py-2.5 rounded-xl bg-[#151515] text-[#D7F542] text-xs font-bold"
+            >
+              Sign In or Register
+            </Link>
+            <Link
+              to="/stores"
+              className="inline-flex items-center px-4 py-2.5 rounded-xl border border-[#E4E0D5] text-xs font-bold text-[#151515]"
+            >
+              Studio Contacts
+            </Link>
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -54,23 +76,36 @@ export function FeedbackPage() {
     }
 
     setSubmitting(true);
-    const store = studios.find((s) => s.id === storeId) || studios[0];
-    const entry = await feedbackAdapter.submitFeedback({
-      customerId: customer.signedIn ? (customer.customerId || 'member-session-01') : 'guest-feedback',
-      customerName: customer.signedIn ? customer.name : 'Studio Visitor',
-      mobileNumber: customer.signedIn ? customer.mobileNumber : 'Provided at Studio',
-      visitRef: visitRef || undefined,
-      storeId: store.id,
-      storeName: store.name,
-      rating,
-      comment: comment.trim(),
-      callbackRequested,
-    });
-    recordFeedback(entry);
-    setSubmitting(false);
-    setSubmitted(true);
-    setComment('');
-    setCallbackRequested(false);
+    try {
+      const store = studios.find((s) => s.id === storeId) || studios[0];
+      const res = await engagementApi.submitFeedback({
+        storeId: store.id,
+        rating,
+        comment: comment.trim(),
+        callbackRequested,
+        visitRef: visitRef || undefined,
+      });
+      setMyFeedback((prev) => [res.feedback, ...prev]);
+      const localEntry = await feedbackAdapter.submitFeedback({
+        customerId: customer.customerId || 'member-session-01',
+        customerName: customer.name,
+        mobileNumber: customer.mobileNumber || 'Member',
+        visitRef: visitRef || undefined,
+        storeId: store.id,
+        storeName: store.name,
+        rating,
+        comment: comment.trim(),
+        callbackRequested,
+      });
+      recordFeedback(localEntry);
+      setSubmitted(true);
+      setComment('');
+      setCallbackRequested(false);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not save your feedback. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -101,7 +136,7 @@ export function FeedbackPage() {
               Thank you for sharing your feedback
             </h2>
             <p className="text-sm text-[#52524E] max-w-md mx-auto">
-              Your feedback has been recorded in this preview session. Because live store dispatch is offline in preview mode, please call or message our Kengeri or Mallathalli team directly if your eyewear needs an urgent adjustment.
+              Your feedback has been saved to your SPEXSY studio record for follow-up. Call or message our Kengeri or Mallathalli team directly if your eyewear needs an urgent adjustment.
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
               <button
@@ -261,10 +296,10 @@ export function FeedbackPage() {
           </form>
         )}
 
-        {/* Session Submission Count */}
-        {feedbackList.length > 0 && customer.signedIn && (
+        {/* Saved Submission Count */}
+        {myFeedback.length > 0 && customer.signedIn && (
           <p className="text-xs text-[#52524E]">
-            {feedbackList.length} feedback submission{feedbackList.length === 1 ? '' : 's'} recorded in your current session.
+            {myFeedback.length} persisted feedback response{myFeedback.length === 1 ? '' : 's'} submitted.
           </p>
         )}
       </div>

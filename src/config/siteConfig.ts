@@ -7,6 +7,8 @@
 const metaEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env;
 
 export const SITE_CONFIG = {
+  privacyUrl: metaEnv?.VITE_PRIVACY_URL?.trim(),
+  termsUrl: metaEnv?.VITE_TERMS_URL?.trim(),
   brandName: 'SPEXSY',
   supportEmail: 'spexsy.support@gmail.com',
   tagline: 'Beyond Vision',

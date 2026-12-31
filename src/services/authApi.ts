@@ -152,4 +152,23 @@ export const authApi = {
     const res = await apiRequest<{ url: string }>('/api/v1/auth/google/url', opts);
     return res.data;
   },
+
+  async refreshSession(opts?: ApiRequestOptions): Promise<{
+    authenticated: boolean;
+    customer: PublicCustomerProfile;
+    authProvider: 'development' | 'supabase';
+    refreshed: boolean;
+  }> {
+    const res = await apiRequest<{
+      authenticated: boolean;
+      customer: PublicCustomerProfile;
+      authProvider: 'development' | 'supabase';
+      refreshed: boolean;
+    }>('/api/v1/auth/refresh', {
+      ...opts,
+      method: 'POST',
+      body: {},
+    });
+    return res.data;
+  },
 };

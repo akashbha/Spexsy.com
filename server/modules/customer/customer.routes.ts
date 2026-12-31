@@ -14,6 +14,7 @@ import {
   UnauthorizedError,
   ValidationError,
 } from '../../errors/AppError.js';
+import { normalizeIndianMobile } from '../auth/auth.schemas.js';
 import type { RequestAuthContext } from '../../middleware/auth.js';
 import type { RepositoryRegistry } from '../../repositories/interfaces/index.js';
 import {
@@ -94,7 +95,27 @@ export async function handleCustomerRoutes(params: {
     assertSameOriginCsrf(req, config);
     const raw = await readJsonBody(req, config.bodyLimitBytes);
     const input = parseBody(updateCustomerProfileSchema, raw);
-    const updated = await repos.customers.updateProfile(customerId, input);
+    const patch: {
+      fullName?: string;
+      birthMonth?: string;
+      preferredStoreId?: string;
+      normalizedMobile?: string;
+    } = {
+      ...(input.fullName !== undefined ? { fullName: input.fullName } : {}),
+      ...(input.birthMonth !== undefined ? { birthMonth: input.birthMonth } : {}),
+      ...(input.preferredStoreId !== undefined ? { preferredStoreId: input.preferredStoreId } : {}),
+    };
+    if (input.mobileNumber !== undefined) {
+      const normalized = normalizeIndianMobile(input.mobileNumber);
+      const existing = await repos.customers.findByMobile(normalized);
+      if (existing && existing.customerId !== customerId) {
+        throw new ValidationError('An account with this mobile number already exists.', {
+          mobileNumber: ['An account with this mobile number already exists.'],
+        });
+      }
+      patch.normalizedMobile = normalized;
+    }
+    const updated = await repos.customers.updateProfile(customerId, patch);
     if (!updated) throw new NotFoundError('Customer profile not found.');
     sendSuccess(res, 200, { customer: repos.customers.toPublicProfile(updated) }, requestId);
     return true;

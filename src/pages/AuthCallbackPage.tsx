@@ -29,9 +29,14 @@ export function AuthCallbackPage() {
     if (exchangedRef.current) return;
 
     const params = new URLSearchParams(window.location.search);
-    const oauthError = params.get('error_description') || params.get('error');
+    const oauthErrorCode = params.get('error');
+    const oauthError = params.get('error_description') || oauthErrorCode;
     if (oauthError) {
-      setError(oauthError);
+      if (oauthErrorCode === 'access_denied') {
+        setError('Google sign-in was cancelled before completion. You can sign in again or use Email OTP anytime.');
+      } else {
+        setError(oauthError);
+      }
       return;
     }
 

@@ -95,7 +95,7 @@ export async function handleDeliveryRoutes(
     const request = await repos.delivery.createSpecialRequest({
       customerId: ctx.identity.customerId,
       customerName: customer?.fullName ?? 'SPEXSY Customer',
-      customerMobile: '',
+      customerMobile: customer?.normalizedMobile ?? '',
       deliveryAddress: body.deliveryAddress,
       latitude: body.latitude,
       longitude: body.longitude,

@@ -204,6 +204,22 @@ export function StaffOrdersModule({ storeId }: { storeId?: 'kengeri' | 'mallatha
                     Record Payment Paid
                   </button>
                 )}
+                {o.orderStatus !== 'CANCELLED' &&
+                  o.orderStatus !== 'DELIVERED' &&
+                  o.orderStatus !== 'COLLECTED' && (
+                    <button
+                      type="button"
+                      disabled={busyId === o.id}
+                      onClick={() => {
+                        if (window.confirm(`Cancel order ${o.reference} and release reserved inventory?`)) {
+                          void handleUpdate(o.id, { orderStatus: 'CANCELLED', note: 'Cancelled by studio staff' });
+                        }
+                      }}
+                      className="px-2.5 py-1 rounded-lg border border-[#FECACA] text-[11px] font-semibold text-[#991B1B]"
+                    >
+                      Cancel Order
+                    </button>
+                  )}
               </div>
             </div>
           ))}

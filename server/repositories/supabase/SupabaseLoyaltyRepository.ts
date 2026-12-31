@@ -159,7 +159,10 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
       customerId,
       membership: members[0] && {memberCode: members[0].member_code, joinedAt: members[0].created_at,
         hasVerifiedPurchase: purchases.length > 0},
-      referralCode: String(rows[0]?.referral_code ?? ''),
+      referralCode: String(
+        rows[0]?.referral_code ||
+          (members[0]?.member_code ? `SPX-REF-${members[0].member_code.replace(/^SPX-/, '')}` : '')
+      ),
       referrals: rows.map((r) => ({
         id: String(r.id),
         referredName: String(r.friend_name ?? 'Invited Friend'),
@@ -170,13 +173,29 @@ export class SupabaseLoyaltyRepository implements LoyaltyRepository {
   }
 
   async getBirthdayBenefit(customerId: string): Promise<BirthdayBenefit> {
-    const rows = await this.db.select<Record<string, unknown>>(
-      'customers',
-      `id=eq.${encodeURIComponent(customerId)}&select=birth_month&limit=1`
-    );
+    const year = new Date().getUTCFullYear();
+    const [custRows, privRows] = await Promise.all([
+      this.db.select<Record<string, unknown>>(
+        'customers',
+        `id=eq.${encodeURIComponent(customerId)}&select=birth_month&limit=1`
+      ),
+      this.db.select<Record<string, unknown>>(
+        'birthday_privileges',
+        `customer_id=eq.${encodeURIComponent(customerId)}&benefit_year=eq.${year}&limit=1`
+      ),
+    ]);
+    const savedBirthMonth = custRows[0]?.birth_month;
+    const priv = privRows[0];
+    const status = priv ? String(priv.status) : 'eligible';
     return {
-      customerId, eligible: false, claimed: false, redeemed: false,
-      description: rows[0]?.birth_month ? 'Birth month saved. Birthday benefits are not enabled.' : 'Birthday benefits are not enabled.',
+      customerId,
+      eligible: Boolean(savedBirthMonth),
+      claimed: status === 'claimed' || status === 'redeemed',
+      redeemed: status === 'redeemed',
+      reference: priv?.reference_code ? String(priv.reference_code) : undefined,
+      description: savedBirthMonth
+        ? String(priv?.benefit_description || 'SPEXSY Birthday Studio Privilege (verified at studio).')
+        : 'Add your birth month in Profile to record birthday privilege eligibility.',
     };
   }
 

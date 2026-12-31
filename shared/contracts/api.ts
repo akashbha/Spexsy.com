@@ -1,4 +1,5 @@
 export type ApiErrorCode =
+  | 'SLOT_UNAVAILABLE'
   | 'VALIDATION_ERROR'
   | 'NOT_FOUND'
   | 'ROUTE_NOT_FOUND'

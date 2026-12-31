@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
@@ -27,6 +27,17 @@ export function RepairsPage() {
   const [activeRepair, setActiveRepair] = useState<TrackedRepair | null>(
     customer.signedIn ? trackedRepairs[0] || null : null
   );
+
+  useEffect(() => {
+    if (!customer.signedIn) {
+      setActiveRepair(null);
+      return;
+    }
+    if (!activeRepair && trackedRepairs.length > 0) {
+      setActiveRepair(trackedRepairs[0]);
+      setRefInput((prev) => prev || trackedRepairs[0].referenceCode);
+    }
+  }, [customer.signedIn, activeRepair, trackedRepairs]);
 
   const handleLookup = (e: FormEvent) => {
     e.preventDefault();
@@ -302,18 +313,20 @@ export function RepairsPage() {
               AUTHORISED LOOKUP
             </div>
             <p className="font-display text-lg font-bold text-[#151515]">
-              Authorised Repair Access
+              {customer.signedIn ? 'No repair selected' : 'Authorised Repair Access'}
             </p>
             <p className="text-xs text-[#52524E] max-w-md mx-auto leading-relaxed">
-              Enter the repair slip reference code and the last 4+ digits of your registered mobile number above, or sign in to view active tickets linked to your account.
+              {customer.signedIn
+                ? 'Enter your repair reference above or contact your studio if a ticket is missing.'
+                : 'Enter your repair reference and the last four digits of your registered mobile number, or sign in to see your tickets.'}
             </p>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
-              <Link
+              {!customer.signedIn && <Link
                 to="/account?redirect=/repairs"
                 className="inline-flex min-h-[44px] items-center px-5 py-2.5 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold"
               >
                 Sign In to Account
-              </Link>
+              </Link>}
               <Link
                 to="/stores"
                 className="inline-flex min-h-[44px] items-center px-5 py-2.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] text-[#151515] text-xs font-bold"

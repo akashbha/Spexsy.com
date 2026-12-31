@@ -78,7 +78,7 @@ export function StaffDeliveryModule({ storesFilter, canConfigure }: { storesFilt
               {Math.round(s.deliveryChargePaise / 100)}
             </p>
             {canConfigure && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 disabled={busyId === s.storeId}
@@ -95,30 +95,13 @@ export function StaffDeliveryModule({ storesFilter, canConfigure }: { storesFilt
                     setBusyId(null);
                   }
                 }}
-                className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold"
+                className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold cursor-pointer"
               >
                 {s.deliveryEnabled ? 'Disable Delivery' : 'Enable Delivery'}
               </button>
-              <button
-                type="button"
-                disabled={busyId === s.storeId}
-                onClick={async () => {
-                  setBusyId(s.storeId);
-                  try {
-                    await deliveryApi.updateStaffConfig(s.storeId, {
-                      radiusKm: s.radiusKm === 4 ? 6 : 4,
-                    });
-                    await load();
-                  } catch (err) {
-                    setError(err instanceof Error ? err.message : 'Update failed.');
-                  } finally {
-                    setBusyId(null);
-                  }
-                }}
-                className="px-2.5 py-1.5 rounded-lg border border-[#E4E0D5] text-xs font-semibold"
-              >
-                Toggle Radius ({s.radiusKm === 4 ? 'Set 6 km' : 'Reset 4 km'})
-              </button>
+              <span className="text-[11px] font-mono text-[#52524E] px-2 py-1 rounded bg-[#F8F6EF] border border-[#E4E0D5]">
+                Standard policy: 3–4 km max (locked)
+              </span>
             </div>
             )}
           </div>

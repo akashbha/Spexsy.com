@@ -28,6 +28,7 @@ export class SupabaseCareRepository implements CareRepository {
     return {
       id: String(row.id),
       customerId: String(row.customer_id),
+      storeId: row.store_id ? String(row.store_id) : undefined,
       odSphere: row.od_sphere ? String(row.od_sphere) : undefined,
       odCylinder: row.od_cylinder ? String(row.od_cylinder) : undefined,
       odAxis: row.od_axis ? String(row.od_axis) : undefined,
@@ -50,7 +51,7 @@ export class SupabaseCareRepository implements CareRepository {
       id: String(row.id),
       reference: String(row.reference ?? ''),
       customerId: String(row.customer_id),
-      storeId: (row.store_id as 'kengeri' | 'mallathalli') ?? 'kengeri',
+      storeId: String(row.store_id ?? 'kengeri').includes('mallathalli') ? 'mallathalli' : 'kengeri',
       issueDescription: String(row.issue_description ?? ''),
       status: (row.status as RepairRequest['status']) ?? 'SUBMITTED',
       estimatePaise:
@@ -118,6 +119,7 @@ export class SupabaseCareRepository implements CareRepository {
     const rows = await this.db.insert<Record<string, unknown>>('customer_prescriptions', {
       id: `rx-${crypto.randomUUID().slice(0, 8)}`,
       customer_id: customerId,
+      store_id: input.storeId ?? null,
       od_sphere: input.odSphere ?? null,
       od_cylinder: input.odCylinder ?? null,
       od_axis: input.odAxis ?? null,

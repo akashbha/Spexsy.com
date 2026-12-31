@@ -64,7 +64,8 @@ export class MemoryCareRepository implements CareRepository {
     const rec: CustomerPrescription = {
       id: `rx-${crypto.randomUUID().slice(0, 8)}`,
       customerId,
-      odSphere: input.odSphere,
+      storeId: input.storeId,
+        odSphere: input.odSphere,
       odCylinder: input.odCylinder,
       odAxis: input.odAxis,
       odAdd: input.odAdd,

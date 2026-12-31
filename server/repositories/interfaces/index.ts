@@ -28,6 +28,7 @@ import type { LoyaltyRepository } from './LoyaltyRepository.js';
 import type { CareRepository } from './CareRepository.js';
 import type { CustomerAccountRepository } from './CustomerAccountRepository.js';
 import type { CustomerRepository } from './CustomerRepository.js';
+import type { EngagementRepository } from './EngagementRepository.js';
 import type { FrameRequestRepository } from './FrameRequestRepository.js';
 import type { SessionRepository } from './SessionRepository.js';
 import type { StaffRepository } from './StaffRepository.js';
@@ -162,4 +163,5 @@ export interface RepositoryRegistry {
   orders: OrderRepository;
   loyalty: LoyaltyRepository;
   care: CareRepository;
+  engagement: EngagementRepository;
 }

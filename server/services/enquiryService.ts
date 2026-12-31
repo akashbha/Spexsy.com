@@ -10,7 +10,7 @@ export const enquiryService = {
     input: CreateEnquiryInput
   ): Promise<EnquirySubmissionResult> {
     // Explicit guard: temporary memory writes must never execute in production
-    if (config.appEnv === 'production' || config.dataProvider !== 'memory') {
+    if (config.appEnv === 'production' && config.dataProvider === 'memory') {
       throw new ConfigurationError(
         'Enquiry persistence requires a configured production database (Phase 3.2).'
       );

@@ -2,16 +2,16 @@ import { expect, test } from '@playwright/test';
 import { registerCustomerInBrowser, saveReviewScreenshot } from './helpers';
 
 test.describe('Welcome Voucher E2E', () => {
-  test('displays welcome popup on homepage, navigates to claim, and renders voucher card', async ({
+  test('navigates from rewards entry to registration and renders ₹500 welcome voucher card', async ({
     page,
   }) => {
     await page.goto('/');
     await page.evaluate(() => window.localStorage.clear());
     await page.reload();
-    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 8_000 });
-    await saveReviewScreenshot(page, '01-welcome-popup.png');
+    await page.goto('/account?mode=register');
+    await expect(page.getByText(/₹500 welcome/i).first()).toBeVisible({ timeout: 8_000 });
+    await saveReviewScreenshot(page, '01-welcome-offer-entry.png');
 
-    await page.getByRole('button', { name: /Claim My ₹500 Voucher/i }).click();
     await expect(page).toHaveURL(/\/account\?mode=register/);
 
     const uniqueSuffix = Date.now().toString().slice(-4);

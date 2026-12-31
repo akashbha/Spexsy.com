@@ -3,6 +3,11 @@ import { FormEvent, useEffect, useState } from 'react';
 import { StaffAppointmentsModule } from '../components/StaffAppointmentsModule';
 import { StaffContactLensModule } from '../components/StaffContactLensModule';
 import {
+  StaffLiveAnalyticsModule,
+  StaffOperationsModule,
+  StaffOverviewModule,
+} from '../components/StaffOverviewAndOpsModules';
+import {
   Activity,
   BarChart3,
   Bell,
@@ -37,13 +42,14 @@ import { staffAuthApi } from '../services/staffAuthApi';
 import { ApiClientError } from '../services/apiClient';
 import type { PublicStaffProfile, StaffPermission } from '../../shared/contracts/staffAuth';
 import { SpexsyLogo } from '../components/SpexsyLogo';
-import {
-  StaffAnalyticsModule,
-  StaffContactLensRequestsModule,
-  StaffFrameRequestsModule,
-  StaffVouchersAndCoinsModule,
-} from '../components/StaffLoyaltyAndRequestsPanels';
+import { StaffVouchersAndCoinsModule } from '../components/StaffLoyaltyAndRequestsPanels';
 import { StaffCatalogModule } from '../components/StaffCatalogModule';
+import {
+  StaffBirthdaysModule,
+  StaffCustomersModule,
+  StaffFeedbackModule,
+  StaffReferralsModule,
+} from '../components/StaffEngagementModules';
 
 type StaffModuleId =
   | 'overview'
@@ -78,7 +84,7 @@ const STAFF_MODULES: {
   { id: 'prescriptions', label: '08 Prescriptions', icon: FileText, requiredPermission: 'prescriptions:read' },
   { id: 'repairs', label: '09 Repairs Workshop', icon: Wrench, requiredPermission: 'repairs:manage' },
   { id: 'customers', label: '10 Customers & Purchases', icon: UserCheck, requiredPermission: 'customers:read' },
-  { id: 'rewards', label: '11 Birthday Privileges', icon: Gift, requiredPermission: 'coins:approve' },
+  { id: 'rewards', label: '11 Birthday Privileges', icon: Gift, requiredPermission: 'customers:read' },
   { id: 'referrals', label: '12 Referrals', icon: Users, requiredPermission: 'referrals:manage' },
   { id: 'feedback', label: '13 Feedback & Callbacks', icon: MessageSquareHeart, requiredPermission: 'feedback:manage' },
   { id: 'operations', label: '14 Reminders, Stores & Audit', icon: Store, requiredPermission: 'audit:read' },
@@ -306,7 +312,7 @@ export function DashboardPage() {
                   disabled={Boolean(challengeId)}
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="e.g. kengeri.manager@spexsy.local"
+                  placeholder="Enter your staff email"
                   className="w-full px-3.5 py-2.5 text-sm bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl disabled:opacity-70"
                 />
               </div>
@@ -379,8 +385,12 @@ export function DashboardPage() {
   }
 
   const q = debouncedSearchTerm.trim().toLowerCase();
-  const visibleStores = permittedStores.filter(id => storeFilter === 'all' || id === storeFilter);
-  const matchStore = (id: string) => storeFilter === 'all' || id === storeFilter;
+  const effectiveStoreFilter = permittedStores.length === 1 ? permittedStores[0] : storeFilter;
+  const visibleStores = permittedStores.filter(
+    (id) => effectiveStoreFilter === 'all' || id === effectiveStoreFilter
+  );
+  const matchStore = (id: string) =>
+    effectiveStoreFilter === 'all' || id === effectiveStoreFilter;
 
   const filteredAppointments = appointments.filter(
     (a) =>
@@ -445,9 +455,10 @@ export function DashboardPage() {
           <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
             <select
               aria-label="Filter dashboard by Bengaluru branch"
-              value={storeFilter}
+              value={effectiveStoreFilter}
+              disabled={permittedStores.length <= 1}
               onChange={(e) => setStoreFilter(e.target.value)}
-              className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 text-xs font-bold bg-white/10 border border-white/20 rounded-xl text-[#F8F6EF]"
+              className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 text-xs font-bold bg-white/10 border border-white/20 rounded-xl text-[#F8F6EF] disabled:opacity-80"
             >
               {permittedStores.length > 1 && (
                 <option value="all" className="text-[#151515]">
@@ -488,45 +499,13 @@ export function DashboardPage() {
           </div>
         </div>
 
-            {import.meta.env.DEV && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          {[
-            { label: 'Appointments', val: filteredAppointments.length },
-            {
-              label: 'Rx Awaiting Review',
-              val: filteredPrescriptions.filter((p) => p.status === 'Submitted')
-                .length,
-            },
-            {
-              label: 'Active Repairs',
-              val: filteredRepairs.filter((r) => r.status !== 'Collected').length,
-            },
-            { label: 'Verified Visits', val: membership.verifiedVisitsCount },
-            { label: 'Open Callbacks', val: pendingCallbacks },
-            { label: 'Audit Entries', val: auditLog.length },
-          ].map((kpi) => (
-            <div
-              key={kpi.label}
-              className="bg-white border border-[#E4E0D5] rounded-xl p-4"
-            >
-              <p className="text-[11px] font-semibold text-[#52524E]">
-                {kpi.label}
-              </p>
-              <p className="font-mono text-2xl font-bold text-[#151515] mt-1 tabular-nums">
-                {kpi.val}
-              </p>
-            </div>
-          ))}
-        </div>
-            )}
-
-        {/* Main 10-Module Sidebar + Workspace Grid */}
+        {/* Main 15-Module Sidebar + Workspace Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Module Sidebar */}
           <aside className="lg:col-span-3 bg-white border border-[#E4E0D5] rounded-2xl p-3 space-y-1">
             {STAFF_MODULES.filter((mod) =>
-              (import.meta.env.DEV || !['analytics','operations','customers','rewards','referrals','feedback'].includes(mod.id)) &&
-              (mod.id !== 'prescriptions' || permittedStores.length > 1) && staffPermissions.includes(mod.requiredPermission)
+              (mod.id !== 'prescriptions' || serverStaff.allStoresAccess || permittedStores.length > 1) &&
+              staffPermissions.includes(mod.requiredPermission)
             ).map((mod) => {
               const Icon = mod.icon;
               const active = mod.id === activeModule;
@@ -550,96 +529,15 @@ export function DashboardPage() {
 
           {/* Active Module Panel */}
           <section className="lg:col-span-9 space-y-6">
-            {/* MODULE 01: OVERVIEW & IN-STORE VISIT VERIFICATION */}
+            {/* MODULE 01: OVERVIEW */}
             {activeModule === 'overview' && (
-              import.meta.env.DEV ? (
-              <div className="space-y-5">
-                <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h2 className="font-display text-xl font-bold text-[#151515]">
-                        In-Store Visit Verification Queue
-                      </h2>
-                      <p className="text-xs text-[#52524E]">
-                        Verify customer arrivals for eye checkups, styling, or repairs—connecting online bookings to studio visits.
-                      </p>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-[#3448F5]">
-                      <ShieldCheck className="w-4 h-4" />
-                      Staff-Verified Only
-                    </span>
-                  </div>
-
-                  <div className="divide-y divide-[#F2EFE7]">
-                    {filteredAppointments.map((apt) => (
-                      <div
-                        key={apt.id}
-                        className="py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs"
-                      >
-                        <div>
-                          <p className="font-bold text-[#151515]">
-                            {apt.customerName}{' '}
-                            <span className="font-mono text-[#3448F5] ml-1">
-                              {apt.referenceCode}
-                            </span>
-                          </p>
-                          <p className="text-[#52524E]">
-                            {apt.serviceName} · {apt.storeName} · {apt.dateLabel} at {apt.timeSlot}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-1 rounded-md bg-[#F8F6EF] border border-[#E4E0D5] font-mono font-bold">
-                            {apt.status}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              updateAppointmentStatus(apt.id, 'Completed');
-                              staffVerifyVisit(apt.referenceCode, apt.storeName);
-                            }}
-                            className="px-3.5 py-1.5 rounded-lg bg-[#D7F542] text-[#151515] font-bold cursor-pointer hover:bg-[#c8e733]"
-                          >
-                            Verify Visit Completed
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Recent Audit Activity */}
-                <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-3">
-                  <h3 className="font-display text-lg font-bold text-[#151515] flex items-center gap-2">
-                    <Activity className="w-4 h-4 text-[#3448F5]" />
-                    Recent Operations Audit Trail
-                  </h3>
-                  <div className="space-y-2">
-                    {auditLog.slice(0, 6).map((entry) => (
-                      <div
-                        key={entry.id}
-                        className="p-3 rounded-xl bg-[#F8F6EF] flex flex-wrap items-center justify-between gap-2 text-xs"
-                      >
-                        <span>
-                          <strong className="text-[#151515]">{entry.action}</strong>{' '}
-                          <span className="font-mono text-[#3448F5]">
-                            [{entry.targetRef}]
-                          </span>
-                        </span>
-                        <span className="font-mono text-[11px] text-[#52524E]">
-                          {entry.actor} · {entry.timestamp}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-) : (
-              <div className="bg-white rounded-2xl p-6 space-y-3">
-                <h2 className="text-xl font-bold">Assigned studios</h2>
-                <p>{permittedStores.join(' · ') || 'No store assigned'}</p>
-                <p>Select an operation from the menu to load current records.</p>
-              </div>
-            )
+              <StaffOverviewModule
+                storeFilter={effectiveStoreFilter}
+                stores={visibleStores}
+                allStoresAccess={serverStaff.allStoresAccess}
+                permissions={staffPermissions}
+                onSelectModule={(mod) => setActiveModule(mod)}
+              />
             )}
 
             {/* MODULE 02: APPOINTMENTS MANAGEMENT */}
@@ -647,756 +545,114 @@ export function DashboardPage() {
               <div className="space-y-6">
                 <StaffAppointmentsModule
                   mode="appointments"
-                  key={storeFilter} allowedStoreIds={visibleStores}
+                  key={effectiveStoreFilter}
+                  allowedStoreIds={visibleStores}
                 />
-            {import.meta.env.DEV && (
-                <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="font-display text-xl font-bold">
-                    Appointment Management ({filteredAppointments.length})
-                  </h2>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(
-                      ['All', 'Pending', 'Confirmed', 'Completed', 'Cancelled'] as const
-                    ).map((st) => (
-                      <button
-                        key={st}
-                        type="button"
-                        onClick={() => setAptStatusFilter(st)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
-                          aptStatusFilter === st
-                            ? 'bg-[#3448F5] text-white border-[#3448F5]'
-                            : 'bg-[#F8F6EF] border-[#E4E0D5] text-[#151515]'
-                        }`}
-                      >
-                        {st}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse min-w-[720px] text-xs">
-                    <thead>
-                      <tr className="border-b border-[#E4E0D5] text-[#52524E]">
-                        <th className="py-3 pr-3">Reference</th>
-                        <th className="py-3 px-3">Customer</th>
-                        <th className="py-3 px-3">Service &amp; Store</th>
-                        <th className="py-3 px-3">Slot</th>
-                        <th className="py-3 pl-3">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#F2EFE7]">
-                      {filteredAppointments.map((apt) => (
-                        <tr key={apt.id}>
-                          <td className="py-3.5 pr-3 font-mono font-bold text-[#3448F5]">
-                            {apt.referenceCode}
-                          </td>
-                          <td className="py-3.5 px-3">
-                            <p className="font-bold text-[#151515]">
-                              {apt.customerName}
-                            </p>
-                            <p className="text-[#52524E]">{apt.mobileNumber}</p>
-                          </td>
-                          <td className="py-3.5 px-3">
-                            <p className="font-semibold text-[#151515]">
-                              {apt.serviceName}
-                            </p>
-                            <p className="text-[#52524E]">{apt.storeName}</p>
-                          </td>
-                          <td className="py-3.5 px-3 font-mono">
-                            {apt.dateLabel} · {apt.timeSlot}
-                          </td>
-                          <td className="py-3.5 pl-3">
-                            <select
-                              aria-label={`Update status for ${apt.referenceCode}`}
-                              value={apt.status}
-                              onChange={(e) => {
-                                const next = e.target.value as AppointmentStatus;
-                                updateAppointmentStatus(apt.id, next);
-                                if (next === 'Completed') {
-                                  staffVerifyVisit(apt.referenceCode, apt.storeName);
-                                }
-                              }}
-                              className="px-2.5 py-1.5 bg-[#F8F6EF] border border-[#E4E0D5] rounded-lg text-xs font-bold cursor-pointer"
-                            >
-                              <option value="Pending">Pending</option>
-                              <option value="Confirmed">Confirmed</option>
-                              <option value="Completed">Completed</option>
-                              <option value="Cancelled">Cancelled</option>
-                            </select>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
               </div>
             )}
 
             {/* MODULE 03: TIME SLOT CALENDAR */}
             {activeModule === 'slots' && (
               import.meta.env.DEV ? (
-              <div className="space-y-6">
-                <StaffAppointmentsModule
-                  mode="slots"
-                  key={storeFilter} allowedStoreIds={visibleStores}
-                />
-                <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
-                <h2 className="font-display text-xl font-bold">
-                  Branch Time-Slot Availability
-                </h2>
-                <div className="flex flex-wrap items-center gap-3">
-                  <select
-                    value={slotStoreId}
-                    onChange={(e) => setSlotStoreId(e.target.value)}
-                    className="px-3.5 py-2.5 text-xs font-bold bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
-                  >
-                    {studios.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="flex flex-wrap gap-1.5">
-                    {dates.map((d) => (
-                      <button
-                        key={d.iso}
-                        type="button"
-                        onClick={() => setSlotDateIso(d.iso)}
-                        className={`px-3 py-2 rounded-lg text-xs font-mono border cursor-pointer ${
-                          slotDateIso === d.iso
-                            ? 'bg-[#151515] text-[#D7F542] border-[#151515]'
-                            : 'bg-[#F8F6EF] border-[#E4E0D5]'
-                        }`}
-                      >
-                        {d.label}
-                      </button>
-                    ))}
-                  </div>
+                <div className="space-y-6">
+                  <StaffAppointmentsModule
+                    mode="slots"
+                    key={effectiveStoreFilter}
+                    allowedStoreIds={visibleStores}
+                  />
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {DEFAULT_TIME_SLOTS.map((slot) => {
-                    const state = getSlotState(slotStoreId, slotDateIso, slot);
-                    return (
-                      <button
-                        key={slot}
-                        type="button"
-                        disabled={state === 'booked'}
-                        onClick={() =>
-                          toggleSlotDisabled(slotStoreId, slotDateIso, slot)
-                        }
-                        className={`p-4 rounded-xl border text-left cursor-pointer disabled:cursor-not-allowed ${
-                          state === 'available'
-                            ? 'bg-[#F8F6EF] border-[#E4E0D5] hover:border-[#151515]'
-                            : state === 'disabled'
-                              ? 'bg-[#151515] text-[#F8F6EF] border-[#151515]'
-                              : 'bg-[#DCD2FF]/50 border-[#3448F5]'
-                        }`}
-                      >
-                        <p className="font-mono text-sm font-bold">{slot}</p>
-                        <p className="text-[11px] opacity-80 mt-1">
-                          {state === 'available' && 'Open (Click to close)'}
-                          {state === 'disabled' && 'Closed (Click to reopen)'}
-                          {state === 'booked' && 'Booked in preview'}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              </div>
-              ) : <AvailabilityCalendar key={storeFilter} stores={visibleStores} />
+              ) : (
+                <AvailabilityCalendar key={effectiveStoreFilter} stores={visibleStores} />
+              )
             )}
 
             {/* MODULE 04: PRESCRIPTION REVIEW (Submitted -> Reviewed) */}
             {activeModule === 'prescriptions' && (
-              import.meta.env.DEV ? (
-              <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
-                <div>
-                  <h2 className="font-display text-xl font-bold">
-                    Prescription Review Queue ({filteredPrescriptions.length})
-                  </h2>
-                  <p className="text-xs text-[#52524E]">
-                    Verify uploaded customer prescriptions and transition status from Submitted to Reviewed.
-                  </p>
-                </div>
-
-                <div className="space-y-4">
-                  {filteredPrescriptions.map((rx) => (
-                    <div
-                      key={rx.id}
-                      className="p-5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-3 text-xs"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono font-bold text-[#3448F5]">
-                          {rx.referenceCode} · {rx.customerName}
-                        </span>
-                        <span
-                          className={`px-2.5 py-1 rounded-md font-mono font-bold ${
-                            rx.status === 'Reviewed'
-                              ? 'bg-[#D7F542] text-[#151515]'
-                              : 'bg-[#DCD2FF] text-[#151515]'
-                          }`}
-                        >
-                          {rx.status}
-                        </span>
-                      </div>
-
-                      <p className="font-bold text-[#151515]">
-                        File: {rx.fileName}{' '}
-                        <span className="font-normal text-[#52524E]">
-                          ({Math.round(rx.fileSizeBytes / 1024)} KB · {rx.storeName})
-                        </span>
-                      </p>
-                      {rx.notes && (
-                        <p className="text-[#52524E]">Customer note: {rx.notes}</p>
-                      )}
-
-                      {rx.status === 'Submitted' ? (
-                        <div className="flex flex-col sm:flex-row gap-2 pt-2">
-                          <input
-                            type="text"
-                            value={rxReviewNotes[rx.id] || ''}
-                            onChange={(e) =>
-                              setRxReviewNotes((prev) => ({
-                                ...prev,
-                                [rx.id]: e.target.value,
-                              }))
-                            }
-                            placeholder="Add optometrist review note (e.g. Ready for lens consultation)"
-                            className="flex-1 px-3 py-2 bg-white border border-[#E4E0D5] rounded-lg text-xs"
-                          />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              staffReviewPrescription(
-                                rx.id,
-                                rxReviewNotes[rx.id] || ''
-                              )
-                            }
-                            className="px-4 py-2 rounded-lg bg-[#151515] hover:bg-[#3448F5] text-[#D7F542] font-bold cursor-pointer shrink-0"
-                          >
-                            Mark Reviewed
-                          </button>
-                        </div>
-                      ) : (
-                        <p className="text-[#3448F5] font-semibold">
-                          Reviewed by {rx.reviewedBy} ({rx.reviewedAt}): {rx.staffReviewNote}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-              ) : <StaffQueue key={"prescriptions-" + storeFilter} kind="prescriptions" storeFilter={storeFilter} />
+              <StaffQueue key={'prescriptions-' + effectiveStoreFilter} kind="prescriptions" storeFilter={effectiveStoreFilter} />
             )}
 
             {/* MODULE 05: REPAIRS WORKSHOP */}
             {activeModule === 'repairs' && (
-              import.meta.env.DEV ? (
-              <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
-                <h2 className="font-display text-xl font-bold">
-                  Eyewear Repairs Workshop ({filteredRepairs.length})
-                </h2>
-                <div className="space-y-4">
-                  {filteredRepairs.map((rep) => (
-                    <div
-                      key={rep.id}
-                      className="p-5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-3 text-xs"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono font-bold text-[#3448F5]">
-                          {rep.referenceCode} — {rep.frameModel}
-                        </span>
-                        <span className="font-semibold text-[#52524E]">
-                          {rep.storeName} · {rep.customerName}
-                        </span>
-                      </div>
-                      <p className="text-[#52524E]">{rep.issueDescription}</p>
-                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-2">
-                        <select
-                          aria-label={`Stage for ${rep.referenceCode}`}
-                          value={rep.status}
-                          onChange={(e) =>
-                            staffUpdateTrackedRepair(
-                              rep.id,
-                              e.target.value as RepairStage,
-                              repairNotes[rep.id] ||
-                                `Stage updated to ${e.target.value} by studio bench.`
-                            )
-                          }
-                          className="sm:col-span-4 px-3 py-2 bg-white border border-[#E4E0D5] rounded-lg font-bold"
-                        >
-                          {REPAIR_STAGE_ORDER.map((st) => (
-                            <option key={st} value={st}>
-                              {st}
-                            </option>
-                          ))}
-                        </select>
-                        <input
-                          type="text"
-                          value={repairNotes[rep.id] || ''}
-                          onChange={(e) =>
-                            setRepairNotes((prev) => ({
-                              ...prev,
-                              [rep.id]: e.target.value,
-                            }))
-                          }
-                          placeholder="Workshop note for customer timeline..."
-                          className="sm:col-span-5 px-3 py-2 bg-white border border-[#E4E0D5] rounded-lg"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            staffUpdateTrackedRepair(
-                              rep.id,
-                              rep.status,
-                              repairNotes[rep.id] || rep.staffNote
-                            )
-                          }
-                          className="sm:col-span-3 px-3 py-2 rounded-lg bg-[#D7F542] text-[#151515] font-bold cursor-pointer"
-                        >
-                          Post Update
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              ) : <StaffQueue key={"repairs-" + storeFilter} kind="repairs" storeFilter={storeFilter} />
+              <StaffQueue key={'repairs-' + effectiveStoreFilter} kind="repairs" storeFilter={effectiveStoreFilter} />
             )}
 
-            {/* MODULE 06: CUSTOMERS & PURCHASE VERIFICATION (Unlocks Refer a Friend) */}
+            {/* MODULE 10: CUSTOMERS & PURCHASE VERIFICATION (Unlocks Refer a Friend) */}
             {activeModule === 'customers' && (
-              <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-6">
-                <div>
-                  <h2 className="font-display text-xl font-bold">
-                    Customer Accounts &amp; Eligible Purchase Verification
-                  </h2>
-                  <p className="text-xs text-[#52524E] mt-0.5">
-                    Verifying an eligible studio purchase updates the unified member profile and automatically unlocks Refer a Friend (/referrals).
-                  </p>
-                </div>
-
-                <div className="p-5 rounded-2xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="font-display text-lg font-bold text-[#151515]">
-                        {customer.name}
-                      </p>
-                      <p className="font-mono text-xs text-[#3448F5]">
-                        {membership.memberCode} · {customer.mobileNumber}
-                      </p>
-                    </div>
-                    <span
-                      className={`px-3 py-1 rounded-lg font-mono text-xs font-bold ${
-                        membership.hasVerifiedPurchase
-                          ? 'bg-[#D7F542] text-[#151515]'
-                          : 'bg-[#FFF0E8] text-[#FF794A]'
-                      }`}
-                    >
-                      {membership.hasVerifiedPurchase
-                        ? 'Eligible Purchase Verified · Referrals Unlocked'
-                        : 'No Verified Purchase Yet · Referrals Locked'}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-2 border-t border-[#E4E0D5]">
-                    <select
-                      value={purchaseStoreId}
-                      onChange={(e) => setPurchaseStoreId(e.target.value)}
-                      aria-label="Select store for purchase verification"
-                      className="sm:col-span-4 px-3 py-2.5 text-xs bg-white border border-[#E4E0D5] rounded-xl font-semibold"
-                    >
-                      {studios.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="text"
-                      value={purchaseSummary}
-                      onChange={(e) => setPurchaseSummary(e.target.value)}
-                      className="sm:col-span-5 px-3 py-2.5 text-xs bg-white border border-[#E4E0D5] rounded-xl"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const st =
-                          studios.find((s) => s.id === purchaseStoreId) ||
-                          studios[0];
-                        staffVerifyPurchase(st.id, st.name, purchaseSummary);
-                      }}
-                      className="sm:col-span-3 px-4 py-2.5 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#D7F542] text-xs font-bold cursor-pointer transition-colors"
-                    >
-                      Verify Purchase
-                    </button>
-                  </div>
-
-                  {membership.verifiedPurchases.length > 0 && (
-                    <div className="space-y-2 pt-2">
-                      <p className="text-xs font-bold text-[#151515]">
-                        Verified In-Store Purchases:
-                      </p>
-                      {membership.verifiedPurchases.map((pur) => (
-                        <div
-                          key={pur.id}
-                          className="p-3 rounded-xl bg-white border border-[#E4E0D5] flex flex-wrap justify-between gap-2 text-xs"
-                        >
-                          <span>
-                            <strong className="font-mono text-[#3448F5]">
-                              {pur.referenceCode}
-                            </strong>{' '}
-                            — {pur.summary}
-                          </span>
-                          <span className="text-[#52524E]">
-                            {pur.storeName} · {pur.verifiedAt}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
+              <StaffCustomersModule
+                key={`cust-${effectiveStoreFilter}`}
+                storeFilter={effectiveStoreFilter}
+                stores={visibleStores}
+                canUpdate={staffPermissions.includes('customers:update')}
+              />
             )}
 
-            {/* MODULE 07: REWARDS & COUPON REDEMPTION VERIFICATION */}
+            {/* MODULE 11: BIRTHDAY PRIVILEGES VERIFICATION */}
             {activeModule === 'rewards' && (
-              <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-5">
-                <div>
-                  <h2 className="font-display text-xl font-bold">
-                    Membership Rewards &amp; Store-Verified Redemption
-                  </h2>
-                  <p className="text-xs text-[#52524E]">
-                    Customers cannot self-redeem Welcome or Birthday privileges. Staff verify coupon codes here at the billing desk.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {membership.rewards.map((rew) => (
-                    <div
-                      key={rew.id}
-                      className="p-5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-3 text-xs"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono font-bold text-[#3448F5]">
-                          {rew.couponCode}
-                        </span>
-                        <span
-                          className={`px-2.5 py-1 rounded-md font-mono font-bold ${
-                            rew.status === 'Redeemed'
-                              ? 'bg-[#151515] text-[#D7F542]'
-                              : 'bg-white border border-[#E4E0D5]'
-                          }`}
-                        >
-                          {rew.status}
-                        </span>
-                      </div>
-                      <p className="font-display text-base font-bold text-[#151515]">
-                        {rew.title}
-                      </p>
-                      <p className="text-[#52524E]">{rew.benefitSummary}</p>
-
-                      {rew.status !== 'Redeemed' ? (
-                        <div className="flex flex-wrap gap-2 pt-2">
-                          {studios.map((st) => (
-                            <button
-                              key={st.id}
-                              type="button"
-                              onClick={() => staffRedeemReward(rew.id, st.name)}
-                              className="px-3 py-2 rounded-lg bg-[#D7F542] text-[#151515] font-bold cursor-pointer hover:bg-[#c8e733]"
-                            >
-                              Verify &amp; Redeem ({st.locality})
-                            </button>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-[#3448F5] font-semibold">
-                          Redeemed at {rew.redeemedStoreName} ({rew.redeemedAt}) by{' '}
-                          {rew.verifiedByStaff}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <StaffBirthdaysModule
+                key={`bday-${effectiveStoreFilter}`}
+                storeFilter={effectiveStoreFilter}
+                stores={visibleStores}
+              />
             )}
 
-            {/* MODULE 08: REFERRALS OVERSIGHT */}
+            {/* MODULE 12: REFERRALS OVERSIGHT */}
             {activeModule === 'referrals' && (
-              <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
-                <h2 className="font-display text-xl font-bold">
-                  Referral Invites &amp; Verification ({referrals.length})
-                </h2>
-                <div className="space-y-3">
-                  {referrals.map((ref) => (
-                    <div
-                      key={ref.id}
-                      className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] flex flex-wrap items-center justify-between gap-3 text-xs"
-                    >
-                      <div>
-                        <p className="font-bold text-[#151515]">
-                          {ref.friendName} ({ref.friendContactMasked})
-                        </p>
-                        <p className="text-[#52524E]">{ref.rewardNote}</p>
-                      </div>
-                      <select
-                        aria-label={`Referral status for ${ref.friendName}`}
-                        value={ref.status}
-                        onChange={(e) =>
-                          staffUpdateReferralStatus(
-                            ref.id,
-                            e.target.value as ReferralStatus,
-                            studios[0]?.name
-                          )
-                        }
-                        className="px-3 py-1.5 bg-white border border-[#E4E0D5] rounded-lg font-bold"
-                      >
-                        <option value="Invited">Invited</option>
-                        <option value="Visited Studio">Visited Studio</option>
-                        <option value="Verified">Verified</option>
-                      </select>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <StaffReferralsModule
+                key={`ref-${effectiveStoreFilter}`}
+                storeFilter={effectiveStoreFilter}
+                stores={visibleStores}
+              />
             )}
 
-            {/* MODULE 09: FEEDBACK & CALLBACK REQUESTS */}
+            {/* MODULE 13: FEEDBACK & CALLBACK REQUESTS */}
             {activeModule === 'feedback' && (
-              <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
-                <h2 className="font-display text-xl font-bold">
-                  Post-Visit Feedback &amp; Callbacks ({filteredFeedback.length})
-                </h2>
-                <div className="space-y-3">
-                  {filteredFeedback.map((fb) => (
-                    <div
-                      key={fb.id}
-                      className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-2 text-xs"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-bold text-[#151515]">
-                          {fb.customerName} · {fb.storeName}
-                        </span>
-                        <span className="px-2.5 py-1 rounded-md bg-[#151515] text-[#D7F542] font-mono font-bold">
-                          Rating {fb.rating}/5
-                        </span>
-                      </div>
-                      {fb.comment && (
-                        <p className="text-[#151515] leading-relaxed">
-                          “{fb.comment}”
-                        </p>
-                      )}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E4E0D5]">
-                        <span className="font-mono text-[11px] text-[#52524E]">
-                          {fb.visitRef ? `Visit ${fb.visitRef}` : 'General visit'} · {fb.submittedAt}
-                        </span>
-                        {fb.callbackRequested ? (
-                          fb.callbackResolved ? (
-                            <span className="text-[#3448F5] font-bold inline-flex items-center gap-1">
-                              <CheckCircle2 className="w-4 h-4" />
-                              Callback Resolved
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => staffResolveCallback(fb.id)}
-                              className="px-3 py-1.5 rounded-lg bg-[#FF794A] text-white font-bold cursor-pointer"
-                            >
-                              Mark Callback Completed
-                            </button>
-                          )
-                        ) : (
-                          <span className="text-[#52524E]">No callback requested</span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <StaffFeedbackModule
+                key={`fb-${effectiveStoreFilter}`}
+                storeFilter={effectiveStoreFilter}
+              />
             )}
 
-            {/* MODULE 10: REMINDERS, ENQUIRIES, STORES & AUDIT LOG */}
+            {/* MODULE 10: REMINDERS, STORES, STAFF ACCESS & AUDIT LOG */}
             {activeModule === 'operations' && (
-              <div className="space-y-6">
-                {/* Reminder Operations */}
-                <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
-                  <h2 className="font-display text-xl font-bold flex items-center gap-2">
-                    <Bell className="w-5 h-5 text-[#3448F5]" />
-                    Reminder Operations ({reminders.length})
-                  </h2>
-                  <div className="space-y-2.5">
-                    {reminders.map((rem) => (
-                      <div
-                        key={rem.id}
-                        className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] flex flex-wrap items-center justify-between gap-3 text-xs"
-                      >
-                        <div>
-                          <p className="font-bold text-[#151515]">{rem.title}</p>
-                          <p className="text-[#52524E]">
-                            {rem.scheduledDateLabel} · {rem.storeName} · Channel: {rem.channel}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold">{rem.status}</span>
-                          {rem.status === 'Upcoming' && rem.enabled && (
-                            <button
-                              type="button"
-                              onClick={() => staffMarkReminderSent(rem.id)}
-                              className="px-3 py-1.5 rounded-lg bg-[#151515] text-[#D7F542] font-bold cursor-pointer"
-                            >
-                              Log Demo Dispatch
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* General Enquiries + Provisional Studio Config */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
-                    <h3 className="font-display text-lg font-bold">
-                      Bengaluru Branch Settings
-                    </h3>
-                    {studios.map((s) => (
-                      <div
-                        key={s.id}
-                        className="p-4 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-2.5 text-xs"
-                      >
-                        <div className="flex items-center justify-between">
-                          <p className="font-bold text-[#151515]">{s.name}</p>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateStudioMeta(s.id, {
-                                verificationStatus:
-                                  s.verificationStatus === 'provisional'
-                                    ? 'verified'
-                                    : 'provisional',
-                              })
-                            }
-                            className="text-[#3448F5] font-bold hover:underline cursor-pointer"
-                          >
-                            {s.verificationStatus}
-                          </button>
-                        </div>
-                        <input
-                          type="text"
-                          value={s.addressText}
-                          onChange={(e) =>
-                            updateStudioMeta(s.id, {
-                              addressText: e.target.value,
-                            })
-                          }
-                          aria-label={`${s.name} address`}
-                          className="w-full px-3 py-2 bg-white border border-[#E4E0D5] rounded-lg"
-                        />
-                        <input
-                          type="text"
-                          value={s.hoursText}
-                          onChange={(e) =>
-                            updateStudioMeta(s.id, { hoursText: e.target.value })
-                          }
-                          aria-label={`${s.name} opening hours`}
-                          className="w-full px-3 py-2 bg-white border border-[#E4E0D5] rounded-lg"
-                        />
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
-                    <h3 className="font-display text-lg font-bold">
-                      Services &amp; Visitor Enquiries
-                    </h3>
-                    <div className="space-y-2">
-                      {services.map((srv) => (
-                        <div
-                          key={srv.id}
-                          className="p-3 rounded-xl bg-[#F8F6EF] flex items-center justify-between text-xs"
-                        >
-                          <span className="font-bold">{srv.name}</span>
-                          <button
-                            type="button"
-                            onClick={() => toggleServiceActive(srv.id)}
-                            className={`px-2.5 py-1 rounded-md font-bold cursor-pointer ${
-                              srv.active
-                                ? 'bg-[#D7F542] text-[#151515]'
-                                : 'bg-[#E4E0D5] text-[#52524E]'
-                            }`}
-                          >
-                            {srv.active ? 'Active' : 'Hidden'}
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="pt-3 border-t border-[#E4E0D5] space-y-2">
-                      <p className="text-xs font-bold">
-                        Open Enquiries ({enquiries.length})
-                      </p>
-                      {enquiries.map((e) => (
-                        <div
-                          key={e.id}
-                          className="p-3 rounded-xl bg-[#F8F6EF] text-xs flex items-center justify-between gap-2"
-                        >
-                          <div className="min-w-0">
-                            <p className="font-bold truncate">
-                              {e.customerName} — {e.topic}
-                            </p>
-                            <p className="text-[#52524E] truncate">{e.message}</p>
-                          </div>
-                          {e.status === 'Open' ? (
-                            <button
-                              type="button"
-                              onClick={() => markEnquiryReplied(e.id)}
-                              className="text-[#3448F5] font-bold shrink-0 cursor-pointer"
-                            >
-                              Mark Replied
-                            </button>
-                          ) : (
-                            <span className="text-[#52524E] shrink-0">Replied</span>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <StaffOperationsModule
+                permissions={staffPermissions}
+                allStoresAccess={serverStaff.allStoresAccess}
+                stores={visibleStores}
+                onOpenDeliverySettings={() => setActiveModule('contact_lenses')}
+              />
             )}
 
             {/* NEW MODULE: ₹500 WELCOME VOUCHERS & SPEXSY COINS */}
             {activeModule === 'vouchers_coins' && (
-              <StaffVouchersAndCoinsModule key={storeFilter} stores={visibleStores}
+              <StaffVouchersAndCoinsModule key={effectiveStoreFilter} stores={visibleStores}
                 canConfigure={staffPermissions.includes('system:configure')}
                 canApproveCoins={staffPermissions.includes('coins:approve')} />
             )}
 
             {/* NEW MODULE: EYEWEAR FRAME REQUESTS */}
             {activeModule === 'frame_requests' && (
-              import.meta.env.DEV ? (
-              <StaffFrameRequestsModule storeFilter={storeFilter} />
-              ) : <StaffQueue key={"frames-" + storeFilter} kind="frames" storeFilter={storeFilter} />
+              <StaffQueue key={'frames-' + effectiveStoreFilter} kind="frames" storeFilter={effectiveStoreFilter} />
             )}
 
             {/* NEW MODULE: CONTACT LENS REQUESTS & DELIVERY */}
             {activeModule === 'contact_lenses' && (
               <div className="space-y-6">
-                <StaffContactLensModule permissions={staffPermissions} stores={visibleStores} storeFilter={storeFilter} />
-            {import.meta.env.DEV && (
-                <StaffContactLensRequestsModule storeFilter={storeFilter} />
-            )}
+                <StaffContactLensModule
+                  permissions={staffPermissions}
+                  stores={visibleStores}
+                  storeFilter={effectiveStoreFilter}
+                />
               </div>
             )}
 
             {/* NEW MODULE: LOYALTY & STORE ANALYTICS */}
             {activeModule === 'analytics' && (
-              <StaffAnalyticsModule storeFilter={storeFilter} />
+              <StaffLiveAnalyticsModule
+                storeFilter={effectiveStoreFilter}
+                stores={visibleStores}
+                allStoresAccess={serverStaff.allStoresAccess}
+                permissions={staffPermissions}
+              />
             )}
 
             {/* NEW MODULE: SPECTACLE CATALOG & AVAILABILITY */}

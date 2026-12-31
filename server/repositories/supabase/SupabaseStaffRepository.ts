@@ -22,7 +22,7 @@ export class SupabaseStaffRepository implements StaffRepository {
       staffCode: String(row.staff_code ?? ''),
       fullName: String(row.full_name ?? ''),
       email: String(row.email ?? ''),
-      roleId: (row.role_id as StaffRoleId) ?? 'store_employee',
+      roleId: (row.role_id as StaffRoleId) ?? 'store_associate',
       assignedStoreIds: Array.isArray(row.assigned_store_ids)
         ? (row.assigned_store_ids as string[])
         : Boolean(row.all_stores_access ?? row.is_super_admin ?? false)

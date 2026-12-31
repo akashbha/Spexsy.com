@@ -1,5 +1,12 @@
 import { ValidationError } from '../../errors/AppError.js';
-import type { CustomerAddress, CustomerPreferences, UpdatePreferencesInput, CustomerDeletionRequest } from '../../../shared/contracts/customer.js';
+import type {
+  CreateAddressInput,
+  CustomerAddress,
+  CustomerPreferences,
+  UpdateAddressInput,
+  UpdatePreferencesInput,
+  CustomerDeletionRequest,
+} from '../../../shared/contracts/customer.js';
 import crypto from 'node:crypto';
 import type { CustomerWishlistItem } from '../../../shared/contracts/customer.js';
 import type { CustomerAccountRepository } from '../interfaces/CustomerAccountRepository.js';
@@ -8,30 +15,143 @@ import type { SupabaseRestClient } from './supabaseClient.js';
 export class SupabaseCustomerAccountRepository implements CustomerAccountRepository {
   constructor(private readonly db: SupabaseRestClient) {}
 
-  // Delivery snapshots are owned by the delivery workflow, not editable address-book entries.
+  private mapSavedAddress(row: Record<string, unknown>, customerId: string): CustomerAddress {
+    return {
+      id: String(row.id),
+      customerId,
+      label: String(row.label ?? 'Home'),
+      recipientName: String(row.recipient_name ?? ''),
+      contactNumber: String(row.contact_number ?? ''),
+      addressLine: String(row.address_line ?? ''),
+      landmark: row.landmark ? String(row.landmark) : undefined,
+      locality: String(row.locality ?? ''),
+      city: String(row.city ?? 'Bengaluru'),
+      state: String(row.state ?? 'Karnataka'),
+      pinCode: String(row.pin_code ?? ''),
+      isDefault: Boolean(row.is_default),
+      createdAt: String(row.created_at ?? new Date().toISOString()),
+      updatedAt: String(row.updated_at ?? row.created_at ?? new Date().toISOString()),
+    };
+  }
+
   async listAddresses(customerId: string): Promise<CustomerAddress[]> {
-    const rows = await this.db.select<Record<string, string>>('delivery_addresses',
-      'select=id,address_line_1,landmark,locality,city,pincode,created_at&customer_id=eq.' +
-      encodeURIComponent(customerId) + '&order=created_at.desc');
-    return rows.map(r => ({
-      id:r.id, customerId, label:'Delivery address', recipientName:'', contactNumber:'',
-      addressLine:r.address_line_1, landmark:r.landmark, locality:r.locality, city:r.city,
-      state:'', pinCode:r.pincode, isDefault:false, createdAt:r.created_at, updatedAt:r.created_at,
-    }));
+    const rows = await this.db.select<Record<string, unknown>>(
+      'customer_saved_addresses',
+      `customer_id=eq.${encodeURIComponent(customerId)}&order=is_default.desc,created_at.desc`
+    );
+    return rows.map((row) => this.mapSavedAddress(row, customerId));
   }
 
-  async findAddressById(customerId: string, addressId: string) {
-    return (await this.listAddresses(customerId)).find(row => row.id === addressId) ?? null;
+  async findAddressById(customerId: string, addressId: string): Promise<CustomerAddress | null> {
+    const rows = await this.db.select<Record<string, unknown>>(
+      'customer_saved_addresses',
+      `id=eq.${encodeURIComponent(addressId)}&customer_id=eq.${encodeURIComponent(customerId)}&limit=1`
+    );
+    return rows[0] ? this.mapSavedAddress(rows[0], customerId) : null;
   }
 
-  private readOnlyAddress(): never {
-    throw new ValidationError('Enter your delivery address in the cart. Delivery history is read-only.');
+  async createAddress(customerId: string, input: CreateAddressInput): Promise<CustomerAddress> {
+    const existing = await this.listAddresses(customerId);
+    const shouldBeDefault = Boolean(input.isDefault) || existing.length === 0;
+    if (shouldBeDefault && existing.some((a) => a.isDefault)) {
+      await this.db.update(
+        'customer_saved_addresses',
+        `customer_id=eq.${encodeURIComponent(customerId)}&is_default=eq.true`,
+        { is_default: false, updated_at: new Date().toISOString() }
+      );
+    }
+    const now = new Date().toISOString();
+    const rows = await this.db.insert<Record<string, unknown>>('customer_saved_addresses', {
+      customer_id: customerId,
+      label: input.label.trim(),
+      recipient_name: input.recipientName.trim(),
+      contact_number: input.contactNumber.trim(),
+      address_line: input.addressLine.trim(),
+      landmark: input.landmark?.trim() || null,
+      locality: input.locality.trim(),
+      city: input.city.trim(),
+      state: input.state.trim(),
+      pin_code: input.pinCode.trim(),
+      is_default: shouldBeDefault,
+      created_at: now,
+      updated_at: now,
+    });
+    if (!rows[0]) {
+      throw new ValidationError('Could not save address record.');
+    }
+    return this.mapSavedAddress(rows[0], customerId);
   }
 
-  async createAddress() { return this.readOnlyAddress(); }
-  async updateAddress() { return this.readOnlyAddress(); }
-  async deleteAddress() { return this.readOnlyAddress(); }
-  async setDefaultAddress() { return this.readOnlyAddress(); }
+  async updateAddress(
+    customerId: string,
+    addressId: string,
+    input: UpdateAddressInput
+  ): Promise<CustomerAddress | null> {
+    const existing = await this.findAddressById(customerId, addressId);
+    if (!existing) return null;
+    if (input.isDefault === true) {
+      await this.db.update(
+        'customer_saved_addresses',
+        `customer_id=eq.${encodeURIComponent(customerId)}&is_default=eq.true&id=neq.${encodeURIComponent(addressId)}`,
+        { is_default: false, updated_at: new Date().toISOString() }
+      );
+    }
+    const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (input.label !== undefined) payload.label = input.label.trim();
+    if (input.recipientName !== undefined) payload.recipient_name = input.recipientName.trim();
+    if (input.contactNumber !== undefined) payload.contact_number = input.contactNumber.trim();
+    if (input.addressLine !== undefined) payload.address_line = input.addressLine.trim();
+    if (input.landmark !== undefined) payload.landmark = input.landmark?.trim() || null;
+    if (input.locality !== undefined) payload.locality = input.locality.trim();
+    if (input.city !== undefined) payload.city = input.city.trim();
+    if (input.state !== undefined) payload.state = input.state.trim();
+    if (input.pinCode !== undefined) payload.pin_code = input.pinCode.trim();
+    if (input.isDefault !== undefined) payload.is_default = input.isDefault;
+
+    const rows = await this.db.update<Record<string, unknown>>(
+      'customer_saved_addresses',
+      `id=eq.${encodeURIComponent(addressId)}&customer_id=eq.${encodeURIComponent(customerId)}`,
+      payload
+    );
+    return rows[0] ? this.mapSavedAddress(rows[0], customerId) : null;
+  }
+
+  async deleteAddress(customerId: string, addressId: string): Promise<boolean> {
+    const existing = await this.findAddressById(customerId, addressId);
+    if (!existing) return false;
+    await this.db.delete(
+      'customer_saved_addresses',
+      `id=eq.${encodeURIComponent(addressId)}&customer_id=eq.${encodeURIComponent(customerId)}`
+    );
+    if (existing.isDefault) {
+      const remaining = await this.listAddresses(customerId);
+      if (remaining[0]) {
+        await this.db.update(
+          'customer_saved_addresses',
+          `id=eq.${encodeURIComponent(remaining[0].id)}&customer_id=eq.${encodeURIComponent(customerId)}`,
+          { is_default: true, updated_at: new Date().toISOString() }
+        );
+      }
+    }
+    return true;
+  }
+
+  async setDefaultAddress(customerId: string, addressId: string): Promise<CustomerAddress | null> {
+    const existing = await this.findAddressById(customerId, addressId);
+    if (!existing) return null;
+    const now = new Date().toISOString();
+    await this.db.update(
+      'customer_saved_addresses',
+      `customer_id=eq.${encodeURIComponent(customerId)}&is_default=eq.true&id=neq.${encodeURIComponent(addressId)}`,
+      { is_default: false, updated_at: now }
+    );
+    const rows = await this.db.update<Record<string, unknown>>(
+      'customer_saved_addresses',
+      `id=eq.${encodeURIComponent(addressId)}&customer_id=eq.${encodeURIComponent(customerId)}`,
+      { is_default: true, updated_at: now }
+    );
+    return rows[0] ? this.mapSavedAddress(rows[0], customerId) : null;
+  }
 
   async getPreferences(customerId: string): Promise<CustomerPreferences> {
     const [row] = await this.db.select<Record<string, unknown>>('notification_preferences',

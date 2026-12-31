@@ -12,6 +12,7 @@ import { MemoryCareRepository } from './memory/MemoryCareRepository.js';
 import { MemoryCustomerAccountRepository } from './memory/MemoryCustomerAccountRepository.js';
 import { MemoryCustomerRepository } from './memory/MemoryCustomerRepository.js';
 import { MemoryEnquiryRepository } from './memory/MemoryEnquiryRepository.js';
+import { MemoryEngagementRepository } from './memory/MemoryEngagementRepository.js';
 import { MemoryFrameRequestRepository } from './memory/MemoryFrameRequestRepository.js';
 import { MemoryProductRepository } from './memory/MemoryProductRepository.js';
 import { MemorySessionRepository } from './memory/MemorySessionRepository.js';
@@ -36,6 +37,7 @@ import { SupabaseCartRepository } from './supabase/SupabaseCartRepository.js';
 import { SupabaseOrderRepository } from './supabase/SupabaseOrderRepository.js';
 import { SupabaseLoyaltyRepository } from './supabase/SupabaseLoyaltyRepository.js';
 import { SupabaseCareRepository } from './supabase/SupabaseCareRepository.js';
+import { SupabaseEngagementRepository } from './supabase/SupabaseEngagementRepository.js';
 
 let cachedMemoryRegistry: RepositoryRegistry | null = null;
 
@@ -55,16 +57,18 @@ export function getRepositories(config: ServerConfig): RepositoryRegistry {
     const db = new SupabaseRestClient();
     const contactLenses = new SupabaseContactLensRepository(db);
     const cart = new SupabaseCartRepository(db, contactLenses);
+    const customers = new SupabaseCustomerRepository(db);
+    const staff = new SupabaseStaffRepository(db);
     return {
       stores: new SupabaseStoreRepository(db),
       products: new SupabaseProductRepository(db),
       catalogManagement: new SupabaseCatalogManagementRepository(db),
       appointments: new SupabaseAppointmentRepository(db),
       enquiries: new SupabaseEnquiryRepository(db),
-      customers: new SupabaseCustomerRepository(db),
+      customers,
       customerAccount: new SupabaseCustomerAccountRepository(db),
       sessions: new SupabaseSessionRepository(db),
-      staff: new SupabaseStaffRepository(db),
+      staff,
       vouchers: new SupabaseVoucherRepository(db),
       frameRequests: new SupabaseFrameRequestRepository(db),
       contactLenses,
@@ -73,6 +77,7 @@ export function getRepositories(config: ServerConfig): RepositoryRegistry {
       orders: new SupabaseOrderRepository(db, cart),
       loyalty: new SupabaseLoyaltyRepository(db),
       care: new SupabaseCareRepository(db),
+      engagement: new SupabaseEngagementRepository(db, customers, staff),
     };
   }
 
@@ -80,24 +85,29 @@ export function getRepositories(config: ServerConfig): RepositoryRegistry {
     const catalogManagement = new MemoryCatalogManagementRepository();
     const contactLenses = new MemoryContactLensRepository();
     const cart = new MemoryCartRepository(contactLenses);
+    const customers = new MemoryCustomerRepository();
+    const staff = new MemoryStaffRepository();
+    const enquiries = new MemoryEnquiryRepository();
+    const loyalty = new MemoryLoyaltyRepository();
     cachedMemoryRegistry = {
       stores: new MemoryStoreRepository(),
       products: new MemoryProductRepository(() => catalogManagement.getPublicSpectacles()),
       catalogManagement,
       appointments: new MemoryAppointmentRepository(),
-      enquiries: new MemoryEnquiryRepository(),
-      customers: new MemoryCustomerRepository(),
+      enquiries,
+      customers,
       customerAccount: new MemoryCustomerAccountRepository(),
       sessions: new MemorySessionRepository(),
-      staff: new MemoryStaffRepository(),
+      staff,
       vouchers: new MemoryVoucherRepository(),
       frameRequests: new MemoryFrameRequestRepository(),
       contactLenses,
       cart,
       delivery: new MemoryDeliveryRepository(),
       orders: new MemoryOrderRepository(cart, contactLenses),
-      loyalty: new MemoryLoyaltyRepository(),
+      loyalty,
       care: new MemoryCareRepository(),
+      engagement: new MemoryEngagementRepository(customers, loyalty, staff, enquiries),
     };
   }
 

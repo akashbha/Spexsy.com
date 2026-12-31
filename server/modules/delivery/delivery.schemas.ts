@@ -2,7 +2,11 @@ import { z } from 'zod';
 
 export const updateStoreDeliveryConfigSchema = z.object({
   deliveryEnabled: z.boolean().optional(),
-  radiusKm: z.number().min(0.5).max(50).optional(),
+  radiusKm: z
+    .number()
+    .min(0.5)
+    .max(4, 'Standard delivery radius cannot exceed the owner-approved 4 km limit.')
+    .optional(),
   deliveryChargePaise: z.number().int().min(0).optional(),
   minOrderPaise: z.number().int().min(0).optional(),
   pickupEnabled: z.boolean().optional(),

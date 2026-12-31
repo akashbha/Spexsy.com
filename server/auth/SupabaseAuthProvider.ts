@@ -12,9 +12,17 @@ export interface VerifiedSupabaseUser {
   authUserId: string;
   email?: string;
   phone?: string;
+  fullName?: string;
   phoneConfirmed: boolean;
   emailConfirmed: boolean;
   aal?: 'aal1' | 'aal2';
+}
+
+function extractUserFullName(metadata?: Record<string, unknown>): string | undefined {
+  const candidate = metadata?.full_name ?? metadata?.name;
+  return typeof candidate === 'string' && candidate.trim().length > 0
+    ? candidate.trim()
+    : undefined;
 }
 
 /**
@@ -138,6 +146,7 @@ export class SupabaseAuthProvider {
         id: string;
         email?: string;
         phone?: string;
+        user_metadata?: Record<string, unknown>;
         phone_confirmed_at?: string | null;
         email_confirmed_at?: string | null;
         aal?: 'aal1' | 'aal2';
@@ -151,6 +160,7 @@ export class SupabaseAuthProvider {
         authUserId: data.user.id,
         email: data.user.email,
         phone: data.user.phone,
+        fullName: extractUserFullName(data.user.user_metadata),
         phoneConfirmed: Boolean(data.user.phone_confirmed_at),
         emailConfirmed: Boolean(data.user.email_confirmed_at),
         aal: data.user.aal,
@@ -173,6 +183,7 @@ export class SupabaseAuthProvider {
       id: string;
       email?: string;
       phone?: string;
+      user_metadata?: Record<string, unknown>;
       phone_confirmed_at?: string | null;
       email_confirmed_at?: string | null;
       aal?: 'aal1' | 'aal2';
@@ -181,6 +192,7 @@ export class SupabaseAuthProvider {
       authUserId: data.id,
       email: data.email,
       phone: data.phone,
+      fullName: extractUserFullName(data.user_metadata),
       phoneConfirmed: Boolean(data.phone_confirmed_at),
       emailConfirmed: Boolean(data.email_confirmed_at),
       aal: data.aal,
@@ -244,6 +256,7 @@ export class SupabaseAuthProvider {
         id: string;
         email?: string;
         phone?: string;
+        user_metadata?: Record<string, unknown>;
         phone_confirmed_at?: string | null;
         email_confirmed_at?: string | null;
         aal?: 'aal1' | 'aal2';
@@ -257,6 +270,55 @@ export class SupabaseAuthProvider {
         authUserId: data.user.id,
         email: data.user.email,
         phone: data.user.phone,
+        fullName: extractUserFullName(data.user.user_metadata),
+        phoneConfirmed: Boolean(data.user.phone_confirmed_at),
+        emailConfirmed: Boolean(data.user.email_confirmed_at),
+        aal: data.user.aal,
+      },
+    };
+  }
+
+  async refreshAccessToken(refreshToken: string): Promise<{
+    accessToken: string;
+    refreshToken: string;
+    expiresIn: number;
+    user: VerifiedSupabaseUser;
+  }> {
+    const res = await fetch(`${this.authUrl}/token?grant_type=refresh_token`, {
+      method: 'POST',
+      headers: {
+        apikey: this.apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) {
+      throw new UnauthorizedError('Your session has expired. Please sign in again.');
+    }
+    const data = (await res.json()) as {
+      access_token: string;
+      refresh_token: string;
+      expires_in: number;
+      user: {
+        id: string;
+        email?: string;
+        phone?: string;
+        user_metadata?: Record<string, unknown>;
+        phone_confirmed_at?: string | null;
+        email_confirmed_at?: string | null;
+        aal?: 'aal1' | 'aal2';
+      };
+    };
+    return {
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      expiresIn: data.expires_in,
+      user: {
+        authUserId: data.user.id,
+        email: data.user.email,
+        phone: data.user.phone,
+        fullName: extractUserFullName(data.user.user_metadata),
         phoneConfirmed: Boolean(data.user.phone_confirmed_at),
         emailConfirmed: Boolean(data.user.email_confirmed_at),
         aal: data.user.aal,

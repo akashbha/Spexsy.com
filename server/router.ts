@@ -16,6 +16,7 @@ import { handleDeliveryRoutes } from './modules/delivery/delivery.routes.js';
 import { handleOrderRoutes } from './modules/orders/order.routes.js';
 import { handleLoyaltyRoutes } from './modules/loyalty/loyalty.routes.js';
 import { handleCareRoutes } from './modules/care/care.routes.js';
+import { handleEngagementRoutes } from './modules/engagement/engagement.routes.js';
 import { handleAuthRoutes } from './modules/auth/auth.routes.js';
 import { handleCatalogStaffRoutes } from './modules/catalog/catalog.routes.js';
 import { handleCustomerRoutes } from './modules/customer/customer.routes.js';
@@ -196,6 +197,17 @@ export async function handleApiRequest(
 
     const handledLoyalty = await handleLoyaltyRoutes(req, res, url, method, repos, config, requestId);
     if (handledLoyalty) return;
+
+    const handledEngagement = await handleEngagementRoutes(
+      req,
+      res,
+      url,
+      method,
+      repos,
+      config,
+      requestId
+    );
+    if (handledEngagement) return;
 
     const handledCare = await handleCareRoutes(req, res, url, method, repos, config, requestId);
     if (handledCare) return;

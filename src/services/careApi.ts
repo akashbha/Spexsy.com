@@ -49,8 +49,8 @@ export const careApi = {
     ).then((r) => r.data);
   },
 
-  staffListPrescriptions(): Promise<{ prescriptions: CustomerPrescription[] }> {
-    return apiRequest<{ prescriptions: CustomerPrescription[] }>('/api/v1/staff/prescriptions').then(
+  staffListPrescriptions(storeId?: string): Promise<{ prescriptions: CustomerPrescription[] }> {
+    return apiRequest<{ prescriptions: CustomerPrescription[] }>('/api/v1/staff/prescriptions' + (storeId ? '?storeId=' + encodeURIComponent(storeId) : '')).then(
       (r) => r.data
     );
   },
@@ -105,7 +105,7 @@ export const careApi = {
 
   staffUpdateRepair(
     id: string,
-    input: { status: RepairRequest['status'] }
+    input: { status: RepairRequest['status']; estimatePaise?: number }
   ): Promise<{ repair: RepairRequest }> {
     return apiRequest<{ repair: RepairRequest }>(
       `/api/v1/staff/repairs/${encodeURIComponent(id)}`,

@@ -16,6 +16,8 @@ export function CustomerProfilePanel() {
   // Profile edit state
   const [fullName, setFullName] = useState(customer.name);
   const [preferredStoreId, setPreferredStoreId] = useState(customer.preferredStoreId);
+  const [birthMonth, setBirthMonth] = useState(customer.birthMonth || '');
+  const [mobileInput, setMobileInput] = useState('');
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
 
@@ -87,8 +89,11 @@ export function CustomerProfilePanel() {
       const res = await customerApi.updateProfile({
         fullName: fullName.trim(),
         preferredStoreId,
+        ...(birthMonth ? { birthMonth } : {}),
+        ...(!customer.mobileNumber && mobileInput.trim() ? { mobileNumber: mobileInput.trim() } : {}),
       });
       applyAuthenticatedCustomer(res.customer);
+      setMobileInput('');
       showToast('Profile saved');
     } catch (err) {
       setProfileError(err instanceof ApiClientError ? err.message : 'Failed to save profile.');
@@ -226,14 +231,29 @@ export function CustomerProfilePanel() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="prof-mobile" className="block text-xs font-bold mb-1">Verified Mobile (Read-Only)</label>
-              <input
-                type="tel"
-                id="prof-mobile"
-                readOnly
-                value={customer.mobileNumber}
-                className="w-full px-3 py-2.5 text-xs bg-[#F4F2EB] border border-[#E4E0D5] rounded-xl text-[#52524E] cursor-not-allowed"
-              />
+              <label htmlFor="prof-mobile" className="block text-xs font-bold mb-1">
+                {customer.mobileNumber ? 'Contact Mobile' : 'Add Mobile Number (Optional)'}
+              </label>
+              {customer.mobileNumber ? (
+                <input
+                  type="tel"
+                  id="prof-mobile"
+                  readOnly
+                  value={customer.mobileNumber}
+                  className="w-full px-3 py-2.5 text-xs bg-[#F4F2EB] border border-[#E4E0D5] rounded-xl text-[#52524E] cursor-not-allowed"
+                />
+              ) : (
+                <input
+                  type="tel"
+                  id="prof-mobile"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={mobileInput}
+                  onChange={(e) => setMobileInput(e.target.value)}
+                  placeholder="98450 12345 (10 digits)"
+                  className="spexsy-input w-full px-3 py-2.5 text-xs"
+                />
+              )}
             </div>
             <div>
               <label htmlFor="prof-email" className="block text-xs font-bold mb-1">Email (Read-Only)</label>
@@ -247,25 +267,49 @@ export function CustomerProfilePanel() {
             </div>
           </div>
           <p className="text-[11px] text-[#52524E]">
-            Changing verified mobile numbers or emails requires re-verification at a SPEXSY studio.
+            Adding a mobile number helps studio staff coordinate eye checkups, repairs, and local lens delivery.
           </p>
-          <div>
-            <label htmlFor="prof-store" className="block text-xs font-bold mb-1">
-              Home Bengaluru Studio
-            </label>
-            <select
-              id="prof-store"
-              name="preferredStoreId"
-              value={preferredStoreId}
-              onChange={(e) => setPreferredStoreId(e.target.value)}
-              className="spexsy-input w-full px-3 py-2.5 text-sm"
-            >
-              {studios.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="prof-store" className="block text-xs font-bold mb-1">
+                Home Bengaluru Studio
+              </label>
+              <select
+                id="prof-store"
+                name="preferredStoreId"
+                value={preferredStoreId}
+                onChange={(e) => setPreferredStoreId(e.target.value)}
+                className="spexsy-input w-full px-3 py-2.5 text-sm"
+              >
+                {studios.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="prof-birth-month" className="block text-xs font-bold mb-1">
+                Birth Month (Birthday Privilege)
+              </label>
+              <select
+                id="prof-birth-month"
+                name="birthMonth"
+                value={birthMonth}
+                onChange={(e) => setBirthMonth(e.target.value)}
+                className="spexsy-input w-full px-3 py-2.5 text-sm"
+              >
+                <option value="">Not specified</option>
+                {[
+                  'January', 'February', 'March', 'April', 'May', 'June',
+                  'July', 'August', 'September', 'October', 'November', 'December',
+                ].map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
           {profileError && (
             <p role="alert" className="text-xs font-semibold text-[#DC2626]">
@@ -337,7 +381,7 @@ export function CustomerProfilePanel() {
               <MapPin className="w-4 h-4 text-[#3448F5]" />
               Delivery Addresses ({addresses.length})
             </h2>
-            {import.meta.env.DEV && <button
+            <button
               type="button"
               onClick={() => {
                 resetAddrForm();
@@ -346,7 +390,7 @@ export function CustomerProfilePanel() {
               className="px-3 py-1.5 rounded-lg bg-[#151515] text-[#D7F542] text-xs font-bold cursor-pointer"
             >
               + Add Address
-            </button>}
+            </button>
           </div>
 
           {showAddrForm && (
@@ -465,7 +509,6 @@ export function CustomerProfilePanel() {
             </form>
           )}
 
-          {import.meta.env.PROD && <p className="text-xs">Enter new delivery addresses in the cart.</p>}
           {loadError ? <p role="alert">Address history unavailable.</p> : addresses.length === 0 ? (
             <p className="text-xs text-[#52524E]">No saved addresses yet.</p>
           ) : (
@@ -488,7 +531,7 @@ export function CustomerProfilePanel() {
                       {addr.addressLine}, {addr.locality}, {addr.city} - {addr.pinCode}
                     </p>
                   </div>
-                  {import.meta.env.DEV && <div className="flex items-center gap-2 text-[11px]">
+                  <div className="flex items-center gap-2 text-[11px]">
                     {!addr.isDefault && (
                       <button
                         type="button"
@@ -534,7 +577,7 @@ export function CustomerProfilePanel() {
                         <Trash2 className="w-4 h-4" />
                       </button>
                     )}
-                  </div>}
+                  </div>
                 </div>
               ))}
             </div>

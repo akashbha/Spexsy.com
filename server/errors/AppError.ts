@@ -19,6 +19,12 @@ export class AppError extends Error {
   }
 }
 
+export class SlotUnavailableError extends AppError {
+  constructor() {
+    super(409, 'SLOT_UNAVAILABLE', 'That time is no longer available. Please select another slot.');
+  }
+}
+
 export class ValidationError extends AppError {
   constructor(message = 'Please check the submitted details.', fields?: Record<string, string[]>) {
     super(400, 'VALIDATION_ERROR', message, fields);

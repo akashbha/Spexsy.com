@@ -224,8 +224,12 @@ export function ContactLensHomeDeliveryPage() {
                 });
                 setSpecialNote(`Extended Special Delivery Request submitted (${request.reference} · ${request.status}).`);
                 return;
-              } catch {
-                // Fall back to full address capture section on /contact-lenses#request-lenses
+              } catch (err) {
+                setSpecialNote(
+                  err instanceof Error
+                    ? `Special request could not be submitted (${err.message}). Continue below with full address details.`
+                    : 'Unable to submit special request directly. Continue below with full address details.'
+                );
               }
             }
             navigate(`/contact-lenses?store=${encodeURIComponent(storeId)}#request-lenses`);

@@ -11,6 +11,7 @@ import {
 } from '../../errors/AppError.js';
 import { resolveStaffAuthContext } from '../../middleware/auth.js';
 import type { RepositoryRegistry } from '../../repositories/interfaces/index.js';
+import { createProductImageStorage } from '../../storage/index.js';
 import { devImageStorage } from '../../storage/LocalDevImageStorage.js';
 import {
   addContactLensBatchSchema,
@@ -107,7 +108,7 @@ export async function handleContactLensRoutes(
     return true;
   }
 
-  // Staff Admin: Upload custom product image (dev-only local adapter)
+  // Staff Admin: Upload custom product image (dev local adapter or Supabase Storage)
   if (path === '/api/v1/staff/contact-lenses/images/upload') {
     assertMethod(method, ['POST']);
     const staff = await requireStaffProfile(req, config, repos);
@@ -125,7 +126,8 @@ export async function handleContactLensRoutes(
       throw new ValidationError('Invalid base64 image payload.');
     }
     const buffer = Buffer.from(match[2], 'base64');
-    const stored = await devImageStorage.saveImage(buffer);
+    const storage = createProductImageStorage(config);
+    const stored = await storage.saveImage(buffer, match[1]);
     sendSuccess(res, 201, { image: stored }, requestId);
     return true;
   }

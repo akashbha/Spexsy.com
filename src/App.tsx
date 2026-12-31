@@ -1,6 +1,6 @@
 import { useDetailSwipe } from './components/PageNavigation';
 import { Component, Suspense, lazy, useEffect, useLayoutEffect, useState, type ErrorInfo, type ReactNode } from 'react';
-import { BrowserRouter, Link, StaticRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, StaticRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { Check, Home, MapPin, RefreshCw, ShoppingBag } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { SpexsyProvider, useSpexsy } from './context/SpexsyContext';
@@ -493,9 +493,9 @@ function SpexsyShell() {
               <Route path="/challenges" element={<LazyRoute><ChallengesPage /></LazyRoute>} />
               <Route path="/feedback" element={<LazyRoute><FeedbackPage /></LazyRoute>} />
 
-              {/* Unified Store Operations Dashboard (with /admin alias preserved) */}
+              {/* Unified Store Operations Dashboard (/admin redirects to /dashboard) */}
               <Route path="/dashboard" element={<LazyRoute><DashboardPage /></LazyRoute>} />
-              <Route path="/admin" element={<LazyRoute><DashboardPage /></LazyRoute>} />
+              <Route path="/admin" element={<Navigate to="/dashboard" replace />} />
 
               {Object.keys(topics)
                 .filter(

@@ -16,7 +16,7 @@ test.describe('Customer Dashboard Data Consistency & Isolation E2E', () => {
     });
 
     // Initial fresh state
-    await expect(pageA.getByRole('button', { name: 'Appointments (0)' })).toBeVisible();
+    await expect(pageA.getByRole('button', { name: 'Appointments & Orders (0)' })).toBeVisible();
     await expect(pageA.getByRole('link', { name: /0 Coins/i }).first()).toBeVisible();
 
     // Verify official support email in footer
@@ -44,7 +44,7 @@ test.describe('Customer Dashboard Data Consistency & Isolation E2E', () => {
     expect(aptRes.status()).toBe(201);
 
     await pageA.goto('/account?tab=appointments');
-    await expect(pageA.getByRole('button', { name: 'Appointments (1)' })).toBeVisible();
+    await expect(pageA.getByRole('button', { name: 'Appointments & Orders (1)' })).toBeVisible();
 
     // Customer B in isolated context
     const ctxB = await createIsolatedContext(browser, testInfo, { viewport: { width: 1440, height: 900 } });
@@ -57,7 +57,7 @@ test.describe('Customer Dashboard Data Consistency & Isolation E2E', () => {
     });
 
     await pageB.goto('/account?tab=appointments');
-    await expect(pageB.getByRole('button', { name: 'Appointments (0)' })).toBeVisible();
+    await expect(pageB.getByRole('button', { name: 'Appointments & Orders (0)' })).toBeVisible();
     await expect(pageB.getByText('No studio appointments yet.')).toBeVisible();
     await expect(pageB.getByText('Asha Consistency A')).toHaveCount(0);
 

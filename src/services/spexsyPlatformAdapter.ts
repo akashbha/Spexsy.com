@@ -128,7 +128,7 @@ export const repairAdapter = {
   ): { repair: TrackedRepair | null; reason?: string } {
     const normalizedRef = referenceCode.trim().toUpperCase();
     if (!normalizedRef) {
-      return { repair: null, reason: 'Please enter a repair reference code (e.g., DEMO-REP-208).' };
+      return { repair: null, reason: 'Please enter the reference code from your repair slip.' };
     }
     const match = repairs.find((r) => r.referenceCode.toUpperCase() === normalizedRef);
     if (!match) {

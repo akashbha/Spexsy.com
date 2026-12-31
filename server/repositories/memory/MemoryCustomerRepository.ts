@@ -19,6 +19,19 @@ export class MemoryCustomerRepository implements CustomerRepository {
   private readonly byEmail = new Map<string, string>();
   private readonly byAuthUserId = new Map<string, string>();
 
+  async resolveVerifiedCustomer(userId: string, email: string, name: string, phone = '') {
+    const matches = [...this.byId.values()].filter(row =>
+      row.authUserId === userId || row.normalizedEmail.toLowerCase() === email);
+    if (matches.length > 1) return null;
+    const row = matches[0];
+    if (!row) return this.createVerifiedCustomer({
+      authUserId: userId, normalizedEmail: email, emailVerified: true, fullName: name,
+      normalizedMobile: phone, mobileVerified: !!phone, preferredStoreId: 'spexsy-kengeri',
+    });
+    if (row.normalizedEmail.toLowerCase() !== email || (row.authUserId && row.authUserId !== userId)) return null;
+    return this.linkAuthUserId(row.customerId, userId, true);
+  }
+
   async findById(customerId: string): Promise<StoredCustomerRecord | null> {
     return this.byId.get(customerId) || null;
   }
@@ -37,6 +50,31 @@ export class MemoryCustomerRepository implements CustomerRepository {
   async findByEmail(normalizedEmail: string): Promise<StoredCustomerRecord | null> {
     const id = this.byEmail.get(normalizedEmail.toLowerCase());
     return id ? this.byId.get(id) || null : null;
+  }
+
+  async listAll(): Promise<StoredCustomerRecord[]> {
+    return [...this.byId.values()].sort(
+      (a, b) => new Date(b.createdAtIso).getTime() - new Date(a.createdAtIso).getTime()
+    );
+  }
+
+  async linkAuthUserId(
+    customerId: string,
+    authUserId: string,
+    emailVerified = true
+  ): Promise<StoredCustomerRecord | null> {
+    const existing = this.byId.get(customerId);
+    if (!existing || (existing.authUserId && existing.authUserId !== authUserId)) return null;
+    const owner = this.byAuthUserId.get(authUserId);
+    if (owner && owner !== customerId) return null;
+    const updated: StoredCustomerRecord = {
+      ...existing,
+      authUserId,
+      emailVerified: existing.emailVerified || emailVerified,
+    };
+    this.byId.set(customerId, updated);
+    this.byAuthUserId.set(authUserId, customerId);
+    return updated;
   }
 
   async createVerifiedCustomer(params: CreateCustomerParams): Promise<StoredCustomerRecord> {
@@ -69,10 +107,19 @@ export class MemoryCustomerRepository implements CustomerRepository {
 
   async updateProfile(
     customerId: string,
-    patch: { fullName?: string; preferredStoreId?: string; birthMonth?: string }
+    patch: {
+      fullName?: string;
+      preferredStoreId?: string;
+      birthMonth?: string;
+      normalizedMobile?: string;
+      mobileVerified?: boolean;
+    }
   ): Promise<StoredCustomerRecord | null> {
     const existing = this.byId.get(customerId);
     if (!existing) return null;
+    if (patch.normalizedMobile && patch.normalizedMobile !== existing.normalizedMobile && existing.normalizedMobile) {
+      this.byMobile.delete(existing.normalizedMobile);
+    }
     const updated: StoredCustomerRecord = {
       ...existing,
       ...(patch.fullName !== undefined ? { fullName: patch.fullName.trim() } : {}),
@@ -80,8 +127,15 @@ export class MemoryCustomerRepository implements CustomerRepository {
         ? { preferredStoreId: patch.preferredStoreId }
         : {}),
       ...(patch.birthMonth !== undefined ? { birthMonth: patch.birthMonth } : {}),
+      ...(patch.normalizedMobile !== undefined
+        ? { normalizedMobile: patch.normalizedMobile }
+        : {}),
+      ...(patch.mobileVerified !== undefined ? { mobileVerified: patch.mobileVerified } : {}),
     };
     this.byId.set(customerId, updated);
+    if (updated.normalizedMobile) {
+      this.byMobile.set(updated.normalizedMobile, customerId);
+    }
     return updated;
   }
 

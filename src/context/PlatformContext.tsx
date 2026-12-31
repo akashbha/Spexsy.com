@@ -288,6 +288,9 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       setReferrals([]);
       return;
     }
+    setFrameRequests([]);
+    setContactLensRequests([]);
+    setAllIssuedVouchers([]);
     setPrescriptions([]);
     setReferrals([]);
     setReminders([]);
@@ -1189,6 +1192,7 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
       };
       void careApi
         .createPrescription({
+          storeId: payload.storeId,
           practitionerName: payload.storeName,
         })
         .then(({ prescription }) => {
@@ -1591,7 +1595,11 @@ export function PlatformProvider({ children }: { children: ReactNode }) {
             issueDescription: r.issueDescription,
             status: statusToStage[r.status],
             lastUpdated: r.updatedAt,
-            staffNote: '',
+            staffNote:
+              r.staffNote ||
+              (typeof r.estimatePaise === 'number'
+                ? `Studio estimate: ₹${Math.round(r.estimatePaise / 100)}`
+                : ''),
             timeline: [],
             isDemoRecord: false,
           }))

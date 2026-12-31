@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Check,
@@ -14,31 +14,57 @@ import {
 import { motion } from 'motion/react';
 import { WHATSAPP_CONFIG } from '../data/storesData';
 import { useSpexsy } from '../context/SpexsyContext';
-import { usePlatform } from '../context/PlatformContext';
 import { referralAdapter } from '../services/spexsyPlatformAdapter';
+import { loyaltyApi } from '../services/loyaltyApi';
+import { engagementApi } from '../services/engagementApi';
+import type { ReferralSummary } from '../../shared/contracts/loyalty';
+import type { VerifiedPurchaseRecord } from '../../shared/contracts/adminEngagement';
 
 export function ReferralsPage() {
 
   const { customer, showToast } = useSpexsy();
-  const { membership, referrals, addReferralInvite } = usePlatform();
 
+  const [summary, setSummary] = useState<ReferralSummary | null>(null);
+  const [purchases, setPurchases] = useState<VerifiedPurchaseRecord[]>([]);
+  const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [friendName, setFriendName] = useState('');
   const [friendPhone, setFriendPhone] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [inviteMessage, setInviteMessage] = useState<{
     ok: boolean;
     message: string;
   } | null>(null);
 
-  const personalCode = referralAdapter.generatePersonalCode(
-    membership.memberCode
-  );
+  const loadReferrals = useCallback(async () => {
+    if (!customer.signedIn) return;
+    setLoading(true);
+    try {
+      const [refRes, purRes] = await Promise.all([
+        loyaltyApi.getReferrals(),
+        engagementApi.listMyPurchases(),
+      ]);
+      setSummary(refRes.referral);
+      setPurchases(purRes.purchases);
+    } catch {
+      // Keep clean UI if transient error
+    } finally {
+      setLoading(false);
+    }
+  }, [customer.signedIn]);
+
+  useEffect(() => {
+    void loadReferrals();
+  }, [loadReferrals]);
+
+  const personalCode = summary?.referralCode || referralAdapter.generatePersonalCode(customer.customerId || 'MEMBER');
   const referralLink = referralAdapter.buildReferralLink(personalCode);
   const whatsappShareUrl = referralAdapter.buildWhatsAppShareUrl(
     personalCode,
     customer.name
   );
-  const unlocked = membership.hasVerifiedPurchase;
+  const unlocked = Boolean(summary?.membership?.hasVerifiedPurchase || purchases.length > 0);
+  const backendReferrals = summary?.referrals ?? [];
 
   const handleCopy = async () => {
     try {
@@ -51,19 +77,31 @@ export function ReferralsPage() {
     }
   };
 
-  const handleLogInvite = (e: FormEvent) => {
+  const handleLogInvite = async (e: FormEvent) => {
     e.preventDefault();
-    if (!friendName.trim() || friendPhone.replace(/\D/g, '').length < 4) return;
-    const digits = friendPhone.replace(/\D/g, '');
-    const masked =
-      digits.length >= 6
-        ? `${digits.slice(0, 2)}XXX-XX${digits.slice(-3)}`
-        : 'Masked Contact';
-    const res = addReferralInvite(friendName, masked);
-    setInviteMessage(res);
-    if (res.ok) {
+    if (!friendName.trim() || friendPhone.replace(/\D/g, '').length < 10) {
+      setInviteMessage({ ok: false, message: 'Enter your friend name and valid 10-digit mobile number.' });
+      return;
+    }
+    setSubmitting(true);
+    setInviteMessage(null);
+    try {
+      await engagementApi.submitReferral({
+        friendName: friendName.trim(),
+        friendMobile: friendPhone.trim(),
+        storeId: customer.preferredStoreId,
+      });
+      setInviteMessage({ ok: true, message: 'Referral invite saved for studio verification.' });
       setFriendName('');
       setFriendPhone('');
+      await loadReferrals();
+    } catch (err) {
+      setInviteMessage({
+        ok: false,
+        message: err instanceof Error ? err.message : 'Could not submit referral invite.',
+      });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -99,19 +137,6 @@ export function ReferralsPage() {
     );
   }
 
-  if (import.meta.env.PROD) return (
-    <main className="min-h-screen bg-[#F8F6EF] spx-section px-4 sm:px-8">
-      <section className="max-w-lg mx-auto rounded-2xl bg-white p-6 sm:p-8 space-y-4">
-        <h1 className="font-display text-2xl font-bold">Referral history</h1>
-        <p>New invitations and reward issuance are currently unavailable.</p>
-        {membership.customerId === customer.customerId ? (
-          referrals.length ? referrals.map(r => <p key={r.id}>{r.friendName} · {r.rewardNote}</p>) : <p>No referrals recorded.</p>
-        ) : <p role="status">Referral history unavailable.</p>}
-        <Link className="inline-block font-bold text-[#3448F5]" to="/account">Return to account</Link>
-      </section>
-    </main>
-  );
-
   return (
     <div className="bg-[#F8F6EF] min-h-screen spx-section">
       <div className="spx-shell space-y-10">
@@ -128,7 +153,11 @@ export function ReferralsPage() {
         </div>
 
         {/* Locked vs Unlocked State */}
-        {!unlocked ? (
+        {loading ? (
+          <div className="bg-white border border-[#E4E0D5] rounded-2xl p-7 text-xs text-[#52524E]">
+            Checking referral eligibility...
+          </div>
+        ) : !unlocked ? (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -175,7 +204,7 @@ export function ReferralsPage() {
                   UNLOCKED · VERIFIED MEMBER REFERRAL
                 </span>
                 <span className="font-mono text-xs text-white/60">
-                  {membership.verifiedPurchases.length} verified purchase
+                  {purchases.length} verified purchase{purchases.length === 1 ? '' : 's'}
                 </span>
               </div>
 
@@ -284,9 +313,10 @@ export function ReferralsPage() {
               )}
               <button
                 type="submit"
-                className="w-full py-3 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold cursor-pointer"
+                disabled={submitting}
+                className="w-full py-3 rounded-xl bg-[#D7F542] text-[#151515] text-xs font-bold cursor-pointer disabled:opacity-60"
               >
-                Log Referral Invite
+                {submitting ? 'Saving Invite...' : 'Log Referral Invite'}
               </button>
             </form>
           </motion.div>
@@ -296,42 +326,45 @@ export function ReferralsPage() {
         <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 space-y-4">
           <h2 className="font-display text-xl font-bold text-[#151515] flex items-center gap-2">
             <Users className="w-5 h-5 text-[#3448F5]" />
-            Referral History ({referrals.length})
+            Referral History ({backendReferrals.length})
           </h2>
-          <div className="divide-y divide-[#F2EFE7]">
-            {referrals.map((ref) => (
-              <div
-                key={ref.id}
-                className="py-4 flex flex-wrap items-center justify-between gap-3 text-xs"
-              >
-                <div>
-                  <p className="font-bold text-[#151515] text-sm">
-                    {ref.friendName}{' '}
-                    <span className="font-mono text-xs text-[#52524E] font-normal">
-                      ({ref.friendContactMasked})
+          {backendReferrals.length === 0 ? (
+            <p className="text-xs text-[#52524E]">No referral invites recorded yet.</p>
+          ) : (
+            <div className="divide-y divide-[#F2EFE7]">
+              {backendReferrals.map((ref) => (
+                <div
+                  key={ref.id}
+                  className="py-4 flex flex-wrap items-center justify-between gap-3 text-xs"
+                >
+                  <div>
+                    <p className="font-bold text-[#151515] text-sm">
+                      {ref.referredName}
+                    </p>
+                    <p className="text-[#52524E] mt-0.5">
+                      Verified by SPEXSY studio billing desk
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-[11px] text-[#52524E]">
+                      {new Date(ref.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}
                     </span>
-                  </p>
-                  <p className="text-[#52524E] mt-0.5">{ref.rewardNote}</p>
+                    <span
+                      className={`px-3 py-1 rounded-lg font-mono text-[11px] font-bold ${
+                        ref.status === 'QUALIFIED' || ref.status === 'REWARDED'
+                          ? 'bg-[#D7F542] text-[#151515]'
+                          : ref.status === 'REGISTERED'
+                            ? 'bg-[#DCD2FF] text-[#151515]'
+                            : 'bg-[#F8F6EF] text-[#52524E] border border-[#E4E0D5]'
+                      }`}
+                    >
+                      {ref.status}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-[11px] text-[#52524E]">
-                    {ref.invitedAt}
-                  </span>
-                  <span
-                    className={`px-3 py-1 rounded-lg font-mono text-[11px] font-bold ${
-                      ref.status === 'Verified'
-                        ? 'bg-[#D7F542] text-[#151515]'
-                        : ref.status === 'Visited Studio'
-                          ? 'bg-[#DCD2FF] text-[#151515]'
-                          : 'bg-[#F8F6EF] text-[#52524E] border border-[#E4E0D5]'
-                    }`}
-                  >
-                    {ref.status}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

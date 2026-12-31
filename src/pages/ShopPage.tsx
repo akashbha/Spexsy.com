@@ -584,7 +584,7 @@ export function ShopPage() {
                         <span>
                           <strong className="text-[#151515]">Style Preview:</strong> Representative
                           silhouettes on showcase. Actual designs, finishes, and availability may
-                          vary in our Bengaluru studios.
+                          vary in our Bengaluru studios. Only catalog frames with a Save button can be added to your shortlist. For previews, enquire about the style instead.
                         </span>
                       </span>
                       <div className="flex flex-wrap items-center gap-3 font-semibold text-[#151515]">

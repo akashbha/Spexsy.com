@@ -1,3 +1,13 @@
+import { SlotUnavailableError } from '../../errors/AppError.js';
+
+async function checkSlotConflict(response: Response) {
+  const failure = await response.json().catch(() => null) as { code?: string; message?: string } | null;
+  if ((failure?.code === '23514' && failure.message === 'Studio slot unavailable') ||
+      (failure?.code === 'P0001' && /^(Slot capacity .* reached for |Slot .* is blocked|Store .* is closed on )/.test(failure.message ?? ''))) {
+    throw new SlotUnavailableError();
+  }
+}
+
 /**
  * Server-side Supabase REST/PostgREST client.
  * Never import or expose this in frontend bundles.
@@ -81,6 +91,7 @@ export class SupabaseRestClient {
       signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) {
+      if (table === 'appointments') await checkSlotConflict(res);
       throw new Error(`Supabase UPDATE ${table} failed (${res.status})`);
     }
     return (await res.json()) as T[];
@@ -108,6 +119,7 @@ export class SupabaseRestClient {
       signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) {
+      if (fnName === 'book_appointment_atomic') await checkSlotConflict(res);
       throw new Error(`Supabase RPC ${fnName} failed (${res.status})`);
     }
     return (await res.json()) as T;

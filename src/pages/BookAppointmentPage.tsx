@@ -17,10 +17,13 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AppointmentRequest, ServiceId } from '../types/spexsy';
-import { DEFAULT_TIME_SLOTS, getUpcomingDates } from '../data/storesData';
+import { getUpcomingDates } from '../data/storesData';
 import { FRAME_SHAPES, SUNGLASSES_SHAPES } from '../data/frameShapesData';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
+import { spexsyApi } from '../services/spexsyApi';
+import { ApiClientError } from '../services/apiClient';
+import type { AvailabilitySlotItem } from '../../shared/contracts/api';
 import { appointmentApi } from '../services/appointmentApi';
 import { repairAdapter } from '../services/spexsyPlatformAdapter';
 import { journeyService, type BookingProgressState } from '../services/journeyService';
@@ -39,7 +42,6 @@ export function BookAppointmentPage() {
     wishlistIds,
     bookingPrefill,
     setBookingPrefill,
-    getSlotState,
     submitAppointmentRequest,
     rescheduleAppointment,
     updateAppointmentStatus,
@@ -124,30 +126,18 @@ export function BookAppointmentPage() {
     const validDate = upcomingDates.some((d) => d.iso === saved.dateIso)
       ? saved.dateIso
       : upcomingDates[0]?.iso || '';
-    const savedSlotAvailable =
-      Boolean(saved.timeSlot) && getSlotState(validStore, validDate, saved.timeSlot) === 'available';
-
     setServiceId(validService);
     setStoreId(validStore);
     setDateIso(validDate);
-    if (savedSlotAvailable) {
-      setTimeSlot(saved.timeSlot);
-      setResumeSlotWarning(false);
-    } else {
-      const firstAvail = DEFAULT_TIME_SLOTS.find(
-        (slot) => getSlotState(validStore, validDate, slot) === 'available'
-      );
-      setTimeSlot(firstAvail || '');
-      if (saved.step >= 3) setResumeSlotWarning(true);
-    }
+    // A resumed appointment must use current server availability before review.
+    setTimeSlot(saved.timeSlot || '');
+    setResumeSlotWarning(saved.step >= 3);
+    refreshSlots(n => n + 1);
     setTrialFrameIds(
       saved.trialFrameIds.filter((id) => products.some((p) => p.id === id))
     );
     if (saved.preferredShape) setPreferredShape(saved.preferredShape);
-    // If previous slot became unavailable and user had passed step 2, bring them to step 2 to pick a valid slot
-    const nextStep =
-      !savedSlotAvailable && saved.step >= 3 ? 2 : Math.min(3, Math.max(1, saved.step));
-    setStep(nextStep);
+    setStep(Math.min(2, Math.max(1, saved.step)));
     setSavedBooking(null);
   };
 
@@ -272,14 +262,24 @@ export function BookAppointmentPage() {
     }
   }, [eligibleStudios, storeId]);
 
-  // Automatically pick first available time slot when store/date changes
+  const [slotRevision, refreshSlots] = useState(0);
+  const [availability, setAvailability] = useState<AvailabilitySlotItem[] | null>();
   useEffect(() => {
-    const firstAvail = DEFAULT_TIME_SLOTS.find(
-      (slot) => getSlotState(storeId, dateIso, slot) === 'available'
-    );
-    setTimeSlot(firstAvail || '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeId, dateIso]);
+    let current = true;
+    setAvailability(undefined);
+    void spexsyApi.fetchStores().then(async stores => {
+      const branch = stores.find(s => s.id === storeId);
+      if (!branch) throw new Error('Unknown studio');
+      const { slots } = await appointmentApi.getStoreAvailability(branch.slug, dateIso, serviceId);
+      if (!current) return;
+      setAvailability(slots);
+      setTimeSlot(previous => slots.some(s => s.available && s.timeSlot === previous)
+        ? previous : slots.find(s => s.available)?.timeSlot ?? '');
+    }).catch(() => {
+      if (current) { setAvailability(null); setTimeSlot(''); }
+    });
+    return () => { current = false; };
+  }, [storeId, dateIso, serviceId, slotRevision]);
 
   const selectedService =
     activeServices.find((s) => s.id === serviceId) || activeServices[0];
@@ -322,7 +322,7 @@ export function BookAppointmentPage() {
       setErrorMsg('No studio currently supports this service.');
       return;
     }
-    if (step === 2 && !timeSlot) {
+    if (step === 2 && !availability?.some(s => s.timeSlot === timeSlot && s.available)) {
       setErrorMsg('Please select an available time slot to continue.');
       return;
     }
@@ -370,7 +370,7 @@ export function BookAppointmentPage() {
       setStep(2);
       return;
     }
-    if (getSlotState(storeId, dateIso, timeSlot) !== 'available') {
+    if (!availability?.some(s => s.timeSlot === timeSlot && s.available)) {
       setErrorMsg('That time slot is no longer available. Please choose another slot.');
       setStep(2);
       return;
@@ -438,8 +438,14 @@ export function BookAppointmentPage() {
       journeyService.clearBooking();
       setSavedBooking(null);
       setSubmittedRecord(created);
+      refreshSlots(n => n + 1);
     } catch (err) {
       setSubmitting(false);
+      if (err instanceof ApiClientError && err.code === 'SLOT_UNAVAILABLE') {
+        setTimeSlot('');
+        setStep(2);
+        refreshSlots(n => n + 1);
+      }
       setErrorMsg(err instanceof Error ? err.message : 'Unable to submit appointment request.');
     }
   };
@@ -469,10 +475,9 @@ export function BookAppointmentPage() {
               step={savedBooking.step}
               serviceLabel={activeServices.find((s) => s.id === savedBooking.serviceId)?.name}
               studioLabel={studios.find((s) => s.id === savedBooking.storeId)?.locality}
-              slotInvalid={
-                Boolean(savedBooking.timeSlot) &&
-                getSlotState(savedBooking.storeId, savedBooking.dateIso, savedBooking.timeSlot) !== 'available'
-              }
+              slotInvalid={Boolean(savedBooking.timeSlot && availability &&
+                savedBooking.storeId === storeId && savedBooking.dateIso === dateIso &&
+                !availability.some(s => s.timeSlot === savedBooking.timeSlot && s.available))}
               onContinue={restoreSavedBooking}
               onStartAgain={() => {
                 journeyService.clearBooking();
@@ -488,7 +493,7 @@ export function BookAppointmentPage() {
         )}
         {resumeSlotWarning && !submittedRecord && (
           <div role="status" className="my-4 rounded-xl bg-[#FFF0E8] border border-[#FF794A]/40 px-4 py-3 text-xs text-[#151515]">
-            Your previously selected time slot is no longer available. Please confirm an available time below before proceeding.
+            Please confirm your current appointment time before continuing.
           </div>
         )}
         {/* Submitted Confirmation Receipt */}
@@ -578,14 +583,13 @@ export function BookAppointmentPage() {
             {rescheduleOpen && submittedRecord.status !== 'Cancelled' && (
               <div className="p-5 rounded-xl bg-[#F8F6EF] border border-[#3448F5]/30 space-y-3">
                 <p className="text-xs font-bold text-[#151515]">Choose a new available slot:</p>
+                {availability === undefined && <p role="status">Checking studio availability…</p>}
+                {availability === null && <button type="button" onClick={() => refreshSlots(n => n + 1)}>Retry loading times</button>}
+                {availability && !availability.some(s => s.available && s.timeSlot !== submittedRecord.timeSlot) &&
+                  <p role="status">No other times are available on this date.</p>}
                 <div className="flex flex-wrap gap-2">
-                  {DEFAULT_TIME_SLOTS.map((slot) => {
-                    const state = getSlotState(
-                      submittedRecord.storeId,
-                      submittedRecord.dateIso,
-                      slot
-                    );
-                    const disabled = state !== 'available';
+                  {availability?.map(({ timeSlot: slot, available }) => {
+                    const disabled = !available || slot === submittedRecord.timeSlot;
                     return (
                       <button
                         key={slot}
@@ -598,12 +602,18 @@ export function BookAppointmentPage() {
                             await appointmentApi.rescheduleMyAppointment(submittedRecord.id, {
                               dateIst: submittedRecord.dateIso, timeSlot: slot,
                             });
-                          } catch {
-                            setErrorMsg('Unable to confirm this change. Check the appointment in your account.');
+                          } catch (err) {
+                            if (err instanceof ApiClientError && err.code === 'SLOT_UNAVAILABLE') {
+                              refreshSlots(n => n + 1);
+                              setErrorMsg('That time was just taken or blocked. Your original booking is unchanged. Choose another time.');
+                            } else {
+                              setErrorMsg('Unable to confirm this change. Check the appointment in your account.');
+                            }
                             return;
                           } finally {
                             setSubmitting(false);
                           }
+                          refreshSlots(n => n + 1);
                           rescheduleAppointment(
                             submittedRecord.id,
                             submittedRecord.dateIso,
@@ -923,9 +933,12 @@ export function BookAppointmentPage() {
                           Clear = Available · Grey = Unavailable / Closed
                         </p>
                       </div>
+                      {availability === undefined && <p role="status">Checking studio availability…</p>}
+                      {availability === null && <p role="alert">Unable to load times. <button type="button" className="underline" onClick={() => refreshSlots(n => n + 1)}>Retry</button></p>}
+                      {availability && !availability.some(s => s.available) && <p role="status">No times available. Please choose another date.</p>}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        {DEFAULT_TIME_SLOTS.map((slot) => {
-                          const state = getSlotState(storeId, dateIso, slot);
+                        {availability?.map(({ timeSlot: slot, available }) => {
+                          const state = available ? 'available' : 'booked';
                           const isSelected = slot === timeSlot && state === 'available';
                           const isBlocked = state !== 'available';
                           return (
@@ -933,7 +946,7 @@ export function BookAppointmentPage() {
                               key={slot}
                               type="button"
                               disabled={isBlocked}
-                              onClick={() => setTimeSlot(slot)}
+                              onClick={() => { setTimeSlot(slot); setResumeSlotWarning(false); }}
                               className={`py-3 px-3 rounded-xl border font-mono text-xs font-semibold tabular-nums transition-all flex flex-col items-center gap-0.5 ${
                                 isSelected
                                   ? 'bg-[#D7F542] text-[#151515] border-[#151515] cursor-pointer'
@@ -946,11 +959,7 @@ export function BookAppointmentPage() {
                               <span className="font-sans text-[10px] font-normal">
                                 {isSelected
                                   ? 'Selected'
-                                  : state === 'booked'
-                                    ? 'Unavailable'
-                                    : state === 'disabled'
-                                      ? 'Closed'
-                                      : 'Available'}
+                                  : isBlocked ? 'Unavailable' : 'Available'}
                               </span>
                             </button>
                           );

@@ -31,8 +31,16 @@ import { CustomerProfilePanel } from '../components/CustomerProfilePanel';
 import { useSpexsy } from '../context/SpexsyContext';
 import { usePlatform } from '../context/PlatformContext';
 import { appointmentApi } from '../services/appointmentApi';
+import { deliveryApi } from '../services/deliveryApi';
+import { engagementApi } from '../services/engagementApi';
+import { frameRequestApi } from '../services/frameRequestApi';
+import { loyaltyApi } from '../services/loyaltyApi';
 import { orderApi } from '../services/orderApi';
+import type { BirthdayBenefit } from '../../shared/contracts/loyalty';
+import type { VerifiedPurchaseRecord } from '../../shared/contracts/adminEngagement';
 import type { ContactLensOrder } from '../../shared/contracts/orders';
+import type { SpecialDeliveryRequest } from '../../shared/contracts/delivery';
+import type { PublicFrameRequest } from '../../shared/contracts/frameRequests';
 import type { PublicAppointment } from '../../shared/contracts/appointments';
 import { authApi } from '../services/authApi';
 import { customerApi } from '../services/customerApi';
@@ -61,6 +69,7 @@ export function AccountPage() {
   const {
     customer,
     authStatus,
+    authProvider,
     applyAuthenticatedCustomer,
     signOutCustomer,
     updateCustomerProfile,
@@ -125,6 +134,7 @@ export function AccountPage() {
   }, [emailOtpCooldown]);
 
   const [regName, setRegName] = useState('');
+  const [regPhone, setRegPhone] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regStoreId, setRegStoreId] = useState(
     studios[0]?.id || 'spexsy-kengeri'
@@ -162,17 +172,32 @@ export function AccountPage() {
   }, [searchParams]);
 
   const [backendAppointments, setBackendAppointments] = useState<PublicAppointment[]>([]);
+  const [backendFrameRequests, setBackendFrameRequests] = useState<PublicFrameRequest[]>([]);
+  const [backendSpecialRequests, setBackendSpecialRequests] = useState<SpecialDeliveryRequest[]>([]);
+  const [frActionBusyId, setFrActionBusyId] = useState<string | null>(null);
+  const [frError, setFrError] = useState('');
   const [orderError, setOrderError] = useState('');
   const [backendOrders, setBackendOrders] = useState<ContactLensOrder[]>([]);
   const [aptActionBusyId, setAptActionBusyId] = useState<string | null>(null);
   const [aptError, setAptError] = useState<string | null>(null);
+  const [quickMobile, setQuickMobile] = useState('');
+  const [quickMobileBusy, setQuickMobileBusy] = useState(false);
+  const [quickMobileError, setQuickMobileError] = useState<string | null>(null);
+  const [birthdayBenefit, setBirthdayBenefit] = useState<BirthdayBenefit | null>(null);
+  const [claimingBirthday, setClaimingBirthday] = useState(false);
+  const [backendPurchases, setBackendPurchases] = useState<VerifiedPurchaseRecord[]>([]);
+
+  const mergedFrameRefs = new Set(backendFrameRequests.map((r) => r.referenceCode));
+  const extraPreviewFrameRequests = import.meta.env.DEV
+    ? frameRequests.filter((r) => !mergedFrameRefs.has(r.referenceCode))
+    : [];
 
   const savedProducts = products.filter((p) => wishlistIds.includes(p.id));
   const sections = [
     { id: 'rewards', label: 'Voucher, Coins & Membership' },
     {
       id: 'requests',
-      label: `My Requests (${frameRequests.length + contactLensRequests.length})`,
+      label: `My Requests (${backendFrameRequests.length + extraPreviewFrameRequests.length + backendSpecialRequests.length + (import.meta.env.DEV ? contactLensRequests.length : 0)})`,
     },
     {
       id: 'appointments',
@@ -184,10 +209,31 @@ export function AccountPage() {
 
   useEffect(() => {
     setOrderError('');
+    setFrError('');
     setBackendOrders([]);
     setBackendAppointments([]);
+    setBackendFrameRequests([]);
+    setBackendSpecialRequests([]);
+    setBirthdayBenefit(null);
+    setBackendPurchases([]);
     if (authStatus !== 'authenticated') return;
     let active = true;
+    loyaltyApi
+      .getBirthdayBenefit()
+      .then((res) => {
+        if (active) setBirthdayBenefit(res.birthdayBenefit);
+      })
+      .catch(() => {
+        // Optional birthday benefit status
+      });
+    engagementApi
+      .listMyPurchases()
+      .then((res) => {
+        if (active) setBackendPurchases(res.purchases);
+      })
+      .catch(() => {
+        // Optional purchase history
+      });
     appointmentApi
       .listMyAppointments()
       .then((res) => {
@@ -195,6 +241,22 @@ export function AccountPage() {
       })
       .catch(() => {
         // Keep existing state on transient error
+      });
+    frameRequestApi
+      .listMyRequests()
+      .then((res) => {
+        if (active) setBackendFrameRequests(res.requests);
+      })
+      .catch(() => {
+        if (active) setFrError('Frame request history unavailable. Please reload to retry.');
+      });
+    deliveryApi
+      .listMySpecialRequests()
+      .then((res) => {
+        if (active) setBackendSpecialRequests(res.requests);
+      })
+      .catch(() => {
+        // Optional when user has no special requests
       });
     orderApi
       .listCustomerOrders()
@@ -249,7 +311,13 @@ export function AccountPage() {
     setAuthError(null);
     setAuthNotice(null);
 
-    if (regName.trim().length < 2 || !regEmail.includes('@')) {
+    const isDevOtp = authProvider === 'development';
+    if (isDevOtp) {
+      if (regName.trim().length < 2 || regPhone.replace(/\D/g, '').length < 10 || !regEmail.includes('@')) {
+        setAuthError('Please enter your full name, a 10-digit Indian mobile number, and a valid email address.');
+        return;
+      }
+    } else if (regName.trim().length < 2 || !regEmail.includes('@')) {
       setAuthError('Please enter your full name and a valid email address.');
       return;
     }
@@ -257,6 +325,22 @@ export function AccountPage() {
     setAuthLoading(true);
     try {
       if (!regChallengeId) {
+        if (isDevOtp) {
+          const res = await authApi.startRegister({
+            fullName: regName.trim(),
+            mobileNumber: regPhone.trim(),
+            email: regEmail.trim(),
+            preferredStoreId: regStoreId,
+            birthMonth: regBirthMonth,
+            consentGiven: true,
+          });
+          setRegChallengeId(res.challengeId);
+          setMaskedTarget(res.maskedDestination);
+          setResendCooldown(res.resendCooldownSeconds);
+          setRegOtpCode('');
+          setAuthNotice(`Enter the 6-digit verification code sent to ${res.maskedDestination}.`);
+          return;
+        }
         const res = await authApi.startEmailOtp(regEmail.trim());
         setRegChallengeId('email-otp');
         setMaskedTarget(regEmail.trim());
@@ -268,6 +352,18 @@ export function AccountPage() {
 
       if (regOtpCode.trim().length !== 6) {
         setAuthError('Please enter the 6-digit verification code.');
+        return;
+      }
+
+      if (isDevOtp) {
+        const verified = await authApi.verifyRegister({
+          challengeId: regChallengeId,
+          otp: regOtpCode.trim(),
+        });
+        applyAuthenticatedCustomer(verified.customer);
+        showToast(verified.message || 'Account registered — ₹500 Welcome Voucher unlocked for studio visit!');
+        resetChallengeState();
+        if (safeRedirect) navigate(safeRedirect);
         return;
       }
 
@@ -413,9 +509,7 @@ export function AccountPage() {
               <li className="flex items-start gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#D7F542] shrink-0 mt-0.5" />
                 <span>
-                  <strong>Privacy Notice:</strong> Preview sign-in sessions stay
-                  strictly in your browser session memory without storing
-                  personal data across devices.
+                  <strong>Privacy Notice:</strong> Sign out after using a shared device. Your account details and saved requests remain available when you sign in again.
                 </span>
               </li>
             </ul>
@@ -485,6 +579,24 @@ export function AccountPage() {
                     />
                   </div>
                     <div>
+                    <label htmlFor="acc-reg-phone" className="block text-xs font-bold mb-1">
+                      Mobile Number {authProvider === 'development' ? '*' : '(Optional)'}
+                    </label>
+                    <input
+                      id="acc-reg-phone"
+                      name="tel"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      required={authProvider === 'development'}
+                      disabled={Boolean(regChallengeId)}
+                      value={regPhone}
+                      onChange={(e) => setRegPhone(e.target.value)}
+                      placeholder="98450 12345"
+                      className="spexsy-input w-full px-3.5 py-2.5 text-sm disabled:opacity-70"
+                    />
+                  </div>
+                  <div>
                     <label htmlFor="acc-reg-email" className="block text-xs font-bold mb-1">
                       Email Address *
                     </label>
@@ -495,10 +607,11 @@ export function AccountPage() {
                       inputMode="email"
                       autoComplete="email"
                       required
+                      disabled={Boolean(regChallengeId)}
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
                       placeholder="meera@example.com"
-                      className="spexsy-input w-full px-3.5 py-2.5 text-sm"
+                      className="spexsy-input w-full px-3.5 py-2.5 text-sm disabled:opacity-70"
                     />
                   </div>
                   <div>
@@ -554,7 +667,8 @@ export function AccountPage() {
                   <div className="p-4 rounded-2xl bg-[#D7F542]/20 border border-[#151515]/20 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs font-bold text-[#151515]">
-                        Mobile Verification · {maskedTarget || 'Your mobile'}
+                        {regChallengeId === 'email-otp' ? 'Email Verification' : 'Mobile Verification'} ·{' '}
+                        {maskedTarget || (regChallengeId === 'email-otp' ? regEmail : 'Your mobile')}
                       </p>
                       <button
                         type="button"
@@ -631,6 +745,11 @@ export function AccountPage() {
                     setAuthError(null);
                     setGoogleBusy(true);
                     try {
+                      if (safeRedirect) {
+                        sessionStorage.setItem('spexsy_post_auth_redirect', safeRedirect);
+                      } else {
+                        sessionStorage.removeItem('spexsy_post_auth_redirect');
+                      }
                       const data = await authApi.getGoogleAuthUrl();
                       if (data?.url) {
                         window.location.href = data.url;
@@ -915,7 +1034,7 @@ export function AccountPage() {
               <span className="font-mono font-bold text-[#151515]">
                 {membership.memberCode}
               </span>{' '}
-              · {customer.mobileNumber} · {customer.email || 'No email set'}
+              · {customer.mobileNumber || 'Mobile not added yet'} · {customer.email || 'No email set'}
             </p>
           </div>
 
@@ -939,6 +1058,67 @@ export function AccountPage() {
           </div>
         </div>
 
+        {/* Optional Mobile Completion for Google / Email OTP Sign-In */}
+        {!customer.mobileNumber && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setQuickMobileError(null);
+              setQuickMobileBusy(true);
+              try {
+                const updated = await customerApi.updateProfile({
+                  mobileNumber: quickMobile.trim(),
+                });
+                applyAuthenticatedCustomer(updated.customer);
+                setQuickMobile('');
+                showToast('Mobile number added to your SPEXSY profile');
+              } catch (err) {
+                setQuickMobileError(
+                  err instanceof ApiClientError
+                    ? err.message
+                    : 'Enter a valid 10-digit Indian mobile number.'
+                );
+              } finally {
+                setQuickMobileBusy(false);
+              }
+            }}
+            className="rounded-2xl bg-[#FFFDF4] border border-[#E4E0D5] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div>
+              <p className="font-display text-sm font-bold text-[#151515]">
+                Add your 10-digit mobile number (optional)
+              </p>
+              <p className="text-xs text-[#52524E] mt-0.5">
+                Helps our Kengeri &amp; Mallathalli studio teams coordinate eye checkups, repairs, and local delivery.
+              </p>
+              {quickMobileError && (
+                <p role="alert" className="text-xs font-semibold text-[#DC2626] mt-1">
+                  {quickMobileError}
+                </p>
+              )}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <input
+                type="tel"
+                inputMode="tel"
+                required
+                value={quickMobile}
+                onChange={(e) => setQuickMobile(e.target.value)}
+                placeholder="98450 12345"
+                aria-label="Add 10-digit mobile number"
+                className="spexsy-input px-3 py-2 text-xs w-40"
+              />
+              <button
+                type="submit"
+                disabled={quickMobileBusy}
+                className="px-3.5 py-2 rounded-xl bg-[#151515] text-[#D7F542] text-xs font-bold cursor-pointer disabled:opacity-60"
+              >
+                {quickMobileBusy ? 'Saving...' : 'Save Mobile'}
+              </button>
+            </div>
+          </form>
+        )}
+
         {/* Offers for You (Independent In-Store Offers) */}
         <DashboardOffers />
 
@@ -955,7 +1135,7 @@ export function AccountPage() {
               to: '/contact-lenses',
               icon: Eye,
               label: 'Contact Lenses',
-              meta: `${contactLensRequests.length} req`,
+              meta: `${backendSpecialRequests.length + (import.meta.env.DEV ? contactLensRequests.length : 0)} req`,
             },
             {
               to: '/prescriptions',
@@ -1151,14 +1331,16 @@ export function AccountPage() {
                     </h2>
                     <span
                       className={`px-3 py-1 rounded-lg font-mono text-[11px] font-bold ${
-                        membership.hasVerifiedPurchase
+                        backendPurchases.length > 0 || membership.hasVerifiedPurchase
                           ? 'bg-[#D7F542] text-[#151515]'
                           : 'bg-[#ECE9DF] text-[#52524E]'
                       }`}
                     >
-                      {!membership.customerId ? 'Status unavailable' : membership.hasVerifiedPurchase
-                        ? 'Purchase Verified'
-                        : 'Awaiting Verified Purchase'}
+                      {!customer.customerId
+                        ? 'Status unavailable'
+                        : backendPurchases.length > 0 || membership.hasVerifiedPurchase
+                          ? `Purchase Verified (${backendPurchases.length || 1})`
+                          : 'Awaiting Verified Purchase'}
                     </span>
                   </div>
 
@@ -1207,63 +1389,86 @@ export function AccountPage() {
 
             {/* Birthday & Additional Store Privileges */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {membership.rewards
-                .filter((rew) => rew.type === 'birthday')
-                .map((rew) => {
-                  const revealed =
-                    revealedRewardIds.includes(rew.id) ||
-                    rew.status === 'Redeemed';
-                  return (
-                    <div
-                      key={rew.id}
-                      className="rounded-2xl border bg-[#DCD2FF]/45 border-[#3448F5]/25 p-6 sm:p-7 flex flex-col justify-between gap-5"
-                    >
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-2 font-mono text-[11px] font-bold text-[#151515]">
-                            <Sparkles className="w-4 h-4 text-[#3448F5]" />
-                            BIRTHDAY PRIVILEGE
-                          </span>
-                          <span className="px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold bg-white text-[#151515] border border-[#151515]/15">
-                            {rew.status}
-                          </span>
-                        </div>
-                        <h3 className="font-display text-2xl font-bold text-[#151515]">
-                          {rew.title}
-                        </h3>
-                        <p className="text-xs text-[#151515]/85">
-                          {rew.benefitSummary}
-                        </p>
-                      </div>
+              <div className="rounded-2xl border bg-[#DCD2FF]/45 border-[#3448F5]/25 p-6 sm:p-7 flex flex-col justify-between gap-5">
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 font-mono text-[11px] font-bold text-[#151515]">
+                      <Sparkles className="w-4 h-4 text-[#3448F5]" />
+                      BIRTHDAY PRIVILEGE
+                    </span>
+                    <span className="px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold bg-white text-[#151515] border border-[#151515]/15">
+                      {birthdayBenefit?.redeemed
+                        ? 'Redeemed'
+                        : birthdayBenefit?.claimed
+                          ? 'Claimed'
+                          : birthdayBenefit?.eligible
+                            ? 'Eligible'
+                            : 'Profile Incomplete'}
+                    </span>
+                  </div>
+                  <h3 className="font-display text-2xl font-bold text-[#151515]">
+                    Birthday Month Studio Benefit
+                  </h3>
+                  <p className="text-xs text-[#151515]/85">
+                    {birthdayBenefit?.description ||
+                      'Add your birth month in Profile Settings to unlock your annual SPEXSY birthday benefit.'}
+                  </p>
+                </div>
 
-                      {revealed ? (
-                        <div className="p-4 rounded-xl bg-white border border-dashed border-[#151515]/35 flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <p className="text-[10px] font-mono text-[#52524E]">
-                              IN-STORE COUPON CODE
-                            </p>
-                            <p className="font-mono text-lg font-bold text-[#151515]">
-                              {rew.couponCode}
-                            </p>
-                          </div>
-                          <span className="text-[11px] font-semibold text-[#52524E]">
-                            {rew.status === 'Redeemed'
-                              ? `Redeemed at ${rew.redeemedStoreName}`
-                              : 'Staff verifies at studio desk'}
-                          </span>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => toggleReveal(rew.id)}
-                          className="w-full py-3 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#F8F6EF] text-xs font-bold transition-colors cursor-pointer"
-                        >
-                          Reveal Birthday Privilege Code
-                        </button>
-                      )}
+                {birthdayBenefit?.claimed || birthdayBenefit?.redeemed ? (
+                  <div className="p-4 rounded-xl bg-white border border-dashed border-[#151515]/35 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[10px] font-mono text-[#52524E]">
+                        BIRTHDAY PRIVILEGE CODE
+                      </p>
+                      <p className="font-mono text-lg font-bold text-[#151515]">
+                        {birthdayBenefit.reference || 'ACTIVE'}
+                      </p>
                     </div>
-                  );
-                })}
+                    <span className="text-[11px] font-semibold text-[#52524E]">
+                      {birthdayBenefit.redeemed
+                        ? 'Redeemed at SPEXSY studio'
+                        : 'Show this code at SPEXSY Kengeri or Mallathalli'}
+                    </span>
+                  </div>
+                ) : birthdayBenefit?.eligible ? (
+                  <button
+                    type="button"
+                    disabled={claimingBirthday}
+                    onClick={async () => {
+                      if (claimingBirthday) return;
+                      setClaimingBirthday(true);
+                      try {
+                        await engagementApi.claimBirthdayBenefit();
+                        const refreshed = await loyaltyApi.getBirthdayBenefit();
+                        setBirthdayBenefit(refreshed.birthdayBenefit);
+                        showToast('Birthday privilege claimed for studio use');
+                      } catch (err) {
+                        showToast(
+                          err instanceof Error ? err.message : 'Unable to claim birthday benefit.'
+                        );
+                      } finally {
+                        setClaimingBirthday(false);
+                      }
+                    }}
+                    className="w-full py-3 rounded-xl bg-[#151515] hover:bg-[#3448F5] text-[#F8F6EF] text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+                  >
+                    {claimingBirthday ? 'Claiming Privilege...' : 'Claim Birthday Privilege Code'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = new URLSearchParams(searchParams);
+                      next.set('tab', 'profile');
+                      setSearchParams(next, { replace: true });
+                    }}
+                    className="w-full py-3 rounded-xl bg-[#151515] text-[#F8F6EF] text-xs font-bold cursor-pointer"
+                  >
+                    Add Birth Month in Profile
+                  </button>
+                )}
+              </div>
 
               <div className="rounded-2xl bg-white border border-[#E4E0D5] p-6 sm:p-7 flex flex-col justify-between gap-4">
                 <div className="space-y-2">
@@ -1271,10 +1476,14 @@ export function AccountPage() {
                     REFER A FRIEND
                   </p>
                   <h3 className="font-display text-2xl font-bold text-[#151515]">
-                    Referral history
+                    {backendPurchases.length > 0
+                      ? 'Referrals Unlocked'
+                      : 'Referral Program'}
                   </h3>
                   <p className="text-xs text-[#52524E] leading-relaxed">
-                    New invitations and rewards are currently unavailable.
+                    {backendPurchases.length > 0
+                      ? `You have ${backendPurchases.length} verified studio purchase${backendPurchases.length === 1 ? '' : 's'}. Invite friends and track verification status online.`
+                      : 'Invite friends once a SPEXSY Kengeri or Mallathalli studio team member verifies your first eyewear purchase.'}
                   </p>
                 </div>
                 <Link
@@ -1300,7 +1509,7 @@ export function AccountPage() {
                     EYEWEAR ENQUIRIES
                   </p>
                   <h2 className="font-display text-2xl font-bold text-[#151515]">
-                    My Frame Requests ({frameRequests.length})
+                    My Frame Requests ({backendFrameRequests.length + extraPreviewFrameRequests.length})
                   </h2>
                 </div>
                 <button
@@ -1312,7 +1521,9 @@ export function AccountPage() {
                 </button>
               </div>
 
-              {frameRequests.length === 0 ? (
+              {frError && <p role="alert" className="text-xs font-semibold text-red-600">{frError}</p>}
+
+              {backendFrameRequests.length === 0 && extraPreviewFrameRequests.length === 0 ? (
                 <EmptyState
                   variant="spectacles"
                   compact
@@ -1327,7 +1538,75 @@ export function AccountPage() {
                 />
               ) : (
                 <div className="space-y-4">
-                  {frameRequests.map((fr) => (
+                  {backendFrameRequests.map((fr) => (
+                    <div
+                      key={fr.id}
+                      data-testid={`customer-frame-request-${fr.referenceCode}`}
+                      className="p-4 rounded-2xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-mono text-xs font-bold text-[#3448F5]">
+                            {fr.referenceCode}
+                          </p>
+                          <h3 className="font-display text-base font-bold text-[#151515]">
+                            {fr.productNameSnapshot}
+                          </h3>
+                          <p className="text-[11px] text-[#52524E]">
+                            Colour: {fr.colorNameSnapshot}
+                          </p>
+                        </div>
+                        <span className="px-2.5 py-1 rounded bg-[#151515] text-[#D7F542] font-mono text-[10px] font-bold">
+                          {fr.status}
+                        </span>
+                      </div>
+
+                      <p className="text-[11px] font-mono text-[#52524E]">
+                        Store: {fr.storeId === 'spexsy-mallathalli' ? 'SPEXSY Mallathalli' : 'SPEXSY Kengeri'} · Created: {new Date(fr.createdAt).toLocaleDateString('en-IN')}
+                      </p>
+
+                      {fr.customerVisibleMessage && (
+                        <p className="text-xs bg-white p-3 rounded-xl border border-[#E4E0D5]">
+                          <strong>Studio Update:</strong> {fr.customerVisibleMessage}
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E4E0D5]">
+                        <Link
+                          to="/book"
+                          className="text-xs font-bold text-[#3448F5] hover:underline"
+                        >
+                          Book In-Store Visit
+                        </Link>
+                        {fr.status !== 'COMPLETED' &&
+                          fr.status !== 'CANCELLED' &&
+                          fr.status !== 'UNAVAILABLE' && (
+                            <button
+                              type="button"
+                              disabled={frActionBusyId === fr.id}
+                              onClick={async () => {
+                                setFrActionBusyId(fr.id);
+                                setFrError('');
+                                try {
+                                  const res = await frameRequestApi.cancelMyRequest(fr.id);
+                                  setBackendFrameRequests((prev) =>
+                                    prev.map((item) => (item.id === fr.id ? res.request : item))
+                                  );
+                                } catch (err) {
+                                  setFrError(err instanceof Error ? err.message : 'Unable to cancel frame request.');
+                                } finally {
+                                  setFrActionBusyId(null);
+                                }
+                              }}
+                              className="text-xs font-semibold text-[#52524E] hover:text-red-600 cursor-pointer disabled:opacity-50"
+                            >
+                              {frActionBusyId === fr.id ? 'Cancelling...' : 'Cancel Request'}
+                            </button>
+                          )}
+                      </div>
+                    </div>
+                  ))}
+                  {extraPreviewFrameRequests.map((fr) => (
                     <div
                       key={fr.id}
                       className="p-4 rounded-2xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-3"
@@ -1392,7 +1671,7 @@ export function AccountPage() {
                     LOCAL DELIVERY &amp; STORE PICKUP
                   </p>
                   <h2 className="font-display text-2xl font-bold text-[#151515]">
-                    Contact Lens Requests ({contactLensRequests.length})
+                    Contact Lens Requests ({backendSpecialRequests.length + (import.meta.env.DEV ? contactLensRequests.length : 0)})
                   </h2>
                 </div>
                 <Link
@@ -1403,7 +1682,7 @@ export function AccountPage() {
                 </Link>
               </div>
 
-              {contactLensRequests.length === 0 ? (
+              {backendSpecialRequests.length === 0 && (import.meta.env.DEV ? contactLensRequests.length === 0 : true) ? (
                 <EmptyState
                   variant="spectacles"
                   compact
@@ -1414,7 +1693,26 @@ export function AccountPage() {
                 />
               ) : (
                 <div className="space-y-4">
-                  {contactLensRequests.map((req) => (
+                  {backendSpecialRequests.map((sr) => (
+                    <div
+                      key={sr.id}
+                      className="p-4 rounded-2xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-mono text-xs font-bold text-[#3448F5]">{sr.reference}</p>
+                          <h3 className="font-display text-base font-bold text-[#151515]">
+                            Special Delivery Request · {(sr.assignedStoreId ?? sr.preferredStoreId).toUpperCase()}
+                          </h3>
+                          <p className="text-[11px] text-[#52524E]">{sr.deliveryAddress}</p>
+                        </div>
+                        <span className="px-2.5 py-1 rounded bg-[#151515] text-[#D7F542] font-mono text-[10px] font-bold">
+                          {sr.status}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                  {import.meta.env.DEV && contactLensRequests.map((req) => (
                     <div
                       key={req.id}
                       className="p-4 rounded-2xl bg-[#F8F6EF] border border-[#E4E0D5] space-y-3"
@@ -1553,7 +1851,7 @@ export function AccountPage() {
                 variant="appointments"
                 eyebrow="STUDIO APPOINTMENTS"
                 title="Ready for clearer vision?"
-                description="Arrange an eye checkup at your nearest SPEXSY store."
+                description="No studio appointments yet. Arrange an eye checkup at SPEXSY Kengeri or Mallathalli."
                 primaryAction={{ label: 'Book Eye Checkup', to: '/book' }}
                 secondaryAction={{ label: 'Find a Store', to: '/stores' }}
               />
@@ -1651,15 +1949,6 @@ export function AccountPage() {
                     );
                   })}
                 </div>
-              </div>
-            )}
-            {backendAppointments.length === 0 && (
-              <div className="bg-white border border-[#E4E0D5] rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
-                <p className="text-sm text-[#52524E]">No studio appointments yet.</p>
-                <Link to="/book" className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-[#D7F542] text-[#151515] rounded-lg">
-                  <Calendar className="w-4 h-4" />
-                  New Booking
-                </Link>
               </div>
             )}
           </div>

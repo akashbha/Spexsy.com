@@ -33,9 +33,13 @@ const expected = [
   '025_frame_requests_data_model_finalization.sql',
   '026_frame_requests_atomic_rpcs.sql',
   '027_lens_order_transactions.sql',
+  '028_admin_engagement_modules.sql',
+  '029_verified_customer_identity.sql',
+  '030_branch_availability.sql',
+  '031_prescription_studio.sql',
 ];
 
-assert.deepEqual(files, expected, 'Migration files must match sequential 001..027 order');
+assert.deepEqual(files, expected, 'Migration files must match sequential 001..031 order');
 
 const createdTables = new Set();
 const rlsEnabledTables = new Set();
@@ -52,9 +56,12 @@ for (const file of files) {
 
   const sqlNoComments = sql.replace(/--.*$/gm, '');
   // Ensure every SECURITY DEFINER function pins search_path
-  const secDefCount = (sqlNoComments.match(/SECURITY DEFINER/gi) || []).length;
-  const searchPathCount = (sqlNoComments.match(/SET search_path\s*=/gi) || []).length;
-  assert.equal(secDefCount, searchPathCount, `SECURITY DEFINER without SET search_path in ${file}`);
+  for (const definition of sqlNoComments.split(/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b/i).slice(1)) {
+    const header = definition.split(/\bAS\s+\$[\w]*\$/i)[0];
+    if (/SECURITY\s+DEFINER/i.test(header)) {
+      assert(/SET\s+search_path\s*(?:=|TO\b)/i.test(header), 'Missing pinned search_path in ' + file);
+    }
+  }
 
   // Ensure no hardcoded default passwords
   assert(!/password\s*[:=]\s*['"][^'"]+['"]/i.test(sql), `Hardcoded password detected in ${file}`);

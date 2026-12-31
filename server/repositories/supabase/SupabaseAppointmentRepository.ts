@@ -1,4 +1,4 @@
-import { ConfigurationError, ValidationError } from '../../errors/AppError.js';
+import { ConfigurationError, SlotUnavailableError, ValidationError } from '../../errors/AppError.js';
 import crypto from 'node:crypto';
 import type {
   AvailabilitySlotItem,
@@ -14,17 +14,6 @@ import { ForbiddenError, NotFoundError } from '../../errors/AppError.js';
 import type { AppointmentRepository } from '../interfaces/index.js';
 import type { SupabaseRestClient } from './supabaseClient.js';
 
-const DEFAULT_TIME_SLOTS = [
-  '10:30 AM',
-  '11:00 AM',
-  '11:30 AM',
-  '12:00 PM',
-  '02:30 PM',
-  '03:00 PM',
-  '04:00 PM',
-  '05:00 PM',
-  '06:00 PM',
-];
 
 function mapAppointmentStatus(raw: unknown): AppointmentStatus {
   const s = String(raw ?? 'pending').toLowerCase();
@@ -102,74 +91,21 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
   }
 
   async getSyntheticAvailability(
-    store: { id: string },
+    store: { id: string; slug?: string },
     dateIst: string,
     serviceId: string | null
   ): Promise<StoreAvailabilityResult> {
-    const weekday = new Date(dateIst).getUTCDay();
-    const [slotConfigs, blockedRows, holidayRows, bookedRows] = await Promise.all([
-      this.db.select<Record<string, unknown>>(
-        'store_slot_configs',
-        `store_id=eq.${encodeURIComponent(store.id)}&is_active=eq.true&or=(day_of_week.is.null,day_of_week.eq.${weekday})&order=day_of_week.asc.nullsfirst`
-      ),
-      this.db.select<Record<string, unknown>>(
-        'store_blocked_slots',
-        `store_id=eq.${encodeURIComponent(store.id)}&blocked_date=eq.${encodeURIComponent(dateIst)}`
-      ),
-      this.db.select<Record<string, unknown>>(
-        'store_holidays_and_closures',
-        `store_id=eq.${encodeURIComponent(store.id)}&is_active=eq.true&closure_date=lte.${dateIst}&or=(end_date.gte.${dateIst},and(end_date.is.null,closure_date.eq.${dateIst}))`
-      ),
-      this.db.select<Record<string, unknown>>(
-        'appointments',
-        `store_id=eq.${encodeURIComponent(store.id)}&appointment_date=eq.${encodeURIComponent(dateIst)}&status=in.(pending,confirmed)`
-      ),
-    ]);
-
-    const isHoliday = holidayRows.length > 0;
-    const blockedSet = new Set(blockedRows.map((b) => String(b.time_slot)));
-    const bookedCounts = new Map<string, number>();
-    for (const apt of bookedRows) {
-      const slot = String(apt.time_slot);
-      bookedCounts.set(slot, (bookedCounts.get(slot) ?? 0) + 1);
-    }
-
-    const slotsSource =
-      slotConfigs.length > 0
-        ? Array.from(new Set(slotConfigs.map((c) => String(c.time_slot))))
-        : DEFAULT_TIME_SLOTS;
-
-    const capacityBySlot = new Map<string, number>();
-    for (const cfg of slotConfigs) {
-      capacityBySlot.set(String(cfg.time_slot), Number(cfg.max_capacity ?? 1));
-    }
-
-    const slots: AvailabilitySlotItem[] = slotsSource.map((timeSlot) => {
-      const maxCap = capacityBySlot.get(timeSlot) ?? 1;
-      const booked = bookedCounts.get(timeSlot) ?? 0;
-      const remaining = Math.max(0, maxCap - booked);
-      const blocked = isHoliday || blockedSet.has(timeSlot);
-      return {
-        timeSlot,
-        available: !blocked && remaining > 0,
-        capacity: maxCap,
-        remainingCapacity: blocked ? 0 : remaining,
-        reason: isHoliday
-          ? 'Store closed on selected date'
-          : blockedSet.has(timeSlot)
-            ? 'Slot blocked by studio'
-            : remaining === 0
-              ? 'Fully booked'
-              : undefined,
-      } as unknown as AvailabilitySlotItem;
-    });
-
+    const rows = await this.db.rpc<{ label: string; capacity: number; remaining: number }[]>(
+      'branch_slots', { p_store: store.id, p_day: dateIst }
+    );
+    const slots: AvailabilitySlotItem[] = rows.map(row => ({
+      timeSlot: row.label, capacity: row.capacity, remainingCapacity: row.remaining,
+      available: row.remaining > 0,
+    }));
     return {
-      storeId: store.id,
-      dateIst,
-      serviceId: serviceId ?? undefined,
-      slots,
-    } as unknown as StoreAvailabilityResult;
+      storeId: store.id, storeSlug: store.slug ?? store.id.replace(/^spexsy-/, 'bengaluru-'), dateIst,
+      serviceId, timezone: 'Asia/Kolkata', isDevelopmentFixture: false, note: '', slots,
+    };
   }
 
   async createAppointment(
@@ -224,7 +160,7 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
   ): Promise<PublicAppointment> {
     const availability = await this.getSyntheticAvailability(store, input.dateIst, null);
     if (!availability.slots.some(slot => slot.timeSlot === input.timeSlot && slot.available)) {
-      throw new ValidationError('Select an available slot.');
+      throw new SlotUnavailableError();
     }
     const rows = await this.db.update<Record<string, unknown>>(
       'appointments',

@@ -13,18 +13,20 @@ test.describe('Multi-Page Architecture, Navigation & Local Delivery Redesign E2E
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
 
-    // Section 1: Hero displays Eyeglasses default campaign & manual switcher
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(/See different\./i);
+    // Section 1 & 2: SEO H1 and Featured Campaigns hero default campaign & manual switcher
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/SPEXSY Optical Stores in Bengaluru/i);
+    const campaignRegion = page.getByRole('region', { name: /SPEXSY Featured Campaigns/i });
+    await expect(campaignRegion).toContainText(/See different\./i);
     await expect(page.getByRole('tab', { name: /Statement Sunglasses/i })).toBeVisible();
     await expect(page.getByRole('tab', { name: /Contact Lens Home Delivery/i })).toBeVisible();
 
-    // Verify exactly 6 primary homepage sections & cart icon hidden on general home page when cart empty
-    await expect(page.locator('main section')).toHaveCount(6);
+    // Verify 7 primary homepage sections & cart icon hidden on general home page when cart empty
+    await expect(page.locator('main section')).toHaveCount(7);
     await expect(page.locator('header').getByRole('link', { name: /Contact lens cart/i })).toHaveCount(0);
 
     // Manual campaign switching works cleanly
     await page.getByRole('tab', { name: /Contact Lens Home Delivery/i }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Your lenses\./i);
+    await expect(campaignRegion).toContainText(/Your lenses\./i);
 
     // Dynamic delivery radius appears on compact Section 3 (reads backend config cleanly)
     await expect(page.getByText(/within 4 km of Kengeri & Mallathalli/i)).toBeVisible({ timeout: 10000 });

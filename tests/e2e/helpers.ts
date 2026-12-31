@@ -68,7 +68,7 @@ export async function registerCustomerInBrowser(
   if (verifyRes.status() !== 200 && verifyRes.status() !== 201) {
     throw new Error(`register/verify failed with HTTP ${verifyRes.status()}: ${await verifyRes.text()}`);
   }
-  await page.getByText(`Hello, ${params.fullName}`).waitFor({ timeout: 10_000 });
+  await page.getByRole('heading', { name: `Hello, ${params.fullName}`, exact: true }).waitFor({ timeout: 10_000 });
 }
 
 export async function loginStaffInBrowser(page: Page, email: string): Promise<void> {

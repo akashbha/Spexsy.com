@@ -26,17 +26,17 @@ import { StaffDeliveryModule } from './StaffDeliveryModule';
 import { StaffOrdersModule } from './StaffOrdersModule';
 
 const GENERIC_SVG_GALLERY = [
-  { url: '/images/contact-lenses/daily-clear.svg', label: 'Daily Clear' },
-  { url: '/images/contact-lenses/two-week-clear.svg', label: 'Two-Week Clear' },
-  { url: '/images/contact-lenses/monthly-clear.svg', label: 'Monthly Clear' },
-  { url: '/images/contact-lenses/colour-brown.svg', label: 'Natural Brown' },
-  { url: '/images/contact-lenses/colour-blue.svg', label: 'Ocean Blue' },
-  { url: '/images/contact-lenses/colour-grey.svg', label: 'Mist Grey' },
-  { url: '/images/contact-lenses/toric.svg', label: 'Toric' },
-  { url: '/images/contact-lenses/multifocal.svg', label: 'Multifocal' },
-  { url: '/images/contact-lenses/solution-120.svg', label: 'Solution 120ml' },
-  { url: '/images/contact-lenses/solution-360.svg', label: 'Solution 360ml' },
-  { url: '/images/contact-lenses/storage-case.svg', label: 'Storage Case' },
+  { url: '/images/temporary/contact-lenses/daily-clear-30-pack.webp', label: 'Daily Clear' },
+  { url: '/images/temporary/contact-lenses/two-week-clear-6-pack.webp', label: 'Two-Week Clear' },
+  { url: '/images/temporary/contact-lenses/monthly-clear-pack.webp', label: 'Monthly Clear' },
+  { url: '/images/temporary/contact-lenses/colour-natural-brown.webp', label: 'Natural Brown' },
+  { url: '/images/temporary/contact-lenses/colour-ocean-blue.webp', label: 'Ocean Blue' },
+  { url: '/images/temporary/contact-lenses/colour-mist-grey.webp', label: 'Mist Grey' },
+  { url: '/images/temporary/contact-lenses/toric-monthly-3-pack.webp', label: 'Toric' },
+  { url: '/images/temporary/contact-lenses/multifocal-monthly-3-pack.webp', label: 'Multifocal' },
+  { url: '/images/temporary/accessories/solution-120ml.webp', label: 'Solution 120ml' },
+  { url: '/images/temporary/accessories/solution-360ml-kit.webp', label: 'Solution 360ml' },
+  { url: '/images/temporary/accessories/contact-lens-storage-case.webp', label: 'Storage Case' },
 ];
 
 interface EditableImage {
@@ -81,7 +81,7 @@ export function StaffContactLensModule({ storeFilter, stores, permissions }: {
   const [formStock, setFormStock] = useState('50');
   const [formLowStockThreshold, setFormLowStockThreshold] = useState('10');
   const [formImages, setFormImages] = useState<EditableImage[]>([
-    { url: '/images/contact-lenses/daily-clear.svg', altText: 'Daily Clear Contact Lenses', isPrimary: true },
+    { url: '/images/temporary/contact-lenses/daily-clear-30-pack.webp', altText: 'Daily Clear Contact Lenses', isPrimary: true },
   ]);
   const [savingForm, setSavingForm] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -108,6 +108,8 @@ export function StaffContactLensModule({ storeFilter, stores, permissions }: {
   const [varColour, setVarColour] = useState('');
   const [varPriceInr, setVarPriceInr] = useState('999');
   const [varStock, setVarStock] = useState('25');
+  const [catalogQuery, setCatalogQuery] = useState('');
+  const [catalogStatusFilter, setCatalogStatusFilter] = useState<'ALL' | ContactLensProductStatus>('ALL');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -155,7 +157,7 @@ export function StaffContactLensModule({ storeFilter, stores, permissions }: {
     setFormStock('50');
     setFormLowStockThreshold('10');
     setFormImages([
-      { url: '/images/contact-lenses/daily-clear.svg', altText: 'Daily Clear Contact Lenses', isPrimary: true },
+      { url: '/images/temporary/contact-lenses/daily-clear-30-pack.webp', altText: 'Daily Clear Contact Lenses', isPrimary: true },
     ]);
     setError(null);
     setSuccessMsg(null);
@@ -180,7 +182,7 @@ export function StaffContactLensModule({ storeFilter, stores, permissions }: {
     setFormImages(
       p.images.length > 0
         ? p.images.map((img) => ({ id: img.id, url: img.url, altText: img.altText, isPrimary: img.isPrimary }))
-        : [{ url: '/images/contact-lenses/daily-clear.svg', altText: p.name, isPrimary: true }]
+        : [{ url: '/images/temporary/contact-lenses/daily-clear-30-pack.webp', altText: p.name, isPrimary: true }]
     );
     setError(null);
     setSuccessMsg(null);
@@ -736,14 +738,52 @@ export function StaffContactLensModule({ storeFilter, stores, permissions }: {
         </div>
       )}
 
+      <div className="flex flex-col sm:flex-row gap-2.5">
+        <input
+          type="search"
+          aria-label="Search contact lens catalog"
+          value={catalogQuery}
+          onChange={(e) => setCatalogQuery(e.target.value)}
+          placeholder="Search name, slug, SKU, or lens type..."
+          className="flex-1 px-3 py-2 rounded-xl border border-[#E4E0D5] bg-white text-xs text-[#151515]"
+        />
+        <select
+          aria-label="Filter contact lens catalog by status"
+          value={catalogStatusFilter}
+          onChange={(e) => setCatalogStatusFilter(e.target.value as 'ALL' | ContactLensProductStatus)}
+          className="px-3 py-2 rounded-xl border border-[#E4E0D5] bg-white text-xs text-[#151515]"
+        >
+          <option value="ALL">All Statuses</option>
+          <option value="PUBLISHED">Published</option>
+          <option value="DRAFT">Draft</option>
+          <option value="ARCHIVED">Archived</option>
+        </select>
+      </div>
+
       {loading ? (
         <div className="flex items-center gap-2 text-xs text-[#52524E]">
           <Loader2 className="w-4 h-4 animate-spin" />
           Loading contact lens inventory...
         </div>
-      ) : (
+      ) : (() => {
+        const q = catalogQuery.trim().toLowerCase();
+        const filteredProducts = products.filter((p) => {
+          if (catalogStatusFilter !== 'ALL' && p.status !== catalogStatusFilter) return false;
+          if (!q) return true;
+          return (
+            p.name.toLowerCase().includes(q) ||
+            p.slug.toLowerCase().includes(q) ||
+            p.productType.toLowerCase().includes(q) ||
+            p.variants.some((v) => v.sku.toLowerCase().includes(q) || v.label.toLowerCase().includes(q))
+          );
+        });
+        return filteredProducts.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-[#E4E0D5] p-6 text-xs text-[#52524E]">
+            No contact lens products match the current filter.
+          </div>
+        ) : (
         <div className="space-y-3">
-          {products.map((p) => {
+          {filteredProducts.map((p) => {
             const v = p.variants.find(item => item.sku === adjustSku) ?? p.variants[0];
             const inv = v?.inventory;
             const primaryImg = p.images.find((i) => i.isPrimary) ?? p.images[0];
@@ -1191,7 +1231,8 @@ export function StaffContactLensModule({ storeFilter, stores, permissions }: {
             );
           })}
         </div>
-      )}
+        );
+      })()}
 
       {activeSubTab === 'catalog' && movements.length > 0 && (
         <div className="bg-white rounded-2xl border border-[#E4E0D5] p-4">

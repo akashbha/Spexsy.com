@@ -141,6 +141,7 @@ interface SpexsyContextValue {
   // Customer Account (API-backed session, never localStorage)
   customer: CustomerProfile;
   authStatus: 'checking' | 'signed_out' | 'authenticated';
+  authProvider: 'development' | 'supabase';
   registeredCustomersCount: number;
   applyAuthenticatedCustomer: (profile: PublicCustomerProfile) => void;
   refreshSession: () => Promise<void>;
@@ -256,6 +257,7 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
   const [authStatus, setAuthStatus] = useState<'checking' | 'signed_out' | 'authenticated'>(
     typeof window === 'undefined' ? 'signed_out' : 'checking'
   );
+  const [authProvider, setAuthProvider] = useState<'development' | 'supabase'>('development');
   const [registeredCustomersCount, setRegisteredCustomersCount] = useState<number>(3);
 
   // Global overlays
@@ -628,6 +630,9 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
     try {
       const session = await authApi.getSession();
       if (seq !== sessionRequestSeqRef.current) return;
+      if (session.authProvider) {
+        setAuthProvider(session.authProvider);
+      }
       if (session.authenticated && session.customer) {
         applyAuthenticatedCustomer(session.customer);
       } else {
@@ -844,6 +849,7 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
       markEnquiryReplied,
       customer,
       authStatus,
+      authProvider,
       registeredCustomersCount,
       applyAuthenticatedCustomer,
       refreshSession,
@@ -920,6 +926,7 @@ export function SpexsyProvider({ children }: { children: ReactNode }) {
       markEnquiryReplied,
       customer,
       authStatus,
+      authProvider,
       registeredCustomersCount,
       applyAuthenticatedCustomer,
       refreshSession,

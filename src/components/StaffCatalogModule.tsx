@@ -10,6 +10,7 @@ export function StaffCatalogModule({ canManage, stores }: { canManage: boolean; 
   const canEditProducts = canManage && supportsProductEditing;
   const [products, setProducts] = useState<StaffSpectacleProduct[]>([]);
   const [loading, setLoading] = useState(true);
+  const [limit, setLimit] = useState(12);
   const [q, setQ] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -245,7 +246,7 @@ export function StaffCatalogModule({ canManage, stores }: { canManage: boolean; 
         <input
           type="search"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => { setQ(e.target.value); setLimit(12); }}
           placeholder="Search name or SKU..."
           className="w-full pl-8 pr-3 py-2 text-xs bg-[#F8F6EF] border border-[#E4E0D5] rounded-xl"
         />
@@ -255,7 +256,8 @@ export function StaffCatalogModule({ canManage, stores }: { canManage: boolean; 
         <p className="text-xs text-[#52524E]">Loading spectacle catalog...</p>
       ) : (
         <div className="space-y-2.5">
-          {filtered.slice(0, 12).map((p) => {
+          {!filtered.length && !error && <p role="status">{q ? "No matching frames." : "No catalog products available."}</p>}
+          {filtered.slice(0, limit).map((p) => {
             return (
               <div
                 key={p.id}
@@ -320,6 +322,7 @@ export function StaffCatalogModule({ canManage, stores }: { canManage: boolean; 
               </div>
             );
           })}
+          {filtered.length > limit && <button type="button" onClick={() => setLimit(n => n + 12)}>Show more frames</button>}
         </div>
       )}
     </div>

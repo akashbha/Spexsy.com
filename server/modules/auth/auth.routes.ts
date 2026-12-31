@@ -7,7 +7,14 @@ import {
   sendSuccess,
   setSessionCookie,
 } from '../../core/http.js';
-import { ForbiddenError, MethodNotAllowedError, NotFoundError } from '../../errors/AppError.js';
+import {
+  ConfigurationError,
+  ForbiddenError,
+  MethodNotAllowedError,
+  NotFoundError,
+  UnauthorizedError,
+  ValidationError,
+} from '../../errors/AppError.js';
 import { requireAuth, resolveStaffAuthContext, type RequestAuthContext } from '../../middleware/auth.js';
 import type { RepositoryRegistry } from '../../repositories/interfaces/index.js';
 import { parseWithZod } from '../../validation/schemas.js';
@@ -19,7 +26,6 @@ import {
 } from './auth.schemas.js';
 import { authService, getAuthProvider } from './auth.service.js';
 import { SupabaseAuthProvider } from '../../auth/SupabaseAuthProvider.js';
-import { ConfigurationError, ValidationError } from '../../errors/AppError.js';
 
 const PKCE_COOKIE_NAME = 'spexsy_oauth_pkce';
 const PKCE_STATE_TTL_SECONDS = 600;
@@ -175,10 +181,55 @@ export async function handleAuthRoutes(params: {
 
   if (pathname === '/api/v1/auth/session') {
     assertMethod(method, ['GET']);
+    res.setHeader('Cache-Control', 'private, no-store');
     const customerId =
       authCtx.identity.kind === 'customer' ? authCtx.identity.customerId : null;
     const data = await authService.getSessionState(repos, config, customerId);
     sendSuccess(res, 200, data, requestId);
+    return true;
+  }
+
+  if (pathname === '/api/v1/auth/refresh') {
+    assertMethod(method, ['POST']);
+    assertSameOriginCsrf(req, config);
+    res.setHeader('Cache-Control', 'private, no-store');
+    if (authCtx.identity.kind !== 'customer' || !authCtx.sessionToken) {
+      throw new UnauthorizedError('Active customer session is required to refresh.');
+    }
+    const record = await repos.customers.findById(authCtx.identity.customerId);
+    if (!record) {
+      clearSessionCookie(
+        req,
+        res,
+        config.sessionCookieName,
+        config.appEnv === 'production'
+      );
+      throw new UnauthorizedError('Customer account no longer active.');
+    }
+    const rotated = await repos.sessions.rotateSession(
+      authCtx.sessionToken,
+      record.customerId,
+      config.sessionTtlSeconds
+    );
+    setSessionCookie(
+      req,
+      res,
+      config.sessionCookieName,
+      rotated.token,
+      config.sessionTtlSeconds,
+      config.appEnv === 'production'
+    );
+    sendSuccess(
+      res,
+      200,
+      {
+        authenticated: true,
+        customer: repos.customers.toPublicProfile(record),
+        authProvider: config.authProvider,
+        refreshed: true,
+      },
+      requestId
+    );
     return true;
   }
 
@@ -235,18 +286,14 @@ export async function handleAuthRoutes(params: {
       throw new ValidationError('Email verification failed.');
     }
 
-    const normalizedEmail = verified.user.email.toLowerCase();
-    let customer = await repos.customers.findByAuthUserId?.(verified.user.authUserId) ?? null;
-    if (!customer) {
-      customer = await repos.customers.createVerifiedCustomer({
-        authUserId: verified.user.authUserId,
-        fullName: normalizedEmail.split('@')[0] || 'SPEXSY Member',
-        normalizedEmail,
-        normalizedMobile: verified.user.phone && verified.user.phoneConfirmed ? verified.user.phone : '',
-        mobileVerified: Boolean(verified.user.phone && verified.user.phoneConfirmed),
-        emailVerified: verified.user.emailConfirmed,
-        preferredStoreId: 'spexsy-kengeri',
-      });
+    const normalizedEmail = verified.user.email.trim().toLowerCase();
+    const customer = await repos.customers.resolveVerifiedCustomer(
+      verified.user.authUserId, normalizedEmail,
+      verified.user.fullName?.trim() || normalizedEmail.split('@')[0] || 'SPEXSY Member',
+      verified.user.phoneConfirmed ? verified.user.phone ?? undefined : undefined
+    );
+    if (!customer || customer.authUserId !== verified.user.authUserId) {
+      throw new ForbiddenError('Unable to verify a unique customer profile for this identity.');
     }
 
     const session = await repos.sessions.createSession(
@@ -446,27 +493,14 @@ export async function handleAuthRoutes(params: {
       throw new ValidationError('Google account must have a verified email address.');
     }
 
-    const normalizedEmail = verified.email.toLowerCase();
-    let customer = (await repos.customers.findByAuthUserId?.(verified.authUserId)) ?? null;
-    if (!customer) {
-      const byEmail = (await repos.customers.findByEmail?.(normalizedEmail)) ?? null;
-      if (byEmail) {
-        if (byEmail.authUserId && byEmail.authUserId !== verified.authUserId) {
-          throw new ForbiddenError('An account with this email is already linked to a different identity.');
-        }
-        customer = byEmail;
-      }
-    }
-    if (!customer) {
-      customer = await repos.customers.createVerifiedCustomer({
-        authUserId: verified.authUserId,
-        fullName: verified.email.split('@')[0] || 'SPEXSY Member',
-        normalizedEmail,
-        normalizedMobile: verified.phone && verified.phoneConfirmed ? verified.phone : '',
-        mobileVerified: Boolean(verified.phone && verified.phoneConfirmed),
-        emailVerified: verified.emailConfirmed,
-        preferredStoreId: 'spexsy-kengeri',
-      });
+    const normalizedEmail = verified.email.trim().toLowerCase();
+    const customer = await repos.customers.resolveVerifiedCustomer(
+      verified.authUserId, normalizedEmail,
+      verified.fullName?.trim() || normalizedEmail.split('@')[0] || 'SPEXSY Member',
+      verified.phoneConfirmed ? verified.phone ?? undefined : undefined
+    );
+    if (!customer || customer.authUserId !== verified.authUserId) {
+      throw new ForbiddenError('Unable to verify a unique customer profile for this identity.');
     }
 
     const session = await repos.sessions.createSession(

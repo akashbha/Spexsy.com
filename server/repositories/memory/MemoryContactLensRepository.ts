@@ -15,18 +15,18 @@ import { AppError, NotFoundError, ValidationError } from '../../errors/AppError.
 import type { ContactLensQueryOptions, ContactLensRepository } from '../interfaces/ContactLensRepository.js';
 
 const SEED_IMAGE_BY_ID: Record<string, string> = {
-  'cl-01': '/images/contact-lenses/daily-clear.svg',
-  'cl-02': '/images/contact-lenses/monthly-clear.svg',
-  'cl-03': '/images/contact-lenses/monthly-clear.svg',
-  'cl-04': '/images/contact-lenses/two-week-clear.svg',
-  'cl-05': '/images/contact-lenses/colour-brown.svg',
-  'cl-06': '/images/contact-lenses/colour-blue.svg',
-  'cl-07': '/images/contact-lenses/colour-grey.svg',
-  'cl-08': '/images/contact-lenses/toric.svg',
-  'cl-09': '/images/contact-lenses/multifocal.svg',
-  'cl-10': '/images/contact-lenses/solution-120.svg',
-  'cl-11': '/images/contact-lenses/solution-360.svg',
-  'cl-12': '/images/contact-lenses/storage-case.svg',
+  'cl-01': '/images/temporary/contact-lenses/daily-clear-30-pack.webp',
+  'cl-02': '/images/temporary/contact-lenses/monthly-clear-pack.webp',
+  'cl-03': '/images/temporary/contact-lenses/monthly-clear-pack.webp',
+  'cl-04': '/images/temporary/contact-lenses/two-week-clear-6-pack.webp',
+  'cl-05': '/images/temporary/contact-lenses/colour-natural-brown.webp',
+  'cl-06': '/images/temporary/contact-lenses/colour-ocean-blue.webp',
+  'cl-07': '/images/temporary/contact-lenses/colour-mist-grey.webp',
+  'cl-08': '/images/temporary/contact-lenses/toric-monthly-3-pack.webp',
+  'cl-09': '/images/temporary/contact-lenses/multifocal-monthly-3-pack.webp',
+  'cl-10': '/images/temporary/accessories/solution-120ml.webp',
+  'cl-11': '/images/temporary/accessories/solution-360ml-kit.webp',
+  'cl-12': '/images/temporary/accessories/contact-lens-storage-case.webp',
 };
 
 function getTodayIst(): string {

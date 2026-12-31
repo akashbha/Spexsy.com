@@ -252,11 +252,18 @@ export async function handleOrderRoutes(
       PREPARING: pickup ? 'READY_FOR_PICKUP' : 'OUT_FOR_DELIVERY',
       READY_FOR_PICKUP: 'COLLECTED', OUT_FOR_DELIVERY: 'DELIVERED',
     };
-    if (order.orderStatus === 'CANCELLED' ||
-        (body.orderStatus && body.orderStatus !== 'CANCELLED' && next[order.orderStatus] !== body.orderStatus)) {
+    if (
+      order.orderStatus === 'CANCELLED' ||
+      order.orderStatus === 'DELIVERED' ||
+      order.orderStatus === 'COLLECTED' ||
+      (body.orderStatus && body.orderStatus !== 'CANCELLED' && next[order.orderStatus] !== body.orderStatus)
+    ) {
       throw new ValidationError('Invalid order transition.');
     }
-    const updated = await repos.orders.updateStatus(order.id, staff.staffId, body);
+    const updated =
+      body.orderStatus === 'CANCELLED'
+        ? await repos.orders.cancelOrder(order.id, staff.staffId, body.note)
+        : await repos.orders.updateStatus(order.id, staff.staffId, body);
     sendSuccess(res, 200, { order: updated }, requestId);
     return true;
   }

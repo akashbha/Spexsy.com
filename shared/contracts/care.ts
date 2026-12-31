@@ -18,6 +18,7 @@ export interface CustomerReminder {
 }
 
 export interface CustomerPrescription {
+  storeId?: string;
   id: string;
   customerId: string;
   odSphere?: string;

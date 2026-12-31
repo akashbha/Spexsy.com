@@ -131,7 +131,7 @@ const daily = (opens: string, closes: string) =>
     closes,
   }));
 const shared = {
-  deliveryRadius: 5,
+  deliveryRadius: 4,
   city: 'Bengaluru',
   state: 'Karnataka',
   verificationStatus: 'verified',

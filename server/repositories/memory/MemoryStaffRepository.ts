@@ -57,6 +57,18 @@ function createSyntheticSeedStaff(): StaffRecord[] {
       updatedAt: now,
     },
     {
+      id: 'staff-workshop-01',
+      staffCode: 'SPX-WRK-005',
+      fullName: 'Karthik Gowda (Workshop Specialist)',
+      email: 'workshop.dev@spexsy.local',
+      roleId: 'workshop_specialist',
+      assignedStoreIds: ['spexsy-kengeri'],
+      allStoresAccess: false,
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
       id: 'staff-inactive-01',
       staffCode: 'SPX-INA-004',
       fullName: 'Inactive Staff (Test)',

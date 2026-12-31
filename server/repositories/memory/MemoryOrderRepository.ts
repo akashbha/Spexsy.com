@@ -206,15 +206,20 @@ export class MemoryOrderRepository implements OrderRepository {
   ): Promise<ContactLensOrder> {
     const order = this.orders.get(orderId);
     if (!order) throw new NotFoundError('Order not found.');
+    if (order.orderStatus === 'CANCELLED' || order.orderStatus === 'DELIVERED' || order.orderStatus === 'COLLECTED') {
+      throw new ValidationError('Order cannot be modified after completion or cancellation.');
+    }
+    if (patch.orderStatus === 'CANCELLED') {
+      return this.cancelOrder(orderId, actedBy, patch.note);
+    }
 
     if (patch.paymentStatus === 'PAID' && order.paymentMethod === 'RAZORPAY') {
       throw new ValidationError('Staff cannot manually mark Razorpay orders as PAID.');
     }
 
     if (
-      (patch.orderStatus === 'DELIVERED' || patch.orderStatus === 'COLLECTED') &&
-      order.orderStatus !== 'DELIVERED' &&
-      order.orderStatus !== 'COLLECTED'
+      patch.orderStatus === 'DELIVERED' ||
+      patch.orderStatus === 'COLLECTED'
     ) {
       const products = await this.contactLenses.listProducts({ includeUnpublished: true });
       for (const item of order.items) {

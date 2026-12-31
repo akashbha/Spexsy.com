@@ -5,6 +5,7 @@ export interface UpdateCustomerProfileInput {
   birthMonth?: string;
   dateOfBirth?: string;
   preferredStoreId?: string;
+  mobileNumber?: string;
 }
 
 export interface CustomerAddress {

@@ -112,6 +112,13 @@ export function EditorialFooter() {
             © {new Date().getFullYear()} SPEXSY — Beyond Vision. Bengaluru studios in Kengeri &amp; Mallathalli. Check your account for appointment confirmation.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-5 shrink-0 pr-0 sm:pr-20">
+            {([['Privacy policy', SITE_CONFIG.privacyUrl], ['Terms of use', SITE_CONFIG.termsUrl]] as const).map(([label, url]) => (
+              <a key={label} className="min-h-[44px] inline-flex items-center hover:text-white underline"
+                href={url && /^(https:\/\/|\/(?!\/))/.test(url)
+                  ? url : 'mailto:' + SITE_CONFIG.supportEmail + '?subject=' + encodeURIComponent('Request ' + label)}>
+                {url && /^(https:\/\/|\/(?!\/))/.test(url) ? label : 'Request ' + label.toLowerCase() + ' by email'}
+              </a>
+            ))}
             <Link to="/wishlist" className="min-h-[44px] inline-flex items-center hover:text-[#F8F6EF] transition-colors">
               Saved Frames
             </Link>

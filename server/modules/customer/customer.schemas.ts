@@ -6,8 +6,13 @@ const storeIdSchema = z.enum(VERIFIED_STORE_IDS);
 export const updateCustomerProfileSchema = z
   .object({
     fullName: z.string().trim().min(2, 'Full name must be at least 2 characters.').max(120).optional(),
-    birthMonth: z.string().trim().min(3).max(20).optional(),
+    birthMonth: z.string().trim().min(1).max(20).optional(),
     preferredStoreId: storeIdSchema.optional(),
+    mobileNumber: z
+      .string()
+      .trim()
+      .regex(/^(?:\+91[\s-]?)?[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number.')
+      .optional(),
   })
   .strict();
 

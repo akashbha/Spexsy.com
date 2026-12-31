@@ -428,7 +428,8 @@ export function StaffVouchersAndCoinsModule({
             <p className="text-xs text-[#52524E]">No coin redemption requests in queue.</p>
           ) : (
             <div className="space-y-3">
-              {staffRedemptions.map((req) => (
+              {!staffRedemptions.some(r => r.status === 'PENDING') && <p>No pending requests.</p>}
+              {staffRedemptions.filter(r => r.status === 'PENDING').map((req) => (
                 <div
                   key={req.id}
                   className="p-3.5 rounded-xl bg-[#F8F6EF] border border-[#E4E0D5] text-xs space-y-1.5"
@@ -486,6 +487,14 @@ export function StaffVouchersAndCoinsModule({
                   )}
                 </div>
               ))}
+              {staffRedemptions.some(r => r.status !== 'PENDING') && (
+                <details>
+                  <summary className="cursor-pointer font-bold">Redemption history</summary>
+                  {staffRedemptions.filter(r => r.status !== 'PENDING').map(r => (
+                    <p key={r.id} className="py-2 text-xs">{r.reference || r.id} · {r.coins} coins · {r.storeId} · {r.status} · {r.createdAt}</p>
+                  ))}
+                </details>
+              )}
             </div>
           )}
         </div>

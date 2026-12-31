@@ -2,10 +2,22 @@ import { randomUUID } from 'node:crypto';
 import type { CreateEnquiryInput, EnquirySubmissionResult } from '../../../shared/contracts/api.js';
 import type { EnquiryRepository } from '../interfaces/index.js';
 
-interface StoredDevEnquiry extends CreateEnquiryInput {
+export interface StoredDevEnquiry extends CreateEnquiryInput {
   id: string;
   referenceCode: string;
+  storeId?: string;
+  status: 'open' | 'replied' | 'closed';
+  staffNotes?: string;
+  repliedByStaffId?: string;
+  repliedAt?: string;
   createdAt: string;
+}
+
+function normalizeMemoryEnquiryStore(slug?: string): string | undefined {
+  if (!slug) return undefined;
+  if (slug.includes('mallathalli')) return 'spexsy-mallathalli';
+  if (slug.includes('kengeri')) return 'spexsy-kengeri';
+  return undefined;
 }
 
 export class MemoryEnquiryRepository implements EnquiryRepository {
@@ -19,6 +31,8 @@ export class MemoryEnquiryRepository implements EnquiryRepository {
       ...input,
       id: randomUUID(),
       referenceCode,
+      storeId: normalizeMemoryEnquiryStore(input.preferredStoreSlug),
+      status: 'open',
       createdAt,
     });
 
@@ -34,5 +48,9 @@ export class MemoryEnquiryRepository implements EnquiryRepository {
 
   async listEnquiriesCount(): Promise<number> {
     return this.records.length;
+  }
+
+  listRawRecords(): StoredDevEnquiry[] {
+    return this.records;
   }
 }

@@ -126,6 +126,13 @@ export function RequestFrameModal() {
         );
         return;
       }
+    } else if (import.meta.env.PROD) {
+      setUploadError(
+        !customer.signedIn
+          ? 'Please sign in to your SPEXSY account first to submit a persisted studio frame request.'
+          : 'Please open a catalog frame page and click "Request This Frame" to submit to the studio.'
+      );
+      return;
     }
 
     const rec = submitFrameRequest({

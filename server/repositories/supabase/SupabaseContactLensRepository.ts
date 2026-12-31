@@ -43,19 +43,38 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
 
   async upsertCategory(input: Omit<ContactLensCategory, 'id'> & { id?: string }): Promise<ContactLensCategory> {
     const id = input.id || `cat-${crypto.randomUUID().slice(0, 8)}`;
-    const rows = await this.db.insert<ContactLensCategory>('contact_lens_categories', {
+    const rows = await this.db.insert<Record<string, unknown>>('contact_lens_categories', {
       id,
       name: input.name,
       slug: input.slug,
       description: input.description,
+      replacement_schedule: input.name,
+      summary: input.description,
+      care_guidance: input.description,
+      enabled: input.active,
       active: input.active,
       sort_order: input.sortOrder,
     });
-    return rows[0];
+    const r = rows[0] ?? {};
+    return {
+      id: String(r.id ?? id),
+      name: String(r.name ?? input.name),
+      slug: String(r.slug ?? input.slug),
+      description: String(r.description ?? r.summary ?? input.description),
+      active: Boolean(r.enabled ?? r.active ?? input.active),
+      sortOrder: Number(r.sort_order ?? input.sortOrder),
+    };
   }
 
-  async listBrands(_includeInactive = false): Promise<ContactLensBrand[]> {
-    return [];
+  async listBrands(includeInactive = false): Promise<ContactLensBrand[]> {
+    const query = includeInactive ? 'order=name.asc' : 'is_active=eq.true&order=name.asc';
+    const rows = await this.db.select<Record<string, unknown>>('brands', query);
+    return rows.map((r) => ({
+      id: String(r.id),
+      name: String(r.name ?? ''),
+      slug: String(r.slug ?? r.id),
+      active: Boolean(r.is_active ?? true),
+    }));
   }
 
   async listProducts(filters?: {
@@ -426,7 +445,15 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
       sku: input.sku,
       label: input.label,
       packSize: input.packSize,
+      lensColour: input.lensColour,
+      spherePower: input.spherePower,
+      cylinderPower: input.cylinderPower,
+      axis: input.axis,
+      baseCurve: input.baseCurve,
+      diameter: input.diameter,
+      addPower: input.addPower,
       sellingPricePaise: input.sellingPricePaise,
+      mrpPaise: input.mrpPaise,
       active: input.active ?? true,
       inventory: {
         sku: input.sku,
@@ -447,9 +474,14 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
     patch: Parameters<ContactLensRepository['updateVariant']>[1]
   ): Promise<ContactLensVariant> {
     const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
-    Object.assign(payload, {lens_colour: patch.lensColour, sphere_power: patch.spherePower,
-      cylinder_power: patch.cylinderPower, axis: patch.axis, add_power: patch.addPower,
-      base_curve: patch.baseCurve, diameter: patch.diameter, mrp_paise: patch.mrpPaise});
+    if (patch.lensColour !== undefined) payload.lens_colour = patch.lensColour;
+    if (patch.spherePower !== undefined) payload.sphere_power = patch.spherePower;
+    if (patch.cylinderPower !== undefined) payload.cylinder_power = patch.cylinderPower;
+    if (patch.axis !== undefined) payload.axis = patch.axis;
+    if (patch.addPower !== undefined) payload.add_power = patch.addPower;
+    if (patch.baseCurve !== undefined) payload.base_curve = patch.baseCurve;
+    if (patch.diameter !== undefined) payload.diameter = patch.diameter;
+    if (patch.mrpPaise !== undefined) payload.mrp_paise = patch.mrpPaise;
     if (patch.label !== undefined) payload.label = patch.label;
     if (patch.packSize !== undefined) payload.pack_size = patch.packSize;
     if (patch.sellingPricePaise !== undefined) payload.selling_price_paise = patch.sellingPricePaise;
@@ -468,7 +500,15 @@ export class SupabaseContactLensRepository implements ContactLensRepository {
       sku: String(v.sku),
       label: String(v.label),
       packSize: String(v.pack_size),
+      lensColour: v.lens_colour ? String(v.lens_colour) : undefined,
+      spherePower: v.sphere_power ? String(v.sphere_power) : undefined,
+      cylinderPower: v.cylinder_power ? String(v.cylinder_power) : undefined,
+      axis: v.axis ? String(v.axis) : undefined,
+      baseCurve: v.base_curve ? String(v.base_curve) : undefined,
+      diameter: v.diameter ? String(v.diameter) : undefined,
+      addPower: v.add_power ? String(v.add_power) : undefined,
       sellingPricePaise: Number(v.selling_price_paise),
+      mrpPaise: v.mrp_paise !== null && v.mrp_paise !== undefined ? Number(v.mrp_paise) : undefined,
       active: Boolean(v.active ?? true),
       inventory: {
         sku: String(v.sku),
