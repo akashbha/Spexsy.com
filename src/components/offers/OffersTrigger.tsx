@@ -121,7 +121,10 @@ export function OffersTrigger() {
       >
         <button
           type="button"
-          onClick={() => openOffers(null, pathname)}
+          onClick={(e) => {
+            e.currentTarget.focus({ preventScroll: true });
+            openOffers(null, pathname);
+          }}
           aria-label={`Explore ${offerCount} in-store offers`}
           className="flex items-center gap-2 pl-3 pr-2.5 py-2.5 min-h-[44px] cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542] rounded-r-xl"
         >
@@ -168,7 +171,10 @@ export function OffersTrigger() {
       >
         <button
           type="button"
-          onClick={() => openOffers(null, pathname)}
+          onClick={(e) => {
+            e.currentTarget.focus({ preventScroll: true });
+            openOffers(null, pathname);
+          }}
           aria-label={`Offers (${offerCount} available)`}
           className="flex items-center gap-1.5 pl-3 pr-2 py-2 min-h-[44px] cursor-pointer rounded-l-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D7F542]"
         >
