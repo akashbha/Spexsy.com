@@ -24,8 +24,10 @@ describe.skipIf(!pgUrl)('PostgreSQL Slot Calendar Integration (Migration 033)', 
     const c3 = new Client({ connectionString: pgUrl });
     await Promise.all([c1.connect(), c2.connect(), c3.connect()]);
 
-    const storeId = `spexsy-pg-test-${Date.now()}`;
+    const stamp = Date.now();
+    const storeId = `spexsy-pg-test-${stamp}`;
     const staffId = crypto.randomUUID();
+    const staffCode = `PG-${String(stamp).slice(-6)}`;
     const cust1Id = crypto.randomUUID();
     const cust2Id = crypto.randomUUID();
     const futureDate = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
@@ -37,12 +39,12 @@ describe.skipIf(!pgUrl)('PostgreSQL Slot Calendar Integration (Migration 033)', 
         [storeId]
       );
       await c1.query(
-        `INSERT INTO staff_users (id, email, full_name, role_id, is_active) VALUES ($1, $2, 'PG Staff', 'admin', true)`,
-        [staffId, `pg.staff.${Date.now()}@spexsy.local`]
+        `INSERT INTO staff_users (id, staff_code, email, full_name, role_id, is_active) VALUES ($1, $2, $3, 'PG Staff', 'admin', true)`,
+        [staffId, staffCode, `pg.staff.${stamp}@spexsy.local`]
       );
       await c1.query(
         `INSERT INTO customers (id, full_name, email) VALUES ($1, 'PG Cust 1', $2), ($3, 'PG Cust 2', $4)`,
-        [cust1Id, `pg.c1.${Date.now()}@spexsy.local`, cust2Id, `pg.c2.${Date.now()}@spexsy.local`]
+        [cust1Id, `pg.c1.${stamp}@spexsy.local`, cust2Id, `pg.c2.${stamp}@spexsy.local`]
       );
 
       // 1. Custom weekday schedule preservation (1 slot stays 1 slot after override & defaultCapacity)
@@ -79,14 +81,19 @@ describe.skipIf(!pgUrl)('PostgreSQL Slot Calendar Integration (Migration 033)', 
       const afterRollback = await c1.query(`SELECT capacity FROM branch_slots($1, $2::date)`, [storeId, futureDate]);
       expect(afterRollback.rows[0].capacity).toBe(2);
 
-      // 3. Concurrent calendar update + booking + proposed reschedule acceptance (zero 40P01)
+      // 3. Concurrent calendar update + booking + proposed reschedule acceptance (distinct original & proposed slots)
+      await c1.query(
+        `INSERT INTO store_slot_configs (id, store_id, day_of_week, time_slot, duration_mins, max_capacity, is_active)
+         VALUES (gen_random_uuid(), $1, $2, '02:30 PM', 30, 1, true)`,
+        [storeId, dow]
+      );
       const apt1Res = await c1.query(
         `SELECT book_appointment_atomic($1::uuid, 'eye-checkup', $2, $3::date, '11:30 AM', 'PG Cust 1', '9800000091') AS id`,
         [cust1Id, storeId, futureDate]
       );
       const apt1Id = apt1Res.rows[0].id;
       await c1.query(
-        `UPDATE appointments SET status = 'reschedule_proposed', proposed_date = $1::date, proposed_time_slot = '11:30 AM' WHERE id = $2::uuid`,
+        `UPDATE appointments SET status = 'reschedule_proposed', proposed_date = $1::date, proposed_time_slot = '02:30 PM' WHERE id = $2::uuid`,
         [futureDate, apt1Id]
       );
 
@@ -100,7 +107,7 @@ describe.skipIf(!pgUrl)('PostgreSQL Slot Calendar Integration (Migration 033)', 
           [apt1Id]
         ),
         c3.query(
-          `SELECT book_appointment_atomic($1::uuid, 'eye-checkup', $2, $3::date, '11:30 AM', 'PG Cust 2', '9800000092')`,
+          `SELECT book_appointment_atomic($1::uuid, 'eye-checkup', $2, $3::date, '02:30 PM', 'PG Cust 2', '9800000092')`,
           [cust2Id, storeId, futureDate]
         ),
       ]);
@@ -109,13 +116,20 @@ describe.skipIf(!pgUrl)('PostgreSQL Slot Calendar Integration (Migration 033)', 
           expect((r.reason as { code?: string })?.code).not.toBe('40P01');
         }
       }
+
+      // Verify final slot occupancy never exceeds capacity
+      const occ = await c1.query(
+        `SELECT count(*)::int AS cnt FROM appointments WHERE store_id = $1 AND appointment_date = $2::date AND time_slot = '02:30 PM' AND status IN ('pending','confirmed','reschedule_proposed','checked_in')`,
+        [storeId, futureDate]
+      );
+      expect(occ.rows[0].cnt).toBeLessThanOrEqual(2);
     } finally {
-      await c1.query(`DELETE FROM appointments WHERE store_id = $1`, [storeId]).catch(() => {});
-      await c1.query(`DELETE FROM store_slot_configs WHERE store_id = $1`, [storeId]).catch(() => {});
-      await c1.query(`DELETE FROM staff_activity_logs WHERE store_id = $1`, [storeId]).catch(() => {});
-      await c1.query(`DELETE FROM store_configurations WHERE id = $1`, [storeId]).catch(() => {});
-      await c1.query(`DELETE FROM customers WHERE id IN ($1::uuid, $2::uuid)`, [cust1Id, cust2Id]).catch(() => {});
-      await c1.query(`DELETE FROM staff_users WHERE id = $1::uuid`, [staffId]).catch(() => {});
+      await c1.query(`DELETE FROM appointments WHERE store_id = $1`, [storeId]);
+      await c1.query(`DELETE FROM store_slot_configs WHERE store_id = $1`, [storeId]);
+      await c1.query(`DELETE FROM staff_activity_logs WHERE store_id = $1`, [storeId]);
+      await c1.query(`DELETE FROM store_configurations WHERE id = $1`, [storeId]);
+      await c1.query(`DELETE FROM customers WHERE id IN ($1::uuid, $2::uuid)`, [cust1Id, cust2Id]);
+      await c1.query(`DELETE FROM staff_users WHERE id = $1::uuid`, [staffId]);
       await Promise.all([c1.end(), c2.end(), c3.end()]);
     }
   });

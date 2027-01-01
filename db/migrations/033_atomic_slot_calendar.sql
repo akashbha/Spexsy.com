@@ -129,12 +129,6 @@ BEGIN
   END IF;
 
   IF p_payload ? 'slotCapacityOverrides' THEN
-    IF NOT EXISTS (SELECT 1 FROM store_slot_configs WHERE store_id = p_store_id AND day_of_week IS NULL) THEN
-      INSERT INTO store_slot_configs (id, store_id, day_of_week, time_slot, duration_mins, max_capacity, is_active)
-      SELECT gen_random_uuid(), p_store_id, NULL, t, 30, 1, true
-      FROM unnest(ARRAY['10:30 AM','11:00 AM','11:30 AM','12:30 PM','02:30 PM','03:30 PM','04:30 PM','05:30 PM','06:30 PM']) t
-      ON CONFLICT (store_id, day_of_week, time_slot) DO NOTHING;
-    END IF;
     FOR v_override IN SELECT key, value::text::integer AS cap FROM jsonb_each(p_payload->'slotCapacityOverrides')
     LOOP
       IF position('|' IN v_override.key) > 0 THEN
