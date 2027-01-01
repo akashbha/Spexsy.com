@@ -511,8 +511,21 @@ export function ShopPage() {
             </div>
 
             {productsLoading && totalCatalogCount === 0 ? (
-              <div role="status" className="py-16 text-center text-sm text-[#52524E]">
-                Loading studio frames...
+              <div
+                role="status"
+                aria-label="Loading studio frames"
+                className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"
+              >
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-2xl border border-[#E4E0D5] bg-white p-4 space-y-3 animate-pulse"
+                  >
+                    <div className="aspect-[4/3] w-full rounded-xl bg-[#EAE6DC]" />
+                    <div className="h-4 w-2/3 rounded bg-[#EAE6DC]" />
+                    <div className="h-3 w-1/2 rounded bg-[#F1EDE4]" />
+                  </div>
+                ))}
               </div>
             ) : totalCatalogCount === 0 ? (
               <EmptyState

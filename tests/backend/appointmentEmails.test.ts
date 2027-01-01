@@ -81,6 +81,10 @@ describe('Appointment Transactional Email Service', () => {
       expect(r1.sent).toBe(true);
       expect(r1.providerMessageId).toBe('re_msg_123');
       expect(fetchMock).toHaveBeenCalledTimes(2);
+      const firstInit = fetchMock.mock.calls[0]?.[1] as { headers?: Record<string, string> };
+      const idemHeader = firstInit?.headers?.['Idempotency-Key'] ?? '';
+      expect(idemHeader).toMatch(/^spexsy-apt-[a-f0-9]{48}$/);
+      expect(idemHeader).not.toContain('verified@example.com');
 
       const dup = await dispatchAppointmentEmail({
         event: 'BOOKING_CONFIRMED',

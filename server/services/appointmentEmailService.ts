@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { PublicAppointment } from '../../shared/contracts/appointments.js';
 
 export type AppointmentEmailEvent =
@@ -111,6 +112,11 @@ export async function dispatchAppointmentEmail(params: {
 
   const from = process.env.RESEND_FROM_EMAIL?.trim() || 'SPEXSY <bookings@spexsy.in>';
   const { subject, html, text } = buildAppointmentEmailContent(params.event, params.appointment);
+  const idempotencyKey = crypto
+    .createHash('sha256')
+    .update(`${params.appointment.id}:${params.event}:${version}:${to.toLowerCase()}`)
+    .digest('hex')
+    .slice(0, 48);
 
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
@@ -119,6 +125,7 @@ export async function dispatchAppointmentEmail(params: {
         headers: {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
+          'Idempotency-Key': `spexsy-apt-${idempotencyKey}`,
         },
         body: JSON.stringify({ from, to: [to], subject, html, text }),
         signal: AbortSignal.timeout(8000),
