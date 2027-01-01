@@ -579,8 +579,8 @@ export function ShopPage() {
                 {filtered.genuine.length > 0 && (
                   <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                     <AnimatePresence mode="popLayout">
-                      {filtered.genuine.map((product) => (
-                        <ProductCard key={product.id} product={product} />
+                      {filtered.genuine.map((product, index) => (
+                        <ProductCard key={product.id} product={product} priority={index < 2} />
                       ))}
                     </AnimatePresence>
                   </motion.div>

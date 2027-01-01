@@ -10,11 +10,13 @@ import { ResilientImage } from './ResilientImage';
 interface ProductCardProps {
   product: Product;
   compact?: boolean;
+  priority?: boolean;
 }
 
 export const ProductCard = memo(function ProductCard({
   product,
   compact = false,
+  priority = false,
 }: ProductCardProps) {
   const {
     wishlistIds,
@@ -47,6 +49,7 @@ export const ProductCard = memo(function ProductCard({
             accentHex={activeVariant.hex}
             width={640}
             height={480}
+            priority={priority}
             className="w-full h-full object-contain transition-transform duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.025]"
           />
           {activeVariant.tintOverlay && (

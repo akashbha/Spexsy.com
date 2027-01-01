@@ -52,10 +52,14 @@ export function CustomerProfilePanel() {
   useEffect(() => {
     setFullName(customer.name);
     setPreferredStoreId(customer.preferredStoreId);
+    setBirthMonth(customer.birthMonth || '');
+  }, [customer.name, customer.preferredStoreId, customer.birthMonth]);
+
+  useEffect(() => {
     if (!editingAddrId && !showAddrForm) {
       setAddrRecipient(customer.name);
     }
-  }, [customer.name, customer.preferredStoreId, editingAddrId, showAddrForm]);
+  }, [customer.name, editingAddrId, showAddrForm]);
 
   useEffect(() => {
     if (!customer.signedIn) return;

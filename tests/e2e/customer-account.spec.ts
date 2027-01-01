@@ -36,8 +36,10 @@ test.describe('Customer Account E2E', () => {
     expect(patchRes.status()).toBe(200);
     await expect(pageA.getByText('Hello, Asha E2E Updated')).toBeVisible();
 
-    // Add Address
+    // Editing/opening/closing an address must not discard unsaved profile edits
+    await pageA.locator('#prof-fullname').fill('Asha Unsaved Profile Draft');
     await pageA.getByRole('button', { name: /\+ Add Address/i }).click();
+    await expect(pageA.locator('#prof-fullname')).toHaveValue('Asha Unsaved Profile Draft');
     await pageA.getByPlaceholder('Recipient Name').fill('Asha E2E Updated');
     await pageA.getByPlaceholder('10-digit Mobile').fill(mobileA);
     await pageA.getByPlaceholder('6-digit PIN (e.g. 560060)').fill('560060');
@@ -51,6 +53,7 @@ test.describe('Customer Account E2E', () => {
     ]);
     expect(addrPostRes.status()).toBe(201);
     await expect(pageA.getByText('12 Kengeri Main Rd')).toBeVisible();
+    await expect(pageA.locator('#prof-fullname')).toHaveValue('Asha Unsaved Profile Draft');
     await saveReviewScreenshot(pageA, '04-profile-management.png');
 
     // Reload and verify persistence

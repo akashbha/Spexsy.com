@@ -70,7 +70,6 @@ export function StoresPage() {
               studios={studios}
               activeStudio={activeStudio}
               onSelectStudio={setSelectedStoreId}
-              eager
               heightClass="flex-1 min-h-[360px] sm:min-h-[440px]"
             />
           </div>

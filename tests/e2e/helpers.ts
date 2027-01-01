@@ -73,7 +73,14 @@ export async function registerCustomerInBrowser(
 
 export async function loginStaffInBrowser(page: Page, email: string): Promise<void> {
   await page.goto('/dashboard');
-  await page.locator('#st-email').fill(email);
+  await page
+    .getByText('Checking active staff session...')
+    .waitFor({ state: 'detached', timeout: 10_000 })
+    .catch(() => {});
+  const emailInput = page.locator('#st-email');
+  await emailInput.waitFor({ state: 'visible', timeout: 10_000 });
+  await emailInput.fill(email);
+  await expect(emailInput).toHaveValue(email);
 
   const [startRes] = await Promise.all([
     page.waitForResponse((res) => res.url().includes('/api/v1/staff/auth/login/start')),
