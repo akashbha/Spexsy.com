@@ -1,5 +1,6 @@
-import { AppError, SlotUnavailableError, ValidationError } from '../../errors/AppError.js';
+import { AppError, ConfigurationError, SlotUnavailableError, ValidationError } from '../../errors/AppError.js';
 import { getTodayIst, getWeekdayFromDateIst } from '../../../shared/utils/dateIst.js';
+import { SupabaseRpcError } from './supabaseClient.js';
 import crypto from 'node:crypto';
 import type {
   AvailabilitySlotItem,
@@ -459,8 +460,19 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     const todayHours = operatingHours.find((h) => h.dayOfWeek === todayDow) ?? operatingHours[0];
 
     const slotCapacityOverrides: Record<string, number> = {};
+    const capCounts = new Map<number, number>();
     for (const r of slotRows) {
-      slotCapacityOverrides[String(r.time_slot)] = r.is_active === false ? 0 : Number(r.max_capacity ?? 1);
+      const cap = r.is_active === false ? 0 : Number(r.max_capacity ?? 1);
+      slotCapacityOverrides[String(r.time_slot)] = cap;
+      if (cap > 0) capCounts.set(cap, (capCounts.get(cap) ?? 0) + 1);
+    }
+    let defaultCapacity = 1;
+    let bestCount = 0;
+    for (const [cap, count] of capCounts.entries()) {
+      if (count > bestCount) {
+        bestCount = count;
+        defaultCapacity = cap;
+      }
     }
 
     const blockedSlots: BlockedSlot[] = blockedRows.map((r) => ({
@@ -503,7 +515,7 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
       openTime: todayHours.opensAt,
       closeTime: todayHours.closesAt,
       slotIntervalMins: Number(slotRows[0]?.duration_mins ?? 30),
-      defaultCapacity: Number(slotRows[0]?.max_capacity ?? 1),
+      defaultCapacity,
       slotCapacityOverrides,
       blockedSlots,
       holidays,
@@ -529,333 +541,47 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     }
 
     try {
-      await this.db.rpc('update_studio_slot_calendar', {
+      await this.db.rpc<{ ok: boolean; storeId: string }>('update_studio_slot_calendar', {
         p_store_id: storeId,
         p_staff_id: staffId,
         p_payload: patch,
       });
       return this.getSlotConfig(storeId);
-    } catch (rpcErr) {
-      const msg = rpcErr instanceof Error ? rpcErr.message : String(rpcErr);
-      if (msg.includes('ACTIVE_BOOKING_CONFLICT:')) {
-        throw new AppError(409, 'RESOURCE_CONFLICT' as never, msg.split('ACTIVE_BOOKING_CONFLICT:')[1].trim());
-      }
-      if (msg.includes('Cannot reduce capacity') || msg.includes('Closing time must be') || msg.includes('Closure end date') || msg.includes('Date-specific capacity')) {
-        throw new ValidationError(msg);
-      }
-      if (msg.includes('Studio not found')) {
-        throw new NotFoundError('Studio not found.');
-      }
-      // Fallback only when migration 033 RPC is not yet deployed (PGRST202)
-      if (!msg.includes('PGRST202') && !msg.includes('update_studio_slot_calendar')) {
-        throw rpcErr;
-      }
-    }
-
-    const storeRows = await this.db.select<Record<string, unknown>>(
-      'store_configurations',
-      `id=eq.${encodeURIComponent(storeId)}&limit=1`
-    );
-    if (!storeRows[0]) throw new NotFoundError('Studio not found.');
-
-    const todayIst = getTodayIst();
-    const [activeFutureRows, existingSlots, existingHours] = await Promise.all([
-      this.db.select<{ appointment_date: string; time_slot: string }>(
-        'appointments',
-        `store_id=eq.${encodeURIComponent(storeId)}&appointment_date=gte.${todayIst}&status=in.(pending,confirmed,checked_in,reschedule_proposed)&select=appointment_date,time_slot`
-      ),
-      this.db.select<Record<string, unknown>>(
-        'store_slot_configs',
-        `store_id=eq.${encodeURIComponent(storeId)}&day_of_week=is.null&order=time_slot.asc`
-      ),
-      this.db.select<Record<string, unknown>>(
-        'store_operating_hours',
-        `store_id=eq.${encodeURIComponent(storeId)}&order=day_of_week.asc`
-      ),
-    ]);
-
-    const activeCountByDateSlot = new Map<string, number>();
-    for (const r of activeFutureRows) {
-      const k = `${r.appointment_date}|${r.time_slot}`;
-      activeCountByDateSlot.set(k, (activeCountByDateSlot.get(k) ?? 0) + 1);
-    }
-
-    const fallbackSlots = [
-      '10:30 AM', '11:00 AM', '11:30 AM', '12:30 PM',
-      '02:30 PM', '03:30 PM', '04:30 PM', '05:30 PM', '06:30 PM',
-    ];
-    const targetSlotLabels = existingSlots.length
-      ? existingSlots.map((s) => String(s.time_slot))
-      : fallbackSlots;
-
-    const toMins = (hhmm: string): number => {
-      const [h, m] = hhmm.split(':').map(Number);
-      return h * 60 + m;
-    };
-    const slotToMins = (label: string): number => {
-      const m = label.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-      if (!m) return -1;
-      let h = Number(m[1]);
-      const min = Number(m[2]);
-      const p = m[3].toUpperCase();
-      if (p === 'PM' && h !== 12) h += 12;
-      if (p === 'AM' && h === 12) h = 0;
-      return h * 60 + min;
-    };
-
-    // --- Validate ALL requested changes before writing ---
-    if (typeof patch.defaultCapacity === 'number') {
-      for (const [key, count] of activeCountByDateSlot.entries()) {
-        const [d, s] = key.split('|');
-        if (targetSlotLabels.includes(s) && count > patch.defaultCapacity) {
-          throw new ValidationError(
-            `Cannot reduce capacity for ${s} on ${d} below ${count} active booking(s).`
-          );
+    } catch (err) {
+      if (err instanceof SupabaseRpcError) {
+        const msg = err.message || '';
+        if (err.code === 'P0001' || msg.includes('ACTIVE_BOOKING_CONFLICT:')) {
+          const clean = msg.includes('ACTIVE_BOOKING_CONFLICT:')
+            ? msg.split('ACTIVE_BOOKING_CONFLICT:')[1].trim()
+            : 'Active appointment conflict requires confirmation.';
+          throw new AppError(409, 'RESOURCE_CONFLICT' as never, clean);
         }
-      }
-    }
-
-    if (patch.slotCapacityOverrides) {
-      for (const [slotLabel, cap] of Object.entries(patch.slotCapacityOverrides)) {
-        for (const [dateSlot, count] of activeCountByDateSlot.entries()) {
-          const [d, s] = dateSlot.split('|');
-          if (s === slotLabel && count > cap) {
-            throw new ValidationError(
-              `Cannot reduce capacity for ${slotLabel} on ${d} below ${count} active booking(s).`
-            );
-          }
+        if (
+          err.code === '23514' ||
+          err.code === '22023' ||
+          msg.includes('Cannot reduce capacity') ||
+          msg.includes('Closing time must be') ||
+          msg.includes('Closure end date') ||
+          msg.includes('Date-specific capacity')
+        ) {
+          throw new ValidationError(msg);
         }
-      }
-    }
-
-    const defaultOpens = storeId === 'spexsy-kengeri' ? '11:00' : '10:30';
-    const defaultCloses = storeId === 'spexsy-kengeri' ? '21:30' : '21:00';
-    const hoursMap = new Map(existingHours.map((h) => [Number(h.day_of_week), h]));
-    if (patch.operatingHours && patch.operatingHours.length > 0) {
-      for (const rule of patch.operatingHours) {
-        const prev = hoursMap.get(rule.dayOfWeek);
-        const opensAt = rule.opensAt ?? (prev?.opens_at ? String(prev.opens_at).slice(0, 5) : defaultOpens);
-        const closesAt = rule.closesAt ?? (prev?.closes_at ? String(prev.closes_at).slice(0, 5) : defaultCloses);
-        if (!rule.isClosed && closesAt <= opensAt) {
-          throw new ValidationError('Closing time must be after opening time.');
+        if (err.code === 'P0002' || msg.includes('Studio not found')) {
+          throw new NotFoundError('Studio not found.');
         }
-        const dayAppointments = activeFutureRows.filter(
-          (r) => getWeekdayFromDateIst(r.appointment_date) === rule.dayOfWeek
-        );
-        if (rule.isClosed) {
-          if (dayAppointments.length > 0 && !patch.confirmActiveConflicts) {
-            throw new AppError(
-              409,
-              'RESOURCE_CONFLICT' as never,
-              `Closing this weekday affects ${dayAppointments.length} active upcoming appointment(s). Confirm to proceed without cancelling existing bookings.`
-            );
-          }
-        } else {
-          const openM = toMins(opensAt);
-          const closeM = toMins(closesAt);
-          const outOfRange = dayAppointments.filter((r) => {
-            const sm = slotToMins(r.time_slot);
-            return sm < openM || sm >= closeM;
-          });
-          if (outOfRange.length > 0 && !patch.confirmActiveConflicts) {
-            throw new AppError(
-              409,
-              'RESOURCE_CONFLICT' as never,
-              `Shortening operating hours affects ${outOfRange.length} active upcoming appointment(s). Confirm to proceed without cancelling existing bookings.`
-            );
-          }
+        if (err.code === '42501' || err.status === 403) {
+          throw new ForbiddenError('Not authorized to modify studio slot calendar.');
         }
-      }
-    }
-
-    if (patch.blockSlot) {
-      const { dateIst, timeSlot } = patch.blockSlot;
-      const activeAtSlot = activeCountByDateSlot.get(`${dateIst}|${timeSlot}`) ?? 0;
-      if (activeAtSlot > 0 && !patch.confirmActiveConflicts) {
-        throw new AppError(
-          409,
-          'RESOURCE_CONFLICT' as never,
-          `Slot ${timeSlot} on ${dateIst} has ${activeAtSlot} active booking(s). Confirm to block new bookings without cancelling existing ones.`
-        );
-      }
-    }
-
-    if (patch.addHoliday) {
-      const conflicts = activeFutureRows.filter((r) => r.appointment_date === patch.addHoliday!.dateIst).length;
-      if (conflicts > 0 && !patch.confirmActiveConflicts) {
-        throw new AppError(
-          409,
-          'RESOURCE_CONFLICT' as never,
-          `Date ${patch.addHoliday.dateIst} has ${conflicts} active appointment(s). Confirm holiday without silently cancelling existing bookings.`
-        );
-      }
-    }
-
-    if (patch.addClosure) {
-      const { startDateIst, endDateIst } = patch.addClosure;
-      if (endDateIst < startDateIst) {
-        throw new ValidationError('Closure end date must be on or after start date.');
-      }
-      const conflicts = activeFutureRows.filter(
-        (r) => r.appointment_date >= startDateIst && r.appointment_date <= endDateIst
-      ).length;
-      if (conflicts > 0 && !patch.confirmActiveConflicts) {
-        throw new AppError(
-          409,
-          'RESOURCE_CONFLICT' as never,
-          `Closure range ${startDateIst} to ${endDateIst} has ${conflicts} active appointment(s). Confirm closure without silently cancelling existing bookings.`
-        );
-      }
-    }
-
-    // --- Apply validated writes ---
-    if (typeof patch.defaultCapacity === 'number' || typeof patch.slotIntervalMins === 'number') {
-      if (existingSlots.length > 0) {
-        const prevDefaultCap = Number(existingSlots[0]?.max_capacity ?? 1);
-        for (const row of existingSlots) {
-          const isCustomCap = Number(row.max_capacity ?? 1) !== prevDefaultCap;
-          const nextRowPatch: Record<string, unknown> = {};
-          if (typeof patch.defaultCapacity === 'number' && !isCustomCap) {
-            nextRowPatch.max_capacity = patch.defaultCapacity;
-          }
-          if (typeof patch.slotIntervalMins === 'number') {
-            nextRowPatch.duration_mins = patch.slotIntervalMins;
-          }
-          if (Object.keys(nextRowPatch).length > 0) {
-            await this.db.update(
-              'store_slot_configs',
-              `id=eq.${encodeURIComponent(String(row.id))}`,
-              nextRowPatch
-            );
-          }
+        if (err.code === 'PGRST202' || err.status === 404) {
+          throw new ConfigurationError('Slot calendar update RPC is unavailable. Apply migration 033.');
         }
-      } else {
-        await this.db.insert(
-          'store_slot_configs',
-          targetSlotLabels.map((timeSlot) => ({
-            id: crypto.randomUUID(),
-            store_id: storeId,
-            day_of_week: null,
-            time_slot: timeSlot,
-            duration_mins: patch.slotIntervalMins ?? 30,
-            max_capacity: patch.defaultCapacity ?? 1,
-            is_active: true,
-          })),
-          'store_id,day_of_week,time_slot'
-        );
+        throw new AppError(500, 'INTERNAL_ERROR' as never, 'Unable to update slot calendar.');
       }
-    }
-
-    if (patch.slotCapacityOverrides) {
-      for (const [slotLabel, cap] of Object.entries(patch.slotCapacityOverrides)) {
-        await this.db.insert(
-          'store_slot_configs',
-          {
-            id: crypto.randomUUID(),
-            store_id: storeId,
-            day_of_week: null,
-            time_slot: slotLabel,
-            duration_mins: patch.slotIntervalMins ?? 30,
-            max_capacity: Math.max(1, cap),
-            is_active: cap > 0,
-          },
-          'store_id,day_of_week,time_slot'
-        );
+      if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+        throw new AppError(504, 'INTERNAL_ERROR' as never, 'Slot calendar update timed out. Please retry.');
       }
+      throw new AppError(500, 'INTERNAL_ERROR' as never, 'Unable to update slot calendar.');
     }
-
-    if (patch.operatingHours && patch.operatingHours.length > 0) {
-      for (const rule of patch.operatingHours) {
-        await this.db.insert(
-          'store_operating_hours',
-          {
-            id: crypto.randomUUID(),
-            store_id: storeId,
-            day_of_week: rule.dayOfWeek,
-            opens_at: rule.isClosed ? null : (rule.opensAt ?? defaultOpens),
-            closes_at: rule.isClosed ? null : (rule.closesAt ?? defaultCloses),
-            is_closed: rule.isClosed,
-          },
-          'store_id,day_of_week'
-        );
-      }
-    }
-
-    if (patch.blockSlot) {
-      const { dateIst, timeSlot, reason } = patch.blockSlot;
-      await this.db.insert(
-        'store_blocked_slots',
-        {
-          id: crypto.randomUUID(),
-          store_id: storeId,
-          blocked_date: dateIst,
-          time_slot: timeSlot,
-          reason: reason ?? null,
-          blocked_by_staff_id: staffId,
-        },
-        'store_id,blocked_date,time_slot'
-      );
-    }
-
-    if (patch.unblockSlotId) {
-      await this.db.delete(
-        'store_blocked_slots',
-        `id=eq.${encodeURIComponent(patch.unblockSlotId)}&store_id=eq.${encodeURIComponent(storeId)}`
-      );
-    }
-
-    if (patch.addHoliday) {
-      await this.db.insert('store_holidays_and_closures', {
-        id: crypto.randomUUID(),
-        store_id: storeId,
-        closure_date: patch.addHoliday.dateIst,
-        end_date: patch.addHoliday.dateIst,
-        closure_type: 'holiday',
-        reason: patch.addHoliday.reason,
-        is_active: true,
-        created_by_staff_id: staffId,
-      });
-    }
-
-    if (patch.removeHolidayId) {
-      await this.db.delete(
-        'store_holidays_and_closures',
-        `id=eq.${encodeURIComponent(patch.removeHolidayId)}&store_id=eq.${encodeURIComponent(storeId)}`
-      );
-    }
-
-    if (patch.addClosure) {
-      await this.db.insert('store_holidays_and_closures', {
-        id: crypto.randomUUID(),
-        store_id: storeId,
-        closure_date: patch.addClosure.startDateIst,
-        end_date: patch.addClosure.endDateIst,
-        closure_type: 'temporary_closure',
-        reason: patch.addClosure.reason,
-        is_active: true,
-        created_by_staff_id: staffId,
-      });
-    }
-
-    if (patch.removeClosureId) {
-      await this.db.delete(
-        'store_holidays_and_closures',
-        `id=eq.${encodeURIComponent(patch.removeClosureId)}&store_id=eq.${encodeURIComponent(storeId)}`
-      );
-    }
-
-    await this.db.insert('staff_activity_logs', {
-      staff_id: staffId,
-      store_id: storeId,
-      activity_type: 'SLOT_CALENDAR_UPDATED',
-      summary: `Updated slot & calendar configuration for ${storeId}`,
-      metadata: {
-        storeId,
-        updatedKeys: Object.keys(patch).filter((k) => k !== 'storeId' && k !== 'confirmActiveConflicts'),
-      },
-    });
-
-    return this.getSlotConfig(storeId);
   }
 
   async getStaffSlotRules(storeId: string) {

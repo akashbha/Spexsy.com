@@ -12,6 +12,20 @@ async function checkSlotConflict(response: Response) {
  * Server-side Supabase REST/PostgREST client.
  * Never import or expose this in frontend bundles.
  */
+export class SupabaseRpcError extends Error {
+  constructor(
+    public readonly fnName: string,
+    public readonly status: number,
+    message: string,
+    public readonly code?: string,
+    public readonly details?: string,
+    public readonly hint?: string
+  ) {
+    super(message);
+    this.name = 'SupabaseRpcError';
+  }
+}
+
 export interface SupabaseServerConfig {
   url: string;
   serviceRoleKey: string;
@@ -120,8 +134,25 @@ export class SupabaseRestClient {
     });
     if (!res.ok) {
       if (fnName === 'book_appointment_atomic') await checkSlotConflict(res);
-      throw new Error(`Supabase RPC ${fnName} failed (${res.status})`);
+      let errBody: { code?: string; message?: string; details?: string; hint?: string } = {};
+      try {
+        const text = await res.text();
+        if (text.trim()) errBody = JSON.parse(text) as typeof errBody;
+      } catch {
+        // Ignore non-JSON error body
+      }
+      throw new SupabaseRpcError(
+        fnName,
+        res.status,
+        errBody.message || `Supabase RPC ${fnName} failed (${res.status})`,
+        errBody.code,
+        errBody.details,
+        errBody.hint
+      );
     }
-    return (await res.json()) as T;
+    if (res.status === 204) return undefined as T;
+    const text = await res.text();
+    if (!text.trim()) return undefined as T;
+    return JSON.parse(text) as T;
   }
 }

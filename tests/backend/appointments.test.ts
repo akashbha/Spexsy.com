@@ -6,6 +6,7 @@ import {
 import { ROLE_PERMISSIONS } from '../../server/authorization/rolePermissions.js';
 import { MemoryAppointmentRepository } from '../../server/repositories/memory/MemoryAppointmentRepository.js';
 import { SupabaseAppointmentRepository } from '../../server/repositories/supabase/SupabaseAppointmentRepository.js';
+import { SupabaseRestClient, SupabaseRpcError } from '../../server/repositories/supabase/supabaseClient.js';
 import { getWeekdayFromDateIst } from '../../shared/utils/dateIst.js';
 import type { PublicStore } from '../../shared/contracts/api.js';
 
@@ -281,5 +282,55 @@ it('rejects date-specific capacity overrides in Supabase repository and enforces
   expect(ROLE_PERMISSIONS.store_associate).not.toContain('slots:manage');
   expect(ROLE_PERMISSIONS.optometrist).not.toContain('slots:manage');
   expect(ROLE_PERMISSIONS.workshop_specialist).not.toContain('slots:manage');
+});
+
+it('maps structured SupabaseRpcError codes without non-atomic fallback writes and handles empty RPC responses', async () => {
+  const db = {
+    select: vi.fn(async (table: string) =>
+      table === 'store_configurations' ? [{ id: 'spexsy-kengeri', name: 'SPEXSY Kengeri' }] : []
+    ),
+    insert: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    rpc: vi.fn(),
+  };
+  const supaRepo = new SupabaseAppointmentRepository(db as never);
+
+  // 1. P0001 ACTIVE_BOOKING_CONFLICT -> 409
+  db.rpc.mockRejectedValueOnce(
+    new SupabaseRpcError('update_studio_slot_calendar', 400, 'ACTIVE_BOOKING_CONFLICT: 1 active booking', 'P0001')
+  );
+  await expect(supaRepo.updateSlotConfig('spexsy-kengeri', 'staff-1', { defaultCapacity: 2 })).rejects.toMatchObject({
+    statusCode: 409,
+  });
+
+  // 2. 23514 capacity reduction -> 400
+  db.rpc.mockRejectedValueOnce(
+    new SupabaseRpcError('update_studio_slot_calendar', 400, 'Cannot reduce capacity for 11:00 AM', '23514')
+  );
+  await expect(supaRepo.updateSlotConfig('spexsy-kengeri', 'staff-1', { defaultCapacity: 1 })).rejects.toMatchObject({
+    statusCode: 400,
+  });
+
+  // 3. PGRST202 missing migration -> ConfigurationError with ZERO fallback REST writes
+  db.rpc.mockRejectedValueOnce(
+    new SupabaseRpcError('update_studio_slot_calendar', 404, 'Could not find function', 'PGRST202')
+  );
+  await expect(supaRepo.updateSlotConfig('spexsy-kengeri', 'staff-1', { defaultCapacity: 2 })).rejects.toThrow(
+    /Apply migration 033/i
+  );
+  expect(db.insert).not.toHaveBeenCalled();
+  expect(db.update).not.toHaveBeenCalled();
+  expect(db.delete).not.toHaveBeenCalled();
+
+  // 4. SupabaseRestClient.rpc handles 204 / empty response without JSON parse error
+  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(null, { status: 204 }));
+  const client = new SupabaseRestClient({
+    url: 'https://example.supabase.co',
+    serviceRoleKey: 'test-key',
+    publishableKey: 'pub-key',
+  });
+  await expect(client.rpc('update_studio_slot_calendar', {})).resolves.toBeUndefined();
+  fetchSpy.mockRestore();
 });
 });

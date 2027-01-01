@@ -63,6 +63,7 @@ BEGIN
   IF TG_OP='UPDATE' AND OLD.status IN ('pending','confirmed','reschedule_proposed','checked_in')
      AND (OLD.store_id,OLD.appointment_date,OLD.time_slot) =
          (NEW.store_id,NEW.appointment_date,NEW.time_slot) THEN RETURN NEW; END IF;
+  PERFORM pg_advisory_xact_lock(hashtext('slot_calendar:' || NEW.store_id));
   PERFORM pg_advisory_xact_lock(hashtext(NEW.store_id || ':' || NEW.appointment_date::text || ':' || NEW.time_slot));
   IF NOT EXISTS (SELECT FROM public.branch_slots(NEW.store_id,NEW.appointment_date)
                  WHERE label=NEW.time_slot AND remaining>0) THEN
@@ -78,7 +79,7 @@ CREATE OR REPLACE FUNCTION public.update_studio_slot_calendar(
   p_staff_id uuid,
   p_payload jsonb
 )
-RETURNS void
+RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY INVOKER
 SET search_path = public
@@ -239,8 +240,8 @@ BEGIN
   -- 4. Apply all validated writes atomically
   IF p_payload ? 'defaultCapacity' OR p_payload ? 'slotIntervalMins' THEN
     v_interval := coalesce((p_payload->>'slotIntervalMins')::integer, 30);
-    SELECT max_capacity INTO v_prev_cap FROM store_slot_configs
-      WHERE store_id = p_store_id AND day_of_week IS NULL ORDER BY time_slot ASC LIMIT 1;
+    SELECT mode() WITHIN GROUP (ORDER BY max_capacity) INTO v_prev_cap FROM store_slot_configs
+      WHERE store_id = p_store_id AND day_of_week IS NULL;
     IF v_prev_cap IS NULL THEN
       INSERT INTO store_slot_configs (id, store_id, day_of_week, time_slot, duration_mins, max_capacity, is_active)
       SELECT gen_random_uuid(), p_store_id, NULL, t, v_interval, coalesce(v_default_cap, 1), true
@@ -314,6 +315,8 @@ BEGIN
 
   INSERT INTO staff_activity_logs (staff_id, store_id, activity_type, summary, metadata)
   VALUES (p_staff_id, p_store_id, 'SLOT_CALENDAR_UPDATED', 'Updated slot & calendar configuration for ' || p_store_id, jsonb_build_object('storeId', p_store_id));
+
+  RETURN jsonb_build_object('ok', true, 'storeId', p_store_id);
 END;
 $$;
 REVOKE ALL ON FUNCTION public.update_studio_slot_calendar(text, uuid, jsonb) FROM PUBLIC, anon, authenticated;
