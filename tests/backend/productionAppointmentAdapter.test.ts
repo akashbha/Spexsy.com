@@ -8,6 +8,7 @@ function setup() {
     select: vi.fn(async (table: string) => table === 'appointments' ? [visit] : []),
     update: vi.fn(async (_table, _filter, patch) => [{ ...visit, ...patch }]),
     insert: vi.fn(),
+    rpc: vi.fn(async () => [{ label: '11:30 AM', capacity: 2, remaining: 2, reason: null }]),
   };
   return { db, repo: new SupabaseAppointmentRepository(db as never) };
 }
@@ -20,7 +21,7 @@ describe('production appointment adapter', () => {
     expect(result.items[0].customerPhone).toBe('123');
     expect((await repo.listStaffAppointments({ allowedStoreIds: scope, status: 'PENDING' })).items).toEqual([]);
   });
-  it.each([['complete','COMPLETED'], ['no_show','NO_SHOW']])('saves %s only from confirmed', async (action, status) => {
+  it.each([['complete','COMPLETED'], ['no_show','NO_SHOW']] as const)('saves %s only from confirmed', async (action, status) => {
     const { repo, db } = setup();
     const saved = await repo.transitionStaffAppointment('a', scope, 'staff', action);
     expect(saved.status).toBe(status);
@@ -32,5 +33,19 @@ describe('production appointment adapter', () => {
     await expect(repo.updateSlotConfig(scope[0], {})).rejects.toThrow();
     await expect(repo.rescheduleCustomerAppointment('c', 'a', { id: scope[0] }, { dateIst: '2027-01-01', timeSlot: 'invalid' })).rejects.toThrow();
     expect(db.update).not.toHaveBeenCalled();
+  });
+
+  it('persists staff propose_reschedule for available slots and rejects invalid acceptances', async () => {
+    const { repo, db } = setup();
+    const proposed = await repo.transitionStaffAppointment('a', scope, 'staff', 'propose_reschedule', {
+      reschedule: { proposedDateIst: '2027-01-12', proposedTimeSlot: '11:30 AM', reason: 'Doctor shift' } as never,
+    });
+    expect(proposed.status).toBe('RESCHEDULE_PROPOSED');
+    expect(proposed.proposedDateIst).toBe('2027-01-12');
+    expect(proposed.proposedTimeSlot).toBe('11:30 AM');
+    expect(db.update).toHaveBeenCalledTimes(1);
+
+    // Rejects customer acceptance when appointment is not reschedule_proposed
+    await expect(repo.acceptProposedReschedule('c', 'a', { id: scope[0] })).rejects.toThrow();
   });
 });

@@ -164,7 +164,7 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     }
     const rows = await this.db.update<Record<string, unknown>>(
       'appointments',
-      `id=eq.${encodeURIComponent(appointmentId)}&customer_id=eq.${encodeURIComponent(customerId)}&status=in.(pending,confirmed)`,
+      `id=eq.${encodeURIComponent(appointmentId)}&customer_id=eq.${encodeURIComponent(customerId)}&status=in.(pending,confirmed,reschedule_proposed)`,
       {
         ...(input.dateIst ? { appointment_date: input.dateIst } : {}),
         ...(input.timeSlot ? { time_slot: input.timeSlot } : {}),
@@ -187,19 +187,34 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     );
     const existing = existingRows[0];
     if (!existing) throw new NotFoundError('Appointment not found.');
+    if (
+      String(existing.status).toLowerCase() !== 'reschedule_proposed' ||
+      !existing.proposed_date ||
+      !existing.proposed_time_slot
+    ) {
+      throw new ValidationError('No pending reschedule proposal to accept.');
+    }
+    const slotRows = await this.db.rpc<{ label: string; remaining: number }[]>('branch_slots', {
+      p_store: String(existing.store_id),
+      p_day: String(existing.proposed_date),
+    });
+    const slot = slotRows.find((s) => s.label === String(existing.proposed_time_slot));
+    if (!slot || slot.remaining <= 0) {
+      throw new ValidationError('Proposed slot is no longer available.');
+    }
     const rows = await this.db.update<Record<string, unknown>>(
       'appointments',
-      `id=eq.${encodeURIComponent(appointmentId)}&customer_id=eq.${encodeURIComponent(customerId)}&status=in.(pending,confirmed)`,
+      `id=eq.${encodeURIComponent(appointmentId)}&customer_id=eq.${encodeURIComponent(customerId)}&status=eq.reschedule_proposed`,
       {
-        appointment_date: existing.proposed_date ?? existing.appointment_date,
-        time_slot: existing.proposed_time_slot ?? existing.time_slot,
+        appointment_date: existing.proposed_date,
+        time_slot: existing.proposed_time_slot,
         proposed_date: null,
         proposed_time_slot: null,
         status: 'confirmed',
         updated_at: new Date().toISOString(),
       }
     );
-    if (!rows[0]) throw new NotFoundError('Appointment not found.');
+    if (!rows[0]) throw new ValidationError('Appointment changed. Refresh and retry.');
     return this.mapAppointment(rows[0]);
   }
 
@@ -210,7 +225,7 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
   ): Promise<PublicAppointment> {
     const rows = await this.db.update<Record<string, unknown>>(
       'appointments',
-      `id=eq.${encodeURIComponent(appointmentId)}&customer_id=eq.${encodeURIComponent(customerId)}&status=in.(pending,confirmed)`,
+      `id=eq.${encodeURIComponent(appointmentId)}&customer_id=eq.${encodeURIComponent(customerId)}&status=in.(pending,confirmed,reschedule_proposed)`,
       {
         status: 'cancelled',
         cancellation_reason: reason ?? null,
@@ -323,32 +338,62 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     appointmentId: string,
     allowedStoreIds: string[],
     staffId: string,
-    action: string
+    action: Parameters<AppointmentRepository['transitionStaffAppointment']>[3],
+    payload?: Parameters<AppointmentRepository['transitionStaffAppointment']>[4]
   ): Promise<StaffAppointment> {
     const existing = await this.findStaffAppointmentById(appointmentId, allowedStoreIds);
     if (!existing) throw new NotFoundError('Appointment not found.');
 
     const statusMap: Record<string, string> = {
       approve: 'confirmed',
-      decline: 'cancelled',
+      decline: 'declined',
+      propose_reschedule: 'reschedule_proposed',
       complete: 'completed',
       no_show: 'no_show',
       cancel: 'cancelled',
     };
     const nextStatus = statusMap[action];
-    const allowed = existing.status === 'PENDING' ? ['approve', 'decline', 'cancel']
-      : existing.status === 'CONFIRMED' ? ['complete', 'no_show', 'cancel'] : [];
+    const allowed =
+      existing.status === 'PENDING'
+        ? ['approve', 'decline', 'propose_reschedule', 'cancel']
+        : existing.status === 'CONFIRMED'
+          ? ['complete', 'no_show', 'propose_reschedule', 'cancel']
+          : existing.status === 'RESCHEDULE_PROPOSED'
+            ? ['approve', 'cancel']
+            : [];
     if (!nextStatus || !allowed.includes(action)) {
       throw new ForbiddenError(`Invalid appointment action: ${action}`);
+    }
+    const patch: Record<string, unknown> = {
+      updated_by_staff_id: staffId,
+      updated_at: new Date().toISOString(),
+      status: nextStatus,
+    };
+    if (action === 'propose_reschedule') {
+      const r = payload?.reschedule as { proposedDateIst?: string; proposedTimeSlot?: string; dateIst?: string; timeSlot?: string } | undefined;
+      const dateIst = r?.proposedDateIst ?? r?.dateIst;
+      const timeSlot = r?.proposedTimeSlot ?? r?.timeSlot;
+      if (!dateIst || !timeSlot) {
+        throw new ValidationError('Proposed date and time slot are required.');
+      }
+      const slotRows = await this.db.rpc<{ label: string; remaining: number }[]>('branch_slots', {
+        p_store: existing.storeId,
+        p_day: dateIst,
+      });
+      const slot = slotRows.find((s) => s.label === timeSlot);
+      if (!slot || slot.remaining <= 0) {
+        throw new ValidationError('Proposed slot is unavailable.');
+      }
+      patch.proposed_date = dateIst;
+      patch.proposed_time_slot = timeSlot;
+    }
+    if (action === 'cancel' && payload?.cancelReason) {
+      patch.cancellation_reason = payload.cancelReason;
     }
     const rows = await this.db.update<Record<string, unknown>>(
       'appointments',
       `id=eq.${encodeURIComponent(appointmentId)}&status=eq.${existing.status.toLowerCase()}`,
-      {
-        updated_by_staff_id: staffId,
-        updated_at: new Date().toISOString(),
-        status: nextStatus,
-      }
+      patch
     );
     if (!rows[0]) throw new ValidationError('Appointment changed. Refresh and retry.');
     await this.db.insert('staff_activity_logs', {

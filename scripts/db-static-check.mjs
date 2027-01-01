@@ -37,6 +37,7 @@ const expected = [
   '029_verified_customer_identity.sql',
   '030_branch_availability.sql',
   '031_prescription_studio.sql',
+  '032_appointment_proposed_reschedule.sql',
 ];
 
 assert.deepEqual(files, expected, 'Migration files must match sequential 001..031 order');

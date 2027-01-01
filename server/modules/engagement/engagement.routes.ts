@@ -10,6 +10,7 @@ import { assertStaffStoreAccess, resolvePermittedStores } from '../../authorizat
 import type { ServerConfig } from '../../config/env.js';
 import { assertSameOriginCsrf, readJsonBody, sendSuccess } from '../../core/http.js';
 import {
+  ForbiddenError,
   MethodNotAllowedError,
   UnauthorizedError,
   ValidationError,
@@ -73,6 +74,9 @@ export async function handleEngagementRoutes(
 
   if (path === '/api/v1/customers/me/birthday-benefit/claim') {
     if (method !== 'POST') throw new MethodNotAllowedError(['POST']);
+    if (config.appEnv === 'production' && process.env.ENABLE_COMMERCIAL_ENGAGEMENT_REWARDS !== 'true') {
+      throw new ForbiddenError('Birthday benefit issuance is currently disabled pending client approval.');
+    }
     const ctx = await resolveAuthContext(req, config, repos);
     if (ctx.identity.kind !== 'customer') throw new UnauthorizedError('Customer authentication required.');
     assertSameOriginCsrf(req, config);
@@ -83,6 +87,9 @@ export async function handleEngagementRoutes(
 
   // Note: GET /api/v1/customers/me/referrals is handled in loyalty.routes.ts
   if (path === '/api/v1/customers/me/referrals' && method === 'POST') {
+    if (config.appEnv === 'production' && process.env.ENABLE_COMMERCIAL_ENGAGEMENT_REWARDS !== 'true') {
+      throw new ForbiddenError('Referral reward submission is currently disabled pending client approval.');
+    }
     const ctx = await resolveAuthContext(req, config, repos);
     if (ctx.identity.kind !== 'customer') throw new UnauthorizedError('Customer authentication required.');
     assertSameOriginCsrf(req, config);
