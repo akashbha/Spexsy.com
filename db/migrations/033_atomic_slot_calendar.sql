@@ -246,23 +246,23 @@ BEGIN
   -- 4. Apply all validated writes atomically
   IF p_payload ? 'defaultCapacity' OR p_payload ? 'slotIntervalMins' THEN
     v_interval := coalesce((p_payload->>'slotIntervalMins')::integer, 30);
-    SELECT mode() WITHIN GROUP (ORDER BY max_capacity) INTO v_prev_cap FROM store_slot_configs
-      WHERE store_id = p_store_id AND day_of_week IS NULL;
-    IF v_prev_cap IS NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM store_slot_configs WHERE store_id = p_store_id) THEN
       INSERT INTO store_slot_configs (id, store_id, day_of_week, time_slot, duration_mins, max_capacity, is_active)
       SELECT gen_random_uuid(), p_store_id, NULL, t, v_interval, coalesce(v_default_cap, 1), true
       FROM unnest(ARRAY['10:30 AM','11:00 AM','11:30 AM','12:30 PM','02:30 PM','03:30 PM','04:30 PM','05:30 PM','06:30 PM']) t
       ON CONFLICT (store_id, day_of_week, time_slot) DO NOTHING;
     ELSE
+      SELECT mode() WITHIN GROUP (ORDER BY max_capacity) INTO v_prev_cap FROM store_slot_configs
+        WHERE store_id = p_store_id;
       UPDATE store_slot_configs
       SET max_capacity = CASE WHEN v_default_cap IS NOT NULL AND max_capacity = v_prev_cap THEN v_default_cap ELSE max_capacity END,
           duration_mins = CASE WHEN p_payload ? 'slotIntervalMins' THEN v_interval ELSE duration_mins END
-      WHERE store_id = p_store_id AND day_of_week IS NULL;
+      WHERE store_id = p_store_id;
     END IF;
   END IF;
 
   IF p_payload ? 'slotCapacityOverrides' THEN
-    IF NOT EXISTS (SELECT 1 FROM store_slot_configs WHERE store_id = p_store_id AND day_of_week IS NULL) THEN
+    IF NOT EXISTS (SELECT 1 FROM store_slot_configs WHERE store_id = p_store_id) THEN
       INSERT INTO store_slot_configs (id, store_id, day_of_week, time_slot, duration_mins, max_capacity, is_active)
       SELECT gen_random_uuid(), p_store_id, NULL, t, 30, 1, true
       FROM unnest(ARRAY['10:30 AM','11:00 AM','11:30 AM','12:30 PM','02:30 PM','03:30 PM','04:30 PM','05:30 PM','06:30 PM']) t
@@ -270,10 +270,16 @@ BEGIN
     END IF;
     FOR v_override IN SELECT key, value::text::integer AS cap FROM jsonb_each(p_payload->'slotCapacityOverrides')
     LOOP
-      INSERT INTO store_slot_configs (id, store_id, day_of_week, time_slot, duration_mins, max_capacity, is_active)
-      VALUES (gen_random_uuid(), p_store_id, NULL, v_override.key, 30, greatest(1, v_override.cap), v_override.cap > 0)
-      ON CONFLICT (store_id, day_of_week, time_slot) DO UPDATE
-      SET max_capacity = greatest(1, EXCLUDED.max_capacity), is_active = EXCLUDED.is_active;
+      IF EXISTS (SELECT 1 FROM store_slot_configs WHERE store_id = p_store_id AND time_slot = v_override.key AND day_of_week IS NOT NULL) THEN
+        UPDATE store_slot_configs
+        SET max_capacity = greatest(1, v_override.cap), is_active = (v_override.cap > 0)
+        WHERE store_id = p_store_id AND time_slot = v_override.key AND day_of_week IS NOT NULL;
+      ELSE
+        INSERT INTO store_slot_configs (id, store_id, day_of_week, time_slot, duration_mins, max_capacity, is_active)
+        VALUES (gen_random_uuid(), p_store_id, NULL, v_override.key, 30, greatest(1, v_override.cap), v_override.cap > 0)
+        ON CONFLICT (store_id, day_of_week, time_slot) DO UPDATE
+        SET max_capacity = greatest(1, EXCLUDED.max_capacity), is_active = EXCLUDED.is_active;
+      END IF;
     END LOOP;
   END IF;
 
