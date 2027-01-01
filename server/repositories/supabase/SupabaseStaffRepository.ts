@@ -15,7 +15,14 @@ function hashToken(token: string): string {
 export class SupabaseStaffRepository implements StaffRepository {
   constructor(private readonly db: SupabaseRestClient) {}
 
-  private map(row: Record<string, unknown>): StaffRecord {
+  private map(row: Record<string, unknown>, assignedStoreIds?: string[]): StaffRecord {
+    const isSuperAdmin = Boolean(row.is_super_admin ?? false);
+    const resolvedStores =
+      assignedStoreIds && assignedStoreIds.length > 0
+        ? assignedStoreIds
+        : isSuperAdmin
+          ? ['spexsy-kengeri', 'spexsy-mallathalli']
+          : [];
     return {
       id: String(row.id),
       authUserId: row.auth_user_id ? String(row.auth_user_id) : undefined,
@@ -23,12 +30,8 @@ export class SupabaseStaffRepository implements StaffRepository {
       fullName: String(row.full_name ?? ''),
       email: String(row.email ?? ''),
       roleId: (row.role_id as StaffRoleId) ?? 'store_associate',
-      assignedStoreIds: Array.isArray(row.assigned_store_ids)
-        ? (row.assigned_store_ids as string[])
-        : Boolean(row.all_stores_access ?? row.is_super_admin ?? false)
-          ? ['spexsy-kengeri', 'spexsy-mallathalli']
-          : [],
-      allStoresAccess: Boolean(row.all_stores_access ?? row.is_super_admin ?? false),
+      assignedStoreIds: resolvedStores,
+      allStoresAccess: isSuperAdmin || resolvedStores.length >= 2,
       isActive: Boolean(row.is_active ?? true),
       createdAt: String(row.created_at ?? new Date().toISOString()),
       updatedAt: String(row.updated_at ?? new Date().toISOString()),
@@ -36,12 +39,40 @@ export class SupabaseStaffRepository implements StaffRepository {
     };
   }
 
+  private async hydrateMany(rows: Record<string, unknown>[]): Promise<StaffRecord[]> {
+    if (rows.length === 0) return [];
+    const ids = rows.map((r) => encodeURIComponent(String(r.id))).join(',');
+    const assignments = await this.db.select<{ staff_id: string; store_id: string }>(
+      'staff_store_assignments',
+      `staff_id=in.(${ids})`
+    );
+    const byStaff = new Map<string, string[]>();
+    for (const a of assignments) {
+      const list = byStaff.get(String(a.staff_id)) ?? [];
+      list.push(String(a.store_id));
+      byStaff.set(String(a.staff_id), list);
+    }
+    return rows.map((r) => this.map(r, byStaff.get(String(r.id)) ?? []));
+  }
+
+  private async syncStoreAssignments(staffId: string, storeIds: string[]): Promise<void> {
+    await this.db.delete('staff_store_assignments', `staff_id=eq.${encodeURIComponent(staffId)}`);
+    const unique = Array.from(new Set(storeIds.filter(Boolean)));
+    if (unique.length > 0) {
+      await this.db.insert(
+        'staff_store_assignments',
+        unique.map((storeId) => ({ staff_id: staffId, store_id: storeId }))
+      );
+    }
+  }
+
   async findById(id: string): Promise<StaffRecord | null> {
     const rows = await this.db.select<Record<string, unknown>>(
       'staff_users',
       `id=eq.${encodeURIComponent(id)}&limit=1`
     );
-    return rows[0] ? this.map(rows[0]) : null;
+    const hydrated = await this.hydrateMany(rows);
+    return hydrated[0] ?? null;
   }
 
   async findByAuthUserId(authUserId: string): Promise<StaffRecord | null> {
@@ -49,7 +80,8 @@ export class SupabaseStaffRepository implements StaffRepository {
       'staff_users',
       `auth_user_id=eq.${encodeURIComponent(authUserId)}&limit=1`
     );
-    return rows[0] ? this.map(rows[0]) : null;
+    const hydrated = await this.hydrateMany(rows);
+    return hydrated[0] ?? null;
   }
 
   async findByEmail(email: string): Promise<StaffRecord | null> {
@@ -57,12 +89,13 @@ export class SupabaseStaffRepository implements StaffRepository {
       'staff_users',
       `email=eq.${encodeURIComponent(email.toLowerCase())}&limit=1`
     );
-    return rows[0] ? this.map(rows[0]) : null;
+    const hydrated = await this.hydrateMany(rows);
+    return hydrated[0] ?? null;
   }
 
   async listAll(): Promise<StaffRecord[]> {
     const rows = await this.db.select<Record<string, unknown>>('staff_users', 'order=created_at.asc');
-    return rows.map((r) => this.map(r));
+    return this.hydrateMany(rows);
   }
 
   async countActiveAdmins(): Promise<number> {
@@ -82,17 +115,20 @@ export class SupabaseStaffRepository implements StaffRepository {
   }): Promise<StaffRecord> {
     const id = crypto.randomUUID();
     const staffCode = `SPX-STF-${crypto.randomUUID().slice(0, 5).toUpperCase()}`;
+    const stores = input.allStoresAccess
+      ? ['spexsy-kengeri', 'spexsy-mallathalli']
+      : input.assignedStoreIds;
     const rows = await this.db.insert<Record<string, unknown>>('staff_users', {
       id,
       staff_code: staffCode,
       full_name: input.fullName,
       email: input.email.toLowerCase(),
       role_id: input.roleId,
-      assigned_store_ids: input.assignedStoreIds,
-      all_stores_access: input.allStoresAccess,
+      is_super_admin: Boolean(input.allStoresAccess && input.roleId === 'admin'),
       is_active: true,
     });
-    return this.map(rows[0]);
+    await this.syncStoreAssignments(id, stores);
+    return this.map(rows[0], stores);
   }
 
   async update(
@@ -107,8 +143,6 @@ export class SupabaseStaffRepository implements StaffRepository {
     const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (patch.fullName !== undefined) payload.full_name = patch.fullName;
     if (patch.roleId !== undefined) payload.role_id = patch.roleId;
-    if (patch.assignedStoreIds !== undefined) payload.assigned_store_ids = patch.assignedStoreIds;
-    if (patch.allStoresAccess !== undefined) payload.all_stores_access = patch.allStoresAccess;
     if (patch.isActive !== undefined) payload.is_active = patch.isActive;
     if (patch.deactivatedAt !== undefined) payload.deactivated_at = patch.deactivatedAt;
     const rows = await this.db.update<Record<string, unknown>>(
@@ -116,7 +150,15 @@ export class SupabaseStaffRepository implements StaffRepository {
       `id=eq.${encodeURIComponent(id)}`,
       payload
     );
-    return rows[0] ? this.map(rows[0]) : null;
+    if (!rows[0]) return null;
+    if (patch.assignedStoreIds !== undefined || patch.allStoresAccess !== undefined) {
+      const stores = patch.allStoresAccess
+        ? ['spexsy-kengeri', 'spexsy-mallathalli']
+        : (patch.assignedStoreIds ?? []);
+      await this.syncStoreAssignments(id, stores);
+    }
+    const hydrated = await this.hydrateMany(rows);
+    return hydrated[0] ?? null;
   }
 
   async createSession(
