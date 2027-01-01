@@ -23,14 +23,33 @@ test.describe('Phase 6 Multi-Session Customer <-> Admin Synchronization', () => 
       await expect(custPage.getByRole('heading', { name: new RegExp(fullName) })).toBeVisible();
 
       // 2. Customer updates birth month & saves address in Profile Settings, persisting across reload
-      await custPage.goto('/account?tab=profile');
+      await Promise.all([
+        custPage.waitForResponse(
+          (res) => res.url().includes('/api/v1/customers/me/addresses') && res.request().method() === 'GET'
+        ),
+        custPage.goto('/account?tab=profile'),
+      ]);
       await custPage.getByRole('button', { name: /\+ Add Address/i }).click();
       await custPage.getByLabel('Recipient name').fill(fullName);
       await custPage.getByLabel('Recipient mobile number').fill(mobileNumber);
       await custPage.getByLabel('6-digit PIN code').fill('560060');
       await custPage.getByLabel('Street address').fill('24 Outer Ring Road Kengeri');
       await custPage.getByLabel('Locality').fill('Kengeri');
+      const addrPostPromise = custPage.waitForResponse(
+        (res) => res.url().includes('/api/v1/customers/me/addresses') && res.request().method() === 'POST'
+      );
+      const addrGetPromise = custPage.waitForResponse(
+        (res) => res.url().includes('/api/v1/customers/me/addresses') && res.request().method() === 'GET'
+      );
       await custPage.getByRole('button', { name: /Save Address/i }).click();
+      const addrPostRes = await addrPostPromise;
+      expect(addrPostRes.status()).toBe(201);
+      const addrGetRes = await addrGetPromise;
+      expect(addrGetRes.status()).toBe(200);
+      const addrGetJson = (await addrGetRes.json()) as {
+        data?: { addresses?: Array<{ addressLine?: string }> };
+      };
+      expect(addrGetJson.data?.addresses?.some((a) => a.addressLine === '24 Outer Ring Road Kengeri')).toBe(true);
       await expect(custPage.getByText(/24 Outer Ring Road Kengeri/i)).toBeVisible();
       await custPage.reload();
       await expect(custPage.getByText(/24 Outer Ring Road Kengeri/i)).toBeVisible();
