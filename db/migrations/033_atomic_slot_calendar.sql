@@ -129,6 +129,12 @@ BEGIN
   END IF;
 
   IF p_payload ? 'slotCapacityOverrides' THEN
+    IF NOT EXISTS (SELECT 1 FROM store_slot_configs WHERE store_id = p_store_id AND day_of_week IS NULL) THEN
+      INSERT INTO store_slot_configs (id, store_id, day_of_week, time_slot, duration_mins, max_capacity, is_active)
+      SELECT gen_random_uuid(), p_store_id, NULL, t, 30, 1, true
+      FROM unnest(ARRAY['10:30 AM','11:00 AM','11:30 AM','12:30 PM','02:30 PM','03:30 PM','04:30 PM','05:30 PM','06:30 PM']) t
+      ON CONFLICT (store_id, day_of_week, time_slot) DO NOTHING;
+    END IF;
     FOR v_override IN SELECT key, value::text::integer AS cap FROM jsonb_each(p_payload->'slotCapacityOverrides')
     LOOP
       IF position('|' IN v_override.key) > 0 THEN
@@ -256,6 +262,12 @@ BEGIN
   END IF;
 
   IF p_payload ? 'slotCapacityOverrides' THEN
+    IF NOT EXISTS (SELECT 1 FROM store_slot_configs WHERE store_id = p_store_id AND day_of_week IS NULL) THEN
+      INSERT INTO store_slot_configs (id, store_id, day_of_week, time_slot, duration_mins, max_capacity, is_active)
+      SELECT gen_random_uuid(), p_store_id, NULL, t, 30, 1, true
+      FROM unnest(ARRAY['10:30 AM','11:00 AM','11:30 AM','12:30 PM','02:30 PM','03:30 PM','04:30 PM','05:30 PM','06:30 PM']) t
+      ON CONFLICT (store_id, day_of_week, time_slot) DO NOTHING;
+    END IF;
     FOR v_override IN SELECT key, value::text::integer AS cap FROM jsonb_each(p_payload->'slotCapacityOverrides')
     LOOP
       INSERT INTO store_slot_configs (id, store_id, day_of_week, time_slot, duration_mins, max_capacity, is_active)
@@ -321,3 +333,104 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.update_studio_slot_calendar(text, uuid, jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.update_studio_slot_calendar(text, uuid, jsonb) TO service_role;
+
+-- Align book_appointment_atomic lock acquisition order (studio calendar lock -> slot lock)
+-- and active occupancy statuses with enforce_branch_slot and update_studio_slot_calendar.
+CREATE OR REPLACE FUNCTION public.book_appointment_atomic(
+  p_customer_id UUID,
+  p_service_id TEXT,
+  p_store_id TEXT,
+  p_appointment_date DATE,
+  p_time_slot TEXT,
+  p_customer_name TEXT,
+  p_mobile_number TEXT,
+  p_email TEXT DEFAULT NULL,
+  p_notes TEXT DEFAULT NULL,
+  p_trial_frame_ids TEXT[] DEFAULT '{}'::TEXT[]
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_dow SMALLINT;
+  v_max_capacity SMALLINT;
+  v_active_count INTEGER;
+  v_is_closed BOOLEAN;
+  v_is_blocked BOOLEAN;
+  v_new_id UUID;
+  v_ref TEXT;
+BEGIN
+  -- Acquire studio calendar lock BEFORE slot lock (matches enforce_branch_slot & update_studio_slot_calendar)
+  PERFORM pg_advisory_xact_lock(hashtext('slot_calendar:' || p_store_id));
+  PERFORM pg_advisory_xact_lock(hashtext(p_store_id || ':' || p_appointment_date::TEXT || ':' || p_time_slot));
+
+  IF NOT EXISTS (SELECT 1 FROM store_configurations WHERE id = p_store_id AND is_active = TRUE) THEN
+    RAISE EXCEPTION 'Store % is not active or does not exist.', p_store_id;
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1 FROM store_holidays_and_closures
+    WHERE store_id = p_store_id
+      AND is_active = TRUE
+      AND p_appointment_date BETWEEN closure_date AND COALESCE(end_date, closure_date)
+  ) INTO v_is_closed;
+
+  IF v_is_closed THEN
+    RAISE EXCEPTION 'Store % is closed on %.', p_store_id, p_appointment_date;
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1 FROM store_blocked_slots
+    WHERE store_id = p_store_id
+      AND blocked_date = p_appointment_date
+      AND time_slot = p_time_slot
+  ) INTO v_is_blocked;
+
+  IF v_is_blocked THEN
+    RAISE EXCEPTION 'Slot % on % at % is blocked.', p_time_slot, p_appointment_date, p_store_id;
+  END IF;
+
+  v_dow := EXTRACT(DOW FROM p_appointment_date)::SMALLINT;
+  SELECT max_capacity INTO v_max_capacity
+  FROM store_slot_configs
+  WHERE store_id = p_store_id
+    AND time_slot = p_time_slot
+    AND is_active = TRUE
+    AND (day_of_week = v_dow OR day_of_week IS NULL)
+  ORDER BY day_of_week NULLS LAST
+  LIMIT 1;
+
+  v_max_capacity := COALESCE(v_max_capacity, 1);
+
+  SELECT COUNT(*) INTO v_active_count
+  FROM appointments
+  WHERE store_id = p_store_id
+    AND appointment_date = p_appointment_date
+    AND time_slot = p_time_slot
+    AND status IN ('pending', 'confirmed', 'reschedule_proposed', 'checked_in');
+
+  IF v_active_count >= v_max_capacity THEN
+    RAISE EXCEPTION 'Slot capacity (%) reached for % on % at %.', v_max_capacity, p_time_slot, p_appointment_date, p_store_id;
+  END IF;
+
+  v_ref := 'SPX-' || UPPER(SUBSTR(REPLACE(gen_random_uuid()::TEXT, '-', ''), 1, 8));
+
+  INSERT INTO appointments (
+    reference_code, customer_id, service_id, store_id, appointment_date,
+    time_slot, customer_name, mobile_number, email, notes, trial_frame_ids, status
+  ) VALUES (
+    v_ref, p_customer_id, p_service_id, p_store_id, p_appointment_date,
+    p_time_slot, p_customer_name, p_mobile_number, p_email, p_notes, COALESCE(p_trial_frame_ids, '{}'::TEXT[]), 'pending'
+  )
+  RETURNING id INTO v_new_id;
+
+  INSERT INTO appointment_status_history (appointment_id, previous_status, new_status, note, changed_by_customer_id)
+  VALUES (v_new_id, NULL, 'pending', 'Appointment requested', p_customer_id);
+
+  RETURN v_new_id;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.book_appointment_atomic(UUID, TEXT, TEXT, DATE, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.book_appointment_atomic(UUID, TEXT, TEXT, DATE, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT[]) TO service_role;
