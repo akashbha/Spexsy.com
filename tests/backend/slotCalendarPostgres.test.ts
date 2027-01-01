@@ -5,25 +5,27 @@ const pgUrl = process.env.PG_TEST_URL || '';
 
 function assertDisposableLocalPg(url: string): void {
   const parsed = new URL(url);
-  if (!['localhost', '127.0.0.1'].includes(parsed.hostname)) {
-    throw new Error(`Refusing non-local PostgreSQL host: ${parsed.hostname}`);
+  if (parsed.search || !['postgres:', 'postgresql:'].includes(parsed.protocol) || !['localhost', '127.0.0.1'].includes(parsed.hostname)) {
+    throw new Error(`Expected a local PostgreSQL URL without query parameters. Host: ${parsed.hostname}`);
   }
 }
 
 /**
  * Repeatable PostgreSQL integration tests for migration 033_atomic_slot_calendar.sql.
  * Requires PG_TEST_URL pointing to a disposable local PostgreSQL instance (localhost/127.0.0.1)
- * with migrations 001..033 applied.
+ * with migrations 001..033 applied, no other connections, and local CREATEDB privileges.
+ * The test writes only to its own temporary clone so immutable audit rows stay protected.
  */
 describe.skipIf(!pgUrl)('PostgreSQL Slot Calendar Integration (Migration 033)', () => {
   it('preserves custom weekday schedules, prevents 40P01 deadlocks, and rolls back failed writes', async () => {
     assertDisposableLocalPg(pgUrl);
     const { Client } = await import('pg' as string);
-    const c1 = new Client({ connectionString: pgUrl });
-    const c2 = new Client({ connectionString: pgUrl });
-    const c3 = new Client({ connectionString: pgUrl });
-    await Promise.all([c1.connect(), c2.connect(), c3.connect()]);
-
+    const template = new Client({ connectionString: pgUrl });
+    const clone = 'spexsy_calendar_' + crypto.randomUUID().replaceAll('-', '');
+    const target = new URL(pgUrl);
+    target.pathname = '/' + clone;
+    const [c1, c2, c3] = Array.from({ length: 3 }, () => new Client({ connectionString: target.href }));
+    let created = false;
     const stamp = Date.now();
     const storeId = `spexsy-pg-test-${stamp}`;
     const staffId = crypto.randomUUID();
@@ -34,8 +36,14 @@ describe.skipIf(!pgUrl)('PostgreSQL Slot Calendar Integration (Migration 033)', 
     const dow = new Date(`${futureDate}T00:00:00Z`).getUTCDay();
 
     try {
+      await template.connect();
+      const source = await template.query('SELECT quote_ident(current_database()) AS db');
+      await template.query(`CREATE DATABASE "${clone}" TEMPLATE ${source.rows[0].db}`);
+      created = true;
+      await Promise.all([c1.connect(), c2.connect(), c3.connect()]);
       await c1.query(
-        `INSERT INTO store_configurations (id, name, slug, is_active) VALUES ($1, 'PG Test Studio', $1, true)`,
+        `INSERT INTO store_configurations (id, name, slug, is_active, locality, address_text, hours_text, phone_text)
+         VALUES ($1, 'PG Test Studio', $1, true, 'Test locality', 'Test address', 'Test hours', '0000000000')`,
         [storeId]
       );
       await c1.query(
@@ -43,8 +51,9 @@ describe.skipIf(!pgUrl)('PostgreSQL Slot Calendar Integration (Migration 033)', 
         [staffId, staffCode, `pg.staff.${stamp}@spexsy.local`]
       );
       await c1.query(
-        `INSERT INTO customers (id, full_name, email) VALUES ($1, 'PG Cust 1', $2), ($3, 'PG Cust 2', $4)`,
-        [cust1Id, `pg.c1.${stamp}@spexsy.local`, cust2Id, `pg.c2.${stamp}@spexsy.local`]
+        `INSERT INTO customers (id, full_name, email, member_code)
+         VALUES ($1, 'PG Cust 1', $2, $5), ($3, 'PG Cust 2', $4, $6)`,
+        [cust1Id, `pg.c1.${stamp}@spexsy.local`, cust2Id, `pg.c2.${stamp}@spexsy.local`, `A-${stamp}`, `B-${stamp}`]
       );
 
       // 1. Custom weekday schedule preservation (1 slot stays 1 slot after override & defaultCapacity)
@@ -71,7 +80,7 @@ describe.skipIf(!pgUrl)('PostgreSQL Slot Calendar Integration (Migration 033)', 
       const afterDefault = await c1.query(`SELECT label FROM branch_slots($1, $2::date)`, [storeId, futureDate]);
       expect(afterDefault.rows).toHaveLength(1);
 
-      // 2. Rollback after invalid late write leaves configuration unchanged
+      // 2. Invalid closure dates are rejected before writes
       await expect(
         c1.query(
           `SELECT update_studio_slot_calendar($1, $2::uuid, '{"defaultCapacity":4,"addClosure":{"startDateIst":"2027-05-10","endDateIst":"2027-05-05","reason":"Bad"}}'::jsonb)`,
@@ -81,10 +90,18 @@ describe.skipIf(!pgUrl)('PostgreSQL Slot Calendar Integration (Migration 033)', 
       const afterRollback = await c1.query(`SELECT capacity FROM branch_slots($1, $2::date)`, [storeId, futureDate]);
       expect(afterRollback.rows[0].capacity).toBe(2);
 
+      // Fail after the capacity update, while casting the unblock ID to UUID.
+      await expect(c1.query(
+        `SELECT update_studio_slot_calendar($1, $2::uuid, '{"defaultCapacity":4,"unblockSlotId":"invalid"}'::jsonb)`,
+        [storeId, staffId]
+      )).rejects.toMatchObject({ code: '22P02' });
+      const restored = await c1.query('SELECT capacity FROM branch_slots($1, $2::date)', [storeId, futureDate]);
+      expect(restored.rows).toEqual([{ capacity: 2 }]);
+
       // 3. Concurrent calendar update + booking + proposed reschedule acceptance (distinct original & proposed slots)
       await c1.query(
         `INSERT INTO store_slot_configs (id, store_id, day_of_week, time_slot, duration_mins, max_capacity, is_active)
-         VALUES (gen_random_uuid(), $1, $2, '02:30 PM', 30, 1, true)`,
+         VALUES (gen_random_uuid(), $1, $2, '02:30 PM', 30, 2, true)`,
         [storeId, dow]
       );
       const apt1Res = await c1.query(
@@ -103,7 +120,9 @@ describe.skipIf(!pgUrl)('PostgreSQL Slot Calendar Integration (Migration 033)', 
           [storeId, staffId]
         ),
         c2.query(
-          `UPDATE appointments SET status = 'confirmed', appointment_date = proposed_date, time_slot = proposed_time_slot WHERE id = $1::uuid`,
+          `UPDATE appointments SET status = 'confirmed', appointment_date = proposed_date, time_slot = proposed_time_slot,
+           proposed_date = NULL, proposed_time_slot = NULL
+           WHERE id = $1::uuid AND status = 'reschedule_proposed' RETURNING time_slot, status`,
           [apt1Id]
         ),
         c3.query(
@@ -111,26 +130,33 @@ describe.skipIf(!pgUrl)('PostgreSQL Slot Calendar Integration (Migration 033)', 
           [cust2Id, storeId, futureDate]
         ),
       ]);
-      for (const r of results) {
-        if (r.status === 'rejected') {
-          expect((r.reason as { code?: string })?.code).not.toBe('40P01');
-        }
+      // Capacity is two. Both appointments and the calendar update must succeed.
+      for (const result of results) {
+        if (result.status === 'rejected') throw result.reason;
       }
+      expect(results[1]).toMatchObject({
+        status: 'fulfilled', value: { rows: [{ time_slot: '02:30 PM', status: 'confirmed' }] }
+      });
+      await expect(c1.query(
+        `SELECT book_appointment_atomic($1, 'eye-checkup', $2, $3::date, '02:30 PM', 'PG Cust 1', '9800000091')`,
+        [cust1Id, storeId, futureDate]
+      )).rejects.toMatchObject({ code: 'P0001', message: expect.stringContaining('Slot capacity (2) reached') });
 
-      // Verify final slot occupancy never exceeds capacity
       const occ = await c1.query(
         `SELECT count(*)::int AS cnt FROM appointments WHERE store_id = $1 AND appointment_date = $2::date AND time_slot = '02:30 PM' AND status IN ('pending','confirmed','reschedule_proposed','checked_in')`,
         [storeId, futureDate]
       );
-      expect(occ.rows[0].cnt).toBeLessThanOrEqual(2);
+      expect(occ.rows[0].cnt).toBe(2);
     } finally {
-      await c1.query(`DELETE FROM appointments WHERE store_id = $1`, [storeId]);
-      await c1.query(`DELETE FROM store_slot_configs WHERE store_id = $1`, [storeId]);
-      await c1.query(`DELETE FROM staff_activity_logs WHERE store_id = $1`, [storeId]);
-      await c1.query(`DELETE FROM store_configurations WHERE id = $1`, [storeId]);
-      await c1.query(`DELETE FROM customers WHERE id IN ($1::uuid, $2::uuid)`, [cust1Id, cust2Id]);
-      await c1.query(`DELETE FROM staff_users WHERE id = $1::uuid`, [staffId]);
-      await Promise.all([c1.end(), c2.end(), c3.end()]);
+      try {
+        await Promise.all([c1.end(), c2.end(), c3.end()]);
+      } finally {
+        try {
+          if (created) await template.query(`DROP DATABASE "${clone}"`);
+        } finally {
+          await template.end();
+        }
+      }
     }
-  });
+  }, 30_000);
 });
