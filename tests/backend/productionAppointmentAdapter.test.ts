@@ -48,4 +48,20 @@ describe('production appointment adapter', () => {
     // Rejects customer acceptance when appointment is not reschedule_proposed
     await expect(repo.acceptProposedReschedule('c', 'a', { id: scope[0] })).rejects.toThrow();
   });
+
+  it('blocks unapproved production birthday and referral claims when ENABLE_COMMERCIAL_ENGAGEMENT_REWARDS is unset', async () => {
+    const { handleEngagementRoutes } = await import('../../server/modules/engagement/engagement.routes.js');
+    const { loadServerConfig } = await import('../../server/config/env.js');
+    const prodConfig = { ...loadServerConfig(), appEnv: 'production' as const };
+    const req = { headers: {} } as never;
+    const res = {} as never;
+    const url = new URL('https://www.spexsy.in/api/v1/customers/me/birthday-benefit/claim');
+    await expect(
+      handleEngagementRoutes(req, res, url, 'POST', {} as never, prodConfig, 'req-1')
+    ).rejects.toThrow(/disabled pending client approval/i);
+    const refUrl = new URL('https://www.spexsy.in/api/v1/customers/me/referrals');
+    await expect(
+      handleEngagementRoutes(req, res, refUrl, 'POST', {} as never, prodConfig, 'req-2')
+    ).rejects.toThrow(/disabled pending client approval/i);
+  });
 });
