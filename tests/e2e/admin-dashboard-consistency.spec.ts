@@ -3,8 +3,8 @@ import {
   DEV_STAFF_ACCOUNTS,
   createIsolatedContext,
   loginStaffInBrowser,
+  navigateBookToAvailableSlot,
   registerTestCustomer,
-  selectAvailableAppointmentSlot,
 } from './helpers';
 
 test.describe('Admin Dashboard & Two-Store Isolation E2E', () => {
@@ -21,16 +21,7 @@ test.describe('Admin Dashboard & Two-Store Isolation E2E', () => {
       email: `kengeri.a.${mobileA}@example.com`,
     });
 
-    await pageA.goto('/book');
-    const welcomeCloseA = pageA.locator('#welcome-offer-title').locator('..').getByRole('button', { name: /close|dismiss|later|×/i }).first();
-    if (await welcomeCloseA.isVisible({ timeout: 1500 }).catch(() => false)) {
-      await welcomeCloseA.click();
-    }
-    await pageA.getByRole('button', { name: /Continue/i }).click(); // Step 1 -> 2 (Kengeri default)
-    await pageA.getByRole('button', { name: /Kengeri/i }).first().waitFor({ state: 'visible', timeout: 10_000 });
-    await pageA.getByRole('button', { name: /Continue/i }).click(); // Step 2 -> 3
-    await pageA.getByText(/Time Slots for/i).waitFor({ state: 'visible', timeout: 10_000 });
-    await selectAvailableAppointmentSlot(pageA, testInfo.repeatEachIndex);
+    await navigateBookToAvailableSlot(pageA, { preferredSlotIndex: testInfo.repeatEachIndex });
     await pageA.getByRole('button', { name: /Continue/i }).click(); // Step 3 -> 4
     await pageA.getByPlaceholder('Ananya Sharma').fill('Kengeri Customer A');
     await pageA.getByPlaceholder('98765 43210').fill(mobileA);
@@ -56,16 +47,10 @@ test.describe('Admin Dashboard & Two-Store Isolation E2E', () => {
       email: `mallathalli.b.${mobileB}@example.com`,
     });
 
-    await pageB.goto('/book');
-    const welcomeClose = pageB.locator('#welcome-offer-title').locator('..').getByRole('button', { name: /close|dismiss|later|×/i }).first();
-    if (await welcomeClose.isVisible({ timeout: 3500 }).catch(() => false)) {
-      await welcomeClose.click();
-    }
-    await pageB.getByRole('button', { name: /Continue/i }).click(); // Step 1 -> 2
-    await pageB.getByRole('button', { name: /Mallathalli/i }).first().click();
-    await pageB.getByRole('button', { name: /Continue/i }).click(); // Step 2 -> 3
-    await pageB.getByText(/Time Slots for/i).waitFor({ state: 'visible', timeout: 10_000 });
-    await selectAvailableAppointmentSlot(pageB, testInfo.repeatEachIndex + 1);
+    await navigateBookToAvailableSlot(pageB, {
+      studioName: 'Mallathalli',
+      preferredSlotIndex: testInfo.repeatEachIndex + 1,
+    });
     await pageB.getByRole('button', { name: /Continue/i }).click(); // Step 3 -> 4
     await pageB.getByPlaceholder('Ananya Sharma').fill('Mallathalli Customer B');
     await pageB.getByPlaceholder('98765 43210').fill(mobileB);

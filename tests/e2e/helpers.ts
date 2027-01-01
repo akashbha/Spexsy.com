@@ -138,3 +138,29 @@ export async function selectAvailableAppointmentSlot(page: Page, preferredIndex 
   await target.click();
   return slotLabel;
 }
+
+export async function navigateBookToAvailableSlot(
+  page: Page,
+  options: { studioName?: 'Kengeri' | 'Mallathalli'; preferredSlotIndex?: number } = {}
+): Promise<string> {
+  const { studioName = 'Kengeri', preferredSlotIndex = 0 } = options;
+  await page.goto('/book');
+  const welcomeClose = page
+    .locator('#welcome-offer-title')
+    .locator('..')
+    .getByRole('button', { name: /close|dismiss|later|×/i })
+    .first();
+  if (await welcomeClose.isVisible({ timeout: 1500 }).catch(() => false)) {
+    await welcomeClose.click();
+  }
+  await page.getByRole('button', { name: /Continue/i }).click(); // Step 1 -> 2
+  await expect(page.getByRole('heading', { name: /Choose a studio supporting/i })).toBeVisible({ timeout: 10_000 });
+  const studioBtn = page.getByRole('button', { name: new RegExp(studioName, 'i') }).first();
+  await studioBtn.waitFor({ state: 'visible', timeout: 10_000 });
+  if (studioName === 'Mallathalli') {
+    await studioBtn.click();
+  }
+  await page.getByRole('button', { name: /Continue/i }).click(); // Step 2 -> 3
+  await page.getByText(/Time Slots for/i).waitFor({ state: 'visible', timeout: 10_000 });
+  return selectAvailableAppointmentSlot(page, preferredSlotIndex);
+}

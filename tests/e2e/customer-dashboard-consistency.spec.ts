@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createIsolatedContext, registerCustomerInBrowser, selectAvailableAppointmentSlot } from './helpers';
+import { createIsolatedContext, navigateBookToAvailableSlot, registerCustomerInBrowser } from './helpers';
 
 test.describe('Customer Dashboard Data Consistency & Isolation E2E', () => {
   test('verifies Customer A activity, Customer B isolation, and official support email', async ({
@@ -25,10 +25,7 @@ test.describe('Customer Dashboard Data Consistency & Isolation E2E', () => {
     await expect(supportLink).toHaveText('spexsy.support@gmail.com');
 
     // Book 1 appointment for Customer A
-    await pageA.goto('/book');
-    await pageA.getByRole('button', { name: /Continue/i }).click();
-    await pageA.getByRole('button', { name: /Continue/i }).click();
-    await selectAvailableAppointmentSlot(pageA, testInfo.repeatEachIndex + 1);
+    await navigateBookToAvailableSlot(pageA, { preferredSlotIndex: testInfo.repeatEachIndex + 1 });
     await pageA.getByRole('button', { name: /Continue/i }).click();
     await pageA.getByPlaceholder('Ananya Sharma').fill('Asha Consistency A');
     await pageA.getByPlaceholder('98765 43210').fill(mobileA);
