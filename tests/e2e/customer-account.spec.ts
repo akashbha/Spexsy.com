@@ -38,17 +38,26 @@ test.describe('Customer Account E2E', () => {
 
     // Add Address
     await pageA.getByRole('button', { name: /\+ Add Address/i }).click();
+    await pageA.getByPlaceholder('Recipient Name').fill('Asha E2E Updated');
     await pageA.getByPlaceholder('10-digit Mobile').fill(mobileA);
     await pageA.getByPlaceholder('6-digit PIN (e.g. 560060)').fill('560060');
     await pageA.getByPlaceholder('House / Flat / Street Address').fill('12 Kengeri Main Rd');
     await pageA.getByPlaceholder('Locality').fill('Kengeri');
-    await pageA.getByRole('button', { name: /Save Address/i }).click();
+    const [addrPostRes] = await Promise.all([
+      pageA.waitForResponse(
+        (res) => res.url().includes('/api/v1/customers/me/addresses') && res.request().method() === 'POST'
+      ),
+      pageA.getByRole('button', { name: /Save Address/i }).click(),
+    ]);
+    expect(addrPostRes.status()).toBe(201);
     await expect(pageA.getByText('12 Kengeri Main Rd')).toBeVisible();
     await saveReviewScreenshot(pageA, '04-profile-management.png');
 
     // Reload and verify persistence
     await pageA.reload();
     await expect(pageA.getByText('Hello, Asha E2E Updated')).toBeVisible();
+    await pageA.getByRole('button', { name: /Profile & Settings/i }).click();
+    await expect(pageA.getByText('12 Kengeri Main Rd')).toBeVisible();
 
     // Mobile viewport check
     await pageA.setViewportSize({ width: 390, height: 844 });

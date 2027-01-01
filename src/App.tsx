@@ -206,7 +206,7 @@ function RouteFallback() {
         role="status"
         aria-live="polite"
         aria-label="Loading page"
-        className="min-h-[60vh] bg-[#F8F6EF]"
+        className="min-h-screen bg-[#F8F6EF]"
       />
     );
   }

@@ -52,7 +52,10 @@ export function CustomerProfilePanel() {
   useEffect(() => {
     setFullName(customer.name);
     setPreferredStoreId(customer.preferredStoreId);
-  }, [customer.name, customer.preferredStoreId]);
+    if (!editingAddrId && !showAddrForm) {
+      setAddrRecipient(customer.name);
+    }
+  }, [customer.name, customer.preferredStoreId, editingAddrId, showAddrForm]);
 
   useEffect(() => {
     if (!customer.signedIn) return;
@@ -132,6 +135,7 @@ export function CustomerProfilePanel() {
 
   const handleSaveAddress = async (e: FormEvent) => {
     e.preventDefault();
+    if (addrSaving) return;
     setAddrError(null);
     setAddrSaving(true);
     try {
