@@ -70,7 +70,7 @@ describe('Appointment Transactional Email Service', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({ ok: false, status: 502 })
-      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: 're_msg_123' }) });
+      .mockResolvedValue({ ok: true, status: 200, json: async () => ({ id: 're_msg_123' }) });
     vi.stubGlobal('fetch', fetchMock);
     try {
       const r1 = await dispatchAppointmentEmail({
@@ -89,6 +89,49 @@ describe('Appointment Transactional Email Service', () => {
       });
       expect(dup.sent).toBe(false);
       expect(dup.skippedReason).toBe('duplicate_suppressed');
+
+      // BOOKING_RESCHEDULE_PROPOSED shows original & proposed slot without claiming confirmed
+      const proposedApt: PublicAppointment = {
+        ...sampleAppointment,
+        storeId: 'spexsy-mallathalli',
+        storeName: 'SPEXSY Mallathalli',
+        storeSlug: 'mallathalli',
+        status: 'RESCHEDULE_PROPOSED',
+        proposedDateIst: '2027-04-03',
+        proposedTimeSlot: '03:30 PM',
+      };
+      const propContent = buildAppointmentEmailContent('BOOKING_RESCHEDULE_PROPOSED', proposedApt);
+      expect(propContent.subject).toContain('New Slot Proposed');
+      expect(propContent.html).toContain('Original Date');
+      expect(propContent.html).toContain('2027-04-01');
+      expect(propContent.html).toContain('Proposed Date');
+      expect(propContent.html).toContain('2027-04-03');
+      expect(propContent.html).toContain('03:30 PM');
+      expect(propContent.html).toContain('awaiting your confirmation');
+      expect(propContent.html).toContain('SPEXSY Mallathalli');
+
+      // Repeated proposals with different times are not suppressed
+      const p1 = await dispatchAppointmentEmail({
+        event: 'BOOKING_RESCHEDULE_PROPOSED',
+        to: 'verified@example.com',
+        appointment: proposedApt,
+      });
+      const p2 = await dispatchAppointmentEmail({
+        event: 'BOOKING_RESCHEDULE_PROPOSED',
+        to: 'verified@example.com',
+        appointment: { ...proposedApt, proposedTimeSlot: '04:30 PM' },
+      });
+      expect(p1.sent).toBe(true);
+      expect(p2.sent).toBe(true);
+
+      // Invalid recipient is rejected cleanly
+      const badRecip = await dispatchAppointmentEmail({
+        event: 'BOOKING_DECLINED',
+        to: 'not-an-email',
+        appointment: { ...sampleAppointment, status: 'DECLINED' },
+      });
+      expect(badRecip.sent).toBe(false);
+      expect(badRecip.skippedReason).toBe('invalid_recipient');
     } finally {
       if (prev === undefined) delete process.env.RESEND_API_KEY;
       else process.env.RESEND_API_KEY = prev;

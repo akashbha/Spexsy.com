@@ -142,7 +142,17 @@ export class SupabaseStaffRepository implements StaffRepository {
   ): Promise<StaffRecord | null> {
     const payload: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (patch.fullName !== undefined) payload.full_name = patch.fullName;
-    if (patch.roleId !== undefined) payload.role_id = patch.roleId;
+    if (patch.roleId !== undefined) {
+      payload.role_id = patch.roleId;
+      if (patch.roleId !== 'admin') {
+        payload.is_super_admin = false;
+      }
+    }
+    if (patch.allStoresAccess !== undefined && (patch.roleId === 'admin' || patch.roleId === undefined)) {
+      if (!patch.allStoresAccess) {
+        payload.is_super_admin = false;
+      }
+    }
     if (patch.isActive !== undefined) payload.is_active = patch.isActive;
     if (patch.deactivatedAt !== undefined) payload.deactivated_at = patch.deactivatedAt;
     const rows = await this.db.update<Record<string, unknown>>(

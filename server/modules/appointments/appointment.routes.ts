@@ -85,7 +85,7 @@ async function requireStaffProfile(
 async function notifyCustomerAppointment(
   repos: RepositoryRegistry,
   appointment: { customerId: string; customerEmail?: string | null } & Parameters<typeof dispatchAppointmentEmail>[0]['appointment'] | null,
-  event: 'BOOKING_CONFIRMED' | 'BOOKING_RESCHEDULED' | 'BOOKING_CANCELLED'
+  event: 'BOOKING_CONFIRMED' | 'BOOKING_RESCHEDULE_PROPOSED' | 'BOOKING_RESCHEDULED' | 'BOOKING_DECLINED' | 'BOOKING_CANCELLED'
 ): Promise<void> {
   if (!appointment) return;
   try {
@@ -294,6 +294,7 @@ export async function handleAppointmentRoutes(
         'decline',
         { declineReason: body.declineReason, staffNotes: body.staffNotes }
       );
+      await notifyCustomerAppointment(repos, appointment, 'BOOKING_DECLINED');
       sendSuccess(res, 200, { appointment }, requestId);
       return true;
     }
@@ -307,7 +308,7 @@ export async function handleAppointmentRoutes(
         'propose_reschedule',
         { reschedule: body, staffNotes: body.staffNotes }
       );
-      await notifyCustomerAppointment(repos, appointment, 'BOOKING_RESCHEDULED');
+      await notifyCustomerAppointment(repos, appointment, 'BOOKING_RESCHEDULE_PROPOSED');
       sendSuccess(res, 200, { appointment }, requestId);
       return true;
     }
