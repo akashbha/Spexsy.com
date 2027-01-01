@@ -1,4 +1,4 @@
-import { AvailabilityCalendar, StaffQueue } from '../components/LiveStaffPanels';
+import { StaffQueue } from '../components/LiveStaffPanels';
 import { FormEvent, useEffect, useState } from 'react';
 import { StaffAppointmentsModule } from '../components/StaffAppointmentsModule';
 import { StaffContactLensModule } from '../components/StaffContactLensModule';
@@ -554,17 +554,14 @@ export function DashboardPage() {
 
             {/* MODULE 03: TIME SLOT CALENDAR */}
             {activeModule === 'slots' && (
-              import.meta.env.DEV ? (
-                <div className="space-y-6">
-                  <StaffAppointmentsModule
-                    mode="slots"
-                    key={effectiveStoreFilter}
-                    allowedStoreIds={visibleStores}
-                  />
-                </div>
-              ) : (
-                <AvailabilityCalendar key={effectiveStoreFilter} stores={visibleStores} />
-              )
+              <div className="space-y-6">
+                <StaffAppointmentsModule
+                  mode="slots"
+                  canManage={staffPermissions.includes('appointments:manage')}
+                  key={effectiveStoreFilter}
+                  allowedStoreIds={visibleStores}
+                />
+              </div>
             )}
 
             {/* MODULE 04: PRESCRIPTION REVIEW (Submitted -> Reviewed) */}

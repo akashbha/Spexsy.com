@@ -25,6 +25,7 @@ import {
   staffDeclineSchema,
   staffNoteSchema,
   staffProposeRescheduleSchema,
+  staffCancelSchema,
   updateSlotConfigSchema,
 } from './appointment.schemas.js';
 
@@ -319,7 +320,10 @@ export async function handleAppointmentRoutes(
       'no-show': 'no_show',
       cancel: 'cancel',
     };
-    const body = parseBody(staffNoteSchema, await readJsonBody(req, 65536));
+    const body =
+      rawAction === 'cancel'
+        ? parseBody(staffCancelSchema, await readJsonBody(req, 65536))
+        : parseBody(staffNoteSchema, await readJsonBody(req, 65536));
     const appointment = await repos.appointments.transitionStaffAppointment(
       appointmentId,
       allowedStoreIds,

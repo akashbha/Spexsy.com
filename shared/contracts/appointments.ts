@@ -73,6 +73,13 @@ export interface TemporaryClosure {
   createdAt: string;
 }
 
+export interface OperatingHourRule {
+  dayOfWeek: number; // 0=Sun..6=Sat
+  opensAt: string; // HH:mm 24h
+  closesAt: string; // HH:mm 24h
+  isClosed: boolean;
+}
+
 export interface SlotConfig {
   storeId: string;
   storeName: string;
@@ -84,6 +91,7 @@ export interface SlotConfig {
   blockedSlots: BlockedSlot[];
   holidays: StoreHoliday[];
   temporaryClosures: TemporaryClosure[];
+  operatingHours?: OperatingHourRule[];
   updatedAt: string;
 }
 

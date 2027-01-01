@@ -41,6 +41,11 @@ export const staffNoteSchema = z.object({
   cancelReason: z.string().max(500).optional(),
 });
 
+export const staffCancelSchema = z.object({
+  cancelReason: z.string().trim().min(1, 'Cancellation reason is required.').max(500),
+  staffNotes: z.string().max(500).optional(),
+});
+
 export const updateSlotConfigSchema = z.object({
   storeId: z.string().min(1),
   defaultCapacity: z.number().int().min(1).max(20).optional(),
@@ -71,4 +76,15 @@ export const updateSlotConfigSchema = z.object({
     })
     .optional(),
   removeClosureId: z.string().min(1).optional(),
+  operatingHours: z
+    .array(
+      z.object({
+        dayOfWeek: z.number().int().min(0).max(6),
+        opensAt: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+        closesAt: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+        isClosed: z.boolean(),
+      })
+    )
+    .optional(),
+  confirmActiveConflicts: z.boolean().optional(),
 });

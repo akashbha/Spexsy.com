@@ -10,6 +10,7 @@ import type {
   AppointmentSummary,
   CreateAppointmentInput,
   CustomerRescheduleInput,
+  OperatingHourRule,
   PublicAppointment,
   SlotConfig,
   StaffAppointment,
@@ -166,6 +167,9 @@ export class MemoryAppointmentRepository implements AppointmentRepository {
   }
 
   private isDateClosed(config: SlotConfig, dateIst: string): string | null {
+    const dow = new Date(`${dateIst}T00:00:00+05:30`).getDay();
+    const dayRule = config.operatingHours?.find((h) => h.dayOfWeek === dow);
+    if (dayRule?.isClosed) return 'Studio is closed on this weekday.';
     const holiday = config.holidays.find((h) => h.dateIst === dateIst);
     if (holiday) return `Store holiday: ${holiday.reason}`;
     const closure = config.temporaryClosures.find(
@@ -652,12 +656,21 @@ export class MemoryAppointmentRepository implements AppointmentRepository {
 
   async getSlotConfig(storeId: string): Promise<SlotConfig> {
     const config = this.getOrCreateConfig(storeId);
+    const operatingHours: OperatingHourRule[] =
+      config.operatingHours ??
+      Array.from({ length: 7 }, (_, day) => ({
+        dayOfWeek: day,
+        opensAt: config.openTime,
+        closesAt: config.closeTime,
+        isClosed: false,
+      }));
     return {
       ...config,
       slotCapacityOverrides: { ...config.slotCapacityOverrides },
       blockedSlots: [...config.blockedSlots],
       holidays: [...config.holidays],
       temporaryClosures: [...config.temporaryClosures],
+      operatingHours: operatingHours.map((h) => ({ ...h })),
     };
   }
 
@@ -676,12 +689,36 @@ export class MemoryAppointmentRepository implements AppointmentRepository {
       removeHolidayId?: string;
       addClosure?: { startDateIst: string; endDateIst: string; reason: string };
       removeClosureId?: string;
+      operatingHours?: Array<{
+        dayOfWeek: number;
+        opensAt?: string;
+        closesAt?: string;
+        isClosed: boolean;
+      }>;
+      confirmActiveConflicts?: boolean;
     }
   ): Promise<SlotConfig> {
     const config = this.getOrCreateConfig(storeId);
     const now = new Date().toISOString();
+    const todayIst = getIstNow().dateIst;
+    const activeFuture = [...this.appointments.values()].filter(
+      (a) => a.storeId === storeId && a.dateIst >= todayIst && ACTIVE_SLOT_STATUSES.has(a.status)
+    );
 
     if (typeof patch.defaultCapacity === 'number' && patch.defaultCapacity >= 1) {
+      for (const apt of activeFuture) {
+        const hasOverride =
+          `${apt.dateIst}|${apt.timeSlot}` in config.slotCapacityOverrides ||
+          apt.timeSlot in config.slotCapacityOverrides;
+        if (!hasOverride) {
+          const booked = this.countBookedInSlot(storeId, apt.dateIst, apt.timeSlot);
+          if (booked > patch.defaultCapacity) {
+            throw new ValidationError(
+              `Cannot reduce capacity for ${apt.timeSlot} on ${apt.dateIst} below ${booked} active booking(s).`
+            );
+          }
+        }
+      }
       config.defaultCapacity = patch.defaultCapacity;
     }
     if (typeof patch.slotIntervalMins === 'number' && patch.slotIntervalMins >= 15) {
@@ -690,12 +727,69 @@ export class MemoryAppointmentRepository implements AppointmentRepository {
     if (patch.openTime) config.openTime = patch.openTime;
     if (patch.closeTime) config.closeTime = patch.closeTime;
     if (patch.slotCapacityOverrides) {
+      for (const [key, cap] of Object.entries(patch.slotCapacityOverrides)) {
+        const slotLabel = key.includes('|') ? key.split('|')[1] : key;
+        const scopedDate = key.includes('|') ? key.split('|')[0] : null;
+        for (const apt of activeFuture) {
+          if (apt.timeSlot === slotLabel && (!scopedDate || apt.dateIst === scopedDate)) {
+            const booked = this.countBookedInSlot(storeId, apt.dateIst, apt.timeSlot);
+            if (booked > cap) {
+              throw new ValidationError(
+                `Cannot reduce capacity for ${slotLabel} on ${apt.dateIst} below ${booked} active booking(s).`
+              );
+            }
+          }
+        }
+      }
       config.slotCapacityOverrides = {
         ...config.slotCapacityOverrides,
         ...patch.slotCapacityOverrides,
       };
     }
+    if (patch.operatingHours && patch.operatingHours.length > 0) {
+      const current = config.operatingHours ?? Array.from({ length: 7 }, (_, day) => ({
+        dayOfWeek: day,
+        opensAt: config.openTime,
+        closesAt: config.closeTime,
+        isClosed: false,
+      }));
+      for (const rule of patch.operatingHours) {
+        if (!rule.isClosed && rule.opensAt && rule.closesAt && rule.closesAt <= rule.opensAt) {
+          throw new ValidationError('Closing time must be after opening time.');
+        }
+        if (rule.isClosed) {
+          const conflicts = activeFuture.filter(
+            (a) => new Date(`${a.dateIst}T00:00:00+05:30`).getDay() === rule.dayOfWeek
+          ).length;
+          if (conflicts > 0 && !patch.confirmActiveConflicts) {
+            throw new AppError(
+              409,
+              'RESOURCE_CONFLICT' as never,
+              `Closing this weekday affects ${conflicts} active upcoming appointment(s). Confirm to proceed without cancelling existing bookings.`
+            );
+          }
+        }
+        const idx = current.findIndex((h) => h.dayOfWeek === rule.dayOfWeek);
+        const nextRule: OperatingHourRule = {
+          dayOfWeek: rule.dayOfWeek,
+          opensAt: rule.opensAt ?? current[idx]?.opensAt ?? config.openTime,
+          closesAt: rule.closesAt ?? current[idx]?.closesAt ?? config.closeTime,
+          isClosed: rule.isClosed,
+        };
+        if (idx >= 0) current[idx] = nextRule;
+        else current.push(nextRule);
+      }
+      config.operatingHours = current.sort((a, b) => a.dayOfWeek - b.dayOfWeek);
+    }
     if (patch.blockSlot) {
+      const conflicts = this.countBookedInSlot(storeId, patch.blockSlot.dateIst, patch.blockSlot.timeSlot);
+      if (conflicts > 0 && !patch.confirmActiveConflicts) {
+        throw new AppError(
+          409,
+          'RESOURCE_CONFLICT' as never,
+          `Slot ${patch.blockSlot.timeSlot} on ${patch.blockSlot.dateIst} has ${conflicts} active booking(s). Confirm to block new bookings without cancelling existing ones.`
+        );
+      }
       const exists = config.blockedSlots.some(
         (b) => b.dateIst === patch.blockSlot!.dateIst && b.timeSlot === patch.blockSlot!.timeSlot
       );
@@ -714,6 +808,14 @@ export class MemoryAppointmentRepository implements AppointmentRepository {
       config.blockedSlots = config.blockedSlots.filter((b) => b.id !== patch.unblockSlotId);
     }
     if (patch.addHoliday) {
+      const conflicts = activeFuture.filter((a) => a.dateIst === patch.addHoliday!.dateIst).length;
+      if (conflicts > 0 && !patch.confirmActiveConflicts) {
+        throw new AppError(
+          409,
+          'RESOURCE_CONFLICT' as never,
+          `Date ${patch.addHoliday.dateIst} has ${conflicts} active appointment(s). Confirm holiday without silently cancelling existing bookings.`
+        );
+      }
       config.holidays.push({
         id: crypto.randomUUID(),
         dateIst: patch.addHoliday.dateIst,
@@ -726,6 +828,20 @@ export class MemoryAppointmentRepository implements AppointmentRepository {
       config.holidays = config.holidays.filter((h) => h.id !== patch.removeHolidayId);
     }
     if (patch.addClosure) {
+      if (patch.addClosure.endDateIst < patch.addClosure.startDateIst) {
+        throw new ValidationError('Closure end date must be on or after start date.');
+      }
+      const conflicts = activeFuture.filter(
+        (a) =>
+          a.dateIst >= patch.addClosure!.startDateIst && a.dateIst <= patch.addClosure!.endDateIst
+      ).length;
+      if (conflicts > 0 && !patch.confirmActiveConflicts) {
+        throw new AppError(
+          409,
+          'RESOURCE_CONFLICT' as never,
+          `Closure range ${patch.addClosure.startDateIst} to ${patch.addClosure.endDateIst} has ${conflicts} active appointment(s). Confirm closure without silently cancelling existing bookings.`
+        );
+      }
       config.temporaryClosures.push({
         id: crypto.randomUUID(),
         startDateIst: patch.addClosure.startDateIst,

@@ -30,7 +30,7 @@ describe('production appointment adapter', () => {
   it('rejects unsupported changes and unavailable slots without writing', async () => {
     const { repo, db } = setup();
     await expect(repo.transitionStaffAppointment('a', scope, 'staff', 'check_in')).rejects.toThrow();
-    await expect(repo.updateSlotConfig(scope[0], {})).rejects.toThrow();
+    await expect(repo.updateSlotConfig(scope[0], 'staff', {})).rejects.toThrow();
     await expect(repo.rescheduleCustomerAppointment('c', 'a', { id: scope[0] }, { dateIst: '2027-01-01', timeSlot: 'invalid' })).rejects.toThrow();
     expect(db.update).not.toHaveBeenCalled();
   });

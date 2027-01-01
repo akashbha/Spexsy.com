@@ -168,6 +168,13 @@ export const appointmentApi = {
     removeHolidayId?: string;
     addClosure?: { startDateIst: string; endDateIst: string; reason: string };
     removeClosureId?: string;
+    operatingHours?: Array<{
+      dayOfWeek: number;
+      opensAt?: string;
+      closesAt?: string;
+      isClosed: boolean;
+    }>;
+    confirmActiveConflicts?: boolean;
   }): Promise<{ slotConfig: SlotConfig }> {
     return apiClient.patch('/api/v1/staff/appointments/slots', patch);
   },

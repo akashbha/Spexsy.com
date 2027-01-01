@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import {
+  staffCancelSchema,
+  staffNoteSchema,
+} from '../../server/modules/appointments/appointment.schemas.js';
 import { MemoryAppointmentRepository } from '../../server/repositories/memory/MemoryAppointmentRepository.js';
 import type { PublicStore } from '../../shared/contracts/api.js';
 
@@ -165,5 +169,50 @@ it('blocked slots and holidays prevent booking', async () => {
 
   const avail = await repo.getSyntheticAvailability(kengeriStore, dateIst, 'eye-checkup');
   expect(avail.slots.every((s) => !s.available)).toBe(true);
+});
+
+it('requires trimmed non-empty cancelReason for staff cancellation without affecting other actions', () => {
+  expect(() => staffCancelSchema.parse({})).toThrow();
+  expect(() => staffCancelSchema.parse({ cancelReason: '   ' })).toThrow();
+  expect(staffCancelSchema.parse({ cancelReason: '  Studio closed  ' }).cancelReason).toBe('Studio closed');
+  expect(staffNoteSchema.parse({})).toEqual({});
+});
+
+it('protects active bookings during capacity reduction, holiday, closure, and weekday changes', async () => {
+  const repo = new MemoryAppointmentRepository();
+  const dateIst = getFutureDateIst(7);
+
+  const apt1 = await repo.createAppointment(
+    { id: 'cust-cap-1', name: 'Asha', phone: '9800000011' },
+    kengeriStore,
+    { storeId: kengeriStore.id, serviceId: 'eye-checkup', dateIst, timeSlot: '11:30 AM' }
+  );
+  await repo.createAppointment(
+    { id: 'cust-cap-2', name: 'Ravi', phone: '9800000012' },
+    kengeriStore,
+    { storeId: kengeriStore.id, serviceId: 'eye-checkup', dateIst, timeSlot: '11:30 AM' }
+  );
+
+  // Cannot reduce capacity below 2 active bookings
+  await expect(
+    repo.updateSlotConfig(kengeriStore.id, 'staff-ken-1', { defaultCapacity: 1 })
+  ).rejects.toThrow(/below 2 active booking/i);
+
+  // Holiday/block with active bookings requires explicit confirmActiveConflicts
+  await expect(
+    repo.updateSlotConfig(kengeriStore.id, 'staff-ken-1', {
+      addHoliday: { dateIst, reason: 'Festival' },
+    })
+  ).rejects.toThrow(/active appointment/i);
+
+  const updated = await repo.updateSlotConfig(kengeriStore.id, 'staff-ken-1', {
+    addHoliday: { dateIst, reason: 'Festival' },
+    confirmActiveConflicts: true,
+  });
+  expect(updated.holidays.some((h) => h.dateIst === dateIst)).toBe(true);
+
+  // Existing booking was NOT silently cancelled
+  const preservedList = await repo.listCustomerAppointments(apt1.customerId);
+  expect(preservedList.find((a) => a.id === apt1.id)?.status).toBe('PENDING');
 });
 });

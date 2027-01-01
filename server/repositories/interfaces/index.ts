@@ -136,6 +136,13 @@ export interface AppointmentRepository {
       removeHolidayId?: string;
       addClosure?: { startDateIst: string; endDateIst: string; reason: string };
       removeClosureId?: string;
+      operatingHours?: Array<{
+        dayOfWeek: number;
+        opensAt?: string;
+        closesAt?: string;
+        isClosed: boolean;
+      }>;
+      confirmActiveConflicts?: boolean;
     }
   ): Promise<SlotConfig>;
 }

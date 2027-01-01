@@ -1,4 +1,4 @@
-import { ConfigurationError, SlotUnavailableError, ValidationError } from '../../errors/AppError.js';
+import { AppError, SlotUnavailableError, ValidationError } from '../../errors/AppError.js';
 import crypto from 'node:crypto';
 import type {
   AvailabilitySlotItem,
@@ -7,8 +7,13 @@ import type {
 } from '../../../shared/contracts/api.js';
 import type {
   AppointmentStatus,
+  BlockedSlot,
+  OperatingHourRule,
   PublicAppointment,
+  SlotConfig,
   StaffAppointment,
+  StoreHoliday,
+  TemporaryClosure,
 } from '../../../shared/contracts/appointments.js';
 import { ForbiddenError, NotFoundError } from '../../errors/AppError.js';
 import type { AppointmentRepository } from '../interfaces/index.js';
@@ -406,12 +411,346 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     return this.mapStaffAppointment(rows[0]);
   }
 
-  async getSlotConfig(_storeId: string): Promise<never> {
-    throw new ConfigurationError('Slot configuration is unavailable.');
+  async getSlotConfig(storeId: string): Promise<SlotConfig> {
+    const storeRows = await this.db.select<Record<string, unknown>>(
+      'store_configurations',
+      `id=eq.${encodeURIComponent(storeId)}&limit=1`
+    );
+    const storeRow = storeRows[0];
+    if (!storeRow) throw new NotFoundError('Studio not found.');
+
+    const [hourRows, slotRows, blockedRows, closureRows] = await Promise.all([
+      this.db.select<Record<string, unknown>>(
+        'store_operating_hours',
+        `store_id=eq.${encodeURIComponent(storeId)}&order=day_of_week.asc`
+      ),
+      this.db.select<Record<string, unknown>>(
+        'store_slot_configs',
+        `store_id=eq.${encodeURIComponent(storeId)}&day_of_week=is.null&order=time_slot.asc`
+      ),
+      this.db.select<Record<string, unknown>>(
+        'store_blocked_slots',
+        `store_id=eq.${encodeURIComponent(storeId)}&order=blocked_date.asc,time_slot.asc`
+      ),
+      this.db.select<Record<string, unknown>>(
+        'store_holidays_and_closures',
+        `store_id=eq.${encodeURIComponent(storeId)}&is_active=eq.true&order=closure_date.asc`
+      ),
+    ]);
+
+    const defaultOpens = storeId === 'spexsy-kengeri' ? '11:00' : '10:30';
+    const defaultCloses = storeId === 'spexsy-kengeri' ? '21:30' : '21:00';
+    const hoursByDay = new Map<number, Record<string, unknown>>(
+      hourRows.map((r) => [Number(r.day_of_week), r])
+    );
+    const operatingHours: OperatingHourRule[] = Array.from({ length: 7 }, (_, day) => {
+      const row = hoursByDay.get(day);
+      return {
+        dayOfWeek: day,
+        opensAt: row?.opens_at ? String(row.opens_at).slice(0, 5) : defaultOpens,
+        closesAt: row?.closes_at ? String(row.closes_at).slice(0, 5) : defaultCloses,
+        isClosed: Boolean(row?.is_closed ?? false),
+      };
+    });
+
+    const todayIst = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    const todayDow = new Date(`${todayIst}T00:00:00+05:30`).getDay();
+    const todayHours = operatingHours.find((h) => h.dayOfWeek === todayDow) ?? operatingHours[0];
+
+    const slotCapacityOverrides: Record<string, number> = {};
+    for (const r of slotRows) {
+      slotCapacityOverrides[String(r.time_slot)] = r.is_active === false ? 0 : Number(r.max_capacity ?? 1);
+    }
+
+    const blockedSlots: BlockedSlot[] = blockedRows.map((r) => ({
+      id: String(r.id),
+      dateIst: String(r.blocked_date),
+      timeSlot: String(r.time_slot),
+      reason: r.reason ? String(r.reason) : undefined,
+      createdByStaffId: String(r.blocked_by_staff_id ?? ''),
+      createdAt: String(r.created_at ?? new Date().toISOString()),
+    }));
+
+    const holidays: StoreHoliday[] = [];
+    const temporaryClosures: TemporaryClosure[] = [];
+    for (const r of closureRows) {
+      if (String(r.closure_type ?? 'holiday') === 'holiday') {
+        holidays.push({
+          id: String(r.id),
+          dateIst: String(r.closure_date),
+          reason: String(r.reason ?? ''),
+          createdByStaffId: String(r.created_by_staff_id ?? ''),
+          createdAt: String(r.created_at ?? new Date().toISOString()),
+        });
+      } else {
+        temporaryClosures.push({
+          id: String(r.id),
+          startDateIst: String(r.closure_date),
+          endDateIst: String(r.end_date ?? r.closure_date),
+          reason: String(r.reason ?? ''),
+          createdByStaffId: String(r.created_by_staff_id ?? ''),
+          createdAt: String(r.created_at ?? new Date().toISOString()),
+        });
+      }
+    }
+
+    return {
+      storeId,
+      storeName: String(
+        storeRow.name ?? (storeId === 'spexsy-mallathalli' ? 'SPEXSY Mallathalli' : 'SPEXSY Kengeri')
+      ),
+      openTime: todayHours.opensAt,
+      closeTime: todayHours.closesAt,
+      slotIntervalMins: Number(slotRows[0]?.duration_mins ?? 30),
+      defaultCapacity: Number(slotRows[0]?.max_capacity ?? 1),
+      slotCapacityOverrides,
+      blockedSlots,
+      holidays,
+      temporaryClosures,
+      operatingHours,
+      updatedAt: String(storeRow.updated_at ?? new Date().toISOString()),
+    };
   }
 
-  async updateSlotConfig(_storeId: string, _patch: unknown): Promise<never> {
-    throw new ConfigurationError('Slot configuration is unavailable.');
+  async updateSlotConfig(
+    storeId: string,
+    staffId: string,
+    patch: Parameters<AppointmentRepository['updateSlotConfig']>[2]
+  ): Promise<SlotConfig> {
+    const storeRows = await this.db.select<Record<string, unknown>>(
+      'store_configurations',
+      `id=eq.${encodeURIComponent(storeId)}&limit=1`
+    );
+    if (!storeRows[0]) throw new NotFoundError('Studio not found.');
+
+    const todayIst = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    const activeFutureRows = await this.db.select<{ appointment_date: string; time_slot: string }>(
+      'appointments',
+      `store_id=eq.${encodeURIComponent(storeId)}&appointment_date=gte.${todayIst}&status=in.(pending,confirmed,checked_in,reschedule_proposed)&select=appointment_date,time_slot`
+    );
+
+    const activeCountByDateSlot = new Map<string, number>();
+    for (const r of activeFutureRows) {
+      const k = `${r.appointment_date}|${r.time_slot}`;
+      activeCountByDateSlot.set(k, (activeCountByDateSlot.get(k) ?? 0) + 1);
+    }
+
+    const fallbackSlots = [
+      '10:30 AM', '11:00 AM', '11:30 AM', '12:30 PM',
+      '02:30 PM', '03:30 PM', '04:30 PM', '05:30 PM', '06:30 PM',
+    ];
+
+    if (typeof patch.defaultCapacity === 'number' || typeof patch.slotIntervalMins === 'number') {
+      const existingSlots = await this.db.select<Record<string, unknown>>(
+        'store_slot_configs',
+        `store_id=eq.${encodeURIComponent(storeId)}&day_of_week=is.null`
+      );
+      const targetSlotLabels = existingSlots.length
+        ? existingSlots.map((s) => String(s.time_slot))
+        : fallbackSlots;
+
+      if (typeof patch.defaultCapacity === 'number') {
+        for (const [key, count] of activeCountByDateSlot.entries()) {
+          const [d, s] = key.split('|');
+          if (targetSlotLabels.includes(s) && count > patch.defaultCapacity) {
+            throw new ValidationError(
+              `Cannot reduce capacity for ${s} on ${d} below ${count} active booking(s).`
+            );
+          }
+        }
+      }
+
+      if (existingSlots.length > 0) {
+        await this.db.update(
+          'store_slot_configs',
+          `store_id=eq.${encodeURIComponent(storeId)}&day_of_week=is.null`,
+          {
+            ...(typeof patch.defaultCapacity === 'number' ? { max_capacity: patch.defaultCapacity } : {}),
+            ...(typeof patch.slotIntervalMins === 'number' ? { duration_mins: patch.slotIntervalMins } : {}),
+          }
+        );
+      } else {
+        await this.db.insert(
+          'store_slot_configs',
+          targetSlotLabels.map((timeSlot) => ({
+            id: crypto.randomUUID(),
+            store_id: storeId,
+            day_of_week: null,
+            time_slot: timeSlot,
+            duration_mins: patch.slotIntervalMins ?? 30,
+            max_capacity: patch.defaultCapacity ?? 1,
+            is_active: true,
+          })),
+          'store_id,day_of_week,time_slot'
+        );
+      }
+    }
+
+    if (patch.slotCapacityOverrides) {
+      for (const [key, cap] of Object.entries(patch.slotCapacityOverrides)) {
+        const slotLabel = key.includes('|') ? key.split('|')[1] : key;
+        for (const [dateSlot, count] of activeCountByDateSlot.entries()) {
+          const [d, s] = dateSlot.split('|');
+          if (s === slotLabel && (!key.includes('|') || d === key.split('|')[0]) && count > cap) {
+            throw new ValidationError(
+              `Cannot reduce capacity for ${slotLabel} on ${d} below ${count} active booking(s).`
+            );
+          }
+        }
+        await this.db.insert(
+          'store_slot_configs',
+          {
+            id: crypto.randomUUID(),
+            store_id: storeId,
+            day_of_week: null,
+            time_slot: slotLabel,
+            duration_mins: patch.slotIntervalMins ?? 30,
+            max_capacity: Math.max(1, cap),
+            is_active: cap > 0,
+          },
+          'store_id,day_of_week,time_slot'
+        );
+      }
+    }
+
+    if (patch.operatingHours && patch.operatingHours.length > 0) {
+      for (const rule of patch.operatingHours) {
+        if (!rule.isClosed && rule.opensAt && rule.closesAt && rule.closesAt <= rule.opensAt) {
+          throw new ValidationError('Closing time must be after opening time.');
+        }
+        if (rule.isClosed) {
+          const conflicts = activeFutureRows.filter(
+            (r) => new Date(`${r.appointment_date}T00:00:00+05:30`).getDay() === rule.dayOfWeek
+          ).length;
+          if (conflicts > 0 && !patch.confirmActiveConflicts) {
+            throw new AppError(
+              409,
+              'RESOURCE_CONFLICT' as never,
+              `Closing this weekday affects ${conflicts} active upcoming appointment(s). Confirm to proceed without cancelling existing bookings.`
+            );
+          }
+        }
+        await this.db.insert(
+          'store_operating_hours',
+          {
+            id: crypto.randomUUID(),
+            store_id: storeId,
+            day_of_week: rule.dayOfWeek,
+            opens_at: rule.isClosed ? null : (rule.opensAt ?? '10:30'),
+            closes_at: rule.isClosed ? null : (rule.closesAt ?? '21:00'),
+            is_closed: rule.isClosed,
+          },
+          'store_id,day_of_week'
+        );
+      }
+    }
+
+    if (patch.blockSlot) {
+      const { dateIst, timeSlot, reason } = patch.blockSlot;
+      const activeAtSlot = activeCountByDateSlot.get(`${dateIst}|${timeSlot}`) ?? 0;
+      if (activeAtSlot > 0 && !patch.confirmActiveConflicts) {
+        throw new AppError(
+          409,
+          'RESOURCE_CONFLICT' as never,
+          `Slot ${timeSlot} on ${dateIst} has ${activeAtSlot} active booking(s). Confirm to block new bookings without cancelling existing ones.`
+        );
+      }
+      await this.db.insert(
+        'store_blocked_slots',
+        {
+          id: crypto.randomUUID(),
+          store_id: storeId,
+          blocked_date: dateIst,
+          time_slot: timeSlot,
+          reason: reason ?? null,
+          blocked_by_staff_id: staffId,
+        },
+        'store_id,blocked_date,time_slot'
+      );
+    }
+
+    if (patch.unblockSlotId) {
+      await this.db.delete(
+        'store_blocked_slots',
+        `id=eq.${encodeURIComponent(patch.unblockSlotId)}&store_id=eq.${encodeURIComponent(storeId)}`
+      );
+    }
+
+    if (patch.addHoliday) {
+      const { dateIst, reason } = patch.addHoliday;
+      const conflicts = activeFutureRows.filter((r) => r.appointment_date === dateIst).length;
+      if (conflicts > 0 && !patch.confirmActiveConflicts) {
+        throw new AppError(
+          409,
+          'RESOURCE_CONFLICT' as never,
+          `Date ${dateIst} has ${conflicts} active appointment(s). Confirm holiday without silently cancelling existing bookings.`
+        );
+      }
+      await this.db.insert('store_holidays_and_closures', {
+        id: crypto.randomUUID(),
+        store_id: storeId,
+        closure_date: dateIst,
+        end_date: dateIst,
+        closure_type: 'holiday',
+        reason,
+        is_active: true,
+        created_by_staff_id: staffId,
+      });
+    }
+
+    if (patch.removeHolidayId) {
+      await this.db.delete(
+        'store_holidays_and_closures',
+        `id=eq.${encodeURIComponent(patch.removeHolidayId)}&store_id=eq.${encodeURIComponent(storeId)}`
+      );
+    }
+
+    if (patch.addClosure) {
+      const { startDateIst, endDateIst, reason } = patch.addClosure;
+      if (endDateIst < startDateIst) {
+        throw new ValidationError('Closure end date must be on or after start date.');
+      }
+      const conflicts = activeFutureRows.filter(
+        (r) => r.appointment_date >= startDateIst && r.appointment_date <= endDateIst
+      ).length;
+      if (conflicts > 0 && !patch.confirmActiveConflicts) {
+        throw new AppError(
+          409,
+          'RESOURCE_CONFLICT' as never,
+          `Closure range ${startDateIst} to ${endDateIst} has ${conflicts} active appointment(s). Confirm closure without silently cancelling existing bookings.`
+        );
+      }
+      await this.db.insert('store_holidays_and_closures', {
+        id: crypto.randomUUID(),
+        store_id: storeId,
+        closure_date: startDateIst,
+        end_date: endDateIst,
+        closure_type: 'temporary_closure',
+        reason,
+        is_active: true,
+        created_by_staff_id: staffId,
+      });
+    }
+
+    if (patch.removeClosureId) {
+      await this.db.delete(
+        'store_holidays_and_closures',
+        `id=eq.${encodeURIComponent(patch.removeClosureId)}&store_id=eq.${encodeURIComponent(storeId)}`
+      );
+    }
+
+    await this.db.insert('staff_activity_logs', {
+      staff_id: staffId,
+      store_id: storeId,
+      activity_type: 'SLOT_CALENDAR_UPDATED',
+      summary: `Updated slot & calendar configuration for ${storeId}`,
+      metadata: {
+        storeId,
+        updatedKeys: Object.keys(patch).filter((k) => k !== 'storeId' && k !== 'confirmActiveConflicts'),
+      },
+    });
+
+    return this.getSlotConfig(storeId);
   }
 
   async getStaffSlotRules(storeId: string) {
