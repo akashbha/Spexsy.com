@@ -1,4 +1,5 @@
 import { AppError, SlotUnavailableError, ValidationError } from '../../errors/AppError.js';
+import { getTodayIst, getWeekdayFromDateIst } from '../../../shared/utils/dateIst.js';
 import crypto from 'node:crypto';
 import type {
   AvailabilitySlotItem,
@@ -453,8 +454,8 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
       };
     });
 
-    const todayIst = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date());
-    const todayDow = new Date(`${todayIst}T00:00:00+05:30`).getDay();
+    const todayIst = getTodayIst();
+    const todayDow = getWeekdayFromDateIst(todayIst);
     const todayHours = operatingHours.find((h) => h.dayOfWeek === todayDow) ?? operatingHours[0];
 
     const slotCapacityOverrides: Record<string, number> = {};
@@ -517,17 +518,61 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     staffId: string,
     patch: Parameters<AppointmentRepository['updateSlotConfig']>[2]
   ): Promise<SlotConfig> {
+    if (patch.slotCapacityOverrides) {
+      for (const key of Object.keys(patch.slotCapacityOverrides)) {
+        if (key.includes('|')) {
+          throw new ValidationError(
+            'Date-specific capacity overrides are not supported by the database schema; use recurring slot rules or block individual slots.'
+          );
+        }
+      }
+    }
+
+    try {
+      await this.db.rpc('update_studio_slot_calendar', {
+        p_store_id: storeId,
+        p_staff_id: staffId,
+        p_payload: patch,
+      });
+      return this.getSlotConfig(storeId);
+    } catch (rpcErr) {
+      const msg = rpcErr instanceof Error ? rpcErr.message : String(rpcErr);
+      if (msg.includes('ACTIVE_BOOKING_CONFLICT:')) {
+        throw new AppError(409, 'RESOURCE_CONFLICT' as never, msg.split('ACTIVE_BOOKING_CONFLICT:')[1].trim());
+      }
+      if (msg.includes('Cannot reduce capacity') || msg.includes('Closing time must be') || msg.includes('Closure end date') || msg.includes('Date-specific capacity')) {
+        throw new ValidationError(msg);
+      }
+      if (msg.includes('Studio not found')) {
+        throw new NotFoundError('Studio not found.');
+      }
+      // Fallback only when migration 033 RPC is not yet deployed (PGRST202)
+      if (!msg.includes('PGRST202') && !msg.includes('update_studio_slot_calendar')) {
+        throw rpcErr;
+      }
+    }
+
     const storeRows = await this.db.select<Record<string, unknown>>(
       'store_configurations',
       `id=eq.${encodeURIComponent(storeId)}&limit=1`
     );
     if (!storeRows[0]) throw new NotFoundError('Studio not found.');
 
-    const todayIst = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date());
-    const activeFutureRows = await this.db.select<{ appointment_date: string; time_slot: string }>(
-      'appointments',
-      `store_id=eq.${encodeURIComponent(storeId)}&appointment_date=gte.${todayIst}&status=in.(pending,confirmed,checked_in,reschedule_proposed)&select=appointment_date,time_slot`
-    );
+    const todayIst = getTodayIst();
+    const [activeFutureRows, existingSlots, existingHours] = await Promise.all([
+      this.db.select<{ appointment_date: string; time_slot: string }>(
+        'appointments',
+        `store_id=eq.${encodeURIComponent(storeId)}&appointment_date=gte.${todayIst}&status=in.(pending,confirmed,checked_in,reschedule_proposed)&select=appointment_date,time_slot`
+      ),
+      this.db.select<Record<string, unknown>>(
+        'store_slot_configs',
+        `store_id=eq.${encodeURIComponent(storeId)}&day_of_week=is.null&order=time_slot.asc`
+      ),
+      this.db.select<Record<string, unknown>>(
+        'store_operating_hours',
+        `store_id=eq.${encodeURIComponent(storeId)}&order=day_of_week.asc`
+      ),
+    ]);
 
     const activeCountByDateSlot = new Map<string, number>();
     for (const r of activeFutureRows) {
@@ -539,36 +584,151 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
       '10:30 AM', '11:00 AM', '11:30 AM', '12:30 PM',
       '02:30 PM', '03:30 PM', '04:30 PM', '05:30 PM', '06:30 PM',
     ];
+    const targetSlotLabels = existingSlots.length
+      ? existingSlots.map((s) => String(s.time_slot))
+      : fallbackSlots;
 
-    if (typeof patch.defaultCapacity === 'number' || typeof patch.slotIntervalMins === 'number') {
-      const existingSlots = await this.db.select<Record<string, unknown>>(
-        'store_slot_configs',
-        `store_id=eq.${encodeURIComponent(storeId)}&day_of_week=is.null`
-      );
-      const targetSlotLabels = existingSlots.length
-        ? existingSlots.map((s) => String(s.time_slot))
-        : fallbackSlots;
+    const toMins = (hhmm: string): number => {
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    };
+    const slotToMins = (label: string): number => {
+      const m = label.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (!m) return -1;
+      let h = Number(m[1]);
+      const min = Number(m[2]);
+      const p = m[3].toUpperCase();
+      if (p === 'PM' && h !== 12) h += 12;
+      if (p === 'AM' && h === 12) h = 0;
+      return h * 60 + min;
+    };
 
-      if (typeof patch.defaultCapacity === 'number') {
-        for (const [key, count] of activeCountByDateSlot.entries()) {
-          const [d, s] = key.split('|');
-          if (targetSlotLabels.includes(s) && count > patch.defaultCapacity) {
+    // --- Validate ALL requested changes before writing ---
+    if (typeof patch.defaultCapacity === 'number') {
+      for (const [key, count] of activeCountByDateSlot.entries()) {
+        const [d, s] = key.split('|');
+        if (targetSlotLabels.includes(s) && count > patch.defaultCapacity) {
+          throw new ValidationError(
+            `Cannot reduce capacity for ${s} on ${d} below ${count} active booking(s).`
+          );
+        }
+      }
+    }
+
+    if (patch.slotCapacityOverrides) {
+      for (const [slotLabel, cap] of Object.entries(patch.slotCapacityOverrides)) {
+        for (const [dateSlot, count] of activeCountByDateSlot.entries()) {
+          const [d, s] = dateSlot.split('|');
+          if (s === slotLabel && count > cap) {
             throw new ValidationError(
-              `Cannot reduce capacity for ${s} on ${d} below ${count} active booking(s).`
+              `Cannot reduce capacity for ${slotLabel} on ${d} below ${count} active booking(s).`
             );
           }
         }
       }
+    }
 
-      if (existingSlots.length > 0) {
-        await this.db.update(
-          'store_slot_configs',
-          `store_id=eq.${encodeURIComponent(storeId)}&day_of_week=is.null`,
-          {
-            ...(typeof patch.defaultCapacity === 'number' ? { max_capacity: patch.defaultCapacity } : {}),
-            ...(typeof patch.slotIntervalMins === 'number' ? { duration_mins: patch.slotIntervalMins } : {}),
-          }
+    const defaultOpens = storeId === 'spexsy-kengeri' ? '11:00' : '10:30';
+    const defaultCloses = storeId === 'spexsy-kengeri' ? '21:30' : '21:00';
+    const hoursMap = new Map(existingHours.map((h) => [Number(h.day_of_week), h]));
+    if (patch.operatingHours && patch.operatingHours.length > 0) {
+      for (const rule of patch.operatingHours) {
+        const prev = hoursMap.get(rule.dayOfWeek);
+        const opensAt = rule.opensAt ?? (prev?.opens_at ? String(prev.opens_at).slice(0, 5) : defaultOpens);
+        const closesAt = rule.closesAt ?? (prev?.closes_at ? String(prev.closes_at).slice(0, 5) : defaultCloses);
+        if (!rule.isClosed && closesAt <= opensAt) {
+          throw new ValidationError('Closing time must be after opening time.');
+        }
+        const dayAppointments = activeFutureRows.filter(
+          (r) => getWeekdayFromDateIst(r.appointment_date) === rule.dayOfWeek
         );
+        if (rule.isClosed) {
+          if (dayAppointments.length > 0 && !patch.confirmActiveConflicts) {
+            throw new AppError(
+              409,
+              'RESOURCE_CONFLICT' as never,
+              `Closing this weekday affects ${dayAppointments.length} active upcoming appointment(s). Confirm to proceed without cancelling existing bookings.`
+            );
+          }
+        } else {
+          const openM = toMins(opensAt);
+          const closeM = toMins(closesAt);
+          const outOfRange = dayAppointments.filter((r) => {
+            const sm = slotToMins(r.time_slot);
+            return sm < openM || sm >= closeM;
+          });
+          if (outOfRange.length > 0 && !patch.confirmActiveConflicts) {
+            throw new AppError(
+              409,
+              'RESOURCE_CONFLICT' as never,
+              `Shortening operating hours affects ${outOfRange.length} active upcoming appointment(s). Confirm to proceed without cancelling existing bookings.`
+            );
+          }
+        }
+      }
+    }
+
+    if (patch.blockSlot) {
+      const { dateIst, timeSlot } = patch.blockSlot;
+      const activeAtSlot = activeCountByDateSlot.get(`${dateIst}|${timeSlot}`) ?? 0;
+      if (activeAtSlot > 0 && !patch.confirmActiveConflicts) {
+        throw new AppError(
+          409,
+          'RESOURCE_CONFLICT' as never,
+          `Slot ${timeSlot} on ${dateIst} has ${activeAtSlot} active booking(s). Confirm to block new bookings without cancelling existing ones.`
+        );
+      }
+    }
+
+    if (patch.addHoliday) {
+      const conflicts = activeFutureRows.filter((r) => r.appointment_date === patch.addHoliday!.dateIst).length;
+      if (conflicts > 0 && !patch.confirmActiveConflicts) {
+        throw new AppError(
+          409,
+          'RESOURCE_CONFLICT' as never,
+          `Date ${patch.addHoliday.dateIst} has ${conflicts} active appointment(s). Confirm holiday without silently cancelling existing bookings.`
+        );
+      }
+    }
+
+    if (patch.addClosure) {
+      const { startDateIst, endDateIst } = patch.addClosure;
+      if (endDateIst < startDateIst) {
+        throw new ValidationError('Closure end date must be on or after start date.');
+      }
+      const conflicts = activeFutureRows.filter(
+        (r) => r.appointment_date >= startDateIst && r.appointment_date <= endDateIst
+      ).length;
+      if (conflicts > 0 && !patch.confirmActiveConflicts) {
+        throw new AppError(
+          409,
+          'RESOURCE_CONFLICT' as never,
+          `Closure range ${startDateIst} to ${endDateIst} has ${conflicts} active appointment(s). Confirm closure without silently cancelling existing bookings.`
+        );
+      }
+    }
+
+    // --- Apply validated writes ---
+    if (typeof patch.defaultCapacity === 'number' || typeof patch.slotIntervalMins === 'number') {
+      if (existingSlots.length > 0) {
+        const prevDefaultCap = Number(existingSlots[0]?.max_capacity ?? 1);
+        for (const row of existingSlots) {
+          const isCustomCap = Number(row.max_capacity ?? 1) !== prevDefaultCap;
+          const nextRowPatch: Record<string, unknown> = {};
+          if (typeof patch.defaultCapacity === 'number' && !isCustomCap) {
+            nextRowPatch.max_capacity = patch.defaultCapacity;
+          }
+          if (typeof patch.slotIntervalMins === 'number') {
+            nextRowPatch.duration_mins = patch.slotIntervalMins;
+          }
+          if (Object.keys(nextRowPatch).length > 0) {
+            await this.db.update(
+              'store_slot_configs',
+              `id=eq.${encodeURIComponent(String(row.id))}`,
+              nextRowPatch
+            );
+          }
+        }
       } else {
         await this.db.insert(
           'store_slot_configs',
@@ -587,16 +747,7 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     }
 
     if (patch.slotCapacityOverrides) {
-      for (const [key, cap] of Object.entries(patch.slotCapacityOverrides)) {
-        const slotLabel = key.includes('|') ? key.split('|')[1] : key;
-        for (const [dateSlot, count] of activeCountByDateSlot.entries()) {
-          const [d, s] = dateSlot.split('|');
-          if (s === slotLabel && (!key.includes('|') || d === key.split('|')[0]) && count > cap) {
-            throw new ValidationError(
-              `Cannot reduce capacity for ${slotLabel} on ${d} below ${count} active booking(s).`
-            );
-          }
-        }
+      for (const [slotLabel, cap] of Object.entries(patch.slotCapacityOverrides)) {
         await this.db.insert(
           'store_slot_configs',
           {
@@ -615,29 +766,14 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
 
     if (patch.operatingHours && patch.operatingHours.length > 0) {
       for (const rule of patch.operatingHours) {
-        if (!rule.isClosed && rule.opensAt && rule.closesAt && rule.closesAt <= rule.opensAt) {
-          throw new ValidationError('Closing time must be after opening time.');
-        }
-        if (rule.isClosed) {
-          const conflicts = activeFutureRows.filter(
-            (r) => new Date(`${r.appointment_date}T00:00:00+05:30`).getDay() === rule.dayOfWeek
-          ).length;
-          if (conflicts > 0 && !patch.confirmActiveConflicts) {
-            throw new AppError(
-              409,
-              'RESOURCE_CONFLICT' as never,
-              `Closing this weekday affects ${conflicts} active upcoming appointment(s). Confirm to proceed without cancelling existing bookings.`
-            );
-          }
-        }
         await this.db.insert(
           'store_operating_hours',
           {
             id: crypto.randomUUID(),
             store_id: storeId,
             day_of_week: rule.dayOfWeek,
-            opens_at: rule.isClosed ? null : (rule.opensAt ?? '10:30'),
-            closes_at: rule.isClosed ? null : (rule.closesAt ?? '21:00'),
+            opens_at: rule.isClosed ? null : (rule.opensAt ?? defaultOpens),
+            closes_at: rule.isClosed ? null : (rule.closesAt ?? defaultCloses),
             is_closed: rule.isClosed,
           },
           'store_id,day_of_week'
@@ -647,14 +783,6 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
 
     if (patch.blockSlot) {
       const { dateIst, timeSlot, reason } = patch.blockSlot;
-      const activeAtSlot = activeCountByDateSlot.get(`${dateIst}|${timeSlot}`) ?? 0;
-      if (activeAtSlot > 0 && !patch.confirmActiveConflicts) {
-        throw new AppError(
-          409,
-          'RESOURCE_CONFLICT' as never,
-          `Slot ${timeSlot} on ${dateIst} has ${activeAtSlot} active booking(s). Confirm to block new bookings without cancelling existing ones.`
-        );
-      }
       await this.db.insert(
         'store_blocked_slots',
         {
@@ -677,22 +805,13 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     }
 
     if (patch.addHoliday) {
-      const { dateIst, reason } = patch.addHoliday;
-      const conflicts = activeFutureRows.filter((r) => r.appointment_date === dateIst).length;
-      if (conflicts > 0 && !patch.confirmActiveConflicts) {
-        throw new AppError(
-          409,
-          'RESOURCE_CONFLICT' as never,
-          `Date ${dateIst} has ${conflicts} active appointment(s). Confirm holiday without silently cancelling existing bookings.`
-        );
-      }
       await this.db.insert('store_holidays_and_closures', {
         id: crypto.randomUUID(),
         store_id: storeId,
-        closure_date: dateIst,
-        end_date: dateIst,
+        closure_date: patch.addHoliday.dateIst,
+        end_date: patch.addHoliday.dateIst,
         closure_type: 'holiday',
-        reason,
+        reason: patch.addHoliday.reason,
         is_active: true,
         created_by_staff_id: staffId,
       });
@@ -706,27 +825,13 @@ export class SupabaseAppointmentRepository implements AppointmentRepository {
     }
 
     if (patch.addClosure) {
-      const { startDateIst, endDateIst, reason } = patch.addClosure;
-      if (endDateIst < startDateIst) {
-        throw new ValidationError('Closure end date must be on or after start date.');
-      }
-      const conflicts = activeFutureRows.filter(
-        (r) => r.appointment_date >= startDateIst && r.appointment_date <= endDateIst
-      ).length;
-      if (conflicts > 0 && !patch.confirmActiveConflicts) {
-        throw new AppError(
-          409,
-          'RESOURCE_CONFLICT' as never,
-          `Closure range ${startDateIst} to ${endDateIst} has ${conflicts} active appointment(s). Confirm closure without silently cancelling existing bookings.`
-        );
-      }
       await this.db.insert('store_holidays_and_closures', {
         id: crypto.randomUUID(),
         store_id: storeId,
-        closure_date: startDateIst,
-        end_date: endDateIst,
+        closure_date: patch.addClosure.startDateIst,
+        end_date: patch.addClosure.endDateIst,
         closure_type: 'temporary_closure',
-        reason,
+        reason: patch.addClosure.reason,
         is_active: true,
         created_by_staff_id: staffId,
       });

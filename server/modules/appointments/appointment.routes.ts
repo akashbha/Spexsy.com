@@ -355,7 +355,7 @@ export async function handleAppointmentRoutes(
       return true;
     }
 
-    assertStaffPermission(staff, 'appointments:manage');
+    assertStaffPermission(staff, 'slots:manage');
     assertSameOriginCsrf(req, config);
     const body = parseBody(updateSlotConfigSchema, await readJsonBody(req, 65536));
     assertStaffStoreAccess(staff, body.storeId);

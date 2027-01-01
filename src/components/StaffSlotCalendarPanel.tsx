@@ -1,22 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, Clock, Loader2, RefreshCw } from 'lucide-react';
 import type { AvailabilitySlotItem } from '../../shared/contracts/api';
 import type { OperatingHourRule, SlotConfig } from '../../shared/contracts/appointments';
+import { getTodayIst, getWeekdayFromDateIst, shiftDateIst } from '../../shared/utils/dateIst';
 import { ApiClientError } from '../services/apiClient';
 import { appointmentApi } from '../services/appointmentApi';
 import { spexsyApi } from '../services/spexsyApi';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-function getTodayIst(): string {
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kolkata' }).format(new Date());
-}
-
-function shiftDateIst(dateIst: string, days: number): string {
-  const dt = new Date(`${dateIst}T00:00:00Z`);
-  dt.setUTCDate(dt.getUTCDate() + days);
-  return dt.toISOString().slice(0, 10);
-}
 
 interface PendingConfirm {
   title: string;
@@ -54,6 +45,9 @@ export function StaffSlotCalendarPanel({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
+  const loadSeqRef = useRef(0);
+  const activeStoreRef = useRef(slotStoreId);
+  activeStoreRef.current = slotStoreId;
 
   useEffect(() => {
     if (!allowedStoreIds.includes(slotStoreId) && allowedStoreIds[0]) {
@@ -63,13 +57,16 @@ export function StaffSlotCalendarPanel({
 
   const loadData = useCallback(async () => {
     if (!slotStoreId) return;
+    const seq = ++loadSeqRef.current;
+    const targetStore = slotStoreId;
     setLoading(true);
     setError(null);
     try {
       const [cfgRes, stores] = await Promise.all([
-        appointmentApi.getSlotConfig(slotStoreId),
+        appointmentApi.getSlotConfig(targetStore),
         spexsyApi.fetchStores(),
       ]);
+      if (seq !== loadSeqRef.current || activeStoreRef.current !== targetStore) return;
       setSlotConfig(cfgRes.slotConfig);
       setCapacityInput(cfgRes.slotConfig.defaultCapacity);
       setHoursDraft(
@@ -81,23 +78,32 @@ export function StaffSlotCalendarPanel({
             isClosed: false,
           }))
       );
-      const branch = stores.find((s) => s.id === slotStoreId);
+      const branch = stores.find((s) => s.id === targetStore);
       if (branch && selectedDate >= todayIst) {
         const availRes = await appointmentApi.getStoreAvailability(branch.slug, selectedDate);
+        if (seq !== loadSeqRef.current || activeStoreRef.current !== targetStore) return;
         setAvailability(availRes.slots);
       } else {
         setAvailability([]);
       }
     } catch (err) {
+      if (seq !== loadSeqRef.current || activeStoreRef.current !== targetStore) return;
       setError(err instanceof Error ? err.message : 'Failed to load slot calendar.');
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current && activeStoreRef.current === targetStore) {
+        setLoading(false);
+      }
     }
   }, [slotStoreId, selectedDate, todayIst]);
 
   useEffect(() => {
+    setPendingConfirm(null);
+    setError(null);
+    setNotice(null);
     void loadData();
   }, [loadData]);
+
+  const isCurrentStoreReady = Boolean(slotConfig && slotConfig.storeId === slotStoreId && !loading);
 
   const applyConfigPatch = async (
     patch: Parameters<typeof appointmentApi.updateSlotConfig>[0],
@@ -105,12 +111,14 @@ export function StaffSlotCalendarPanel({
     onApplied?: () => void,
     confirmTitle?: string
   ) => {
-    if (!canManage || saving) return;
+    if (!canManage || saving || !isCurrentStoreReady || patch.storeId !== activeStoreRef.current) return;
+    const targetStore = patch.storeId;
     setSaving(true);
     setError(null);
     setNotice(null);
     try {
       const res = await appointmentApi.updateSlotConfig(patch);
+      if (activeStoreRef.current !== targetStore) return;
       setSlotConfig(res.slotConfig);
       setCapacityInput(res.slotConfig.defaultCapacity);
       if (res.slotConfig.operatingHours) {
@@ -121,6 +129,7 @@ export function StaffSlotCalendarPanel({
       onApplied?.();
       await loadData();
     } catch (err) {
+      if (activeStoreRef.current !== targetStore) return;
       if (err instanceof ApiClientError && err.statusCode === 409 && !patch.confirmActiveConflicts) {
         setPendingConfirm({
           title: confirmTitle || 'Active Appointment Conflict',
@@ -138,7 +147,7 @@ export function StaffSlotCalendarPanel({
 
   const dateClosedReason = (() => {
     if (!slotConfig) return null;
-    const dow = new Date(`${selectedDate}T00:00:00+05:30`).getDay();
+    const dow = getWeekdayFromDateIst(selectedDate);
     const dayRule = slotConfig.operatingHours?.find((h) => h.dayOfWeek === dow);
     if (dayRule?.isClosed) return `Studio closed on ${WEEKDAYS[dow]}`;
     const holiday = slotConfig.holidays.find((h) => h.dateIst === selectedDate);
@@ -171,7 +180,14 @@ export function StaffSlotCalendarPanel({
           <select
             aria-label="Select store for slot configuration"
             value={slotStoreId}
-            onChange={(e) => setSlotStoreId(e.target.value)}
+            onChange={(e) => {
+              setSlotConfig(null);
+              setAvailability(null);
+              setPendingConfirm(null);
+              setError(null);
+              setNotice(null);
+              setSlotStoreId(e.target.value);
+            }}
             className="min-h-[40px] px-3 py-2 rounded-lg border border-[#E4E0D5] bg-white text-xs font-semibold"
           >
             {allowedStoreIds.map((id) => (

@@ -18,11 +18,16 @@ test.describe('Staff Slot Calendar Management & Isolation E2E', () => {
     const adminPage = await adminCtx.newPage();
     const malPage = await malCtx.newPage();
 
-    // 1. Admin opens 07 Slot Calendar and selects tomorrow IST
+    // 1. Admin opens 07 Slot Calendar, tests rapid studio switching, and selects tomorrow IST
     await loginStaffInBrowser(adminPage, DEV_STAFF_ACCOUNTS.admin);
     await adminPage.getByRole('button', { name: '07 Slot Calendar' }).click();
     const panel = adminPage.getByTestId('staff-slot-calendar-panel');
     await expect(panel).toBeVisible();
+
+    const storeSelect = panel.getByLabel('Select store for slot configuration');
+    await storeSelect.selectOption('spexsy-mallathalli');
+    await storeSelect.selectOption('spexsy-kengeri');
+    await expect(storeSelect).toHaveValue('spexsy-kengeri');
 
     await panel.getByLabel('Next day').click();
     const selectedDate = await panel.getByLabel('Calendar date (IST)').inputValue();

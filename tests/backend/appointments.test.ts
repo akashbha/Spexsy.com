@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   staffCancelSchema,
   staffNoteSchema,
 } from '../../server/modules/appointments/appointment.schemas.js';
+import { ROLE_PERMISSIONS } from '../../server/authorization/rolePermissions.js';
 import { MemoryAppointmentRepository } from '../../server/repositories/memory/MemoryAppointmentRepository.js';
+import { SupabaseAppointmentRepository } from '../../server/repositories/supabase/SupabaseAppointmentRepository.js';
+import { getWeekdayFromDateIst } from '../../shared/utils/dateIst.js';
 import type { PublicStore } from '../../shared/contracts/api.js';
 
 const kengeriStore = {
@@ -214,5 +217,69 @@ it('protects active bookings during capacity reduction, holiday, closure, and we
   // Existing booking was NOT silently cancelled
   const preservedList = await repo.listCustomerAppointments(apt1.customerId);
   expect(preservedList.find((a) => a.id === apt1.id)?.status).toBe('PENDING');
+});
+
+it('computes identical weekdays Sunday=0..Saturday=6 and validates calendar dates', () => {
+  expect(getWeekdayFromDateIst('2027-01-03')).toBe(0); // Sunday
+  expect(getWeekdayFromDateIst('2027-01-04')).toBe(1); // Monday
+  expect(getWeekdayFromDateIst('2027-01-09')).toBe(6); // Saturday
+  expect(() => getWeekdayFromDateIst('2027-02-29')).toThrow();
+  expect(() => getWeekdayFromDateIst('invalid-date')).toThrow();
+});
+
+it('detects shortened operating hours conflicts and rolls back failed multi-part updates', async () => {
+  const repo = new MemoryAppointmentRepository();
+  const dateIst = getFutureDateIst(8);
+  const dow = getWeekdayFromDateIst(dateIst);
+
+  const apt = await repo.createAppointment(
+    { id: 'cust-hrs-1', name: 'Hours Customer', phone: '9800000021' },
+    kengeriStore,
+    { storeId: kengeriStore.id, serviceId: 'eye-checkup', dateIst, timeSlot: '11:00 AM' }
+  );
+
+  // Shortening opening time past 11:00 AM conflicts with active booking & keeps hours unchanged
+  await expect(
+    repo.updateSlotConfig(kengeriStore.id, 'staff-ken-1', {
+      defaultCapacity: 4,
+      operatingHours: [{ dayOfWeek: dow, opensAt: '12:00', closesAt: '21:00', isClosed: false }],
+    })
+  ).rejects.toThrow(/Shortening operating hours affects 1 active/i);
+
+  const unchanged = await repo.getSlotConfig(kengeriStore.id);
+  expect(unchanged.defaultCapacity).toBe(2);
+
+  // Multi-field update failing on invalid closure date range leaves defaultCapacity untouched
+  await expect(
+    repo.updateSlotConfig(kengeriStore.id, 'staff-ken-1', {
+      defaultCapacity: 5,
+      addClosure: { startDateIst: '2027-03-10', endDateIst: '2027-03-05', reason: 'Bad range' },
+    })
+  ).rejects.toThrow(/end date/i);
+  expect((await repo.getSlotConfig(kengeriStore.id)).defaultCapacity).toBe(2);
+
+  // Confirming conflict applies operating hours without cancelling the existing booking
+  await repo.updateSlotConfig(kengeriStore.id, 'staff-ken-1', {
+    operatingHours: [{ dayOfWeek: dow, opensAt: '12:00', closesAt: '21:00', isClosed: false }],
+    confirmActiveConflicts: true,
+  });
+  const list = await repo.listCustomerAppointments(apt.customerId);
+  expect(list.find((a) => a.id === apt.id)?.status).toBe('PENDING');
+});
+
+it('rejects date-specific capacity overrides in Supabase repository and enforces slots:manage RBAC', async () => {
+  const db = { select: vi.fn(), insert: vi.fn(), update: vi.fn(), delete: vi.fn(), rpc: vi.fn() };
+  const supaRepo = new SupabaseAppointmentRepository(db as never);
+  await expect(
+    supaRepo.updateSlotConfig(kengeriStore.id, 'staff-ken-1', {
+      slotCapacityOverrides: { '2027-05-01|11:00 AM': 3 },
+    })
+  ).rejects.toThrow(/Date-specific capacity overrides are not supported/i);
+
+  expect(ROLE_PERMISSIONS.admin).toContain('slots:manage');
+  expect(ROLE_PERMISSIONS.store_manager).toContain('slots:manage');
+  expect(ROLE_PERMISSIONS.store_associate).not.toContain('slots:manage');
+  expect(ROLE_PERMISSIONS.optometrist).not.toContain('slots:manage');
+  expect(ROLE_PERMISSIONS.workshop_specialist).not.toContain('slots:manage');
 });
 });
