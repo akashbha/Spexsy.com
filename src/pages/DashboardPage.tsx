@@ -545,6 +545,7 @@ export function DashboardPage() {
               <div className="space-y-6">
                 <StaffAppointmentsModule
                   mode="appointments"
+                  canManage={staffPermissions.includes('appointments:manage')}
                   key={effectiveStoreFilter}
                   allowedStoreIds={visibleStores}
                 />

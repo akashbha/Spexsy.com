@@ -8,12 +8,16 @@ import type {
 } from '../../shared/contracts/appointments';
 import { appointmentApi } from '../services/appointmentApi';
 
+import { StaffAppointmentAction, type AppointmentAction } from './StaffAppointmentAction';
+
 interface StaffAppointmentsModuleProps {
+  canManage?: boolean;
   mode: 'appointments' | 'slots';
   allowedStoreIds: string[];
 }
 
-export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointmentsModuleProps) {
+export function StaffAppointmentsModule({ mode, allowedStoreIds, canManage = false }: StaffAppointmentsModuleProps) {
+  const [action, setAction] = useState<AppointmentAction | null>(null);
   const [appointments, setAppointments] = useState<StaffAppointment[]>([]);
   const [summary, setSummary] = useState<AppointmentSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -406,7 +410,7 @@ export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointm
       ) : (
         <div className="grid grid-cols-1 gap-4">
           {appointments.map((apt) => {
-            const busy = busyId === apt.id;
+            const busy = busyId !== null;
             return (
               <div
                 key={apt.id}
@@ -430,9 +434,14 @@ export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointm
                     <Clock className="w-4 h-4 ml-1" />
                     {apt.timeSlot}
                   </p>
+                  {apt.status === 'RESCHEDULE_PROPOSED' && (
+                    <p className="text-xs text-[#3448F5]">
+                      Awaiting customer confirmation · {apt.proposedDateIst} · {apt.proposedTimeSlot} IST
+                    </p>
+                  )}
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                {canManage && <div className="flex flex-wrap gap-2">
                   {apt.status === 'PENDING' && (
                     <>
                       <button
@@ -489,7 +498,21 @@ export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointm
                       Complete
                     </button>
                   )}
-                </div>
+                  {(apt.status === 'PENDING' || apt.status === 'CONFIRMED') && (
+                    <button type="button" disabled={busy}
+                      onClick={() => setAction({ appointment: apt, kind: 'proposal' })}
+                      className="rounded-lg border border-[#3448F5] px-3 py-2 text-xs font-semibold text-[#3448F5]">
+                      Propose reschedule
+                    </button>
+                  )}
+                  {['PENDING', 'CONFIRMED', 'RESCHEDULE_PROPOSED'].includes(apt.status) && (
+                    <button type="button" disabled={busy}
+                      onClick={() => setAction({ appointment: apt, kind: 'cancel' })}
+                      className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-800">
+                      Cancel appointment
+                    </button>
+                  )}
+                </div>}
               </div>
             );
           })}
@@ -519,6 +542,15 @@ export function StaffAppointmentsModule({ mode, allowedStoreIds }: StaffAppointm
             </div>
           )}
         </div>
+      )}
+      {canManage && action && (
+        <StaffAppointmentAction action={action} onClose={() => setAction(null)}
+          onSaved={updated => {
+            setAction(null);
+            setAppointments(prev => prev.map(item => item.id === updated.id ? updated : item));
+            if (page > 1 && statusFilter !== 'ALL' && appointments.length === 1) setPage(page - 1);
+            else void loadAppointments();
+          }} />
       )}
     </div>
   );

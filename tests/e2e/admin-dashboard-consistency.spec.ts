@@ -92,6 +92,31 @@ test.describe('Admin Dashboard & Two-Store Isolation E2E', () => {
     await expect(adminPage.getByTestId(`staff-appointment-${refA}`)).toBeVisible();
     await expect(adminPage.getByTestId(`staff-appointment-${refB}`)).toBeVisible();
 
+    // Staff can propose an alternative, then cancel a pending proposal.
+    const row = adminPage.getByTestId(`staff-appointment-${refA}`);
+    await row.getByRole('button', { name: 'Propose reschedule' }).click();
+    const proposal = adminPage.getByRole('dialog', { name: 'Propose reschedule' });
+    const day = proposal.getByLabel('Proposed date (IST)');
+    const nextDay = new Date((await day.inputValue()) + 'T00:00:00Z');
+    nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+    await day.fill(nextDay.toISOString().slice(0, 10));
+    const times = proposal.getByLabel('Available time (IST)');
+    await expect(times).toBeEnabled();
+    await times.selectOption({ index: 1 });
+    const chosen = await times.inputValue();
+    await proposal.getByRole('button', { name: 'Send proposal' }).click();
+    await expect(row).toContainText('RESCHEDULE_PROPOSED');
+    await expect(row).toContainText(chosen);
+    await expect(row.getByRole('button', { name: 'Propose reschedule' })).toHaveCount(0);
+    await row.getByRole('button', { name: 'Cancel appointment' }).click();
+    const cancellation = adminPage.getByRole('dialog', { name: 'Cancel appointment' });
+    const confirm = cancellation.getByRole('button', { name: 'Confirm cancellation' });
+    await expect(confirm).toBeDisabled();
+    await cancellation.getByLabel('Cancellation reason').fill('Studio unavailable');
+    await confirm.click();
+    await expect(row).toContainText('CANCELLED');
+    await expect(row.getByRole('button', { name: 'Cancel appointment' })).toHaveCount(0);
+
     await ctxA.close();
     await ctxB.close();
     await kenCtx.close();
